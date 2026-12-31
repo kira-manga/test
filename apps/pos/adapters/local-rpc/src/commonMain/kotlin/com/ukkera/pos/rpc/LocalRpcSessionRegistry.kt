@@ -32,6 +32,14 @@ internal class VerifiedChangesCut(
     val observedAt: LocalAuthenticationObservation?,
 )
 
+/** One-shot handler-verified lookup disclosure cut for LAN_BUSINESS Success fast-path. */
+internal class VerifiedBusinessSuccess(
+    val procedure: String,
+    val resource: String,
+    val historyGeneration: Long,
+    val observedAt: LocalAuthenticationObservation?,
+)
+
 /** One-shot authorized snapshot batch prefetched in authenticateChangesOwned so the immediately
  * following LAN_BUSINESS changesReply handler skips running an identical second Room query
  * whenever historyGeneration is unchanged and the session remains live. */
@@ -43,6 +51,25 @@ internal class PrefetchedChangesBatch(
     val observedAt: LocalAuthenticationObservation?,
     val snapshots: List<LocalMasterChangesReplyV1.Snapshot>,
 )
+
+/** Bounded lock-free-friendly per-resource one-shot slot map so concurrent RPCs sharing a
+ * [LocalRpcSessionEntry] (e.g., TAB_READ + BACKGROUND_POLL) never clobber each other's cuts. */
+internal class BoundedResourceSlotMap<V>(private val maxEntries: Int = 8) {
+    private val map = LinkedHashMap<String, V>(maxEntries)
+    private val mutex = Mutex()
+
+    suspend fun put(resource: String, value: V) {
+        mutex.withLock {
+            if (map.size >= maxEntries && resource !in map) {
+                val oldest = map.entries.iterator()
+                if (oldest.hasNext()) { oldest.next(); oldest.remove() }
+            }
+            map[resource] = value
+        }
+    }
+
+    suspend fun remove(resource: String): V? = mutex.withLock { map.remove(resource) }
+}
 
 /** Active session entry owned by [LocalRpcSessionRegistry]. */
 internal class LocalRpcSessionEntry(
@@ -58,8 +85,9 @@ internal class LocalRpcSessionEntry(
     val operationProfile: LocalMasterRpcWorkflowProfile? = null,
     val physicalInteractive: Boolean = false,
 ) {
-    val lastVerifiedChangesCut = MutableStateFlow<VerifiedChangesCut?>(null)
-    val prefetchedChangesBatch = MutableStateFlow<PrefetchedChangesBatch?>(null)
+    val verifiedChangesCuts = BoundedResourceSlotMap<VerifiedChangesCut>(maxEntries = 8)
+    val prefetchedChangesBatches = BoundedResourceSlotMap<PrefetchedChangesBatch>(maxEntries = 8)
+    val verifiedBusinessSuccesses = BoundedResourceSlotMap<VerifiedBusinessSuccess>(maxEntries = 8)
     val scoped: Boolean
         get() = operationProfile != null || creation || changesProfile != null || physicalInteractive
 }

@@ -211,6 +211,10 @@ public class LocalMasterRpcPeerRegistration internal constructor(
     /** True only when the backing endpoint carries genuine single-transaction original read access. */
     public fun supportsFenceBackedOriginalReads(): Boolean = (client as? LocalMasterEndpoint)?.hasOriginalReadAccess == true
 
+    /** Pure in-memory LAN_BUSINESS execute shape/profile/non-physical check (0 Room loans). */
+    public fun acceptsLanBusinessExecuteShape(request: MutationRequest): Boolean =
+        (client as? LocalMasterEndpoint)?.acceptsLanBusinessExecuteShape(request) == true
+
     /** Live native monotonic clock observation for exact expiry checks without a Room loan. */
     public fun observeMonotonicMoment(): LocalAuthenticationObservation? = registry.observeMonotonicMoment(this)
 

@@ -35,7 +35,10 @@ import com.ukkera.pos.security.LocalSetupCompositionMode
 import com.ukkera.pos.security.LocalTrainingCompositionSlot
 import com.ukkera.pos.security.SelfOwnedIosActiveAppIdentityV2
 import com.ukkera.pos.security.SelfOwnedIosCompositionNamespaceV1
+import com.ukkera.pos.types.PosBackgroundGraceStore
 import kotlin.concurrent.AtomicInt
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -126,6 +129,8 @@ public class IosPosSceneHost private constructor(
 
     private var pairedClient: IosPairedClientInstallation? = null
     private var activeViewController: UIViewController? = null
+    private val monotonicOrigin: TimeMark = TimeSource.Monotonic.markNow()
+    private var backgroundedMark: TimeMark? = null
     @kotlin.concurrent.Volatile
     private var sceneForeground: Boolean = false
     private val closeState = AtomicInt(0) // 0 = open, 1 = closing/closed
@@ -277,24 +282,53 @@ public class IosPosSceneHost private constructor(
         }
     }
 
-    /** Scene returned to foreground; rebinds file adapters and updates hosting visibility without auto-unlocking sessions. */
+    /** Scene returned to foreground; rebinds file adapters, enforces background grace timeout, and probes LAN liveness. */
     public fun resumeForForeground() {
         check(NSThread.isMainThread) { "resumeForForeground must run on Main" }
         if (isClosedOrClosing) return
         sceneForeground = true
         setupServices?.setSceneForeground(true)
         withTrainingLock { trainingOwners.values.toList() }.forEach { it.services.setSceneForeground(true) }
+        val pausedMark = backgroundedMark
+        backgroundedMark = null
+        val graceMs = PosBackgroundGraceStore.current().durationMillis
+        val graceExpired = pausedMark != null && pausedMark.elapsedNow().inWholeMilliseconds >= graceMs
+        val nowMs = monotonicOrigin.elapsedNow().inWholeMilliseconds
         var firstError: Throwable? = null
         fun record(t: Throwable) {
             val existing = firstError
             if (existing == null) firstError = t else if (existing !== t) existing.addSuppressed(t)
         }
-        try { appHost.resumeForForeground() } catch (t: Throwable) { record(t) }
-        try { trainingAppHost.resumeForForeground() } catch (t: Throwable) { record(t) }
+        if (graceExpired) {
+            employeePolicyTarget = null
+            trainingEmployeePolicyTarget = null
+            preferredLiveArea = null
+            preferredTrainingArea = null
+            setupCoordinator?.lockPresentation()
+            withTrainingLock { trainingOwners.values.toList() }.forEach { it.coordinator.lockPresentation() }
+            try { appHost.lockForBackground() } catch (t: Throwable) { record(t) }
+            try { trainingAppHost.lockForBackground() } catch (t: Throwable) { record(t) }
+            try { appHost.resumeForForeground() } catch (t: Throwable) { record(t) }
+            try { trainingAppHost.resumeForForeground() } catch (t: Throwable) { record(t) }
+        } else {
+            try { appHost.resumeForForeground() } catch (t: Throwable) { record(t) }
+            try { trainingAppHost.resumeForForeground() } catch (t: Throwable) { record(t) }
+            if (pausedMark != null) {
+                try { appHost.sharedRuntime.resumeFromBackground(nowMs) } catch (t: Throwable) { record(t) }
+                try { trainingAppHost.sharedRuntime.resumeFromBackground(nowMs) } catch (t: Throwable) { record(t) }
+            }
+        }
         triggerOrRetryActiveReopen()
         setupCoordinator?.probeLanClientLiveness()
         refreshHostingProjection()
-        PosDiag.info("ios.scene", "resume_for_foreground")
+        PosDiag.info(
+            component = "ios.scene",
+            event = "resume_for_foreground",
+            fields = mapOf(
+                "wasPaused" to (pausedMark != null).toString(),
+                "graceExpired" to graceExpired.toString(),
+            ),
+        )
         firstError?.let { throw it }
     }
 
@@ -339,12 +373,47 @@ public class IosPosSceneHost private constructor(
     }
 
     /**
+     * Scene entered background; pauses foreground Master hosting projection, hides setup reviews,
+     * and pauses runtime background polling while starting the per-device background grace timer
+     * (without revoking Master tokens or clearing active employee sessions on brief app switches).
+     */
+    public fun pauseForBackground() {
+        check(NSThread.isMainThread) { "pauseForBackground must run on Main" }
+        if (isClosedOrClosing) return
+        employeePolicyTarget = null
+        trainingEmployeePolicyTarget = null
+        sceneForeground = false
+        setupServices?.setSceneForeground(false)
+        setupCoordinator?.lockPresentation()
+        withTrainingLock { trainingOwners.values.toList() }.forEach { owner ->
+            owner.services.setSceneForeground(false)
+            owner.coordinator.lockPresentation()
+        }
+        if (backgroundedMark == null) {
+            backgroundedMark = TimeSource.Monotonic.markNow()
+        }
+        val nowMs = monotonicOrigin.elapsedNow().inWholeMilliseconds
+        var firstError: Throwable? = null
+        fun record(t: Throwable) {
+            val existing = firstError
+            if (existing == null) firstError = t else if (existing !== t) existing.addSuppressed(t)
+        }
+        try { appHost.sharedRuntime.pauseForBackground(nowMs) } catch (t: Throwable) { record(t) }
+        try { trainingAppHost.sharedRuntime.pauseForBackground(nowMs) } catch (t: Throwable) { record(t) }
+        refreshHostingProjection()
+        PosDiag.info("ios.scene", "pause_for_background")
+        PosDiag.flushNow()
+        firstError?.let { throw it }
+    }
+
+    /**
      * Scene left foreground; locks private presentation, hides setup reviews, withdraws file
      * bindings, and marks foreground hosting paused (never a claimed Master logout or journal wipe).
      */
     public fun lockForBackground() {
         check(NSThread.isMainThread) { "lockForBackground must run on Main" }
         if (isClosedOrClosing) return
+        backgroundedMark = null
         employeePolicyTarget = null
         trainingEmployeePolicyTarget = null
         preferredLiveArea = null
@@ -376,6 +445,7 @@ public class IosPosSceneHost private constructor(
             activeViewController = null
         }
         if (wasActiveController) {
+            backgroundedMark = null
             sceneForeground = false
             setupServices?.setSceneForeground(false)
             setupCoordinator?.lockPresentation()

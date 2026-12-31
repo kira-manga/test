@@ -292,6 +292,27 @@ internal fun LocalWorkflowScreen(
     }
     var showSetupAdvancedSupport by remember(controller) { mutableStateOf(false) }
     val setupShowStoreDirectory = !isDedicatedSetupHub || setupHubTab == SetupHubTab.STORE_WAREHOUSES || state.form != null
+    var cashAdvancedFormsMode by remember(controller) { mutableStateOf(false) }
+    if (state.workflow == LocalWorkflow.CASH &&
+        !cashAdvancedFormsMode &&
+        state.form == null &&
+        !state.formFrozen &&
+        state.reference == null &&
+        state.actionApproval == null
+    ) {
+        LocalDrawerHubView(
+            runtime = runtime,
+            runtimePresentation = runtimePresentation,
+            controller = controller,
+            state = state,
+            token = token,
+            localBusy = localBusy,
+            branchCurrency = branchCurrency,
+            hasActiveSavedOperations = hasActiveSavedOperations,
+            onOpenAdvancedForms = { cashAdvancedFormsMode = true },
+        )
+        return
+    }
 
     BoxWithConstraints(
         Modifier.fillMaxSize().onPreviewKeyEvent { event ->
@@ -552,6 +573,23 @@ internal fun LocalWorkflowScreen(
                         LocalPurchasingAddSupplierBar(
                             enabled = !localBusy && state.form == null && !state.formFrozen,
                             onOpenAddSupplier = { quickAddSupplierOpen = true },
+                        )
+                    }
+                }
+                if (state.workflow == LocalWorkflow.CASH &&
+                    cashAdvancedFormsMode &&
+                    state.form == null &&
+                    !state.formFrozen
+                ) {
+                    item(key = "cash-back-to-simple-drawer") {
+                        PosSecondaryButton(
+                            text = posText(
+                                Res.string.pos_w16_drawer_back_to_simple_en,
+                                Res.string.pos_w16_drawer_back_to_simple_ar,
+                            ),
+                            glyph = Glyph.BACK,
+                            enabled = !localBusy,
+                            onClick = { cashAdvancedFormsMode = false },
                         )
                     }
                 }

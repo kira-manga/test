@@ -2,6 +2,7 @@ package com.ukkera.pos.app.ui
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -16,18 +17,18 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.PrimaryScrollableTabRow
-import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -36,6 +37,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
@@ -170,10 +172,10 @@ public data class PosTabItem(
 )
 
 /**
- * Clean Material 3 primary tab bar styled with [UkkeraTokens], with optional per-tab badge counts.
- * Automatically switches between fixed [PrimaryTabRow] and [PrimaryScrollableTabRow].
+ * Modern segmented-pill tab bar styled with [UkkeraTokens], supporting icons, optional per-tab
+ * badge counts, equal-width desktop/tablet distribution, horizontal scrolling for dense tab sets,
+ * and automatic EN LTR / AR RTL mirroring.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 public fun PosTabBar(
     tabs: List<PosTabItem>,
@@ -186,80 +188,97 @@ public fun PosTabBar(
     val safeIndex = selectedIndex.coerceIn(0, tabs.lastIndex)
     val tokens = LocalUkkeraTokens.current
     val language = LocalAppLanguage.current
-    val windowWidth = rememberWindowWidthDp()
-    val useScrollable = scrollable ||
-        (tabs.size >= 4 && (windowWidth < 900.dp || tabs.any { it.label.length > 14 && it.glyph != null }))
+    val containerShape = RoundedCornerShape(14.dp)
+    val pillShape = RoundedCornerShape(10.dp)
 
-    val tabContent: @Composable () -> Unit = {
-        tabs.forEachIndexed { index, tab ->
-            val selected = index == safeIndex
-            Tab(
-                selected = selected,
-                onClick = { onSelect(index) },
-                modifier = Modifier.touchTarget(),
-                selectedContentColor = tokens.brand.action,
-                unselectedContentColor = tokens.text.secondary,
-                text = {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        if (tab.glyph != null) {
-                            PosIcon(
-                                glyph = tab.glyph,
-                                tint = if (selected) tokens.brand.action else tokens.text.secondary,
-                                size = 16.dp,
-                            )
-                        }
-                        Text(
-                            text = tab.label,
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        val availableWidth = maxWidth
+        val useScrollable = scrollable ||
+            (tabs.size >= 4 && (availableWidth < 860.dp || tabs.any { it.label.length > 14 && it.glyph != null })) ||
+            (tabs.size >= 3 && availableWidth < 380.dp)
+
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            color = tokens.surface.sunken,
+            shape = containerShape,
+            border = BorderStroke(1.dp, tokens.border.default),
+            shadowElevation = 0.dp,
+        ) {
+            val rowModifier = Modifier
+                .fillMaxWidth()
+                .padding(4.dp)
+                .let { if (useScrollable) it.horizontalScroll(rememberScrollState()) else it }
+                .selectableGroup()
+
+            Row(
+                modifier = rowModifier,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                tabs.forEachIndexed { index, tab ->
+                    val selected = index == safeIndex
+                    val pillModifier = (if (useScrollable) Modifier else Modifier.weight(1f))
+                        .heightIn(min = 44.dp)
+                        .clip(pillShape)
+                        .visibleKeyboardFocus()
+                        .selectable(
+                            selected = selected,
+                            role = Role.Tab,
+                            onClick = { onSelect(index) },
                         )
-                        if (tab.badgeCount > 0) {
-                            Surface(
-                                color = if (selected) tokens.brand.container else tokens.surface.sunken,
-                                shape = RoundedCornerShape(tokens.radius.pill),
-                                border = BorderStroke(
-                                    1.dp,
-                                    if (selected) tokens.brand.containerBorder else tokens.border.default,
-                                ),
-                            ) {
-                                Text(
-                                    text = language.digits(tab.badgeCount.toString()),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = if (selected) tokens.brand.onContainer else tokens.text.secondary,
-                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+
+                    Surface(
+                        modifier = pillModifier,
+                        color = if (selected) tokens.surface.card else Color.Transparent,
+                        contentColor = if (selected) tokens.text.primary else tokens.text.secondary,
+                        shape = pillShape,
+                        border = if (selected) BorderStroke(1.dp, tokens.brand.containerBorder) else null,
+                        shadowElevation = if (selected) 1.dp else 0.dp,
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .padding(horizontal = 14.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                        ) {
+                            if (tab.glyph != null) {
+                                PosIcon(
+                                    glyph = tab.glyph,
+                                    tint = if (selected) tokens.brand.action else tokens.text.secondary,
+                                    size = 16.dp,
                                 )
+                            }
+                            Text(
+                                text = tab.label,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                color = if (selected) tokens.text.primary else tokens.text.secondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            if (tab.badgeCount > 0) {
+                                Surface(
+                                    color = if (selected) tokens.brand.container else tokens.surface.card,
+                                    shape = RoundedCornerShape(tokens.radius.pill),
+                                    border = BorderStroke(
+                                        1.dp,
+                                        if (selected) tokens.brand.containerBorder else tokens.border.default,
+                                    ),
+                                ) {
+                                    Text(
+                                        text = language.digits(tab.badgeCount.toString()),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = if (selected) tokens.brand.onContainer else tokens.text.secondary,
+                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 1.dp),
+                                    )
+                                }
                             }
                         }
                     }
-                },
-            )
+                }
+            }
         }
-    }
-
-    if (useScrollable) {
-        PrimaryScrollableTabRow(
-            selectedTabIndex = safeIndex,
-            modifier = modifier.fillMaxWidth(),
-            containerColor = tokens.surface.card,
-            contentColor = tokens.brand.action,
-            edgePadding = tokens.spacing.space4,
-            divider = { HorizontalDivider(thickness = 1.dp, color = tokens.border.default) },
-            tabs = tabContent,
-        )
-    } else {
-        PrimaryTabRow(
-            selectedTabIndex = safeIndex,
-            modifier = modifier.fillMaxWidth(),
-            containerColor = tokens.surface.card,
-            contentColor = tokens.brand.action,
-            divider = { HorizontalDivider(thickness = 1.dp, color = tokens.border.default) },
-            tabs = tabContent,
-        )
     }
 }
 

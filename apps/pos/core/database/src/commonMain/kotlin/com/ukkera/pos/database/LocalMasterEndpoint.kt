@@ -706,6 +706,9 @@ public class LocalMasterEndpoint internal constructor(
         audience: RoomLocalDisplayRpcAudience? = null): LocalMasterChangesReplyV1 =
         submit(ChangesReadWork(credentials.copyOwned(), profile, selection, cursor, false, audience, resource))
 
+    internal fun acceptsLanBusinessExecuteShape(request: MutationRequest): Boolean =
+        store.acceptsLanBusinessExecuteShape(request)
+
     /** Private retained-Host resource check uses the same supervised kernel and protected writer. */
     internal suspend fun authorizeRpcBusiness(credentials: LocalGatewayCredentials,
         access: LocalMasterRpcBusinessAccess, requireRecovery: Boolean,

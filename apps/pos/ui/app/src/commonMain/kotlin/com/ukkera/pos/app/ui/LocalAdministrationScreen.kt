@@ -449,6 +449,9 @@ internal fun LocalAdministrationScreen(
 
                 // --- STATION HARDWARE ROUTE ---
                 if (showHardwareSection) {
+                    item(key = "station-background-grace-settings") {
+                        LocalBackgroundGraceSettingsCard()
+                    }
                     val trainingSurface = runtimePresentation.training ||
                         runtime.dependencies.compositionMode == LocalSetupCompositionMode.TRAINING
                     item(key = "station-peripherals-settings") {

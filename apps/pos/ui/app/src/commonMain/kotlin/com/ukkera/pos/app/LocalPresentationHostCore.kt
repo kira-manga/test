@@ -1,6 +1,8 @@
 package com.ukkera.pos.app
 
 import com.ukkera.pos.security.LocalSetupCompositionMode
+import com.ukkera.pos.types.PosBackgroundGraceStore
+import com.ukkera.pos.types.posMonotonicMillis
 
 /**
  * Shared presentation host lifecycle core for Desktop ([DesktopAppHost]) and iOS ([IosAppHost]).
@@ -22,6 +24,7 @@ internal class LocalPresentationHostCore<R : AutoCloseable, D : AutoCloseable>(
         private set
     private var reportOwnerRetired: Boolean = false
     private var documentOwnerRetired: Boolean = false
+    private var backgroundedAtMs: Long? = null
 
     fun bind(
         owner: Any,
@@ -67,10 +70,49 @@ internal class LocalPresentationHostCore<R : AutoCloseable, D : AutoCloseable>(
 
     fun lockForBackground() {
         if (closed) return
+        backgroundedAtMs = null
         val cleanup = LocalSessionCleanup()
         cleanup.attempt { endBindings() }
         cleanup.attempt { runtime.lock(runtime.navigator.token()) }
         cleanup.throwIfFailed()
+    }
+
+    /**
+     * Releases transient file bindings and pauses background runtime polling when entering the
+     * background without locking the active workspace or revoking Master tokens.
+     */
+    fun pauseForBackground(nowMonotonicMs: Long = posMonotonicMillis()) {
+        if (closed) return
+        if (backgroundedAtMs == null) {
+            backgroundedAtMs = nowMonotonicMs
+        }
+        val cleanup = LocalSessionCleanup()
+        cleanup.attempt { endBindings() }
+        cleanup.attempt { runtime.pauseForBackground(nowMonotonicMs) }
+        cleanup.throwIfFailed()
+    }
+
+    /**
+     * Checks elapsed background time against [PosBackgroundGraceStore.current].
+     * Returns `true` if the session remains unlocked (within grace or not previously paused),
+     * or `false` if grace expired and the runtime was locked cleanly.
+     */
+    fun resumeFromBackground(nowMonotonicMs: Long = posMonotonicMillis()): Boolean {
+        if (closed) return false
+        val pausedAt = backgroundedAtMs
+        backgroundedAtMs = null
+        if (pausedAt == null) {
+            return runtime.resumeFromBackground(nowMonotonicMs)
+        }
+        val elapsedMs = nowMonotonicMs - pausedAt
+        val graceMs = PosBackgroundGraceStore.current().durationMillis
+        if (elapsedMs < 0L || elapsedMs >= graceMs) {
+            val cleanup = LocalSessionCleanup()
+            cleanup.attempt { runtime.resumeFromBackground(nowMonotonicMs) }
+            cleanup.throwIfFailed()
+            return false
+        }
+        return runtime.resumeFromBackground(nowMonotonicMs)
     }
 
     fun close(

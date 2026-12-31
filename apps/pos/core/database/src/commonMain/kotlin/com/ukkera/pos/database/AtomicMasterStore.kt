@@ -647,6 +647,9 @@ public class AtomicMasterStore internal constructor(
     internal suspend fun lookupAtWriter(credentials: LocalGatewayCredentials, identity: OperationIdentity, verifier: RoomLocalAccessPrincipalVerifier): LookupReply =
         readAndLookupExecutor.lookupAtWriter(credentials, identity, verifier)
 
+    internal fun acceptsLanBusinessExecuteShape(request: MutationRequest): Boolean =
+        rpcBusinessAuthorizer.acceptsLanBusinessExecuteShape(request)
+
     internal suspend fun authorizeRpcBusiness(principal: AuthenticatedPrincipal?, access: LocalMasterRpcBusinessAccess, requireRecovery: Boolean, rpcAudience: RoomLocalDisplayRpcAudience? = null): LocalMasterRpcAccessResult =
         rpcBusinessAuthorizer.authorizeRpcBusiness(principal, access, requireRecovery, rpcAudience)
 

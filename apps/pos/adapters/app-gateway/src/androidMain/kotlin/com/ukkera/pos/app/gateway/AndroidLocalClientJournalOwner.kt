@@ -659,6 +659,12 @@ internal class AndroidClientJournalNative(
     private val inspectedKeys = HashMap<String, Pair<SecretKey, AndroidNativeKeySecurity>>()
     private var cachedAliases: MutableSet<String>? = null
     private var cachedHeadSecurity: AndroidNativeKeySecurity? = null
+    // Tracks the exact immutable file stamp and directory syncs just performed by publishPrepared()
+    // so finishPreparedWrite()'s immediate post-publish readSnapshot(force=true) and syncDirectories()
+    // do not repeat redundant eMMC fsync() barriers on the exact same already-synced file/dirs.
+    private var lastPublishedFileStamp: Stamp? = null
+    private var lastPublishedDirSynced: Boolean = false
+    private var lastPublishedArchiveDirSynced: Boolean = false
 
     private fun headMarkerFileName(journalId: DomainId): String =
         if (isReadViews) "${journalId.value}.rvh" else "${journalId.value}.heads"
@@ -741,13 +747,13 @@ internal class AndroidClientJournalNative(
                     known(written > 0 && written <= payload.size - offset)
                     offset += written
                 }
-                Os.fsync(descriptor.fd)
+                if (!isReadViews) Os.fsync(descriptor.fd)
                 closeDescriptor(descriptor)
             } finally {
                 if (!descriptor.closeStarted) closeDescriptor(descriptor)
             }
             Os.rename(tmp.path, target.path)
-            Os.fsync(heldDirectories.getValue(root).first.fd)
+            if (!isReadViews) Os.fsync(heldDirectories.getValue(root).first.fd)
         } finally {
             payload.fill(0)
         }
@@ -934,6 +940,7 @@ internal class AndroidClientJournalNative(
         }
         requireFile(before, maximum, allowEmpty = false)
         Os.remove(path.path)
+        lastPublishedArchiveDirSynced = false
         Os.fsync(heldDirectories.getValue(archiveDirectory).first.fd)
         assertBase()
     }
@@ -942,14 +949,21 @@ internal class AndroidClientJournalNative(
         stamp(Os.lstat(File(archiveDirectory, name).path)).sameFile(stamp(Os.lstat(File(directory, TEMPORARY).path)))
 
     override fun syncDirectories(archive: Boolean) {
-        if (archive) Os.fsync(heldDirectories.getValue(archiveDirectory).first.fd)
-        Os.fsync(heldDirectories.getValue(directory).first.fd)
+        if (isReadViews) return
+        val dirSynced = lastPublishedDirSynced
+        val archiveSynced = lastPublishedArchiveDirSynced
+        lastPublishedDirSynced = false
+        lastPublishedArchiveDirSynced = false
+        if (archive && !archiveSynced) Os.fsync(heldDirectories.getValue(archiveDirectory).first.fd)
+        if (!dirSynced) Os.fsync(heldDirectories.getValue(directory).first.fd)
     }
 
     override fun removeWriteAhead() {
         work.requireActive()
+        lastPublishedDirSynced = false
+        lastPublishedFileStamp = null
         Os.remove(File(directory, ClientJournalWriteCodecV1.FILE_NAME).path)
-        Os.fsync(heldDirectories.getValue(directory).first.fd)
+        if (!isReadViews) Os.fsync(heldDirectories.getValue(directory).first.fd)
     }
 
     override fun assertBase() {
@@ -1136,6 +1150,9 @@ internal class AndroidClientJournalNative(
         headMarkers.clear()
         headMarkersFile = null
         openedJournalId = null
+        lastPublishedFileStamp = null
+        lastPublishedDirSynced = false
+        lastPublishedArchiveDirSynced = false
         heldDirectories.clear(); ancestors.clear()
     }
 
@@ -1158,7 +1175,11 @@ internal class AndroidClientJournalNative(
         var bytes: ByteArray? = null
         try {
             known(before.sameFile(stamp(Os.fstat(descriptor.fd))))
-            if (force) Os.fsync(descriptor.fd)
+            if (force && !isReadViews) {
+                val alreadySynced = lastPublishedFileStamp?.let { before.sameFile(it) } == true
+                lastPublishedFileStamp = null
+                if (!alreadySynced) Os.fsync(descriptor.fd)
+            }
             bytes = readExact(descriptor.fd, before.size.toInt())
             known(before.sameFile(stamp(Os.fstat(descriptor.fd))) && before.sameFile(stamp(Os.lstat(path.path))))
             val mark = ClientJournalMark(before, digest(requireNotNull(bytes)).useWiped(::encodeHex))
@@ -1233,8 +1254,9 @@ internal class AndroidClientJournalNative(
                 known(count > 0 && count <= ciphertext.size - offset)
                 offset += count
             }
-            Os.fsync(descriptor.fd)
-            Os.fsync(heldDirectories.getValue(directory).first.fd)
+            if (!isReadViews) {
+                Os.fsync(descriptor.fd)
+            }
             val written = stamp(Os.fstat(descriptor.fd))
             requireFile(written, maximum, allowEmpty = false)
             known(written.sameIdentity(created) && written.size == ciphertext.size.toLong())
@@ -1262,12 +1284,21 @@ internal class AndroidClientJournalNative(
                     known(absent(destination))
                     Os.rename(temporary.path, destination.path)
                 }
-                Os.fsync(heldDirectories.getValue(archiveDirectory).first.fd)
-                Os.fsync(heldDirectories.getValue(directory).first.fd)
+                if (!isReadViews) {
+                    Os.fsync(heldDirectories.getValue(archiveDirectory).first.fd)
+                    Os.fsync(heldDirectories.getValue(directory).first.fd)
+                    lastPublishedArchiveDirSynced = true
+                    lastPublishedDirSynced = true
+                }
             } else {
                 Os.rename(temporary.path, destination.path)
-                Os.fsync(heldDirectories.getValue(directory).first.fd)
+                if (!isReadViews) {
+                    Os.fsync(heldDirectories.getValue(directory).first.fd)
+                    lastPublishedDirSynced = true
+                    lastPublishedArchiveDirSynced = false
+                }
             }
+            if (!isReadViews) lastPublishedFileStamp = written
             val after = readSnapshot(name, archive, maximum, allowTwoLinks = false, force = false)
             try {
                 known((after.mark.stamp as Stamp).sameIdentity(written) && (after.mark.stamp as Stamp).size == written.size &&
@@ -1297,14 +1328,22 @@ internal class AndroidClientJournalNative(
             known(before.sameFile(stamp(Os.lstat(temporary.path))))
             if (linked) known(before.sameFile(stamp(Os.lstat(destination.path))))
             work.requireActive()
+            lastPublishedFileStamp = null
+            lastPublishedDirSynced = false
+            lastPublishedArchiveDirSynced = false
             Os.remove(temporary.path)
-            Os.fsync(heldDirectories.getValue(directory).first.fd)
-            if (archive) Os.fsync(heldDirectories.getValue(archiveDirectory).first.fd)
+            if (!isReadViews) {
+                Os.fsync(heldDirectories.getValue(directory).first.fd)
+                if (archive) Os.fsync(heldDirectories.getValue(archiveDirectory).first.fd)
+            }
         } finally { pending.clear() }
     }
     override fun writeNewFile(name: String, bytes: ByteArray, maximum: Int): ClientJournalMark {
         val path = File(directory, name)
         known(bytes.size in 1..maximum)
+        lastPublishedFileStamp = null
+        lastPublishedDirSynced = false
+        lastPublishedArchiveDirSynced = false
         val descriptor = openDescriptor(path, OsConstants.O_RDWR or OsConstants.O_NONBLOCK or
             OsConstants.O_NOFOLLOW or OsConstants.O_CREAT or OsConstants.O_EXCL, FILE_MODE)
         try {
@@ -1318,8 +1357,10 @@ internal class AndroidClientJournalNative(
                 known(count > 0 && count <= bytes.size - offset)
                 offset += count
             }
-            Os.fsync(descriptor.fd)
-            Os.fsync(heldDirectories.getValue(directory).first.fd)
+            if (!isReadViews) {
+                Os.fsync(descriptor.fd)
+                Os.fsync(heldDirectories.getValue(directory).first.fd)
+            }
             val after = stamp(Os.fstat(descriptor.fd))
             requireFile(after, maximum, allowEmpty = false)
             known(before.sameIdentity(after) && after.size == bytes.size.toLong() &&

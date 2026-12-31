@@ -6,6 +6,7 @@ import android.hardware.usb.UsbDevice
 import android.hardware.usb.UsbManager
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -14,6 +15,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,6 +47,7 @@ import com.ukkera.pos.app.setup.isHostingLocalMaster
 import com.ukkera.pos.app.ui.AppLanguage
 import com.ukkera.pos.security.LocalSetupCompositionMode
 import com.ukkera.pos.security.LocalTrainingCompositionSlot
+import com.ukkera.pos.types.PosBackgroundGraceAndroid
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -74,6 +77,7 @@ open class PosApplication : Application() {
         }.getOrDefault(false)
         PosDiagAndroidBootstrap.initialize(this)
         PosDiag.configure(role = "android-app")
+        PosBackgroundGraceAndroid.init(applicationContext)
         installUncaughtCrashCapture()
         com.ukkera.pos.app.gateway.setup.LocalLanDiscoveryPlatformHooks.registerMulticastLockAcquirer {
             runCatching {
@@ -324,6 +328,9 @@ class MainActivity : ComponentActivity() {
             val trainingRole by app.trainingLocalClient.role.collectAsState(initial = null)
             val setupController by setup.controller.collectAsState()
             val setupPhase by setup.phase.collectAsState()
+            LaunchedEffect(setupController) {
+                setupController?.probeLanClientLiveness()
+            }
             val lanFlow = remember(setupController) {
                 setupController?.state?.map { it.lan }?.distinctUntilChanged()
             }
@@ -399,6 +406,12 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         visible = true
+        val nowMs = SystemClock.elapsedRealtime()
+        if (route == LocalStationEntryRoute.EMPLOYEE) {
+            runtime.resumeFromBackground(nowMs)
+        } else if (route == LocalStationEntryRoute.TRAINING_EMPLOYEE) {
+            (application as PosApplication).trainingRuntime.resumeFromBackground(nowMs)
+        }
         if (route != LocalStationEntryRoute.TRAINING_SETUP && route != LocalStationEntryRoute.TRAINING_EMPLOYEE) {
             setup.connect() // Existing-only shared startup for the live path.
         }
@@ -512,18 +525,21 @@ class MainActivity : ComponentActivity() {
             pairingDocumentHost?.close()
             pairingDocumentHost = null
         }
-        // Hide private UI on leaving the foreground (never on configuration changes such as
-        // rotation or plugging in a USB/BT HID barcode scanner); no branch service lifetime is tied to this.
-        // Retained credentials are revocation-only after detach; backgrounding is not a claimed
-        // master logout and never deletes the separate durable pending business journal.
+        // Pause background polling within the configured grace window instead of immediately
+        // revoking tokens on brief app switches (never on configuration changes such as rotation
+        // or plugging in a USB/BT HID barcode scanner). Exceeding the grace window locks cleanly
+        // on foreground return without claiming a remote Master logout or touching pending journals.
         if (!changingConfigurations) {
-            if (route == LocalStationEntryRoute.EMPLOYEE && !returningFromDocumentPicker) runtime.lock(runtime.navigator.token())
+            val nowMs = SystemClock.elapsedRealtime()
+            if (route == LocalStationEntryRoute.EMPLOYEE && !returningFromDocumentPicker) {
+                runtime.pauseForBackground(nowMs)
+            }
             if (route == LocalStationEntryRoute.TRAINING_SETUP) {
                 trainingSlot?.let { (application as PosApplication).lockTrainingPresentation(it) }
             }
             if (route == LocalStationEntryRoute.TRAINING_EMPLOYEE && !returningFromTrainingDocumentPicker) {
                 val training = (application as PosApplication).trainingRuntime
-                training.lock(training.navigator.token())
+                training.pauseForBackground(nowMs)
             }
         }
         PosDiag.info(

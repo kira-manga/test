@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pos_w16_bg_grace_title_en">Stay signed in when switching apps</string>
+    <string name="pos_w16_bg_grace_title_ar">البقاء مسجّل الدخول عند التبديل بين التطبيقات</string>
+    <string name="pos_w16_bg_grace_subtitle_en">Keeps your register open when you briefly switch apps on this device, and locks automatically if you stay away longer.</string>
+    <string name="pos_w16_bg_grace_subtitle_ar">يبقي شاشة الكاشير مفتوحة عند التبديل السريع بين التطبيقات على هذا الجهاز، ويقفل الجلسة تلقائيًا إذا غبت لفترة أطول.</string>
+    <string name="pos_w16_bg_grace_current_en">Current timeout: %1$s</string>
+    <string name="pos_w16_bg_grace_current_ar">المدة الحالية: %1$s</string>
+    <string name="pos_w16_bg_grace_saved_en">Saved on this device.</string>
+    <string name="pos_w16_bg_grace_saved_ar">تم الحفظ على هذا الجهاز.</string>
+    <string name="pos_w16_bg_grace_preset_5m_en">5 min</string>
+    <string name="pos_w16_bg_grace_preset_5m_ar">٥ دقائق</string>
+    <string name="pos_w16_bg_grace_preset_15m_en">15 min</string>
+    <string name="pos_w16_bg_grace_preset_15m_ar">١٥ دقيقة</string>
+    <string name="pos_w16_bg_grace_preset_30m_en">30 min</string>
+    <string name="pos_w16_bg_grace_preset_30m_ar">٣٠ دقيقة</string>
+    <string name="pos_w16_bg_grace_preset_60m_en">1 hour</string>
+    <string name="pos_w16_bg_grace_preset_60m_ar">ساعة واحدة</string>
+    <string name="pos_w16_bg_grace_preset_240m_en">4 hours</string>
+    <string name="pos_w16_bg_grace_preset_240m_ar">٤ ساعات</string>
+</resources>

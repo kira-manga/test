@@ -741,9 +741,21 @@ internal class LocalRpcMasterSessionIngress(
         ) return@authenticateScopedPeer null
         auth.stage = LocalMasterRpcReadStage.QUERY_AUTHORIZATION
         val allowed = if (retainedProtected) {
-            registration.authorizeChangesBusiness(
-                auth.credentials, access.profile, emptyList(), auth.peer, resolved.base.session, capacityOnly = true,
-            ).result == LocalMasterChangesRpcAccessResultV1.CAPACITY_ONLY
+            if (resolved.existing != null &&
+                access.profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS &&
+                registration.supportsFenceBackedOriginalReads() &&
+                registration.currentHistoryGeneration() >= 0L &&
+                resolved.binding.isWithinAuthoritativeExpiry(registration.observeMonotonicMoment())
+            ) {
+                // Reused fence-backed LAN_BUSINESS operation session: LocalMasterRpcSessionFence
+                // synchronously revokes resolved.base.session before any employee/session/device/
+                // policy commit, and the handler + Success still run full Room auth.
+                registration.isRetainedResourceSessionCurrent(auth.peer, resolved.base.session)
+            } else {
+                registration.authorizeChangesBusiness(
+                    auth.credentials, access.profile, emptyList(), auth.peer, resolved.base.session, capacityOnly = true,
+                ).result == LocalMasterChangesRpcAccessResultV1.CAPACITY_ONLY
+            }
         } else {
             registration.authorizeBusiness(
                 auth.credentials, access, requireRecovery = false, peer = auth.peer, resourceSession = resolved.base.session,
@@ -914,6 +926,7 @@ internal class LocalRpcMasterSessionIngress(
         currentCoroutineContext().ensureActive()
         auth.stage = LocalMasterRpcReadStage.PUBLICATION
         if (resolved.existing == null) {
+            var createdEntry: LocalRpcSessionEntry? = null
             val published = sessionRegistry.publishEntry(auth.peer, scope) {
                 LocalRpcSessionEntry(
                     physical = context.physicalSession,
@@ -923,12 +936,13 @@ internal class LocalRpcMasterSessionIngress(
                     scope = scope,
                     businessBearerDigest = auth.bearerDigest,
                     changesProfile = profile,
-                ).also { it.prefetchedChangesBatch.value = prefetchedBatch }
+                ).also { createdEntry = it }
             }
             if (!published) return@authenticateScopedPeer null
+            if (prefetchedBatch != null) createdEntry?.prefetchedChangesBatches?.put(scope.resource, prefetchedBatch)
             auth.markPublished()
-        } else {
-            resolved.existing.prefetchedChangesBatch.value = prefetchedBatch
+        } else if (prefetchedBatch != null) {
+            resolved.existing.prefetchedChangesBatches.put(scope.resource, prefetchedBatch)
         }
         auth.stage = LocalMasterRpcReadStage.FINAL_STATE
         scope.takeIf { !isRetired() && auth.peer.isCurrent() && it.session.isActive }
@@ -998,7 +1012,7 @@ internal class LocalRpcMasterSessionIngress(
                         ?: return@withCallback false
                     val verifiedCut = if (context.operation == RpcAuthorizationOperation.Success &&
                         profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS) {
-                        entry.lastVerifiedChangesCut.value
+                        entry.verifiedChangesCuts.remove(context.scope.resource)
                     } else null
                     val observedNow = if (verifiedCut != null) registration.observeMonotonicMoment() else null
                     val fastSuccess = verifiedCut != null &&
@@ -1010,8 +1024,7 @@ internal class LocalRpcMasterSessionIngress(
                         entry.binding.isWithinAuthoritativeExpiry(observedNow) &&
                         isSameFreshChangesClockWindow(verifiedCut.observedAt, observedNow) &&
                         registration.isRetainedResourceSessionCurrent(entry.peer, entry.scope.session) &&
-                        changesFamilies.current(entry.scope.session, family) &&
-                        entry.lastVerifiedChangesCut.compareAndSet(verifiedCut, null)
+                        changesFamilies.current(entry.scope.session, family)
                     if (fastSuccess) {
                         stage = LocalMasterRpcReadStage.AUTHORIZATION_BINDING
                         true
@@ -1148,11 +1161,31 @@ internal class LocalRpcMasterSessionIngress(
                         ).result == LocalMasterChangesRpcAccessResultV1.CAPACITY_ONLY
                     }
                 } else {
-                    stage = LocalMasterRpcReadStage.QUERY_AUTHORIZATION
-                    registration.authorizeBusiness(
-                        credentials, access, requireRecovery = recovery,
-                        peer = entry.peer, resourceSession = entry.scope.session,
-                    )
+                    val verifiedBusiness = if (context.operation == RpcAuthorizationOperation.Success &&
+                        profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS &&
+                        registration.supportsFenceBackedOriginalReads()
+                    ) {
+                        entry.verifiedBusinessSuccesses.remove(context.scope.resource)
+                    } else null
+                    val observedNow = if (verifiedBusiness != null) registration.observeMonotonicMoment() else null
+                    val fastBusinessSuccess = verifiedBusiness != null &&
+                        verifiedBusiness.procedure == context.procedureName &&
+                        verifiedBusiness.resource == context.scope.resource &&
+                        verifiedBusiness.historyGeneration >= 0L &&
+                        registration.currentHistoryGeneration() == verifiedBusiness.historyGeneration &&
+                        entry.binding.isWithinAuthoritativeExpiry(observedNow) &&
+                        isSameFreshChangesClockWindow(verifiedBusiness.observedAt, observedNow) &&
+                        registration.isRetainedResourceSessionCurrent(entry.peer, entry.scope.session) &&
+                        businessOperations.current(entry.scope.session, operation)
+                    if (fastBusinessSuccess) {
+                        true
+                    } else {
+                        stage = LocalMasterRpcReadStage.QUERY_AUTHORIZATION
+                        registration.authorizeBusiness(
+                            credentials, access, requireRecovery = recovery,
+                            peer = entry.peer, resourceSession = entry.scope.session,
+                        )
+                    }
                 }
                 currentCoroutineContext().ensureActive()
                 stage = LocalMasterRpcReadStage.AUTHORIZATION_FINAL
@@ -1430,8 +1463,8 @@ internal class LocalRpcMasterSessionIngress(
                         profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS &&
                         historyGenBeforeCall >= 0L
                     ) {
-                        val candidate = entry.prefetchedChangesBatch.value
                         val scopeResource = context.authorizationScope?.resource
+                        val candidate = scopeResource?.let { entry.prefetchedChangesBatches.remove(it) }
                         if (candidate != null &&
                             candidate.procedure == procedure &&
                             candidate.resource == scopeResource &&
@@ -1439,8 +1472,7 @@ internal class LocalRpcMasterSessionIngress(
                             candidate.historyGeneration == historyGenBeforeCall &&
                             isSameFreshChangesClockWindow(candidate.observedAt, observedBeforeCall) &&
                             entry.binding.isWithinAuthoritativeExpiry(observedBeforeCall) &&
-                            registration.isRetainedResourceSessionCurrent(entry.peer, entry.scope.session) &&
-                            entry.prefetchedChangesBatch.compareAndSet(candidate, null)
+                            registration.isRetainedResourceSessionCurrent(entry.peer, entry.scope.session)
                         ) {
                             consumePrefetched(candidate.snapshots)
                         } else null
@@ -1470,15 +1502,18 @@ internal class LocalRpcMasterSessionIngress(
                             historyGenBeforeCall >= 0L &&
                             registration.currentHistoryGeneration() == historyGenBeforeCall
                         ) {
-                            entry.lastVerifiedChangesCut.value = VerifiedChangesCut(
-                                procedure = procedure,
-                                resource = scopeResource,
-                                projection = verifiedProjection,
-                                historyGeneration = historyGenBeforeCall,
-                                observedAt = observedBeforeCall,
+                            entry.verifiedChangesCuts.put(
+                                scopeResource,
+                                VerifiedChangesCut(
+                                    procedure = procedure,
+                                    resource = scopeResource,
+                                    projection = verifiedProjection,
+                                    historyGeneration = historyGenBeforeCall,
+                                    observedAt = observedBeforeCall,
+                                ),
                             )
-                        } else {
-                            entry.lastVerifiedChangesCut.value = null
+                        } else if (scopeResource != null) {
+                            entry.verifiedChangesCuts.remove(scopeResource)
                         }
                         true
                     } else {
@@ -1493,7 +1528,7 @@ internal class LocalRpcMasterSessionIngress(
                     if (!current || !changesFamilies.current(entry.scope.session, family) ||
                         isRetired() || !entry.peer.isCurrent() || !entry.scope.session.isActive
                     ) {
-                        entry.lastVerifiedChangesCut.value = null
+                        context.authorizationScope?.resource?.let { entry.verifiedChangesCuts.remove(it) }
                         return@withCallback unavailable(LocalMasterChangesFailureV1.CURSOR_EXPIRED)
                     }
                     stage = LocalMasterRpcReadStage.FINAL_STATE
@@ -1576,7 +1611,27 @@ internal class LocalRpcMasterSessionIngress(
                     return@withCallback businessUnavailable()
                 }
                 try {
-                    if (!registration.authorizeBusiness(
+                    val scopeResource = context.authorizationScope?.resource
+                    val fenceBackedLan = profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS &&
+                        registration.supportsFenceBackedOriginalReads()
+                    val historyGenBefore = if (fenceBackedLan) registration.currentHistoryGeneration() else -1L
+                    val observedBefore = if (historyGenBefore >= 0L) registration.observeMonotonicMoment() else null
+                    // For fence-backed LAN_BUSINESS Execute, validate the exact profile/shape/
+                    // non-physical gate in-memory and let the atomic Room execute transaction run
+                    // full principal/prepare/policy authorization once instead of preparing the
+                    // entire stock/order graph twice. authorizeBusiness(Success) still runs full
+                    // requireRecovery=true disclosure authorization after commit before wire send.
+                    val directLanExecute = fenceBackedLan &&
+                        original is LocalMasterRpcBusinessAccess.Execute &&
+                        historyGenBefore >= 0L &&
+                        entry.binding.isWithinAuthoritativeExpiry(observedBefore) &&
+                        registration.isRetainedResourceSessionCurrent(entry.peer, entry.scope.session)
+                    if (directLanExecute) {
+                        if (!registration.acceptsLanBusinessExecuteShape(original.request)) {
+                            reportLocalMasterRpcReadFailure(LocalMasterRpcReadStage.QUERY_AUTHORIZATION, IllegalStateException())
+                            return@withCallback businessUnavailable()
+                        }
+                    } else if (!registration.authorizeBusiness(
                             credentials, original, requireRecovery = false,
                             peer = entry.peer, resourceSession = entry.scope.session,
                         )
@@ -1586,6 +1641,17 @@ internal class LocalRpcMasterSessionIngress(
                     }
                     val result = call(credentials, entry.peer, entry.scope.session)
                     currentCoroutineContext().ensureActive()
+                    if (directLanExecute && result is com.ukkera.pos.database.MutationReply.Deferred &&
+                        result.reason in setOf(
+                            com.ukkera.pos.database.DeferredReason.AUTHORIZATION_DENIED,
+                            com.ukkera.pos.database.DeferredReason.WRONG_SCOPE,
+                            com.ukkera.pos.database.DeferredReason.UNKNOWN_COMMAND,
+                            com.ukkera.pos.database.DeferredReason.MALFORMED_REQUEST,
+                        )
+                    ) {
+                        reportLocalMasterRpcReadFailure(LocalMasterRpcReadStage.QUERY_AUTHORIZATION, IllegalStateException())
+                        return@withCallback businessUnavailable()
+                    }
                     // The protected operation has settled. Revocation does not roll it back;
                     // a denied/stale output remains undisclosed and recoverable by its original.
                     // For retained-protected profiles (LAN_BUSINESS/WAREHOUSES), this private
@@ -1593,6 +1659,25 @@ internal class LocalRpcMasterSessionIngress(
                     // authorize(Success) before transmission, and LocalMasterRpcSessionFence
                     // synchronously flips entry.scope.session.isActive on any relevant write (#896).
                     val current = if (usesRetainedProtectedCheck(profile)) {
+                        // For LAN_BUSINESS Lookup, authorizeBusiness(Lookup) above already checked
+                        // recoveryPolicy + direct-lookup disclosure requirements; if historyGeneration
+                        // is unchanged, allow authorizeBusiness(Success) to reuse that verified cut once.
+                        if (fenceBackedLan && original is LocalMasterRpcBusinessAccess.Lookup &&
+                            scopeResource != null && historyGenBefore >= 0L &&
+                            registration.currentHistoryGeneration() == historyGenBefore
+                        ) {
+                            entry.verifiedBusinessSuccesses.put(
+                                scopeResource,
+                                VerifiedBusinessSuccess(
+                                    procedure = procName,
+                                    resource = scopeResource,
+                                    historyGeneration = historyGenBefore,
+                                    observedAt = observedBefore,
+                                ),
+                            )
+                        } else if (scopeResource != null) {
+                            entry.verifiedBusinessSuccesses.remove(scopeResource)
+                        }
                         true
                     } else {
                         registration.authorizeBusiness(
@@ -1607,6 +1692,7 @@ internal class LocalRpcMasterSessionIngress(
                         !businessOperations.current(entry.scope.session, operation) ||
                         isRetired() || !entry.peer.isCurrent() || !entry.scope.session.isActive
                     ) {
+                        scopeResource?.let { entry.verifiedBusinessSuccesses.remove(it) }
                         reportLocalMasterRpcReadFailure(LocalMasterRpcReadStage.AUTHORIZATION_FINAL, IllegalStateException())
                         return@withCallback businessUnavailable()
                     }

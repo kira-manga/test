@@ -26,9 +26,12 @@ import com.ukkera.pos.security.SecurityAction
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.OperationId
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 public enum class CashCustodianProvisionStatus {
     CONFIGURED,
@@ -66,6 +69,8 @@ private sealed interface CleanStageSubmitOutcome {
     data class NotStaged(val problem: LocalServiceProblem) : CleanStageSubmitOutcome
     data object Failed : CleanStageSubmitOutcome
 }
+
+private const val ACK_CLEANUP_TIMEOUT_MILLIS: Long = 2_000L
 
 private suspend fun acknowledgeCleanly(
     workflows: LocalWorkflowGateway,
@@ -114,12 +119,20 @@ private suspend fun stageSubmitAndAckCleanly(
             }
             when (submitted) {
                 is LocalOperationResult.Recorded -> {
-                    acknowledgeCleanly(workflows, submitted.operationId)
+                    withContext(NonCancellable) {
+                        withTimeoutOrNull(ACK_CLEANUP_TIMEOUT_MILLIS) {
+                            acknowledgeCleanly(workflows, submitted.operationId)
+                        }
+                    }
                     CleanStageSubmitOutcome.Recorded(submitted)
                 }
                 is LocalOperationResult.Pending -> {
                     if (submitted.operation.phase == LocalPendingPhase.RECORDED_UNACKNOWLEDGED) {
-                        acknowledgeCleanly(workflows, submitted.operation.operationId)
+                        withContext(NonCancellable) {
+                            withTimeoutOrNull(ACK_CLEANUP_TIMEOUT_MILLIS) {
+                                acknowledgeCleanly(workflows, submitted.operation.operationId)
+                            }
+                        }
                     }
                     CleanStageSubmitOutcome.Failed
                 }
@@ -132,7 +145,11 @@ private suspend fun stageSubmitAndAckCleanly(
                         null
                     }
                     if (lookedUp is LocalOperationResult.Recorded) {
-                        acknowledgeCleanly(workflows, lookedUp.operationId)
+                        withContext(NonCancellable) {
+                            withTimeoutOrNull(ACK_CLEANUP_TIMEOUT_MILLIS) {
+                                acknowledgeCleanly(workflows, lookedUp.operationId)
+                            }
+                        }
                         CleanStageSubmitOutcome.Recorded(lookedUp)
                     } else {
                         CleanStageSubmitOutcome.Failed

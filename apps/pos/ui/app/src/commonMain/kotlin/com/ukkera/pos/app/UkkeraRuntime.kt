@@ -34,6 +34,8 @@ import com.ukkera.pos.security.InteractiveSessionFence
 import com.ukkera.pos.security.LocalSetupCompositionMode
 import com.ukkera.pos.security.SessionFenceTicket
 import com.ukkera.pos.types.DomainId
+import com.ukkera.pos.types.PosBackgroundGraceStore
+import com.ukkera.pos.types.posMonotonicMillis
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -50,6 +52,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.koin.core.qualifier.named
@@ -119,11 +122,17 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
     private var centralSession: CentralUiSession? = null
     private var retailRootLifetime = LocalRetailPhysicalLifetime()
     private val cleanupScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val backgroundPausedFlow = MutableStateFlow(false)
+    val backgroundPaused: StateFlow<Boolean> = backgroundPausedFlow.asStateFlow()
+    private var backgroundedAtMs: Long? = null
+    private var backgroundPausedEntryId: Long? = null
+    private var lastForegroundResumeAtMs: Long = -1L
     internal val globalPendingCoordinator: GlobalPendingOperationsCoordinator = GlobalPendingOperationsCoordinator(
         scope = cleanupScope,
         activeSession = { branchSession },
         isOperationalSession = {
             !closed &&
+                !backgroundPausedFlow.value &&
                 !presentation.value.training &&
                 navigator.state.value.root == SecurityRoot.BRANCH_WORKSPACE &&
                 navigator.state.value.selectedArea != AppArea.SESSION &&
@@ -622,6 +631,15 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
             // the first periodic background check to avoid an immediate duplicate CURRENT RPC.
             delay(15_000) // scheduling only, never expiry/monotonic authority or a cloud lease
             if (!currentOwner()) break
+            if (backgroundPausedFlow.value) {
+                backgroundPausedFlow.first { !it }
+                if (!currentOwner()) break
+            }
+            val sinceResumeMs = posMonotonicMillis() - lastForegroundResumeAtMs
+            if (lastForegroundResumeAtMs >= 0L && sinceResumeMs in 0L until 3_000L) {
+                delay(3_000L - sinceResumeMs)
+                if (!currentOwner() || backgroundPausedFlow.value) continue
+            }
             val requestedAttachment = session.attachmentKey
             val result = try { session.current() }
             catch (cancelled: CancellationException) { throw cancelled }
@@ -1060,6 +1078,101 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
         }
     }
 
+    /**
+     * Suspends live workflow/session polling while the app is backgrounded without closing the
+     * active [BranchUiSession], clearing drafts, or revoking Master tokens.
+     */
+    fun pauseBackgroundPolling() {
+        if (closed) return
+        backgroundPausedFlow.value = true
+        if (navigator.state.value.root == SecurityRoot.BRANCH_WORKSPACE) {
+            val activeId = navigator.state.value.activeEntry.id
+            backgroundPausedEntryId = activeId
+            rootScope.pauseDepartingEntry(activeId)
+        }
+    }
+
+    /**
+     * Resumes workflow/session polling after returning to the foreground within the grace window,
+     * preserving the exact active screen and [BranchUiSession].
+     */
+    fun resumeBackgroundPolling() {
+        if (closed) return
+        lastForegroundResumeAtMs = posMonotonicMillis()
+        backgroundPausedFlow.value = false
+        val pausedEntryId = backgroundPausedEntryId
+        backgroundPausedEntryId = null
+        if (pausedEntryId != null &&
+            navigator.state.value.root == SecurityRoot.BRANCH_WORKSPACE &&
+            navigator.state.value.activeEntry.id == pausedEntryId
+        ) {
+            rootScope.resumePausedEntry(pausedEntryId)
+        }
+    }
+
+    /**
+     * Records background departure and pauses background polling without locking the session.
+     * Repeated calls before a foreground resume preserve the original monotonic pause timestamp
+     * so the configured grace window cannot be extended.
+     */
+    fun pauseForBackground(nowMonotonicMs: Long = posMonotonicMillis()) {
+        if (closed) return
+        val activeWorkspace = navigator.state.value.isWorkspace ||
+            branchSession != null ||
+            centralSession != null ||
+            presentation.value.training
+        if (activeWorkspace && backgroundedAtMs == null) {
+            backgroundedAtMs = nowMonotonicMs
+        }
+        pauseBackgroundPolling()
+        PosDiag.info(
+            component = "ui.runtime",
+            event = "pause_for_background",
+            fields = mapOf("activeWorkspace" to activeWorkspace.toString()),
+        )
+    }
+
+    /**
+     * Evaluates elapsed background time against [PosBackgroundGraceStore.current].
+     * Returns `true` when the active session stays unlocked (within grace or not previously
+     * paused), or `false` when the grace window expired and the session was locked cleanly.
+     */
+    fun resumeFromBackground(nowMonotonicMs: Long = posMonotonicMillis()): Boolean {
+        if (closed) return false
+        val pausedAt = backgroundedAtMs
+        backgroundedAtMs = null
+        if (pausedAt == null) {
+            if (backgroundPausedFlow.value) resumeBackgroundPolling()
+            return true
+        }
+        val elapsedMs = nowMonotonicMs - pausedAt
+        val graceMs = PosBackgroundGraceStore.current().durationMillis
+        if (elapsedMs < 0L || elapsedMs >= graceMs) {
+            backgroundPausedFlow.value = false
+            backgroundPausedEntryId = null
+            PosDiag.info(
+                component = "ui.runtime",
+                event = "resume_from_background_expired",
+                fields = mapOf("elapsedMs" to elapsedMs.toString(), "graceMs" to graceMs.toString()),
+            )
+            if (navigator.state.value.isWorkspace ||
+                branchSession != null ||
+                centralSession != null ||
+                presentation.value.training
+            ) {
+                lock(navigator.token())
+            }
+            return false
+        }
+        resumeBackgroundPolling()
+        PosDiag.info(
+            component = "ui.runtime",
+            event = "resume_from_background_preserved",
+            fields = mapOf("elapsedMs" to elapsedMs.toString(), "graceMs" to graceMs.toString()),
+        )
+        return true
+    }
+
     internal fun localSessionFor(token: NavigationToken): BranchUiSession? =
         if (!closed && !presentation.value.training && navigator.isCurrent(token) &&
             navigator.state.value.root == SecurityRoot.BRANCH_WORKSPACE &&
@@ -1166,6 +1279,9 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
     }
 
     private fun changeRoot(root: SecurityRoot, display: SessionDisplayContext? = null, training: TrainingWorkspace? = null): Boolean {
+        backgroundedAtMs = null
+        backgroundPausedEntryId = null
+        backgroundPausedFlow.value = false
         globalPendingCoordinator.reset()
         pendingExitPlatform = null
         activeMediaTicket = null
@@ -1253,6 +1369,9 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
         val wasClosed = closed
         if (!wasClosed) syncPersistedRouteCheckpoint()
         closed = true // Fence reentrant and late UI callbacks before any negative traversal.
+        backgroundedAtMs = null
+        backgroundPausedEntryId = null
+        backgroundPausedFlow.value = false
         globalPendingCoordinator.reset()
         pendingExitPlatform = null
         activeMediaTicket = null
@@ -1341,6 +1460,9 @@ internal class UiRootScope(val koinScope: Scope, val session: UiRootSession) : V
         val cleanup = LocalSessionCleanup()
         localEntries.filter { it.entryId == entryId }.forEach { entry -> cleanup.attempt { entry.pauseLocalEntry() } }
         cleanup.throwIfFailed()
+    }
+    fun resumePausedEntry(entryId: Long) {
+        localEntries.filter { it.entryId == entryId }.forEach { entry -> entry.resumePausedLocalEntry() }
     }
     fun refreshActiveEntry(token: NavigationToken) {
         localEntries.firstOrNull { it.entryId == token.entryId }?.refreshActive(token)
@@ -1520,6 +1642,17 @@ internal class EntryViewModel(val entryId: Long, val resources: EntryState, priv
         val cleanup = LocalSessionCleanup()
         cleanup.attempt { localController?.pauseForBackground() }
         cleanup.throwIfFailed()
+    }
+    /** Resumes a background-paused workflow controller without clearing drafts, forms, or loaded pages. */
+    fun resumePausedLocalEntry() {
+        localController?.let { controller ->
+            val st = controller.state.value
+            controller.activate(
+                workflow = st.workflow,
+                reference = st.reference,
+                food = if (st.workflow == LocalWorkflow.FOOD || st.workflow == LocalWorkflow.KITCHEN) st.foodQuery else null,
+            )
+        }
     }
     /** Calmly reloads live data for the active screen without rotating the session attachment. */
     fun refreshActive(token: NavigationToken) {

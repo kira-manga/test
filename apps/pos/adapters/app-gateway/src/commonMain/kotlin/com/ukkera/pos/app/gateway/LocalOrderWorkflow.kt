@@ -223,35 +223,78 @@ private suspend fun orderSelectionForm(access: GatewayAccess, version: Int, exis
     // Never erase a valid variant/modifier/portion split merely because this bounded editor does
     // not yet represent it. Such orders remain read-only until the actual editor is installed.
     if (existing != null && !editableSelection(existing)) return null
-    val cut = suppliedCut ?: configurationRead(access, LocalConfigurationQueryV1(LocalConfigurationProfile.SKU, limit = 1))
-    val revision = cut.page.catalogRevision ?: return null
-    // Retain only exact initial labels. The line picker reads all authorized pages itself;
-    // the editor's catalog revision remains pinned, never silently updated while selecting.
-    val choices = cut.page.items.filter { it.active == true && it.id == selectedSku }.map {
-        LocalReferenceChoice(LocalRecordReference(LocalRecordKind.SKU, it.id, it.revision), names(it.names, it.id))
-    }.toMutableList()
+    val choices = mutableListOf<LocalReferenceChoice>()
     val initial = mutableListOf<LocalInputLine>()
-    if (existing != null) for (line in existing.selection.lines) {
-        val detail = skuDetail(access, line.itemId).first
-        val validUnit = if (line.conversionId != null) {
-            detail.conversions.any {
-                it.id == line.conversionId && it.revision == line.conversionRevision && it.sourceUnitId == line.quantity.unitId
+    val revision: com.ukkera.pos.types.Revision
+    if (existing != null && suppliedCut == null) {
+        // Every existing order line requires its SKU detail read anyway, and each SKU detail
+        // read already returns the pinned catalogRevision at the same coherent cut. Skipping
+        // the extra SKU(limit=1) read and deduplicating repeated SKUs eliminates redundant RPCs.
+        var observedCatalogRevision: com.ukkera.pos.types.Revision? = null
+        val skuDetailCache = HashMap<DomainId, LocalConfigurationDetailV1.Sku>(existing.selection.lines.size * 2)
+        for (line in existing.selection.lines) {
+            val detail = skuDetailCache[line.itemId] ?: run {
+                val page = configurationRead(access, LocalConfigurationQueryV1(LocalConfigurationProfile.SKU, id = line.itemId)).page
+                val loadedDetail = page.detail as? LocalConfigurationDetailV1.Sku ?: invalid(LocalField.SKU_ID)
+                val row = page.items.singleOrNull() ?: invalid(LocalField.SKU_ID)
+                if (row.id != line.itemId || loadedDetail.skuId != line.itemId) unavailable()
+                if (observedCatalogRevision == null) observedCatalogRevision = page.catalogRevision
+                skuDetailCache[line.itemId] = loadedDetail
+                loadedDetail
             }
-        } else {
-            detail.baseUnitId == line.quantity.unitId && detail.quantityScale == line.quantity.scale
+            val validUnit = if (line.conversionId != null) {
+                detail.conversions.any {
+                    it.id == line.conversionId && it.revision == line.conversionRevision && it.sourceUnitId == line.quantity.unitId
+                }
+            } else {
+                detail.baseUnitId == line.quantity.unitId && detail.quantityScale == line.quantity.scale
+            }
+            if (!detail.active || !detail.canSell || detail.fulfillment != LocalFulfillmentV1.RETAIL || !validUnit) return null
+            val ref = LocalRecordReference(LocalRecordKind.SKU, detail.skuId, detail.skuRevision)
+            choices.removeAll { it.reference.id == detail.skuId }
+            choices += LocalReferenceChoice(ref, names(detail.names, detail.skuId))
+            val lineScalars = buildList {
+                add(LocalScalarInput(LocalField.SKU_ID, LocalScalarValue.Reference(ref)))
+                add(LocalScalarInput(LocalField.PORTION_ID, LocalScalarValue.Identifier(line.portionId)))
+                add(LocalScalarInput(LocalField.QUANTITY, LocalScalarValue.Decimal(fixedDecimal(line.quantity.scaled, line.quantity.scale))))
+                line.serialId?.let { add(LocalScalarInput(LocalField.SERIAL_ID, LocalScalarValue.Identifier(it))) }
+                line.conversionId?.let { add(LocalScalarInput(LocalField.CONVERSION_ID, LocalScalarValue.Identifier(it))) }
+            }
+            initial += LocalInputLine(line.lineId, lineScalars)
         }
-        if (!detail.active || !detail.canSell || detail.fulfillment != LocalFulfillmentV1.RETAIL || !validUnit) return null
-        val ref = LocalRecordReference(LocalRecordKind.SKU, detail.skuId, detail.skuRevision)
-        choices.removeAll { it.reference.id == detail.skuId }
-        choices += LocalReferenceChoice(ref, names(detail.names, detail.skuId))
-        val lineScalars = buildList {
-            add(LocalScalarInput(LocalField.SKU_ID, LocalScalarValue.Reference(ref)))
-            add(LocalScalarInput(LocalField.PORTION_ID, LocalScalarValue.Identifier(line.portionId)))
-            add(LocalScalarInput(LocalField.QUANTITY, LocalScalarValue.Decimal(fixedDecimal(line.quantity.scaled, line.quantity.scale))))
-            line.serialId?.let { add(LocalScalarInput(LocalField.SERIAL_ID, LocalScalarValue.Identifier(it))) }
-            line.conversionId?.let { add(LocalScalarInput(LocalField.CONVERSION_ID, LocalScalarValue.Identifier(it))) }
+        revision = observedCatalogRevision
+            ?: configurationRead(access, LocalConfigurationQueryV1(LocalConfigurationProfile.SKU, limit = 1)).page.catalogRevision
+            ?: return null
+    } else {
+        val cut = suppliedCut ?: configurationRead(access, LocalConfigurationQueryV1(LocalConfigurationProfile.SKU, limit = 1))
+        revision = cut.page.catalogRevision ?: return null
+        // Retain only exact initial labels. The line picker reads all authorized pages itself;
+        // the editor's catalog revision remains pinned, never silently updated while selecting.
+        choices += cut.page.items.filter { it.active == true && it.id == selectedSku }.map {
+            LocalReferenceChoice(LocalRecordReference(LocalRecordKind.SKU, it.id, it.revision), names(it.names, it.id))
         }
-        initial += LocalInputLine(line.lineId, lineScalars)
+        if (existing != null) for (line in existing.selection.lines) {
+            val detail = skuDetail(access, line.itemId).first
+            val validUnit = if (line.conversionId != null) {
+                detail.conversions.any {
+                    it.id == line.conversionId && it.revision == line.conversionRevision && it.sourceUnitId == line.quantity.unitId
+                }
+            } else {
+                detail.baseUnitId == line.quantity.unitId && detail.quantityScale == line.quantity.scale
+            }
+            if (!detail.active || !detail.canSell || detail.fulfillment != LocalFulfillmentV1.RETAIL || !validUnit) return null
+            val ref = LocalRecordReference(LocalRecordKind.SKU, detail.skuId, detail.skuRevision)
+            choices.removeAll { it.reference.id == detail.skuId }
+            choices += LocalReferenceChoice(ref, names(detail.names, detail.skuId))
+            val lineScalars = buildList {
+                add(LocalScalarInput(LocalField.SKU_ID, LocalScalarValue.Reference(ref)))
+                add(LocalScalarInput(LocalField.PORTION_ID, LocalScalarValue.Identifier(line.portionId)))
+                add(LocalScalarInput(LocalField.QUANTITY, LocalScalarValue.Decimal(fixedDecimal(line.quantity.scaled, line.quantity.scale))))
+                line.serialId?.let { add(LocalScalarInput(LocalField.SERIAL_ID, LocalScalarValue.Identifier(it))) }
+                line.conversionId?.let { add(LocalScalarInput(LocalField.CONVERSION_ID, LocalScalarValue.Identifier(it))) }
+            }
+            initial += LocalInputLine(line.lineId, lineScalars)
+        }
     }
     val selected = selectedSku?.let { id -> choices.singleOrNull { it.reference.id == id } }
     val currency = existing?.selection?.currency ?: access.branchCurrency

@@ -31,7 +31,11 @@ import com.ukkera.pos.database.CommandKey
 import com.ukkera.pos.database.DeferredReason
 import com.ukkera.pos.database.LocalMasterClient
 import com.ukkera.pos.database.LocalMasterClientResultAcceptance
+import com.ukkera.pos.database.LocalMasterChangesBatchClient
+import com.ukkera.pos.database.LocalMasterChangesBatchReplyV1
 import com.ukkera.pos.database.LocalMasterChangesClient
+import com.ukkera.pos.database.LocalMasterChangesReplyV1
+import com.ukkera.pos.database.LocalMasterChangeCursorV1
 import com.ukkera.pos.database.LocalMasterEndpoint
 import com.ukkera.pos.database.LocalMasterRpcWorkflowProfile
 import com.ukkera.pos.database.LocalMasterLanBusinessRpcKeysV1
@@ -43,6 +47,11 @@ import com.ukkera.pos.database.ReadFailure
 import com.ukkera.pos.database.ReadKey
 import com.ukkera.pos.database.ReadReply
 import com.ukkera.pos.database.ReadRequest
+import com.ukkera.pos.sales.store.LocalCashQueryV1
+import com.ukkera.pos.sales.store.LocalCashReadCodec
+import com.ukkera.pos.sales.store.LocalOrderQueryV1
+import com.ukkera.pos.sales.store.LocalOrderReadCodec
+import com.ukkera.pos.sales.store.LocalOrderReadCodecV2
 import com.ukkera.pos.sales.store.LocalPaymentCorrectionCodec
 import com.ukkera.pos.sales.store.LocalPaymentCorrectionCodecV2
 import com.ukkera.pos.sales.store.LocalRetailCustomerReceiptCodec
@@ -56,7 +65,9 @@ import com.ukkera.pos.security.LocalSessionViewResult
 import com.ukkera.pos.security.LocalLoginIdentifier
 import com.ukkera.pos.security.PayloadDigest
 import com.ukkera.pos.security.Permission
+import com.ukkera.pos.security.PermissionVerb
 import com.ukkera.pos.security.SecurityAction
+import com.ukkera.pos.security.SessionGeneration
 import com.ukkera.pos.recovery.OperationIdentity
 import com.ukkera.pos.sales.store.LocalBranchReportExportCodecV1
 import com.ukkera.pos.sales.store.LocalBranchReportReadCodec
@@ -288,10 +299,127 @@ public class LocalEndpointWorkflowGateway(
         remotePhysicalInstallation = remotePhysicalInstallation,
         branchCurrency = branchCurrency,
     )
+    /** Bounded in-memory record of Master-verified recorded results in THIS live gateway session
+     * (never persisted to disk). Eliminates the redundant post-submit lookup RPC inside
+     * acknowledgeRecorded() on LAN_BUSINESS when sessionId, generation, policyRevision, identity,
+     * and retained result match identically. */
+    private data class RecentlyVerifiedRecordedV1(
+        val sessionId: DomainId,
+        val sessionGeneration: SessionGeneration,
+        val policyRevision: Revision,
+        val identity: OperationIdentity,
+        val result: StoredKernelResultV1,
+    )
+    private val recentlyVerifiedRecorded = LinkedHashMap<OperationId, RecentlyVerifiedRecordedV1>(16)
+
+    /** Bounded non-authoritative selector-key hint mapping recently staged orderId -> distinct SKU IDs
+     * so opening the Payment sheet for a brand-new orderId fetches all projections in ONE coherent
+     * Master `pos.changes.snapshot-batch` RPC instead of sequential discovery `snapshot` RPCs. */
+    private val recentOrderSkuHints = LinkedHashMap<DomainId, List<DomainId>>(16)
+
+    private val checkoutPrefetchClient: OrderCheckoutPrefetchChangesClient? =
+        if (endpoint is LocalMasterChangesClient && endpoint is LocalMasterChangesBatchClient &&
+            (installed.isLanBusiness || !installed.isRestricted)
+        ) {
+            OrderCheckoutPrefetchChangesClient(endpoint, endpoint)
+        } else null
+
     private val readViews: LocalWorkflowReadViewCoordinator? = (endpoint as? LocalMasterChangesClient)?.let { client ->
-        journal.readViews?.let { store -> LocalWorkflowReadViewCoordinator(client, store,
-            installed.directoryProfile ?: LocalMasterRpcWorkflowProfile.LAN_BUSINESS,
-            allowMasterLocalOnlyFallback = !installed.isRestricted) }
+        journal.readViews?.let { store ->
+            val changesClient = checkoutPrefetchClient ?: client
+            LocalWorkflowReadViewCoordinator(
+                changesClient,
+                store,
+                installed.directoryProfile ?: LocalMasterRpcWorkflowProfile.LAN_BUSINESS,
+                allowMasterLocalOnlyFallback = !installed.isRestricted,
+            )
+        }
+    }
+
+    private fun recordRecentlyVerified(access: GatewayAccess, entry: StoredClientIntentV1, result: StoredKernelResultV1) {
+        if (!installed.isLanBusiness || entry.localAction in physicalActions || entry.actionApproval != null) return
+        if (recentlyVerifiedRecorded.size >= 64 && entry.operationId !in recentlyVerifiedRecorded) {
+            val oldest = recentlyVerifiedRecorded.entries.iterator()
+            if (oldest.hasNext()) { oldest.next(); oldest.remove() }
+        }
+        recentlyVerifiedRecorded[entry.operationId] = RecentlyVerifiedRecordedV1(
+            sessionId = access.view.sessionId,
+            sessionGeneration = access.view.generation,
+            policyRevision = access.view.policy.revision,
+            identity = entry.identity(),
+            result = result,
+        )
+    }
+
+    private fun recordOrderSkuHints(intent: LocalCommandIntent) {
+        if (intent.action != LocalAction.ORDER_CREATE && intent.action != LocalAction.ORDER_REPLACE) return
+        val orderId = (intent.values.firstOrNull { it.field == LocalField.ORDER_ID }?.value as? LocalScalarValue.Identifier)?.value
+            ?: intent.reference?.takeIf { it.kind == LocalRecordKind.ORDER }?.id
+            ?: return
+        val skuIds = intent.lines.asSequence()
+            .mapNotNull { line ->
+                (line.values.firstOrNull { it.field == LocalField.SKU_ID }?.value as? LocalScalarValue.Reference)
+                    ?.value?.takeIf { it.kind == LocalRecordKind.SKU }?.id
+            }
+            .distinct()
+            .take(16)
+            .toList()
+        if (skuIds.isEmpty()) return
+        if (recentOrderSkuHints.size >= 16 && orderId !in recentOrderSkuHints) {
+            val oldest = recentOrderSkuHints.entries.iterator()
+            if (oldest.hasNext()) { oldest.next(); oldest.remove() }
+        }
+        recentOrderSkuHints[orderId] = skuIds
+    }
+
+    private fun buildOrderCheckoutPrefetchSelections(access: GatewayAccess, query: LocalWorkflowQuery): List<ReadRequest>? {
+        if (query.workflow != LocalWorkflow.CHECKOUT || query.cursor != null || query.search.isNotBlank()) return null
+        val orderId = query.reference?.takeIf { it.kind == LocalRecordKind.ORDER }?.id ?: return null
+        val orderReq = when {
+            installed.has(LocalOrderReadCodecV2.QUERY) -> LocalOrderReadCodecV2.request(LocalOrderQueryV1.Order(orderId))
+            installed.has(LocalOrderReadCodec.QUERY) -> LocalOrderReadCodec.request(LocalOrderQueryV1.Order(orderId))
+            else -> return null
+        }
+        val selections = ArrayList<ReadRequest>(6)
+        selections += orderReq
+        val skuIds = recentOrderSkuHints[orderId].orEmpty()
+        if (skuIds.isNotEmpty() && installed.has(LocalConfigurationProfile.QUERY) &&
+            access.allow(LocalAction.ORDER_REPLACE, orderId) &&
+            access.hasHint(Permission(SecurityAction.CATALOG_READ, PermissionVerb.PERFORM))
+        ) {
+            for (skuId in skuIds) {
+                val req = ReadRequest(
+                    LocalConfigurationProfile.QUERY,
+                    LocalConfigurationCodec.query(LocalConfigurationQueryV1(LocalConfigurationProfile.SKU, id = skuId)),
+                )
+                if (selections.none { it.query == req.query && it.payload == req.payload }) {
+                    selections += req
+                }
+            }
+        }
+        if (installed.has(LocalCashReadCodec.QUERY) &&
+            access.hasHint(Permission(SecurityAction.CASH_READ, PermissionVerb.PERFORM))
+        ) {
+            val cashReq = LocalCashReadCodec.request(LocalCashQueryV1.OwnCash)
+            if (selections.none { it.query == cashReq.query && it.payload == cashReq.payload }) {
+                selections += cashReq
+            }
+        }
+        if (installed.has(LocalConfigurationProfile.QUERY) &&
+            access.hasHint(Permission(SecurityAction.CATALOG_READ, PermissionVerb.PERFORM))
+        ) {
+            val tenderReq = ReadRequest(
+                LocalConfigurationProfile.QUERY,
+                LocalConfigurationCodec.query(LocalConfigurationQueryV1(LocalConfigurationProfile.TENDER, limit = 32)),
+            )
+            if (selections.none { it.query == tenderReq.query && it.payload == tenderReq.payload }) {
+                selections += tenderReq
+            }
+        }
+        if (selections.size <= 1 || selections.size > MAX_CLIENT_READ_VIEW_SELECTORS_V1 ||
+            selections.sumOf { it.payload.size.toLong() } > 65_536
+        ) return null
+        return selections
     }
 
     override suspend fun downloadPurchasingDocument(documentId: DomainId, files: LocalPurchasingDocumentFiles,
@@ -624,7 +752,18 @@ public class LocalEndpointWorkflowGateway(
                     // partial authorization denial discloses restricted sources without failing the whole view
                     // or exceeding single-batch readView projection ceilings.
                     val page = if (query.workflow == LocalWorkflow.EXCEPTIONS) readPage(access, query)
-                        else readViews?.read(access, query, ::readPage) ?: readPage(access, query)
+                        else {
+                            val prefetch = checkoutPrefetchClient
+                            val plan = if (prefetch != null && readViews != null) {
+                                buildOrderCheckoutPrefetchSelections(access, query)
+                            } else null
+                            if (prefetch != null && plan != null) prefetch.arm(plan)
+                            try {
+                                readViews?.read(access, query, ::readPage) ?: readPage(access, query)
+                            } finally {
+                                prefetch?.clear()
+                            }
+                        }
                     LocalReadResult.Available(page)
                 } }
                 catch (cancelled: CancellationException) { invalidateAfterReadFailure(); throw cancelled }
@@ -815,6 +954,7 @@ public class LocalEndpointWorkflowGateway(
                 when (journal.stage(entry)) {
                     JournalWrite.DURABLE -> {
                         access.checkCurrent()
+                        recordOrderSkuHints(intent)
                         // No mutation was dispatched by stage, even when a subsequent lookup is unavailable.
                         LocalStageResult.Staged(pendingOriginal(entry, access.canContinue(entry)))
                     }
@@ -846,6 +986,13 @@ public class LocalEndpointWorkflowGateway(
             if (direct != null && !installed.isRestricted && entry.isStagedFinalize() &&
                 direct.supportsStagedCollectionSubmission() && maySubmitStagedFinalize(access, entry))
                 return@operation submitSaved(access, entry, direct)
+            // For a brand-new STAGED non-physical, non-approval LAN_BUSINESS intent that has
+            // never been dispatched on this client, submit directly to Master's idempotent execute
+            // path instead of paying a redundant pre-execute lookup RPC. Any DISPATCH_UNRESOLVED,
+            // recovered, physical, approval-bearing, or non-continuable entry still runs lookup first.
+            if (installed.isLanBusiness && entry.isFreshStagedOrdinary() && access.canContinue(entry)) {
+                return@operation submitSaved(access, entry)
+            }
             // First recover the exact original identity; absence is not cancellation or new-ID
             // permission. Only the same immutable body may be continued, under fresh kernel auth.
             when (val lookup = access.lookup(entry)) {
@@ -875,6 +1022,10 @@ public class LocalEndpointWorkflowGateway(
     private fun StoredClientIntentV1.isStagedFinalize(): Boolean =
         localAction == LocalAction.SALE_FINALIZE && localPhase == LocalPendingPhase.STAGED &&
             actionApproval == null && recorded == null && !acknowledged
+
+    private fun StoredClientIntentV1.isFreshStagedOrdinary(): Boolean =
+        localPhase == LocalPendingPhase.STAGED && recorded == null && !acknowledged &&
+            actionApproval == null && localAction !in physicalActions
 
     private suspend fun maySubmitStagedFinalize(access: GatewayAccess, entry: StoredClientIntentV1): Boolean =
         try { access.canContinue(entry) }
@@ -940,7 +1091,11 @@ public class LocalEndpointWorkflowGateway(
                             validateRecordedResult(entry, lookup.result)
                             val stored = StoredKernelResultV1.from(lookup.result)
                             if (entry.recorded != null && entry.recorded != stored) throw GatewayFailure(LocalServiceProblem.UNAVAILABLE)
-                            rememberRecorded(entry, stored)
+                            val remembered = rememberRecorded(entry, stored)
+                            if (remembered == JournalWrite.DURABLE) {
+                                access.checkCurrent()
+                                recordRecentlyVerified(access, entry, stored)
+                            }
                             result += pendingOriginal(entry.copy(phase = LocalPendingPhase.RECORDED_UNACKNOWLEDGED.name, recorded = stored), false)
                         }
                         is LookupReply.AbsentAtCurrentWriter -> {
@@ -967,14 +1122,42 @@ public class LocalEndpointWorkflowGateway(
                 access.requireOriginal(entry)
                 // Never archive an unobserved result, lost body, incomplete tail, or a caller's label.
                 val retained = entry.recorded ?: throw GatewayFailure(LocalServiceProblem.UNAVAILABLE)
-                val actual = requiredRecorded(access, entry)
-                if (actual != retained) throw GatewayFailure(LocalServiceProblem.UNAVAILABLE)
-                if (journal.acknowledge(operationId, actual) != JournalWrite.DURABLE) throw GatewayFailure(LocalServiceProblem.UNAVAILABLE)
+                val cached = recentlyVerifiedRecorded[operationId]
+                val verifiedInSession = installed.isLanBusiness &&
+                    entry.localAction !in physicalActions &&
+                    entry.actionApproval == null &&
+                    cached != null &&
+                    cached.sessionId == access.view.sessionId &&
+                    cached.sessionGeneration == access.view.generation &&
+                    cached.policyRevision == access.view.policy.revision &&
+                    cached.identity == entry.identity() &&
+                    cached.result == retained
+                val actual = if (verifiedInSession) {
+                    access.checkCurrent()
+                    retained
+                } else {
+                    recentlyVerifiedRecorded.remove(operationId)
+                    requiredRecorded(access, entry)
+                }
+                if (actual != retained) {
+                    recentlyVerifiedRecorded.remove(operationId)
+                    throw GatewayFailure(LocalServiceProblem.UNAVAILABLE)
+                }
+                if (journal.acknowledge(operationId, actual) != JournalWrite.DURABLE) {
+                    recentlyVerifiedRecorded.remove(operationId)
+                    throw GatewayFailure(LocalServiceProblem.UNAVAILABLE)
+                }
+                recentlyVerifiedRecorded.remove(operationId)
                 access.checkCurrent()
                 LocalAcknowledgementResult.Acknowledged(operationId)
             }
         } catch (cancelled: CancellationException) { throw cancelled }
-        catch (failure: GatewayFailure) { LocalAcknowledgementResult.Unresolved(operationId, failure.problem) }
+        catch (failure: GatewayFailure) {
+            if (failure.problem == LocalServiceProblem.SESSION_ENDED || failure.problem == LocalServiceProblem.DENIED) {
+                recentlyVerifiedRecorded.clear()
+            }
+            LocalAcknowledgementResult.Unresolved(operationId, failure.problem)
+        }
         catch (failure: Exception) { logGatewayException("gateway.workflow", "acknowledgeRecorded", failure); LocalAcknowledgementResult.Unresolved(operationId, LocalServiceProblem.UNAVAILABLE) }
     }
 
@@ -1016,12 +1199,15 @@ public class LocalEndpointWorkflowGateway(
         if (entry.recorded != null && entry.recorded != stored) return unresolved(entry.operationId)
         // A failed CLIENT receipt write cannot undo a committed master result. The durably
         // dispatched intent remains outstanding and this retired journal cannot acknowledge it.
-        val retained = rememberRecorded(entry, stored)
+        var retained = rememberRecorded(entry, stored)
         if (retryReceipt && retained != JournalWrite.DURABLE) {
             access.checkCurrent()
-            rememberRecorded(entry, stored)
+            retained = rememberRecorded(entry, stored)
         }
         access.checkCurrent()
+        if (retained == JournalWrite.DURABLE) {
+            recordRecentlyVerified(access, entry, stored)
+        }
         val result = if (installed.isFoodCashFinancialOnly) foodCashFinancialRecordedUi(entry, reply)
             else if (installed.isFoodChecksOnly) foodCheckRecordedUi(entry, reply) else renderRecorded(entry, reply)
         return result.copy(originalAction = entry.localAction)
@@ -1401,4 +1587,110 @@ internal fun problem(reason: DeferredReason, action: LocalAction? = null): Local
     DeferredReason.CURRENT_SOURCE_UNAVAILABLE -> if (action == LocalAction.SUPPLIER_INVOICE_MATCH_RECOGNIZE)
         LocalServiceProblem.PURCHASING_MATCH_SOURCE_UNAVAILABLE else LocalServiceProblem.UNAVAILABLE
     DeferredReason.STORAGE_UNCERTAIN -> LocalServiceProblem.STORAGE_UNCERTAIN
+}
+
+/**
+ * Single-read-scoped coherent prefetch adapter for `LocalWorkflowReadViewCoordinator`.
+ *
+ * When opening the Payment sheet for a brand-new `orderId`, `LocalWorkflowReadViewCoordinator`
+ * has no cached selector template for that dynamic `orderId` yet and would otherwise fire K
+ * sequential `pos.changes.snapshot` RPCs followed by a redundant `pos.changes.snapshot-batch` RPC.
+ *
+ * This adapter executes ONE genuine Master `snapshotBatch` on the first discovery selector and
+ * serves both discovery and the immediately following coordinator `snapshotBatch` from that exact
+ * single-cut Master response — then clears immediately in `finally`. Never caches across calls,
+ * never weakens Master authorization, and falls back transparently to normal discovery if any
+ * optional selector is refused or an unexpected selector is requested.
+ */
+private class OrderCheckoutPrefetchChangesClient(
+    private val changes: LocalMasterChangesClient,
+    private val batch: LocalMasterChangesBatchClient,
+) : LocalMasterChangesClient, LocalMasterChangesBatchClient {
+    private var armedSelections: List<ReadRequest>? = null
+    private var prefetchedCredentials: LocalGatewayCredentials? = null
+    private var prefetchedProfile: LocalMasterRpcWorkflowProfile? = null
+    private var prefetchedSnapshots: List<Pair<ReadRequest, LocalMasterChangesReplyV1.Snapshot>>? = null
+
+    fun arm(selections: List<ReadRequest>) {
+        clear()
+        armedSelections = selections
+    }
+
+    fun clear() {
+        armedSelections = null
+        prefetchedCredentials = null
+        prefetchedProfile = null
+        prefetchedSnapshots = null
+    }
+
+    private fun sameSelection(a: ReadRequest, b: ReadRequest): Boolean =
+        a.query == b.query && a.payload == b.payload
+
+    override suspend fun snapshot(
+        credentials: LocalGatewayCredentials,
+        profile: LocalMasterRpcWorkflowProfile,
+        selection: ReadRequest,
+        expectedCut: LocalMasterChangeCursorV1?,
+    ): LocalMasterChangesReplyV1 {
+        val armed = armedSelections
+        if (armed != null && expectedCut == null && profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS &&
+            sameSelection(armed.first(), selection)
+        ) {
+            armedSelections = null
+            val reply = batch.snapshotBatch(credentials, profile, armed)
+            if (reply is LocalMasterChangesBatchReplyV1.Snapshot && reply.snapshots.size == armed.size) {
+                prefetchedCredentials = credentials
+                prefetchedProfile = profile
+                prefetchedSnapshots = armed.zip(reply.snapshots)
+                return reply.snapshots.first()
+            }
+            // Fall back cleanly to ordinary single-selector discovery if any optional selector
+            // in the prefetch bundle was refused or unavailable.
+            clear()
+            return changes.snapshot(credentials, profile, selection, expectedCut)
+        }
+        val cached = prefetchedSnapshots
+        if (cached != null && prefetchedCredentials === credentials && prefetchedProfile == profile) {
+            val match = cached.firstOrNull { sameSelection(it.first, selection) }?.second
+            if (match != null && (expectedCut == null || sameClientReadCut(expectedCut, match.cursor))) {
+                return match
+            }
+            // An unpredicted selector was needed; discard the prefetch shortcut so the
+            // coordinator's final snapshotBatch runs against Master for the complete set.
+            clear()
+        }
+        return changes.snapshot(credentials, profile, selection, expectedCut)
+    }
+
+    override suspend fun snapshotBatch(
+        credentials: LocalGatewayCredentials,
+        profile: LocalMasterRpcWorkflowProfile,
+        selections: List<ReadRequest>,
+    ): LocalMasterChangesBatchReplyV1 {
+        val cached = prefetchedSnapshots
+        if (cached != null && prefetchedCredentials === credentials && prefetchedProfile == profile) {
+            val resolved = ArrayList<LocalMasterChangesReplyV1.Snapshot>(selections.size)
+            var allMatched = true
+            for (req in selections) {
+                val match = cached.firstOrNull { sameSelection(it.first, req) }?.second
+                if (match == null) {
+                    allMatched = false
+                    break
+                }
+                resolved += match
+            }
+            clear()
+            if (allMatched && resolved.size == selections.size && resolved.isNotEmpty()) {
+                return LocalMasterChangesBatchReplyV1.Snapshot(resolved)
+            }
+        }
+        return batch.snapshotBatch(credentials, profile, selections)
+    }
+
+    override suspend fun pull(
+        credentials: LocalGatewayCredentials,
+        profile: LocalMasterRpcWorkflowProfile,
+        selection: ReadRequest,
+        cursor: LocalMasterChangeCursorV1,
+    ): LocalMasterChangesReplyV1 = changes.pull(credentials, profile, selection, cursor)
 }

@@ -52,11 +52,84 @@ private val CASH_SESSION_ACTION_SECTIONS = setOf(
     LocalCashSection.OWN_SESSION,
 )
 
-private enum class DrawerNoSaleReason(val auditLabel: String) {
+internal enum class DrawerNoSaleReason(val auditLabel: String) {
     MAKING_CHANGE("Making change"),
     CASH_DROP("Cash drop"),
     COUNT_CHECK("Count check"),
     OTHER("Other"),
+}
+
+/** Focused 1-screen modal for opening the physical cash drawer without a sale. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun DrawerOpenReasonModal(
+    visible: Boolean,
+    enabled: Boolean,
+    busy: Boolean,
+    selectedReason: DrawerNoSaleReason,
+    onSelectReason: (DrawerNoSaleReason) -> Unit,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    PosModalSheet(
+        visible = visible,
+        onDismissRequest = onDismiss,
+        title = posText(
+            Res.string.pos_w12_b2_drawer_open_reason_title_en,
+            Res.string.pos_w12_b2_drawer_open_reason_title_ar,
+        ),
+        subtitle = posText(
+            Res.string.pos_w12_b2_drawer_open_reason_sub_en,
+            Res.string.pos_w12_b2_drawer_open_reason_sub_ar,
+        ),
+        maxDialogWidth = 480.dp,
+        footer = {
+            TextButton(onClick = onDismiss, modifier = Modifier.touchTarget()) {
+                Text(copy(Copy.CLOSE), color = Muted)
+            }
+            PosPrimaryButton(
+                text = posText(
+                    Res.string.pos_w12_b2_drawer_open_now_en,
+                    Res.string.pos_w12_b2_drawer_open_now_ar,
+                ),
+                glyph = Glyph.WALLET,
+                enabled = enabled && !busy,
+                onClick = onConfirm,
+            )
+        },
+    ) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            DrawerNoSaleReason.entries.forEach { reason ->
+                val label = when (reason) {
+                    DrawerNoSaleReason.MAKING_CHANGE -> posText(
+                        Res.string.pos_w12_b2_drawer_reason_change_en,
+                        Res.string.pos_w12_b2_drawer_reason_change_ar,
+                    )
+                    DrawerNoSaleReason.CASH_DROP -> posText(
+                        Res.string.pos_w12_b2_drawer_reason_drop_en,
+                        Res.string.pos_w12_b2_drawer_reason_drop_ar,
+                    )
+                    DrawerNoSaleReason.COUNT_CHECK -> posText(
+                        Res.string.pos_w12_b2_drawer_reason_count_en,
+                        Res.string.pos_w12_b2_drawer_reason_count_ar,
+                    )
+                    DrawerNoSaleReason.OTHER -> posText(
+                        Res.string.pos_w12_b2_drawer_reason_other_en,
+                        Res.string.pos_w12_b2_drawer_reason_other_ar,
+                    )
+                }
+                PosChip(
+                    selected = selectedReason == reason,
+                    enabled = enabled && !busy,
+                    onClick = { onSelectReason(reason) },
+                    label = label,
+                )
+            }
+        }
+    }
 }
 
 /** Read controls stay under the entry controller's actor, pending-result and leave guards. */
@@ -113,68 +186,18 @@ internal fun LocalCashControls(
         }
     }
 
-    if (drawerReasonDialogOpen && peripherals != null) {
-        AlertDialog(
-            onDismissRequest = { drawerReasonDialogOpen = false },
-            containerColor = SurfaceWhite,
-            shape = RoundedCornerShape(20.dp),
-            title = {
-                Text(
-                    posText(Res.string.pos_w12_b2_drawer_open_reason_title_en, Res.string.pos_w12_b2_drawer_open_reason_title_ar),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = TextPrimary,
-                )
+    if (peripherals != null) {
+        DrawerOpenReasonModal(
+            visible = drawerReasonDialogOpen,
+            enabled = enabled,
+            busy = kicking,
+            selectedReason = selectedDrawerReason,
+            onSelectReason = { selectedDrawerReason = it },
+            onConfirm = {
+                drawerReasonDialogOpen = false
+                triggerDrawerKick(peripherals, selectedDrawerReason)
             },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(
-                        posText(Res.string.pos_w12_b2_drawer_open_reason_sub_en, Res.string.pos_w12_b2_drawer_open_reason_sub_ar),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Muted,
-                    )
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        DrawerNoSaleReason.entries.forEach { reason ->
-                            val label = when (reason) {
-                                DrawerNoSaleReason.MAKING_CHANGE -> posText(Res.string.pos_w12_b2_drawer_reason_change_en, Res.string.pos_w12_b2_drawer_reason_change_ar)
-                                DrawerNoSaleReason.CASH_DROP -> posText(Res.string.pos_w12_b2_drawer_reason_drop_en, Res.string.pos_w12_b2_drawer_reason_drop_ar)
-                                DrawerNoSaleReason.COUNT_CHECK -> posText(Res.string.pos_w12_b2_drawer_reason_count_en, Res.string.pos_w12_b2_drawer_reason_count_ar)
-                                DrawerNoSaleReason.OTHER -> posText(Res.string.pos_w12_b2_drawer_reason_other_en, Res.string.pos_w12_b2_drawer_reason_other_ar)
-                            }
-                            PosChip(
-                                selected = selectedDrawerReason == reason,
-                                enabled = enabled && !kicking,
-                                onClick = { selectedDrawerReason = reason },
-                                label = label,
-                            )
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        drawerReasonDialogOpen = false
-                        triggerDrawerKick(peripherals, selectedDrawerReason)
-                    },
-                    enabled = enabled && !kicking,
-                    shape = RoundedCornerShape(10.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = PrimaryEmerald,
-                        contentColor = LocalUkkeraTokens.current.brand.actionOn,
-                    ),
-                    modifier = Modifier.touchTarget(),
-                ) {
-                    Text(posText(Res.string.pos_w12_b2_drawer_open_now_en, Res.string.pos_w12_b2_drawer_open_now_ar))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { drawerReasonDialogOpen = false }, modifier = Modifier.touchTarget()) {
-                    Text(copy(Copy.CLOSE), color = Muted)
-                }
-            },
+            onDismiss = { drawerReasonDialogOpen = false },
         )
     }
 

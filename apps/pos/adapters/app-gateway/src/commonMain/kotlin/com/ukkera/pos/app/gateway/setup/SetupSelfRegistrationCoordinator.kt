@@ -56,7 +56,7 @@ internal class SetupSelfRegistrationCoordinator(
     private val employeeOpenPhases: Set<LocalSetupPhase>,
     private val managerAuthVerifier: (suspend (SecurityAction, LocalSetupManagerCredentials?) -> Boolean)? = null,
     private val pollIntervalMillis: Long = SELF_REGISTRATION_POLL_INTERVAL_MILLIS,
-    private val onEmployeeCreated: (com.ukkera.pos.security.BranchScope, DomainId, Boolean) -> Unit = { _, _, _ -> },
+    private val onEmployeeCreated: suspend (com.ukkera.pos.security.BranchScope, DomainId, Boolean) -> Boolean = { _, _, _ -> true },
 ) {
     internal class ConnectedLanClientHandle(
         val client: LocalSetupLanClient,
@@ -978,6 +978,13 @@ internal class SetupSelfRegistrationCoordinator(
                             )
                         }
                         employeeSetupIntents.markComplete(identity)
+                        val needsCashCustody = com.ukkera.pos.app.gateway.actionsNeedCashCustody(finalActions)
+                        val custodianProvisionedNow = onEmployeeCreated(
+                            identity.scope,
+                            identity.actorId,
+                            needsCashCustody,
+                        )
+                        val custodianAwaitingOwnerSignIn = needsCashCustody && !custodianProvisionedNow
                         withSetupLock(gate) {
                             record.clearSecret()
                             record.retainedIdentity = null
@@ -998,13 +1005,20 @@ internal class SetupSelfRegistrationCoordinator(
                                 "requestId" to requestId.value,
                                 "role" to record.view.requestedRole.name,
                                 "cohostJournal" to journalOk.toString(),
+                                "custodianProvisionedNow" to custodianProvisionedNow.toString(),
+                                "custodianAwaitingOwnerSignIn" to custodianAwaitingOwnerSignIn.toString(),
                             ),
                         )
-                        onEmployeeCreated(
-                            identity.scope,
-                            identity.actorId,
-                            com.ukkera.pos.app.gateway.actionsNeedCashCustody(finalActions),
-                        )
+                        if (custodianAwaitingOwnerSignIn) {
+                            PosDiag.info(
+                                "setup.self_reg",
+                                "custodian_awaiting_owner_signin",
+                                fields = mapOf(
+                                    "requestId" to requestId.value,
+                                    "hint" to "Cash drawer access will activate automatically when an Owner or Manager signs in on the Master.",
+                                ),
+                            )
+                        }
                     }
 
                     fun finalizeRejected(identity: LocalEmployeeSetupIntents.Identity, problemName: String) {

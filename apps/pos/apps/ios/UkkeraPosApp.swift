@@ -89,7 +89,7 @@ final class AppBridge: ObservableObject {
             activeSceneIds.remove(sceneId)
             if activeSceneIds.isEmpty {
                 UIApplication.shared.isIdleTimerDisabled = false
-                host.lockForBackground()
+                host.pauseForBackground()
             } else if primarySceneId == sceneId {
                 host.flushDiagnostics()
             }
@@ -102,7 +102,7 @@ final class AppBridge: ObservableObject {
             activeSceneIds.remove(sceneId)
             if activeSceneIds.isEmpty {
                 UIApplication.shared.isIdleTimerDisabled = false
-                host.lockForBackground()
+                host.pauseForBackground()
             }
         }
     }

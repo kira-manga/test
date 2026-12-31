@@ -72,9 +72,9 @@ internal suspend fun cashWorkflow(access: GatewayAccess, query: LocalWorkflowQue
         is LocalCashReadResultV1.NotConfigured -> {
             if (result.custodianId != access.view.actorId) unavailable()
             return LocalWorkflowPage(LocalWorkflow.CASH, listOf(LocalRecord(
-                LocalRecordReference(LocalRecordKind.CUSTODIAN, result.custodianId), text("Cash handling not set up", "العهدة النقدية غير مهيأة"))), forms,
-                text("Current authorized read found no cash handling setup. No session or zero balance is implied.",
-                    "لم تجد القراءة المصرح بها إعدادًا للعهدة التشغيلية. هذا لا يعني وجود جلسة أو رصيد صفري."))
+                LocalRecordReference(LocalRecordKind.CUSTODIAN, result.custodianId), text("Cash drawer not set up yet", "الدرج النقدي غير مهيأ بعد"))), forms,
+                text("Cash drawer is not set up for your account yet. Ask an Owner or Manager to sign in on the main register to activate it. No shift or balance is implied.",
+                    "لم يتم تهيئة الدرج النقدي لحسابك بعد. اطلب من المالك أو المدير تسجيل الدخول على الجهاز الرئيسي لتفعيله. لا توجد وردية أو رصيد مفترض."))
         }
         is LocalCashReadResultV1.OwnCash -> result
         LocalCashReadResultV1.NotAvailable -> return LocalWorkflowPage(LocalWorkflow.CASH, emptyList(), emptyList(),
@@ -84,7 +84,7 @@ internal suspend fun cashWorkflow(access: GatewayAccess, query: LocalWorkflowQue
     if (own.custodianId != access.view.actorId) unavailable()
     if (selected?.kind == LocalRecordKind.CUSTODIAN && selected.id != own.custodianId) invalid()
     records += LocalRecord(LocalRecordReference(LocalRecordKind.CUSTODIAN, own.custodianId, own.assignmentRevision),
-        text("Your cash handling", "عهدتك التشغيلية"), values = listOf(
+        text("Cash shift", "الوردية النقدية"), values = listOf(
             recordValue(fieldLabel(LocalField.EXPECTED_WORK_REVISION), literal(own.workRevision.value.toString())),
             recordValue(text("Unsettled orders", "الطلبات غير المسواة"), literal(own.unsettledOrderIds.size.toString())),
             recordValue(text("Unresolved returns", "المرتجعات غير المحسومة"), literal(own.unresolvedReturnIds.size.toString()))))
@@ -132,8 +132,8 @@ internal suspend fun cashWorkflow(access: GatewayAccess, query: LocalWorkflowQue
                 forms += floats.forms
                 offer(LocalAction.CASH_BEGIN_CLOSE, base + revisionField(LocalField.EXPECTED_WORK_REVISION, own.workRevision), target = session.id)
                 offer(LocalAction.CASH_NON_SALE, base + listOf(newIdField(LocalField.SOURCE_ID), choiceField(LocalField.MODE, listOf(
-                    LocalChoice(NonSaleCashKind.NON_SALE_PAY_IN.name, text("Non-sale pay-in", "إيداع غير بيعي")),
-                    LocalChoice(NonSaleCashKind.OPERATING_EXPENSE.name, text("Operating expense", "مصروف تشغيلي")))),
+                    LocalChoice(NonSaleCashKind.NON_SALE_PAY_IN.name, text("Cash in", "إيداع نقدي")),
+                    LocalChoice(NonSaleCashKind.OPERATING_EXPENSE.name, text("Cash out / Expense", "مصروف / سحب")))),
                     moneyField(LocalField.AMOUNT, currency = session.expectedCash.currency), newIdField(LocalField.EVIDENCE_ID), instantField(LocalField.OCCURRED_AT),
                     scalar(LocalField.REASON, LocalInputKind.MULTILINE, maximum = 256)),
                     text("Not customer collection/refund, supplier settlement or a balance override. Retain original evidence and do not repeat physical cash movement.",
@@ -168,7 +168,7 @@ internal suspend fun cashWorkflow(access: GatewayAccess, query: LocalWorkflowQue
     }
     records += drawers.drawers.filter { query.search.isBlank() || it.label.contains(query.search, ignoreCase = true) || it.id.value == query.search }.map {
         LocalRecord(LocalRecordReference(LocalRecordKind.DRAWER, it.id, it.revision), literal(it.label),
-            if (it.assigned || it.awaitingClosingReceipt) text("Unavailable for opening", "غير متاح للفتح") else text("Available at this read cut", "متاح في مراجعة القراءة الحالية"))
+            if (it.assigned || it.awaitingClosingReceipt) text("Unavailable for opening", "غير متاح للفتح") else text("Available", "متاح"))
     }
     if (choices.isNotEmpty()) offer(LocalAction.CASH_OPEN, listOf(newIdField(LocalField.SESSION_ID),
         scalar(LocalField.DRAWER_ID, LocalInputKind.REFERENCE).copy(references = choices),

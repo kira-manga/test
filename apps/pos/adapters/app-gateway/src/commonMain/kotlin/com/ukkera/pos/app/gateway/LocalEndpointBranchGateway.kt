@@ -86,6 +86,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** Real configured display metadata, or explicitly labeled IDs supplied by the root; not grants. */
 public class LocalBranchDisplayLabels(
@@ -212,6 +213,9 @@ public class LocalEndpointBranchGateway private constructor(
     private val signingIn = MutableStateFlow(false)
     private val active = MutableStateFlow<EndpointSession?>(null)
     internal fun activeBranchSession(): BranchUiSession? = active.value?.takeIf { it.isCurrent() }
+    internal fun activeCashConfigureSession(): BranchUiSession? = active.value?.takeIf {
+        it.isCurrent() && it.hasCashConfigureHint && AppArea.DRAWER in it.display.allowedAreas
+    }
     // Retain failed original denials after the interactive session pointer is removed.
     // Only a successful negative drain may release a session's attachment.
     private val physicalLifetimes = LocalRetailPhysicalLifetime()
@@ -274,7 +278,14 @@ public class LocalEndpointBranchGateway private constructor(
                     unavailable = { SignInResult.Rejected(SignInFailure.UNAVAILABLE) },
                     dispose = { result: SignInResult<BranchUiSession> -> if (result is SignInResult.Authenticated) result.session.close() },
                     finished = { password.fill('\u0000'); signingIn.value = false },
-                ) { credentials.requests.withLock { signInOwned(account, password, explicitDeviceMove) } }
+                ) {
+                    val authResult = credentials.requests.withLock { signInOwned(account, password, explicitDeviceMove) }
+                    password.fill('\u0000')
+                    if (authResult is SignInResult.Authenticated) {
+                        (authResult.session as? EndpointSession)?.let { reconcilePendingCashCustodiansBeforeSignInReturn(it) }
+                    }
+                    authResult
+                }
                 // The owned worker's result may have waited for this caller's dispatcher after its
                 // connection/session retired. Close only the local capability; durable cleanup stays.
                 if (result is SignInResult.Authenticated && !result.session.isCurrent()) {
@@ -374,22 +385,6 @@ public class LocalEndpointBranchGateway private constructor(
                         currentCoroutineContext().ensureActive()
                         if (!session.bindingCurrent()) return@snapshot rejected(SignInFailure.UNAVAILABLE)
                         unclaimed = null
-                        val signedInBranchId = display.branchId
-                        if (signedInBranchId != null &&
-                            composition in setOf(Composition.FULL_BUSINESS, Composition.REMOTE_BUSINESS) &&
-                            com.ukkera.pos.app.navigation.AppArea.DRAWER in display.allowedAreas &&
-                            PendingCashCustodianQueue.hasPending(display.companyId, signedInBranchId)
-                        ) {
-                            work.launch {
-                                try {
-                                    reconcilePendingCashCustodians(session, ensureDefaultDrawer = true)
-                                } catch (cancelled: CancellationException) {
-                                    throw cancelled
-                                } catch (failure: Throwable) {
-                                    PosDiag.warn("gateway.branch", "post_signin_custodian_reconcile_failed", error = failure)
-                                }
-                            }
-                        }
                         SignInResult.Authenticated(session)
                     } finally {
                         // A failed original denial must not strand credential buffers.
@@ -398,6 +393,27 @@ public class LocalEndpointBranchGateway private constructor(
                     }
                 }
             }
+        }
+    }
+
+    private suspend fun reconcilePendingCashCustodiansBeforeSignInReturn(session: EndpointSession) {
+        val signedInBranchId = session.display.branchId ?: return
+        if (composition !in setOf(Composition.FULL_BUSINESS, Composition.REMOTE_BUSINESS)) return
+        if (AppArea.DRAWER !in session.display.allowedAreas) return
+        if (!session.hasCashConfigureHint) return
+        if (!PendingCashCustodianQueue.hasPending(session.display.companyId, signedInBranchId)) return
+        if (!session.isCurrent()) return
+        try {
+            val reconciled = withTimeoutOrNull(POST_SIGNIN_CUSTODIAN_RECONCILE_TIMEOUT_MILLIS) {
+                reconcilePendingCashCustodians(session, ensureDefaultDrawer = true)
+            }
+            if (reconciled == null) {
+                PosDiag.warn("gateway.branch", "post_signin_custodian_reconcile_timeout")
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Throwable) {
+            PosDiag.warn("gateway.branch", "post_signin_custodian_reconcile_failed", error = failure)
         }
     }
 
@@ -778,6 +794,8 @@ public class LocalEndpointBranchGateway private constructor(
             connection.credentialBinding is LocalClientAuthenticationBinding.RemoteOriginalAttachment
 
     public companion object {
+        private const val POST_SIGNIN_CUSTODIAN_RECONCILE_TIMEOUT_MILLIS: Long = 6_000L
+
         /**
          * Elapsed local client time before proactively rotating an access token whose work lifetime
          * still extends further (25 min keeps both 30-min short-shift and 60-min standard tokens
@@ -845,6 +863,8 @@ public class LocalEndpointBranchGateway private constructor(
         private val confirmedViewState = MutableStateFlow<ConfirmedViewSnapshot?>(
             ConfirmedViewSnapshot(initialView, kotlin.time.TimeSource.Monotonic.markNow()),
         )
+        private val cashConfigureHintState = MutableStateFlow(hasCashConfigureGrant(initialPolicy))
+        val hasCashConfigureHint: Boolean get() = cashConfigureHintState.value
         private val tokenAcquiredMark = MutableStateFlow(kotlin.time.TimeSource.Monotonic.markNow())
         private val reuseConfirmedViewForRemoteBusiness: Boolean =
             composition == Composition.REMOTE_BUSINESS &&
@@ -1023,6 +1043,7 @@ public class LocalEndpointBranchGateway private constructor(
             // operational area. Retire its old adapters; the UI shows session status only.
             // No recovery or business permission is added to the empty projection.
             if (!previous.retired.value) invalidateLeases()
+            cashConfigureHintState.value = hasCashConfigureGrant(policy)
             return replaceAttachment(policy.revision, inputs, nextDisplay)
         }
 
@@ -1217,6 +1238,20 @@ private fun sameSession(row: StoredClientSessionV1, view: LocalSessionView): Boo
     row.login == view.login && row.sessionId == view.sessionId && row.generation == view.generation &&
     row.accessExpiresAt == view.accessExpiresAt && row.workExpiresAt == view.workExpiresAt &&
     view.policy.actorId == row.identity.actorId && view.policy.scope == row.identity.scope
+
+private fun hasCashConfigureGrant(policy: ActivatedLocalPolicy): Boolean {
+    fun allowed(verb: PermissionVerb): Boolean {
+        val permission = Permission(SecurityAction.CASH_CONFIGURE, verb)
+        val grants = policy.grants.filter {
+            it.permission == permission &&
+                (it.scope == policy.scope || it.scope == policy.scope.company()) &&
+                (it.namedSubjectId == null || it.namedSubjectId == policy.actorId)
+        }
+        return grants.none { it.effect == GrantEffect.DENY && it.targetIds == null } &&
+            grants.any { it.effect == GrantEffect.ALLOW }
+    }
+    return allowed(PermissionVerb.ADMINISTER) || allowed(PermissionVerb.PERFORM)
+}
 
 private fun display(view: LocalSessionView, labels: LocalBranchDisplayLabels, administrationAvailable: Boolean,
     workspaceMode: LocalSessionWorkspaceMode, creationAvailable: Boolean = false): SessionDisplayContext =

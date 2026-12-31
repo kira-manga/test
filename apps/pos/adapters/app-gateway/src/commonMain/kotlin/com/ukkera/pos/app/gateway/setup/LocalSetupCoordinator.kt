@@ -397,7 +397,7 @@ public class LocalSetupCoordinator(
         employeeOpenPhases = SetupCoordinatorConstants.EMPLOYEE_OPEN_PHASES,
         managerAuthVerifier = managerAuthVerifier,
         onEmployeeCreated = { branchScope, actorId, needsCashCustody ->
-            handleEmployeeAccountCreated(branchScope, actorId, needsCashCustody, tryImmediateActiveSession = true)
+            handleEmployeeAccountCreatedSuspend(branchScope, actorId, needsCashCustody, tryImmediateActiveSession = true)
         },
     ).also { host.selfRegistration = it }
 
@@ -441,12 +441,14 @@ public class LocalSetupCoordinator(
             val activeSession = withSetupLock(gate) {
                 if (retiring) null
                 else ((host.native as? Target)?.localClient?.takeIf { it.isCurrent() }?.localBranchGateway()
-                    as? com.ukkera.pos.app.gateway.LocalEndpointBranchGateway)?.activeBranchSession()
+                    as? com.ukkera.pos.app.gateway.LocalEndpointBranchGateway)?.activeCashConfigureSession()
             }
-            if (activeSession != null && AppArea.DRAWER in activeSession.display.allowedAreas && activeSession.isCurrent()) {
+            if (activeSession != null && activeSession.isCurrent()) {
                 scope.launch {
                     try {
-                        com.ukkera.pos.app.gateway.reconcilePendingCashCustodians(activeSession, ensureDefaultDrawer = true)
+                        kotlinx.coroutines.withTimeoutOrNull(IMMEDIATE_CUSTODIAN_RECONCILE_TIMEOUT_MILLIS) {
+                            com.ukkera.pos.app.gateway.reconcilePendingCashCustodians(activeSession, ensureDefaultDrawer = true)
+                        }
                     } catch (cancelled: CancellationException) {
                         throw cancelled
                     } catch (failure: Throwable) {
@@ -455,6 +457,67 @@ public class LocalSetupCoordinator(
                 }
             }
         }
+    }
+
+    /**
+     * Enqueues cash custodian provisioning and, when an authorized Owner/Manager session is already
+     * active on this Master, reconciles synchronously (bounded timeout) BEFORE approval returns so
+     * the newly approved employee can open a cash shift immediately with zero race.
+     *
+     * Returns `true` when cash custody is not required or is already provisioned; `false` when
+     * provisioning remains safely queued for automatic reconciliation on the next Owner/Manager sign-in.
+     */
+    private suspend fun handleEmployeeAccountCreatedSuspend(
+        branchScope: com.ukkera.pos.security.BranchScope,
+        actorId: DomainId,
+        needsCashCustody: Boolean,
+        tryImmediateActiveSession: Boolean,
+    ): Boolean {
+        if (needsCashCustody) {
+            com.ukkera.pos.app.gateway.PendingCashCustodianQueue.enqueue(
+                companyId = branchScope.companyId,
+                branchId = branchScope.branchId,
+                actorId = actorId,
+            )
+        }
+        val callback = onEmployeeEnrolled
+        if (callback != null) {
+            scope.launch {
+                try {
+                    callback(actorId, needsCashCustody)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: Throwable) {
+                    PosDiag.warn("setup.coordinator", "employee_enrolled_callback_failed", error = failure)
+                }
+            }
+        }
+        if (!needsCashCustody) return true
+        if (tryImmediateActiveSession) {
+            val activeSession = withSetupLock(gate) {
+                if (retiring) null
+                else ((host.native as? Target)?.localClient?.takeIf { it.isCurrent() }?.localBranchGateway()
+                    as? com.ukkera.pos.app.gateway.LocalEndpointBranchGateway)?.activeCashConfigureSession()
+            }
+            if (activeSession != null && activeSession.isCurrent()) {
+                try {
+                    val reconciled = kotlinx.coroutines.withTimeoutOrNull(IMMEDIATE_CUSTODIAN_RECONCILE_TIMEOUT_MILLIS) {
+                        com.ukkera.pos.app.gateway.reconcilePendingCashCustodians(activeSession, ensureDefaultDrawer = true)
+                    }
+                    if (reconciled == null) {
+                        PosDiag.warn("setup.coordinator", "immediate_custodian_reconcile_timeout")
+                    }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: Throwable) {
+                    PosDiag.warn("setup.coordinator", "immediate_custodian_reconcile_failed", error = failure)
+                }
+            }
+        }
+        return actorId !in com.ukkera.pos.app.gateway.PendingCashCustodianQueue.snapshot(
+            branchScope.companyId,
+            branchScope.branchId,
+        )
     }
 
     /** Returns pending newly-enrolled/approved employee actor IDs queued for cash custodian provisioning. */
@@ -989,6 +1052,10 @@ public class LocalSetupCoordinator(
     }
 
     override fun toString(): String = "LocalSetupCoordinator([REDACTED])"
+
+    private companion object {
+        private const val IMMEDIATE_CUSTODIAN_RECONCILE_TIMEOUT_MILLIS: Long = 6_000L
+    }
 }
 
 /**

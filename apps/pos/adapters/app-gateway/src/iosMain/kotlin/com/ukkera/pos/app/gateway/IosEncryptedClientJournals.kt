@@ -32,6 +32,8 @@ private const val IOS_LEGACY_INTENT_SEGMENT_PREFIX = "ios-client-intent-seg-"
 private const val IOS_SCOPED_MANIFEST_FILE = "manifest.enc"
 private const val IOS_SCOPED_ARCHIVE_PREFIX = "archive-"
 private const val IOS_SCOPED_SEGMENT_PREFIX = ClientArchiveSegmentCodecV2.SEGMENT_PREFIX
+private const val IOS_READ_VIEW_MANIFEST_FILE = "read-views.v1.enc"
+private const val IOS_READ_VIEW_MANIFEST_FORMAT = "ukkera.ios.client-read-views/v1"
 private const val IOS_INTENT_ARCHIVE_SUFFIX = ".enc"
 private const val IOS_INTENT_SEGMENT_SUFFIX = ClientArchiveSegmentCodecV2.SEGMENT_SUFFIX
 private const val IOS_LEGACY_CREDENTIAL_MANIFEST_FILE = "ios-client-credentials.manifest.enc"
@@ -42,6 +44,7 @@ private const val IOS_INTENT_MANIFEST_MAX_FILE_BYTES = MAX_CLIENT_INTENT_MANIFES
 private const val IOS_INTENT_ENTRY_MAX_FILE_BYTES = MAX_CLIENT_ENTRY_BYTES + IOS_ENVELOPE_OVERHEAD_BYTES
 private const val IOS_INTENT_SEGMENT_MAX_FILE_BYTES =
     ClientArchiveSegmentCodecV2.MAX_SEGMENT_PLAIN_BYTES + IOS_ENVELOPE_OVERHEAD_BYTES
+private const val IOS_READ_VIEW_MAX_FILE_BYTES = MAX_CLIENT_READ_VIEW_BYTES_V1 + IOS_ENVELOPE_OVERHEAD_BYTES
 private const val IOS_CREDENTIAL_MANIFEST_MAX_FILE_BYTES = MAX_CLIENT_CREDENTIAL_BYTES + IOS_ENVELOPE_OVERHEAD_BYTES
 private const val IOS_LEGACY_OWNER_MARKER_MAX_FILE_BYTES = IOS_LEGACY_OWNER_MARKER_MAX_PLAIN_BYTES + IOS_ENVELOPE_OVERHEAD_BYTES
 
@@ -50,6 +53,19 @@ private enum class IosJournalStorageLocation { PER_OWNER_SCOPE, LEGACY_ROOT }
 internal fun iosIntentJournalScope(owner: LocalClientIdentity): String {
     val digest = sha256(
         "ukkera.ios.client-intent-owner/v1|${owner.scope.canonicalKey()}|${owner.deviceId.value}|${owner.actorId.value}"
+            .encodeToByteArray(),
+    ).value
+    return "intent-${digest.take(32)}"
+}
+
+/**
+ * Isolated per-owner, per-journal directory scope for disposable encrypted iOS read views.
+ * Uses the admitted `intent-<32hex>` prefix with a distinct domain-separated hash so read views
+ * never share a directory or filename namespace with durable intent manifests or archives.
+ */
+internal fun iosReadViewJournalScope(owner: LocalClientIdentity, journalId: DomainId): String {
+    val digest = sha256(
+        "ukkera.ios.client-read-views-owner/v1|${owner.scope.canonicalKey()}|${owner.deviceId.value}|${owner.actorId.value}|${journalId.value}"
             .encodeToByteArray(),
     ).value
     return "intent-${digest.take(32)}"
@@ -127,9 +143,175 @@ public class IosEncryptedClientIntentJournal private constructor(
     private val storageLocation: IosJournalStorageLocation,
 ) : LocalClientIntentJournal(owner) {
     internal val ownerScope: String = iosIntentJournalScope(owner)
+    internal val readViewScope: String = iosReadViewJournalScope(owner, journalId)
     private val ioMutex: Mutex = Mutex()
     private var closed: Boolean = false
     private var verifiedCensus: IosVerifiedArchiveCensus? = null
+    private val readViewsStore: IosEncryptedClientReadViewStore = IosEncryptedClientReadViewStore()
+    override internal val readViews: LocalClientReadViewStore get() = readViewsStore
+
+    /**
+     * Disposable encrypted iOS read-view store enabling [LocalWorkflowReadViewCoordinator]
+     * (`pos.changes.snapshot-batch` and `pos.changes.pull`) on iPhone/iPad.
+     *
+     * Uses an isolated per-owner scope directory ([readViewScope]) and domain-separated AEAD
+     * bound to `(owner, journalId, storageKey.keyId)`. Never carries write authority and never
+     * touches the durable intent manifest or archive files.
+     */
+    private inner class IosEncryptedClientReadViewStore : LocalClientReadViewStore(this@IosEncryptedClientIntentJournal.owner) {
+        private val gate = Mutex()
+        private var storeClosed = false
+        private var hasCached = false
+        private var cachedBatch: StoredClientReadViewBatchV1? = null
+        private var repairAttempted = false
+
+        private fun readViewAad(): ByteArray =
+            "ukkera.ios.client-read-views/v1|batch|${owner.scope.canonicalKey()}|${owner.actorId.value}|${owner.deviceId.value}|${journalId.value}|${storageKey.keyId.value}"
+                .encodeToByteArray()
+
+        private fun encodeManifest(batch: StoredClientReadViewBatchV1?): ByteArray {
+            batch?.validate(owner)
+            val manifest = IosClientReadViewManifestV1(
+                format = IOS_READ_VIEW_MANIFEST_FORMAT,
+                owner = owner,
+                journalId = journalId,
+                keyId = storageKey.keyId,
+                batch = batch,
+            )
+            val bytes = journalJson.encodeToString(IosClientReadViewManifestV1.serializer(), manifest)
+                .encodeToByteArray(throwOnInvalidSequence = true)
+            if (bytes.size !in 1..MAX_CLIENT_READ_VIEW_BYTES_V1) {
+                bytes.fill(0)
+                error("ios.client.read-views.capacity")
+            }
+            return bytes
+        }
+
+        private fun decodeManifest(plain: ByteArray): StoredClientReadViewBatchV1? {
+            check(plain.size in 1..MAX_CLIENT_READ_VIEW_BYTES_V1)
+            val manifest = journalJson.decodeFromString(
+                IosClientReadViewManifestV1.serializer(),
+                plain.decodeToString(throwOnInvalidSequence = true),
+            )
+            check(
+                manifest.format == IOS_READ_VIEW_MANIFEST_FORMAT &&
+                    manifest.owner == owner &&
+                    manifest.journalId == journalId &&
+                    manifest.keyId == storageKey.keyId,
+            )
+            manifest.batch?.validate(owner)
+            encodeManifest(manifest.batch).useWiped { check(it.contentEquals(plain)) }
+            return manifest.batch
+        }
+
+        private fun copyBatch(batch: StoredClientReadViewBatchV1?): StoredClientReadViewBatchV1? =
+            batch?.copy(pages = batch.pages.toList())
+
+        private fun clearCache() {
+            hasCached = false
+            cachedBatch = null
+        }
+
+        override suspend fun load(): JournalRead<StoredClientReadViewBatchV1?> =
+            withContext(Dispatchers.IO) {
+                gate.withLock {
+                    if (closed || storeClosed) return@withLock JournalRead.Unavailable
+                    try {
+                        namespace.assertContinuity()
+                    } catch (_: Throwable) {
+                        clearCache()
+                        return@withLock JournalRead.Unavailable
+                    }
+                    if (hasCached) {
+                        return@withLock JournalRead.Value(copyBatch(cachedBatch))
+                    }
+                    try {
+                        val sealed = namespace.readJournalFile(
+                            readViewScope,
+                            IOS_READ_VIEW_MANIFEST_FILE,
+                            IOS_READ_VIEW_MAX_FILE_BYTES,
+                        )
+                        val loaded = if (sealed == null) {
+                            null
+                        } else {
+                            storageKey.openJournal(sealed, readViewAad(), MAX_CLIENT_READ_VIEW_BYTES_V1)
+                                .useWiped(::decodeManifest)
+                        }
+                        namespace.assertContinuity()
+                        if (closed || storeClosed) return@withLock JournalRead.Unavailable
+                        cachedBatch = copyBatch(loaded)
+                        hasCached = true
+                        JournalRead.Value(loaded)
+                    } catch (_: Throwable) {
+                        clearCache()
+                        // Disposable read-view cache corruption: reset at most once while
+                        // namespace continuity remains verified; durable intents are untouched.
+                        if (repairAttempted || closed || storeClosed) {
+                            storeClosed = true
+                            return@withLock JournalRead.Unavailable
+                        }
+                        repairAttempted = true
+                        try {
+                            namespace.assertContinuity()
+                            namespace.deleteJournalFileIfPresent(readViewScope, IOS_READ_VIEW_MANIFEST_FILE)
+                            namespace.assertContinuity()
+                            cachedBatch = null
+                            hasCached = true
+                            JournalRead.Value(null)
+                        } catch (_: Throwable) {
+                            storeClosed = true
+                            JournalRead.Unavailable
+                        }
+                    }
+                }
+            }
+
+        override suspend fun replace(batch: StoredClientReadViewBatchV1?): JournalWrite {
+            val captured = try {
+                copyBatch(batch).also { it?.validate(owner) }
+            } catch (_: Throwable) {
+                return JournalWrite.UNAVAILABLE
+            }
+            return withContext(Dispatchers.IO) {
+                gate.withLock {
+                    if (closed || storeClosed) return@withLock JournalWrite.UNAVAILABLE
+                    try {
+                        namespace.assertContinuity()
+                        if (hasCached && cachedBatch == captured) {
+                            return@withLock JournalWrite.DURABLE
+                        }
+                        encodeManifest(captured).useWiped { plain ->
+                            val sealed = storageKey.sealJournal(plain, readViewAad(), MAX_CLIENT_READ_VIEW_BYTES_V1)
+                            namespace.replaceJournalFileAtomic(
+                                readViewScope,
+                                IOS_READ_VIEW_MANIFEST_FILE,
+                                sealed,
+                                IOS_READ_VIEW_MAX_FILE_BYTES,
+                            )
+                        }
+                        namespace.assertContinuity()
+                        if (closed || storeClosed) return@withLock JournalWrite.UNAVAILABLE
+                        cachedBatch = copyBatch(captured)
+                        hasCached = true
+                        JournalWrite.DURABLE
+                    } catch (_: Throwable) {
+                        clearCache()
+                        storeClosed = true
+                        JournalWrite.UNAVAILABLE
+                    }
+                }
+            }
+        }
+
+        override suspend fun close() {
+            withContext(NonCancellable + Dispatchers.IO) {
+                gate.withLock {
+                    storeClosed = true
+                    clearCache()
+                }
+            }
+        }
+    }
 
     private data class IosVerifiedArchiveCensus(
         val manifestDigest: String,
@@ -482,6 +664,7 @@ public class IosEncryptedClientIntentJournal private constructor(
     override public suspend fun close() {
         withContext(NonCancellable + Dispatchers.IO) {
             ioMutex.withLock { closed = true }
+            readViewsStore.close()
         }
     }
 
@@ -1284,6 +1467,15 @@ public class IosEncryptedClientIntentJournal private constructor(
         }
     }
 }
+
+@Serializable
+private data class IosClientReadViewManifestV1(
+    val format: String,
+    val owner: LocalClientIdentity,
+    val journalId: DomainId,
+    val keyId: DomainId,
+    val batch: StoredClientReadViewBatchV1?,
+)
 
 @Serializable
 @OptIn(ExperimentalSerializationApi::class)

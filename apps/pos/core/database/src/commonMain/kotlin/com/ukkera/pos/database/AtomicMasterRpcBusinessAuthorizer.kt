@@ -53,6 +53,29 @@ internal class AtomicMasterRpcBusinessAuthorizer(
     ): LocalMasterRpcAccessResult =
         authorizeRpcBusinessInternal(principal, access, requireRecovery, rpcAudience, null)
 
+    /** Pure in-memory LAN_BUSINESS execute shape/profile/non-physical gate (0 Room loans). */
+    fun acceptsLanBusinessExecuteShape(request: MutationRequest): Boolean {
+        if (store.retailCashierPreview || request.actionApprovalId != null) return false
+        val profile = LocalMasterRpcWorkflowProfile.LAN_BUSINESS
+        if (!RpcWorkflowProfileMatcher.acceptsCommand(profile, request.command)) return false
+        val handler = handlers[request.command] ?: return false
+        if (handler !is LocalMasterRpcRetainedOriginalAccessProvider &&
+            handler !is LocalMasterRpcRetainedResultSourceAccessProvider &&
+            handler !is LocalMasterRpcRetainedResultAccessProvider
+        ) return false
+        return try {
+            val normalized = handler.normalize(request.payload)
+            handler.supportsRpcWorkflow(localMasterRpcHandlerProfile(profile, request.command, normalized, handler), normalized) &&
+                handler.physicalRecordingAction(normalized) == null
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: IllegalArgumentException) {
+            false
+        } catch (_: CharacterCodingException) {
+            false
+        }
+    }
+
     suspend fun authorizeRpcBusinessAtWriter(
         credentials: LocalGatewayCredentials,
         access: LocalMasterRpcBusinessAccess,
