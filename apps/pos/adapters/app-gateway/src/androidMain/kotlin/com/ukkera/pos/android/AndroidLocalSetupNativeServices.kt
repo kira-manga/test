@@ -285,12 +285,16 @@ public class AndroidLocalSetupNativeServices(
             clearActiveSlot = { clientTransfer = null },
         )
         clientTransfer = holder
+        val resolvedCurrency = headCustody?.readBranchProfile()?.currencyCode
+            ?.let { code -> com.ukkera.pos.types.Currency.entries.firstOrNull { it.name == code } }
+            ?: com.ukkera.pos.types.Currency.EGP
         val acquired = AndroidLocalBranchRuntime.connectOriginal(
             application,
             actual.value,
             action,
             trainingComposition = trainingSlot != null,
             companyAutoApproveCredentials = headCustody?.autoApproveCredentialsProvider(),
+            branchCurrency = resolvedCurrency,
         )
         if (acquired == null) {
             clientTransfer = null // The real factory's null path already awaited its journal closes.

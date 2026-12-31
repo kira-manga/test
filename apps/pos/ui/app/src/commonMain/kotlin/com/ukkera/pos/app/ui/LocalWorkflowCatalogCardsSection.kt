@@ -1,13 +1,33 @@
 package com.ukkera.pos.app.ui
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.ConfigurationCardKind
 import com.ukkera.pos.app.EntryViewModel
+import com.ukkera.pos.app.LocalSessionAttachmentKey
 import com.ukkera.pos.app.LocalWorkflowController
 import com.ukkera.pos.app.LocalWorkspaceState
 import com.ukkera.pos.app.RuntimePresentation
@@ -15,6 +35,72 @@ import com.ukkera.pos.app.UkkeraRuntime
 import com.ukkera.pos.app.navigation.AppArea
 import com.ukkera.pos.app.navigation.NavigationToken
 import com.ukkera.pos.app.resources.*
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+internal data class CatalogQuickAddBanner(
+    val attachmentKey: LocalSessionAttachmentKey?,
+    val summary: QuickAddPublishedSummary,
+)
+
+/**
+ * Holds the most recent Quick Add confirmation banner across the pushed `QuickAddProduct -> Catalog`
+ * back navigation, scoped to the active [LocalSessionAttachmentKey] so nothing leaks across sessions.
+ */
+internal object CatalogQuickAddBannerStore {
+    private val mutableBanner = MutableStateFlow<CatalogQuickAddBanner?>(null)
+    val banner: StateFlow<CatalogQuickAddBanner?> = mutableBanner.asStateFlow()
+
+    fun publish(attachmentKey: LocalSessionAttachmentKey?, summary: QuickAddPublishedSummary) {
+        mutableBanner.value = CatalogQuickAddBanner(attachmentKey, summary)
+    }
+
+    fun dismiss() {
+        mutableBanner.value = null
+    }
+}
+
+@Composable
+internal fun DismissibleSuccessBanner(
+    text: String,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val tokens = LocalUkkeraTokens.current
+    val tone = tokens.status.success
+    Surface(
+        modifier = modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+        color = tone.surface,
+        shape = RoundedCornerShape(tokens.radius.xl),
+        border = BorderStroke(1.dp, tone.border),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            PosIcon(Glyph.CHECK_CIRCLE, tint = tone.text, modifier = Modifier.size(18.dp))
+            Text(
+                text = text,
+                style = MaterialTheme.typography.bodyMedium,
+                color = tone.text,
+                modifier = Modifier.weight(1f),
+            )
+            IconButton(
+                onClick = onDismiss,
+                modifier = Modifier.touchTarget(),
+            ) {
+                PosIcon(
+                    Glyph.CLOSE,
+                    description = posText(Res.string.pos_w14_dismiss_notice_en, Res.string.pos_w14_dismiss_notice_ar),
+                    tint = tone.text,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+        }
+    }
+}
 
 internal class CatalogCardGuardFlags {
     var draft by mutableStateOf(false)
@@ -189,6 +275,36 @@ internal fun LazyListScope.catalogPublicationItems(
         !state.attachmentReviewRequired && !state.recoveryRequired && state.form == null &&
         state.formInput == null && !state.purchasingDocuments.hasDraft
 
+    if (catalogStep == CatalogPublicationStep.NONE) item(key = "catalog-quick-add-confirmation-banner") {
+        val currentBanner by CatalogQuickAddBannerStore.banner.collectAsState()
+        val activeBanner = currentBanner?.takeIf { it.attachmentKey == runtimePresentation.localAttachment }
+        if (activeBanner != null) {
+            val language = LocalAppLanguage.current
+            val productName = language.text(activeBanner.summary.displayName)
+            val bannerText = when {
+                activeBanner.summary.openingStockPosted -> posText(
+                    Res.string.pos_w14_catalog_product_added_with_stock_en,
+                    Res.string.pos_w14_catalog_product_added_with_stock_ar,
+                    productName,
+                )
+                activeBanner.summary.openingStockSkipped -> posText(
+                    Res.string.pos_w14_catalog_product_added_stock_skipped_en,
+                    Res.string.pos_w14_catalog_product_added_stock_skipped_ar,
+                    productName,
+                )
+                else -> posText(
+                    Res.string.pos_w14_catalog_product_added_en,
+                    Res.string.pos_w14_catalog_product_added_ar,
+                    productName,
+                )
+            }
+            DismissibleSuccessBanner(
+                text = bannerText,
+                onDismiss = CatalogQuickAddBannerStore::dismiss,
+                modifier = Modifier.testTag("catalog-quick-add-confirmation-banner"),
+            )
+        }
+    }
     if (catalogStep == CatalogPublicationStep.NONE) item(key = "catalog-quick-guide-stepper") {
         LocalCatalogQuickGuideCard(
             onOpen = onSelectStep,
@@ -198,6 +314,12 @@ internal fun LazyListScope.catalogPublicationItems(
         )
     }
     if (catalogStep == CatalogPublicationStep.QUICK_ADD) item(key = "quick-add-product-card") {
+        val closeQuickAdd: () -> Unit = {
+            guards.quickAdd.draft = false
+            guards.quickAdd.working = false
+            controller.companyCatalogGuard(guards.companyHasDraft, guards.companyCatalog.working)
+            onSelectStep(CatalogPublicationStep.NONE)
+        }
         LocalQuickAddProductCard(
             runtime = runtime,
             token = token,
@@ -214,12 +336,12 @@ internal fun LazyListScope.catalogPublicationItems(
             },
             employeeAccessDenied = employeeAccessDenied,
             onPublished = { activeToken -> runtime.notifyPendingChanged(); invalidateParent(activeToken); controller.refresh(activeToken) },
-            onPendingRecovery = { activeToken -> runtime.notifyPendingChanged(); invalidateParent(activeToken); controller.refreshConfigurationPending(activeToken) },
-            onClose = {
-                guards.quickAdd.draft = false
-                controller.companyCatalogGuard(guards.companyHasDraft, guards.quickAdd.working || guards.companyCatalog.working)
-                onSelectStep(CatalogPublicationStep.NONE)
+            onPublishedSummary = { _, summary ->
+                CatalogQuickAddBannerStore.publish(runtimePresentation.localAttachment, summary)
+                closeQuickAdd()
             },
+            onPendingRecovery = { activeToken -> runtime.notifyPendingChanged(); invalidateParent(activeToken); controller.refreshConfigurationPending(activeToken) },
+            onClose = closeQuickAdd,
             workHost = model.publicationWorkHost,
         )
     }

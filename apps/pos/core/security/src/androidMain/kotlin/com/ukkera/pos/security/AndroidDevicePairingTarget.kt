@@ -120,11 +120,14 @@ public class AndroidDevicePairingTarget private constructor(
                 object : AndroidOwnedTask<LocalDevicePairingApprovedMaster> {
                     override fun execute(): LocalDevicePairingApprovedMaster {
                         if (denied.get()) selfOwnedFail(SelfOwnedInstallationFailureV1.NATIVE_RETIRED)
-                        native.requireReadable()
-                        val value = native.importApprovedMaster(certificate, root)
-                        native.requireReadable()
-                        if (denied.get()) selfOwnedFail(SelfOwnedInstallationFailureV1.NATIVE_RETIRED)
-                        return value
+                        return native.withContinuityBracket {
+                            if (denied.get()) selfOwnedFail(SelfOwnedInstallationFailureV1.NATIVE_RETIRED)
+                            native.requireReadable()
+                            val value = native.importApprovedMaster(certificate, root)
+                            native.requireReadable()
+                            if (denied.get()) selfOwnedFail(SelfOwnedInstallationFailureV1.NATIVE_RETIRED)
+                            value
+                        }
                     }
                     override fun discard(value: LocalDevicePairingApprovedMaster) = Unit
                     override fun clearInputs() { certificate.fill(0); root.fill(0) }
@@ -158,14 +161,17 @@ public class AndroidDevicePairingTarget private constructor(
                 object : AndroidOwnedTask<PairedDeviceCredentialJournalCustody> {
                     override fun execute(): PairedDeviceCredentialJournalCustody {
                         if (denied.get()) selfOwnedFail(SelfOwnedInstallationFailureV1.NATIVE_RETIRED)
-                        native.requireReadable()
-                        val value = native.acquireCredentialJournalCustody(this@AndroidDevicePairingTarget,
-                            originalPairingActionId, action, issue.settled)
-                        // Retain the actual capability before post-check/delivery can fail.
-                        issue.custody.set(value)
-                        native.requireReadable()
-                        if (denied.get()) selfOwnedFail(SelfOwnedInstallationFailureV1.NATIVE_RETIRED)
-                        return value
+                        return native.withContinuityBracket {
+                            if (denied.get()) selfOwnedFail(SelfOwnedInstallationFailureV1.NATIVE_RETIRED)
+                            native.requireReadable()
+                            val value = native.acquireCredentialJournalCustody(this@AndroidDevicePairingTarget,
+                                originalPairingActionId, action, issue.settled)
+                            // Retain the actual capability before post-check/delivery can fail.
+                            issue.custody.set(value)
+                            native.requireReadable()
+                            if (denied.get()) selfOwnedFail(SelfOwnedInstallationFailureV1.NATIVE_RETIRED)
+                            value
+                        }
                     }
                     override fun discard(value: PairedDeviceCredentialJournalCustody) { value.denyUndelivered() }
                     override fun clearInputs() { issue.settled.complete(Unit) }
@@ -205,10 +211,13 @@ public class AndroidDevicePairingTarget private constructor(
                 object : AndroidOwnedTask<Unit> {
                     override fun execute() {
                         if (!custody.isCurrent()) selfOwnedFail(SelfOwnedInstallationFailureV1.NATIVE_RETIRED)
-                        native.requireReadable()
-                        native.requireCredentialJournalCustody(custody)
-                        native.requireReadable()
-                        if (!custody.isCurrent()) selfOwnedFail(SelfOwnedInstallationFailureV1.NATIVE_RETIRED)
+                        native.withContinuityBracket {
+                            if (!custody.isCurrent()) selfOwnedFail(SelfOwnedInstallationFailureV1.NATIVE_RETIRED)
+                            native.requireReadable()
+                            native.requireCredentialJournalCustody(custody)
+                            native.requireReadable()
+                            if (!custody.isCurrent()) selfOwnedFail(SelfOwnedInstallationFailureV1.NATIVE_RETIRED)
+                        }
                     }
                     override fun discard(value: Unit) = Unit
                     override fun clearInputs() { validation.finish() }
@@ -238,11 +247,14 @@ public class AndroidDevicePairingTarget private constructor(
         object : AndroidOwnedTask<T> {
             override fun execute(): T {
                 if (denied.get()) selfOwnedFail(SelfOwnedInstallationFailureV1.NATIVE_RETIRED)
-                native.requireReadable()
-                val result = body()
-                native.requireReadable()
-                if (denied.get()) selfOwnedFail(SelfOwnedInstallationFailureV1.NATIVE_RETIRED)
-                return result
+                return native.withContinuityBracket {
+                    if (denied.get()) selfOwnedFail(SelfOwnedInstallationFailureV1.NATIVE_RETIRED)
+                    native.requireReadable()
+                    val result = body()
+                    native.requireReadable()
+                    if (denied.get()) selfOwnedFail(SelfOwnedInstallationFailureV1.NATIVE_RETIRED)
+                    result
+                }
             }
             override fun discard(value: T) = Unit
             override fun clearInputs() = Unit
@@ -477,10 +489,89 @@ private class AndroidDevicePairingTargetNative(private val application: Applicat
     private var store: KeyStore? = null
     private val snapshots = linkedMapOf<String, Snapshot?>().apply { DevicePairingTargetFiles.BASE_ROLES.forEach { put(it, null) } }
 
+    // Synchronous same-thread bracket state: runs real uncached entry + exit verification while
+    // eliminating redundant Binder IPCs (PackageManager/Settings/StorageManager/Keystore2) and
+    // repeated full-file snapshot re-reads inside nested validation loops (LT-02).
+    private val operationBracketDepth = ThreadLocal.withInitial { 0 }
+    private val bracketContinuityClean = ThreadLocal.withInitial { false }
+    private val bracketVolumeUuid = ThreadLocal<String?>()
+    private val bracketKeyNamespaceVerified = ThreadLocal<Pair<Pair<DomainId, DomainId>?, Boolean>?>()
+    private val bracketKeyPoint = ThreadLocal<Pair<Pair<DomainId, DomainId>, ByteArray>?>()
+    private val bracketKeySecurity = ThreadLocal<Pair<Pair<DomainId, DomainId>, AndroidNativeKeySecurity>?>()
+
+    private fun clearBracketKeyCaches() {
+        bracketKeyNamespaceVerified.set(null)
+        bracketKeySecurity.set(null)
+        bracketKeyPoint.get()?.second?.fill(0)
+        bracketKeyPoint.set(null)
+    }
+
+    private fun clearAllBracketCaches() {
+        clearBracketKeyCaches()
+        bracketVolumeUuid.set(null)
+        bracketContinuityClean.set(false)
+    }
+
+    /**
+     * Synchronous same-thread continuity bracket around a single non-suspending target operation:
+     * runs real uncached environment + filesystem/snapshot continuity checks at entry and exit,
+     * eliminating ~1,000 nested Binder IPCs and repeated full-file re-reads inside validation loops.
+     */
+    fun <T> withContinuityBracket(block: () -> T): T {
+        val depth = operationBracketDepth.get() ?: 0
+        if (depth > 0) {
+            known(phase == Phase.OPEN)
+            work.requireActive()
+            return block()
+        }
+        return env().withCurrentBracket {
+            clearAllBracketCaches()
+            operationBracketDepth.set(1)
+            try {
+                assertContinuityUncached()
+                bracketContinuityClean.set(true)
+                val result = block()
+                // Force a real uncached exit check (volume UUID + directory names + file snapshots).
+                bracketVolumeUuid.set(null)
+                bracketContinuityClean.set(false)
+                assertContinuityUncached()
+                result
+            } finally {
+                clearAllBracketCaches()
+                operationBracketDepth.set(0)
+            }
+        }
+    }
+
+    private fun <T> withOpenBracket(creating: Boolean, block: () -> T): T {
+        check(phase == Phase.NEW); work.requireActive()
+        if (creating) AndroidSelfOwnedEnvironment.capture(application, work, profile) // Explicit framework ancestry preparation only.
+        val observed = AndroidSelfOwnedEnvironment.captureExistingOriginal(application, work, profile)
+        environment = observed
+        return observed.withCurrentBracket {
+            clearAllBracketCaches()
+            operationBracketDepth.set(1)
+            try {
+                val result = block()
+                if (phase == Phase.OPEN) {
+                    bracketVolumeUuid.set(null)
+                    bracketContinuityClean.set(false)
+                    assertContinuityUncached()
+                }
+                result
+            } finally {
+                clearAllBracketCaches()
+                operationBracketDepth.set(0)
+            }
+        }
+    }
+
     // ---- shared ceremony (unchanged public behavior) ----
     fun lastKnownOriginalNoIo(): AndroidDevicePairingTargetReference? = core.lastKnownOriginalNoIo()
-    fun prepareNewNative(scope: BranchScope, capabilities: List<String>) = core.prepareNew(scope, capabilities)
-    fun openExistingNative() = core.openExisting()
+    fun prepareNewNative(scope: BranchScope, capabilities: List<String>) =
+        withOpenBracket(creating = true) { core.prepareNew(scope, capabilities) }
+    fun openExistingNative() =
+        withOpenBracket(creating = false) { core.openExisting() }
     fun requireReadable() = core.requireReadable()
     fun original(): AndroidDevicePairingTargetReference = core.original()
     fun recoverApprovedReference(originalPairingActionId: DomainId): LocalDevicePairingTargetReference =
@@ -545,6 +636,12 @@ private class AndroidDevicePairingTargetNative(private val application: Applicat
     private fun aliasPrefix(): String = SelfOwnedCompositionNames.devicePairingAliasPrefix(profile.slot)
     private fun alias(preparationId: DomainId, keyId: DomainId): String = "${aliasPrefix()}${preparationId.value}.${keyId.value}"
     override fun assertKeyNamespace(expected: Pair<DomainId, DomainId>?, keyRequired: Boolean) {
+        val inBracket = (operationBracketDepth.get() ?: 0) > 0
+        if (inBracket && bracketKeyNamespaceVerified.get() == (expected to keyRequired)) {
+            known(phase == Phase.OPEN)
+            work.requireActive()
+            return
+        }
         assertBase()
         val wanted = expected?.let { alias(it.first, it.second) }; val aliases = keyStore().aliases(); var count = 0; var seen = false
         while (aliases.hasMoreElements()) {
@@ -557,15 +654,19 @@ private class AndroidDevicePairingTargetNative(private val application: Applicat
         }
         if (keyRequired && !seen) keyFailure()
         assertBase()
+        if (inBracket) bracketKeyNamespaceVerified.set(expected to keyRequired)
     }
     override fun keyAbsent(preparationId: DomainId, keyId: DomainId): Boolean = !keyStore().containsAlias(alias(preparationId, keyId))
     override fun generateKey(preparationId: DomainId, keyId: DomainId) {
+        clearBracketKeyCaches()
+        bracketContinuityClean.set(false)
         val builder = KeyGenParameterSpec.Builder(alias(preparationId, keyId), KeyProperties.PURPOSE_SIGN or KeyProperties.PURPOSE_VERIFY)
             .setKeySize(256).setAlgorithmParameterSpec(ECGenParameterSpec("secp256r1")).setDigests(KeyProperties.DIGEST_SHA256)
         AndroidNativeKeyInfo.configureService(builder, SelfOwnedKeyProtectionV1.OS_ISOLATED)
         try { KeyPairGenerator.getInstance(KeyProperties.KEY_ALGORITHM_EC, "AndroidKeyStore")
             .apply { initialize(builder.build()) }.generateKeyPair() }
         catch (_: Exception) { keyFailure() }
+        finally { clearBracketKeyCaches() }
     }
     private fun loadNativeKey(preparationId: DomainId, keyId: DomainId): PrivateKey {
         val key = keyStore().getKey(alias(preparationId, keyId), null) as? PrivateKey ?: keyFailure()
@@ -573,9 +674,32 @@ private class AndroidDevicePairingTargetNative(private val application: Applicat
         requireNonexportable(key)
         return key
     }
-    override fun keyPoint(preparationId: DomainId, keyId: DomainId): ByteArray = AndroidP256Primitives.point(
-        keyStore().getCertificate(alias(preparationId, keyId))?.publicKey as? ECPublicKey ?: keyFailure())
+    override fun keyPoint(preparationId: DomainId, keyId: DomainId): ByteArray {
+        val keyPair = preparationId to keyId
+        val inBracket = (operationBracketDepth.get() ?: 0) > 0
+        if (inBracket) {
+            bracketKeyPoint.get()?.takeIf { it.first == keyPair }?.let { cached ->
+                work.requireActive()
+                return cached.second.copyOf()
+            }
+        }
+        val point = AndroidP256Primitives.point(
+            keyStore().getCertificate(alias(preparationId, keyId))?.publicKey as? ECPublicKey ?: keyFailure())
+        if (inBracket) {
+            bracketKeyPoint.get()?.second?.fill(0)
+            bracketKeyPoint.set(keyPair to point.copyOf())
+        }
+        return point
+    }
     override fun keySecurity(preparationId: DomainId, keyId: DomainId, retained: SelfOwnedNativeSecurityV1?): SelfOwnedNativeSecurityV1 {
+        val keyPair = preparationId to keyId
+        val inBracket = (operationBracketDepth.get() ?: 0) > 0
+        if (inBracket) {
+            bracketKeySecurity.get()?.takeIf { it.first == keyPair }?.let { cached ->
+                work.requireActive()
+                return cached.second.selfOwnedSecurity().originalWitness(retained)
+            }
+        }
         val key = loadNativeKey(preparationId, keyId)
         val info = KeyFactory.getInstance(KeyProperties.KEY_ALGORITHM_EC, "AndroidKeyStore").getKeySpec(key, KeyInfo::class.java)
         val allowedPurposes = KeyProperties.PURPOSE_SIGN or KeyProperties.PURPOSE_VERIFY
@@ -588,6 +712,7 @@ private class AndroidDevicePairingTargetNative(private val application: Applicat
         // Same supported OS_ISOLATED policy: actual KeyInfo facts, no stronger hardware claim.
         val observed = try { AndroidNativeKeyInfo.observe(info) } catch (_: Exception) { keyFailure() }
         if (!AndroidNativeKeyPolicy.permits(SelfOwnedKeyProtectionV1.OS_ISOLATED, observed)) keyFailure()
+        if (inBracket) bracketKeySecurity.set(keyPair to observed)
         return observed.selfOwnedSecurity().originalWitness(retained)
     }
     override fun sign(preparationId: DomainId, keyId: DomainId, message: ByteArray): ByteArray =
@@ -603,9 +728,11 @@ private class AndroidDevicePairingTargetNative(private val application: Applicat
 
     private fun openNamespace(creating: Boolean) {
         check(phase == Phase.NEW); phase = Phase.OPENING; work.requireActive()
-        if (creating) AndroidSelfOwnedEnvironment.capture(application, work, profile) // Explicit framework ancestry preparation only.
-        val observed = AndroidSelfOwnedEnvironment.captureExistingOriginal(application, work, profile)
-        environment = observed
+        val observed = environment ?: run {
+            if (creating) AndroidSelfOwnedEnvironment.capture(application, work, profile) // Explicit framework ancestry preparation only.
+            AndroidSelfOwnedEnvironment.captureExistingOriginal(application, work, profile).also { environment = it }
+        }
+        observed.requireExistingOriginalObservation()
         directory = File(observed.noBackupDirectory, SelfOwnedCompositionNames.devicePairingTargetDirectory(profile.slot))
         for (path in generateSequence(observed.noBackupDirectory) { it.parentFile }.toList().asReversed()) {
             val value = stamp(Os.lstat(path.path)); requireDirectory(value, owned = false)
@@ -657,6 +784,14 @@ private class AndroidDevicePairingTargetNative(private val application: Applicat
     private fun env(): AndroidSelfOwnedEnvironment = checkNotNull(environment)
     private fun dir(): File = checkNotNull(directory)
     private fun currentVolumeUuid(checkEnvironment: Boolean = true): String {
+        if ((operationBracketDepth.get() ?: 0) > 0) {
+            work.requireActive()
+            bracketVolumeUuid.get()?.let { return it }
+            val uuid = AndroidNativeStorageVolume.uuidForPath(application, dir()).toString()
+            work.requireActive()
+            bracketVolumeUuid.set(uuid)
+            return uuid
+        }
         if (checkEnvironment) env().requireExistingOriginalObservation()
         val uuid = AndroidNativeStorageVolume.uuidForPath(application, dir()).toString()
         if (checkEnvironment) env().requireExistingOriginalObservation()
@@ -708,9 +843,19 @@ private class AndroidDevicePairingTargetNative(private val application: Applicat
             finally { actual?.clear() }
         }
     }
-    override fun assertContinuity() { assertBase(); checkNames(); checkSnapshots(); assertBase() }
-    override fun forceNew(name: String, bytes: ByteArray) {
-        assertContinuity(); known(name in FILE_ROLES && snapshots[name] == null && bytes.size in 1..maximum(name))
+    override fun assertContinuity() {
+        known(phase == Phase.OPEN)
+        if ((operationBracketDepth.get() ?: 0) > 0 && bracketContinuityClean.get() == true) {
+            work.requireActive()
+            return
+        }
+        env().withCurrentBracket { assertContinuityUncached() }
+        if ((operationBracketDepth.get() ?: 0) > 0) bracketContinuityClean.set(true)
+    }
+    private fun assertContinuityUncached() { assertBase(); checkNames(); checkSnapshots(); assertBase() }
+    override fun forceNew(name: String, bytes: ByteArray) = env().withCurrentBracket {
+        bracketContinuityClean.set(false)
+        assertContinuityUncached(); known(name in FILE_ROLES && snapshots[name] == null && bytes.size in 1..maximum(name))
         requireAppendBytes(bytes.size.toLong())
         val pendingName = "$name.pending"; val pending = File(dir(), pendingName)
         val descriptor = openDescriptor(pending, OsConstants.O_RDWR or OsConstants.O_NOFOLLOW or
@@ -740,6 +885,7 @@ private class AndroidDevicePairingTargetNative(private val application: Applicat
                 snapshots[name] = actual // Only this exact known-own force/readback, never orphan/pending adoption.
             } catch (failure: Throwable) { actual.clear(); throw failure }
             checkNames(); assertBase()
+            if ((operationBracketDepth.get() ?: 0) > 0) bracketContinuityClean.set(true)
         } finally { if (!descriptor.closed) closeTransient(descriptor) }
     }
     private fun readSnapshot(name: String, maximum: Int): Snapshot? {

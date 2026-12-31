@@ -4,6 +4,7 @@ import com.ukkera.pos.app.setup.LocalSetupBranchReview
 import com.ukkera.pos.app.setup.LocalSetupCompanyReview
 import com.ukkera.pos.app.setup.LocalSetupCompanyView
 import com.ukkera.pos.app.setup.LocalSetupDefinitionReview
+import com.ukkera.pos.app.setup.LocalSetupExistingRoleState
 import com.ukkera.pos.app.setup.LocalSetupFirstAccountInput
 import com.ukkera.pos.app.setup.LocalSetupLanStatus
 import com.ukkera.pos.app.setup.LocalSetupNewCompanyInput
@@ -14,6 +15,7 @@ import com.ukkera.pos.database.LocalMasterInstallationOutcome
 import com.ukkera.pos.database.LocalMasterInstallationReceiptOpenResult
 import com.ukkera.pos.database.LocalMasterLifecycleMode
 import com.ukkera.pos.database.OriginalInstallationReceiptResult
+import com.ukkera.pos.diagnostics.PosDiag
 import com.ukkera.pos.security.LocalCompanyAuthorityResult
 import com.ukkera.pos.security.LocalCompanyFoundingAction
 import com.ukkera.pos.security.LocalCompanyFoundingFactsV1
@@ -23,6 +25,7 @@ import com.ukkera.pos.security.LocalProvisioner
 import com.ukkera.pos.security.LocalProvisionerActionKind
 import com.ukkera.pos.security.LocalProvisionerGrant
 import com.ukkera.pos.security.LocalProvisionerInspection
+import com.ukkera.pos.security.LocalProvisionerOpenResult
 import com.ukkera.pos.security.LocalProvisionerPendingAction
 import com.ukkera.pos.security.LocalProvisionerPreparation
 import com.ukkera.pos.security.SelfOwnedAllocationCoordinatesV1
@@ -33,6 +36,7 @@ import com.ukkera.pos.security.SelfOwnedIosInstalledTargetBindingV1
 import com.ukkera.pos.security.SelfOwnedIosNativeReadResultV1
 import com.ukkera.pos.security.SelfOwnedIosPreparationResultV1
 import com.ukkera.pos.security.SelfOwnedNativeInstalledTargetBindingV1
+import com.ukkera.pos.security.SelfOwnedNativeOpenResult
 import com.ukkera.pos.security.SelfOwnedNativeOriginalBinding
 import com.ukkera.pos.security.SelfOwnedNativePreparationResultV2
 import com.ukkera.pos.security.SelfOwnedNativeReadResult
@@ -65,15 +69,27 @@ internal class SetupProvisioningCoordinator(private val host: SetupCoordinatorHo
     fun inspectOriginalCompany() {
         host.start(LocalSetupWork.READING_ORIGINAL_COMPANY, setOf(LocalSetupPhase.CHOOSE_ROUTE)) {
             setupOperation {
-                val owner = host.ownership.acquireProvisioner(originalOnly = true) ?: return@setupOperation
-                if (host.continueWork()) inspectCompany(owner)
+                val owner = acquireProvisionerForProbe() ?: return@setupOperation
+                if (!host.continueWork()) return@setupOperation
+                when (val inspection = owner.value.inspect()) {
+                    LocalProvisionerInspection.Unenrolled -> {
+                        // A recovery probe on a genuinely clean/unenrolled device must close its
+                        // empty handle and return to CHOOSE_ROUTE with a non-blocking warning so
+                        // the operator can immediately create a new store instead of being trapped.
+                        host.ownership.closeNativeOwner(owner)
+                        if (host.continueWork()) {
+                            returnCleanAbsentProbeToChooseRoute()
+                        }
+                    }
+                    else -> if (host.continueWork()) inspectCompany(owner, inspection)
+                }
             }
         }
     }
 
     fun inspectOriginalInstallation() {
         host.start(LocalSetupWork.READING_ORIGINAL_RECEIPT, setOf(LocalSetupPhase.CHOOSE_ROUTE)) {
-            setupOperation { readOriginalTarget() }
+            setupOperation { readOriginalTarget(allowCleanAbsentRecovery = true) }
         }
     }
 
@@ -291,6 +307,9 @@ internal class SetupProvisioningCoordinator(private val host: SetupCoordinatorHo
             LocalMasterLaunchRecord.Read.Unresolved -> { host.masterLifecycle.refuseLaunch(LocalSetupProblem.AUTOMATIC_REOPEN_UNAVAILABLE); return }
             is LocalMasterLaunchRecord.Read.Running -> Unit
         }
+        val startedFromChooseRoute = withSetupLock(host.gate) {
+            host.view.phase == LocalSetupPhase.CHOOSE_ROUTE && host.native == null
+        }
         val previous = withSetupLock(host.gate) { host.native }
         if (retained is LocalMasterLaunchRecord.Read.Running && previous is Target &&
             !retained.matches(previous.context.materialAtOpen.coordinates)) {
@@ -305,7 +324,10 @@ internal class SetupProvisioningCoordinator(private val host: SetupCoordinatorHo
         if (!host.continueWork()) return
         // Always close the preparation/P3 owner, then acquire the original existing-only
         // context. A creating preparation context cannot be relabeled as D7 custody.
-        val target = host.ownership.acquireTarget(preparation = false) ?: return
+        val allowCleanAbsentRecovery = startedFromChooseRoute &&
+            expectedLaunch == null &&
+            retained == LocalMasterLaunchRecord.Read.Absent
+        val target = acquireTargetForProbe(allowCleanAbsentRecovery) ?: return
         if (retained is LocalMasterLaunchRecord.Read.Running && !retained.matches(target.context.materialAtOpen.coordinates) ||
             expectedLaunch != null && !expectedLaunch.matches(target.context.materialAtOpen.coordinates)) {
             host.masterLifecycle.refuseLaunch(LocalSetupProblem.STATE_UNCERTAIN); return
@@ -615,13 +637,174 @@ internal class SetupProvisioningCoordinator(private val host: SetupCoordinatorHo
         host.change { it.copy(phase = LocalSetupPhase.ORIGINAL_PREPARATION_RETAINED, problem = null) }
     }
 
-    private suspend fun readOriginalTarget() {
+    private suspend fun acquireProvisionerForProbe(): Provisioner? {
+        val owner = Provisioner()
+        if (!host.ownership.reserveAcquisition(owner)) return null
+        try {
+            return when (val result = host.services.openProvisioner(originalOnly = true)) {
+                is LocalProvisionerOpenResult.Opened -> {
+                    owner.capture(result.provisioner)
+                    host.ownership.retainNative(owner)
+                    owner
+                }
+                is LocalProvisionerOpenResult.Unavailable -> {
+                    if (!handleAbsentOrIncompleteProbe(owner, result.reason)) {
+                        host.acquisitionFailure(result.reason)
+                    }
+                    null
+                }
+            }
+        } catch (failure: Throwable) {
+            try { host.requestRetirement() } finally { throw failure }
+        }
+    }
+
+    private suspend fun acquireTargetForProbe(allowCleanAbsentRecovery: Boolean): Target? {
+        if (!allowCleanAbsentRecovery) return host.ownership.acquireTarget(preparation = false)
+        val owner = Target(host.services)
+        if (!host.ownership.reserveAcquisition(owner)) return null
+        try {
+            return when (val result = host.services.openTarget(preparation = false)) {
+                is SelfOwnedNativeOpenResult.Opened -> {
+                    owner.capture(result.context)
+                    host.ownership.retainNative(owner)
+                    owner
+                }
+                is SelfOwnedNativeOpenResult.Unresolved -> {
+                    if (!handleAbsentOrIncompleteProbe(owner, result.reason)) {
+                        host.acquisitionFailure(result.reason)
+                    }
+                    null
+                }
+            }
+        } catch (failure: Throwable) {
+            try { host.requestRetirement() } finally { throw failure }
+        }
+    }
+
+    /**
+     * Handles pre-open refusals during explicit `CHOOSE_ROUTE` recovery probes where the native
+     * factory returned `Unavailable`/`Unresolved` without handing back an open handle:
+     * - On a genuinely clean device (`launchRecord == Absent`, `roleState == NONE`, clean absence
+     *   reason): releases the uncaptured reservation and stays in `CHOOSE_ROUTE` with a
+     *   non-blocking `ORIGINAL_ACTION_REQUIRED` warning so store creation remains immediately usable.
+     * - On partial/incomplete leftover files (`launchRecord == Absent`, `roleState == INCOMPLETE_*`):
+     *   releases the uncaptured reservation and enters `ORIGINAL_UNRESOLVED` with the native
+     *   problem (NOT `CLOSE_UNCONFIRMED`) so the Reset action remains enabled and functional.
+     */
+    private suspend fun handleAbsentOrIncompleteProbe(
+        owner: OwnedNative,
+        reason: SelfOwnedInstallationFailureV1,
+    ): Boolean {
+        val launchAbsent = runCatching { host.launchRecord.read() == LocalMasterLaunchRecord.Read.Absent }
+            .onFailure { if (it is CancellationException) throw it }
+            .getOrDefault(false)
+        if (!launchAbsent) return false
+        val roleState = runCatching { host.services.inspectExistingLocalRoleState() }
+            .onFailure { if (it is CancellationException) throw it }
+            .getOrNull() ?: return false
+        if (!host.continueWork()) return false
+        val isCleanAbsenceReason = reason == SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED ||
+            reason == SelfOwnedInstallationFailureV1.EXISTING_AUTHORITY_REQUIRED
+        if (roleState == LocalSetupExistingRoleState.NONE && isCleanAbsenceReason) {
+            PosDiag.info(
+                component = "setup.provisioning",
+                event = "clean_absent_probe_returned_to_choose_route",
+                fields = mapOf("reason" to reason.name),
+            )
+            withSetupLock(host.gate) {
+                if (host.retiring || host.native !== owner) return@withSetupLock
+                host.native = null
+                host.acquisitionCloseUnobserved = false
+                host.foundingAction = null
+                host.branchAction = null
+                host.retainedPreparation = null
+                host.existingLocalRoleState = roleState
+                host.view = host.view.copy(
+                    phase = LocalSetupPhase.CHOOSE_ROUTE,
+                    companyReview = null,
+                    company = null,
+                    branchReview = null,
+                    native = null,
+                    receipt = null,
+                    firstAccountHeadLogin = null,
+                    definitionReview = null,
+                    problem = LocalSetupProblem.ORIGINAL_ACTION_REQUIRED,
+                    nativeProblem = null,
+                )
+                host.publishLocked()
+            }
+            return true
+        }
+        val isIncompleteState = roleState == LocalSetupExistingRoleState.INCOMPLETE_MASTER ||
+            roleState == LocalSetupExistingRoleState.INCOMPLETE_CLIENT
+        val isResettableIncompleteReason = isCleanAbsenceReason ||
+            reason == SelfOwnedInstallationFailureV1.STATE_UNCERTAIN ||
+            reason == SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN ||
+            reason == SelfOwnedInstallationFailureV1.CONFLICT
+        if (isIncompleteState && isResettableIncompleteReason) {
+            val setupProblem = reason.toSetupProblem()
+            PosDiag.warn(
+                component = "setup.provisioning",
+                event = "incomplete_setup_probe_unresolved_resettable",
+                fields = mapOf("reason" to reason.name, "roleState" to roleState.name),
+            )
+            withSetupLock(host.gate) {
+                if (host.retiring || host.native !== owner) return@withSetupLock
+                host.native = null
+                host.acquisitionCloseUnobserved = false
+                host.foundingAction = null
+                host.branchAction = null
+                host.retainedPreparation = null
+                host.existingLocalRoleEpoch += 1L
+                host.existingLocalRoleState = roleState
+                host.view = host.view.copy(
+                    phase = LocalSetupPhase.ORIGINAL_UNRESOLVED,
+                    companyReview = null,
+                    company = null,
+                    branchReview = null,
+                    native = null,
+                    receipt = null,
+                    firstAccountHeadLogin = null,
+                    definitionReview = null,
+                    problem = setupProblem,
+                    nativeProblem = setupProblem,
+                )
+                host.publishLocked()
+            }
+            return true
+        }
+        return false
+    }
+
+    private fun returnCleanAbsentProbeToChooseRoute() {
+        PosDiag.info(
+            component = "setup.provisioning",
+            event = "unenrolled_probe_returned_to_choose_route",
+        )
+        host.change {
+            it.copy(
+                phase = LocalSetupPhase.CHOOSE_ROUTE,
+                companyReview = null,
+                company = null,
+                branchReview = null,
+                native = null,
+                receipt = null,
+                firstAccountHeadLogin = null,
+                definitionReview = null,
+                problem = LocalSetupProblem.ORIGINAL_ACTION_REQUIRED,
+                nativeProblem = null,
+            )
+        }
+    }
+
+    private suspend fun readOriginalTarget(allowCleanAbsentRecovery: Boolean = false) {
         val previous = withSetupLock(host.gate) { host.native }
         if (previous != null) host.ownership.closeNativeOwner(previous)
         if (!host.continueWork()) return
         // P3 requires the P2 existing-only observation profile. Even a successfully PREPARED
         // P2 owner is actually closed before reopening here; it cannot be relabeled read-only.
-        val owner = host.ownership.acquireTarget(preparation = false) ?: return
+        val owner = acquireTargetForProbe(allowCleanAbsentRecovery && previous == null) ?: return
         if (!host.continueWork() || !readNative(owner)) return
         if (!host.continueWork()) return
         host.ownership.beginAttachment(owner)

@@ -1,5 +1,6 @@
 package com.ukkera.pos.app.setup
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -7,16 +8,20 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -33,8 +38,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.ui.AppLanguage
 import com.ukkera.pos.app.ui.CanvasBg
@@ -42,12 +49,14 @@ import com.ukkera.pos.app.ui.ExpandableDetailsSection
 import com.ukkera.pos.app.ui.Glyph
 import com.ukkera.pos.app.ui.GrantDetails
 import com.ukkera.pos.app.ui.LocalAppLanguage
+import com.ukkera.pos.app.ui.LocalUkkeraTokens
 import com.ukkera.pos.app.ui.Muted
 import com.ukkera.pos.app.ui.Notice
 import com.ukkera.pos.app.ui.Outline
 import com.ukkera.pos.app.ui.PosActionCardGroup
 import com.ukkera.pos.app.ui.PosActionRow
 import com.ukkera.pos.app.ui.PosCard
+import com.ukkera.pos.app.ui.PosIcon
 import com.ukkera.pos.app.ui.PosPrimaryButton
 import com.ukkera.pos.app.ui.PosSecondaryButton
 import com.ukkera.pos.app.ui.PosTestTags
@@ -106,7 +115,8 @@ public fun LocalSetupScreen(
         }
     }
     val guide = remember(controller, view.locked) { StoreSetupGuide() }
-    val interrupted = view.work == null && (view.lifecycleStopPending || view.lifecycleStopped ||
+    val quickStoreProgress = quickStoreProgressUi(view.quickStoreProgressStep)
+    val interrupted = quickStoreProgress == null && view.work == null && (view.lifecycleStopPending || view.lifecycleStopped ||
         guide.next == null && (
             view.phase in setOf(LocalSetupPhase.ORIGINAL_PREPARATION_RETAINED, LocalSetupPhase.ORIGINAL_TARGET_RETAINED) ||
             view.phase == LocalSetupPhase.INSTALLATION_RETAINED && !view.localClientConnected
@@ -230,6 +240,7 @@ public fun LocalSetupScreen(
                     },
                     confirmButton = {
                         TextButton(onClick = {
+                            logSetupUiAction(view.phase, "reset_device_role_confirm")
                             showMasterRoleResetConfirm = false
                             pairing.reset()
                             controller.resetLocalDeviceRole(allowActiveReset = true, openClientAfter = false)
@@ -313,8 +324,11 @@ public fun LocalSetupScreen(
                                 highWaterWizardStep = displayedWizardStep
                             }
                         }
+                        if (quickStoreProgress != null) {
+                            QuickStoreProgressCard(progress = quickStoreProgress)
+                        }
                         val showWizardStepper = !clientOnlyMode && !interrupted &&
-                            view.quickStoreProgressStep == null &&
+                            quickStoreProgress == null &&
                             view.phase !in setOf(
                                 LocalSetupPhase.CHOOSE_ROUTE,
                                 LocalSetupPhase.NEW_COMPANY_DETAILS,
@@ -327,7 +341,7 @@ public fun LocalSetupScreen(
                                 currentStepIndex = displayedWizardStep,
                             )
                         }
-                        if ((progressing && (lanPermissionGranted || !view.localClientConnected)) || view.work != null) {
+                        if (quickStoreProgress == null && ((progressing && (lanPermissionGranted || !view.localClientConnected)) || view.work != null)) {
                             PosCard {
                                 CircularProgressIndicator(Modifier.size(26.dp))
                                 if (!progressing) view.work?.let { Text(workText(it)) }
@@ -339,12 +353,10 @@ public fun LocalSetupScreen(
                                     })
                             }
                         }
-                        if (!progressing) {
-                            if (interrupted && (
-                                    view.existingLocalRoleState == LocalSetupExistingRoleState.INCOMPLETE_MASTER ||
-                                    view.existingLocalRoleState == LocalSetupExistingRoleState.INCOMPLETE_CLIENT
-                                )
-                            ) {
+                        if (!progressing && quickStoreProgress == null) {
+                            val incompleteRole = view.existingLocalRoleState == LocalSetupExistingRoleState.INCOMPLETE_MASTER ||
+                                view.existingLocalRoleState == LocalSetupExistingRoleState.INCOMPLETE_CLIENT
+                            if (interrupted && incompleteRole) {
                                 PosCard {
                                     SectionHeading(
                                         if (view.existingLocalRoleState == LocalSetupExistingRoleState.INCOMPLETE_MASTER) {
@@ -357,11 +369,35 @@ public fun LocalSetupScreen(
                                     PosPrimaryButton(
                                         text = posText(Res.string.pos_setup_reset_incomplete_btn_en, Res.string.pos_setup_reset_incomplete_btn_ar),
                                         onClick = {
+                                            logSetupUiAction(view.phase, "reset_incomplete_role")
                                             pairing.reset()
                                             controller.resetLocalDeviceRole(allowActiveReset = false, openClientAfter = false)
                                         },
                                         modifier = Modifier.fillMaxWidth(),
-                                        enabled = editable,
+                                        enabled = isSetupResetEnabled(view),
+                                    )
+                                }
+                            } else if (view.phase == LocalSetupPhase.ORIGINAL_UNRESOLVED && view.work == null) {
+                                PosCard {
+                                    SectionHeading(
+                                        posText(Res.string.pos_w14_setup_unresolved_title_en, Res.string.pos_w14_setup_unresolved_title_ar),
+                                        posText(Res.string.pos_w14_setup_unresolved_body_en, Res.string.pos_w14_setup_unresolved_body_ar),
+                                    )
+                                    PosPrimaryButton(
+                                        text = posText(Res.string.pos_w14_setup_reset_back_to_start_en, Res.string.pos_w14_setup_reset_back_to_start_ar),
+                                        onClick = {
+                                            logSetupUiAction(view.phase, "reset_back_to_start")
+                                            if (view.existingLocalRoleState == LocalSetupExistingRoleState.ACTIVE_MASTER ||
+                                                view.existingLocalRoleState == LocalSetupExistingRoleState.LINKED_CLIENT
+                                            ) {
+                                                showMasterRoleResetConfirm = true
+                                            } else {
+                                                pairing.reset()
+                                                controller.resetLocalDeviceRole(allowActiveReset = false, openClientAfter = false)
+                                            }
+                                        },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        enabled = isSetupResetEnabled(view),
                                     )
                                 }
                             }
@@ -399,17 +435,22 @@ public fun LocalSetupScreen(
                                     PosSecondaryButton(
                                         text = posText(Res.string.pos_setup_reset_incomplete_btn_en, Res.string.pos_setup_reset_incomplete_btn_ar),
                                         onClick = {
+                                            logSetupUiAction(view.phase, "reset_incomplete_role")
                                             pairing.reset()
                                             controller.resetLocalDeviceRole(allowActiveReset = false, openClientAfter = false)
                                         },
                                         modifier = Modifier.fillMaxWidth(),
-                                        enabled = editable,
+                                        enabled = isSetupResetEnabled(view),
                                     )
                                 }
                                 if (!clientOnlyMode) PosPrimaryButton(posText(Res.string.pos_setup_create_store_btn_en, Res.string.pos_setup_create_store_btn_ar),
-                                    controller::chooseNewLocalCompany, Modifier.fillMaxWidth().testTag(PosTestTags.SETUP_CREATE_STORE_BUTTON), editable && !interrupted)
+                                    {
+                                        logSetupUiAction(view.phase, "choose_create_store")
+                                        controller.chooseNewLocalCompany()
+                                    }, Modifier.fillMaxWidth().testTag(PosTestTags.SETUP_CREATE_STORE_BUTTON), editable && !interrupted)
                                 if (!masterOnlyMode && controller.compositionProfile != null) {
                                     SetupAction(posText(Res.string.pos_setup_register_device_en, Res.string.pos_setup_register_device_ar), editable && !interrupted) {
+                                        logSetupUiAction(view.phase, "choose_register_device")
                                         pairing.reset()
                                         controller.chooseFreshDeviceTarget()
                                     }
@@ -417,6 +458,7 @@ public fun LocalSetupScreen(
                             }
                             LocalSetupPhase.NEW_COMPANY_DETAILS -> PosCard {
                                 CreateYourStoreCard(editable, initialCurrency = activeBranchCurrency) { input, password ->
+                                    logSetupUiAction(view.phase, "quick_store_submit")
                                     selectedBranchCurrency = Currency.entries.firstOrNull { it.name == input.currencyCode } ?: Currency.EGP
                                     if (!interrupted) guide.next = StoreStep.ENROLL
                                     controller.createStoreWithSingleOwner(input, password)
@@ -490,7 +532,10 @@ public fun LocalSetupScreen(
                                     if (onOpenRegister != null) {
                                         PosPrimaryButton(
                                             text = posText(Res.string.pos_setup_open_counter_checkout_en, Res.string.pos_setup_open_counter_checkout_ar),
-                                            onClick = onOpenRegister,
+                                            onClick = {
+                                                logSetupUiAction(view.phase, "open_counter_checkout")
+                                                onOpenRegister()
+                                            },
                                             glyph = Glyph.BAG,
                                             modifier = Modifier.fillMaxWidth().testTag(PosTestTags.SETUP_OPEN_REGISTER_BUTTON),
                                             enabled = editable,
@@ -500,7 +545,10 @@ public fun LocalSetupScreen(
                                         if (onOpenRegister == null) {
                                             PosPrimaryButton(
                                                 text = posText(Res.string.pos_setup_open_master_admin_en, Res.string.pos_setup_open_master_admin_ar),
-                                                onClick = onOpenMasterAdmin,
+                                                onClick = {
+                                                    logSetupUiAction(view.phase, "open_master_admin")
+                                                    onOpenMasterAdmin()
+                                                },
                                                 glyph = Glyph.SHIELD,
                                                 modifier = Modifier.fillMaxWidth().testTag(PosTestTags.SETUP_OPEN_MASTER_ADMIN_BUTTON),
                                                 enabled = editable,
@@ -508,7 +556,10 @@ public fun LocalSetupScreen(
                                         } else {
                                             PosSecondaryButton(
                                                 text = posText(Res.string.pos_setup_open_master_admin_en, Res.string.pos_setup_open_master_admin_ar),
-                                                onClick = onOpenMasterAdmin,
+                                                onClick = {
+                                                    logSetupUiAction(view.phase, "open_master_admin")
+                                                    onOpenMasterAdmin()
+                                                },
                                                 glyph = Glyph.SHIELD,
                                                 modifier = Modifier.fillMaxWidth().testTag(PosTestTags.SETUP_OPEN_MASTER_ADMIN_BUTTON),
                                                 enabled = editable,
@@ -536,7 +587,10 @@ public fun LocalSetupScreen(
                                             glyph = Glyph.BAG,
                                             accent = true,
                                             enabled = editable,
-                                            onClick = onPairCounterRegister,
+                                            onClick = {
+                                                logSetupUiAction(view.phase, "pair_counter_register")
+                                                onPairCounterRegister()
+                                            },
                                         )
                                         HorizontalDivider(color = Outline, modifier = Modifier.padding(start = 66.dp))
                                     }
@@ -547,6 +601,7 @@ public fun LocalSetupScreen(
                                         accent = true,
                                         enabled = editable,
                                         onClick = {
+                                            logSetupUiAction(view.phase, "pair_device_lan")
                                             pairing.openMaster()
                                             controller.openFreshDevicePairing()
                                         },
@@ -557,7 +612,10 @@ public fun LocalSetupScreen(
                                         subtitle = posText(Res.string.pos_setup_create_a_cashier_or_manager_login_fo_en, Res.string.pos_setup_create_a_cashier_or_manager_login_fo_ar),
                                         glyph = Glyph.PERSON,
                                         enabled = editable,
-                                        onClick = controller::openEmployeeEnrollment,
+                                        onClick = {
+                                            logSetupUiAction(view.phase, "open_employee_enrollment")
+                                            controller.openEmployeeEnrollment()
+                                        },
                                     )
                                     HorizontalDivider(color = Outline, modifier = Modifier.padding(start = 66.dp))
                                     PosActionRow(
@@ -565,7 +623,10 @@ public fun LocalSetupScreen(
                                         subtitle = posText(Res.string.pos_setup_pick_an_employee_from_the_staff_list_en, Res.string.pos_setup_pick_an_employee_from_the_staff_list_ar),
                                         glyph = Glyph.SHIELD,
                                         enabled = editable,
-                                        onClick = onOpenPeoplePermissions ?: controller::openEmployeePolicies,
+                                        onClick = {
+                                            logSetupUiAction(view.phase, "open_employee_permissions")
+                                            (onOpenPeoplePermissions ?: controller::openEmployeePolicies)()
+                                        },
                                     )
                                     HorizontalDivider(color = Outline, modifier = Modifier.padding(start = 66.dp))
                                     PosActionRow(
@@ -573,7 +634,10 @@ public fun LocalSetupScreen(
                                         subtitle = posText(Res.string.pos_setup_review_pending_pairing_requests_and_en, Res.string.pos_setup_review_pending_pairing_requests_and_ar),
                                         glyph = Glyph.SETTINGS,
                                         enabled = editable,
-                                        onClick = controller::openDeviceAdmissions,
+                                        onClick = {
+                                            logSetupUiAction(view.phase, "open_device_admissions")
+                                            controller.openDeviceAdmissions()
+                                        },
                                     )
                                 }
                             }
@@ -611,4 +675,99 @@ public fun LocalSetupScreen(
         }
     }
 }
+}
+
+@Composable
+internal fun QuickStoreProgressCard(
+    progress: QuickStoreProgressUi,
+    modifier: Modifier = Modifier,
+) {
+    val tokens = LocalUkkeraTokens.current
+    val language = LocalAppLanguage.current
+    val steps = listOf(
+        posText(Res.string.pos_w14_quick_store_step_1_en, Res.string.pos_w14_quick_store_step_1_ar),
+        posText(Res.string.pos_w14_quick_store_step_2_en, Res.string.pos_w14_quick_store_step_2_ar),
+        posText(Res.string.pos_w14_quick_store_step_3_en, Res.string.pos_w14_quick_store_step_3_ar),
+        posText(Res.string.pos_w14_quick_store_step_4_en, Res.string.pos_w14_quick_store_step_4_ar),
+        posText(Res.string.pos_w14_quick_store_step_5_en, Res.string.pos_w14_quick_store_step_5_ar),
+    )
+    PosCard(modifier = modifier.testTag("quick-store-progress-card")) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            SectionHeading(
+                posText(Res.string.pos_w14_quick_store_progress_title_en, Res.string.pos_w14_quick_store_progress_title_ar),
+                modifier = Modifier.weight(1f),
+            )
+            StatusPill(
+                text = posText(
+                    Res.string.pos_w14_quick_store_step_counter_en,
+                    Res.string.pos_w14_quick_store_step_counter_ar,
+                    progress.stepNumber,
+                    progress.totalSteps,
+                ),
+                info = true,
+            )
+        }
+        LinearProgressIndicator(
+            progress = { progress.progressFraction },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(8.dp)
+                .clip(RoundedCornerShape(4.dp)),
+            color = tokens.brand.action,
+            trackColor = tokens.surface.sunken,
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            steps.forEachIndexed { idx, label ->
+                val done = idx < progress.activeStepIndex
+                val active = idx == progress.activeStepIndex
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(22.dp)
+                            .background(
+                                color = when {
+                                    done -> tokens.status.success.action
+                                    active -> tokens.brand.container
+                                    else -> tokens.surface.sunken
+                                },
+                                shape = CircleShape,
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        when {
+                            done -> PosIcon(Glyph.CHECK, tint = tokens.brand.actionOn, modifier = Modifier.size(13.dp))
+                            active -> CircularProgressIndicator(
+                                modifier = Modifier.size(14.dp),
+                                strokeWidth = 2.dp,
+                                color = tokens.brand.action,
+                            )
+                            else -> Text(
+                                text = language.digits((idx + 1).toString()),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Muted,
+                            )
+                        }
+                    }
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                        color = when {
+                            done || active -> tokens.text.primary
+                            else -> Muted
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+        }
+    }
 }

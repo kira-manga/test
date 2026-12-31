@@ -41,16 +41,19 @@ internal class LocalWorkflowReadViewCoordinator(
 ) {
     private data class SelectorCacheBinding(
         val connectionId: DomainId,
-        val sessionId: DomainId,
-        val sessionGeneration: SessionGeneration,
+        val scope: com.ukkera.pos.security.BranchScope,
+        val actorId: DomainId,
+        val deviceId: DomainId,
         val policyRevision: Revision,
     )
     private val lifetimeId = DomainId.random()
     private var retainedQuery: LocalWorkflowQuery? = null
     private var selectorCacheBinding: SelectorCacheBinding? = null
+    private var lastSelectorSessionGeneration: Long = 0L
     /** Per-session selector template map (ReadRequest keys only, never private data/cursors),
-     * bound to exact (connectionId, sessionId, sessionGeneration, policyRevision). Avoids
-     * redundant K-selector discovery round-trips when revisiting tabs (#901). */
+     * bound to exact (connectionId, scope, actorId, deviceId, policyRevision) with monotonic
+     * session generation. Survives empty-selection tabs, denied tabs, and same-policy proactive
+     * token rotation so revisiting tabs avoids redundant K-selector discovery bursts (#901, LT-05). */
     private val knownSelectorsByQuery = LinkedHashMap<LocalWorkflowQuery, List<ReadRequest>>(16)
 
     suspend fun read(access: GatewayAccess, query: LocalWorkflowQuery,
@@ -78,17 +81,19 @@ internal class LocalWorkflowReadViewCoordinator(
         access.checkCurrent()
         requirePolling(pollingAllowed)
         val previous = stored()
-        if (previous != null && !bound(previous, access)) invalidate()
+        if (previous != null && !bound(previous, access)) invalidate(clearSelectors = false)
         val currentBinding = SelectorCacheBinding(
             connectionId = access.lease.credentials.connectionId,
-            sessionId = access.view.sessionId,
-            sessionGeneration = access.view.generation,
+            scope = access.view.scope,
+            actorId = access.view.actorId,
+            deviceId = access.view.deviceId,
             policyRevision = access.view.policy.revision,
         )
-        if (selectorCacheBinding != currentBinding) {
+        if (selectorCacheBinding != currentBinding || access.view.generation.value < lastSelectorSessionGeneration) {
             knownSelectorsByQuery.clear()
             selectorCacheBinding = currentBinding
         }
+        lastSelectorSessionGeneration = access.view.generation.value
         val currentBatch = previous?.takeIf { bound(it, access) }
         val expectedCut = if (query != query.rootReadSelection()) {
             if (retainedQuery?.rootReadSelection() != query.rootReadSelection() || currentBatch == null)
@@ -130,7 +135,7 @@ internal class LocalWorkflowReadViewCoordinator(
                     }
                 } catch (localOnly: MasterLocalOnlyRead) {
                     if (!allowMasterLocalFallback) throw localOnly
-                    invalidate()
+                    invalidate(clearSelectors = false)
                     return render(access, query)
                 }
             } else {
@@ -141,7 +146,7 @@ internal class LocalWorkflowReadViewCoordinator(
         // A selection-only UI exposes no private typed projection. Current session observation
         // still precedes this pure rendering, and no fictitious cursor is created.
         if (selections.isEmpty()) {
-            invalidate()
+            invalidate(clearSelectors = false)
             return render(access, query)
         }
         repeat(MAX_CLIENT_READ_VIEW_SELECTORS_V1 + 1) {
@@ -170,11 +175,11 @@ internal class LocalWorkflowReadViewCoordinator(
                         discover(access, query, expectedCut, selections, recovered, render, pollingAllowed)
                     } catch (localOnly: MasterLocalOnlyRead) {
                         if (!allowMasterLocalFallback) throw localOnly
-                        invalidate()
+                        invalidate(clearSelectors = false)
                         return render(access, query)
                     }
                     if (selections.isEmpty()) {
-                        invalidate()
+                        invalidate(clearSelectors = false)
                         return render(access, query)
                     }
                     if (recovered.size == 1 && selections.size == 1 && isCoherentSnapshotList(recovered, access)) {
@@ -226,7 +231,7 @@ internal class LocalWorkflowReadViewCoordinator(
                 return page
             } catch (localOnly: MasterLocalOnlyRead) {
                 if (!allowMasterLocalFallback) throw localOnly
-                invalidate()
+                invalidate(clearSelectors = false)
                 return render(access, query)
             } catch (missing: MissingSelection) {
                 addSelection(selections, missing.request)
@@ -256,7 +261,13 @@ internal class LocalWorkflowReadViewCoordinator(
         if (batch == null || retainedQuery != query)
             return LocalWorkflowReadUpdate.Available(read(access, query, render, allowMasterLocalFallback = false, pollingAllowed = pollingAllowed))
         if (!bound(batch, access)) {
-            invalidate()
+            if (sameActorPolicyRenewedSession(batch, access)) {
+                invalidate(clearSelectors = false)
+                return LocalWorkflowReadUpdate.Available(
+                    read(access, query, render, allowMasterLocalFallback = false, pollingAllowed = pollingAllowed),
+                )
+            }
+            invalidate(clearSelectors = true)
             return LocalWorkflowReadUpdate.Unavailable(LocalServiceProblem.SESSION_ENDED)
         }
         var changed = false
@@ -291,21 +302,41 @@ internal class LocalWorkflowReadViewCoordinator(
         access.checkCurrent()
         if (!changed) return null
         if (query != query.rootReadSelection()) {
-            invalidate()
+            invalidate(clearSelectors = false)
             return LocalWorkflowReadUpdate.RestartRequired
         }
         return LocalWorkflowReadUpdate.Available(read(access, query, render, allowMasterLocalFallback = false, pollingAllowed = pollingAllowed))
     }
 
-    suspend fun invalidate() {
+    /**
+     * Clears the durable read-view batch. By default preserves per-session ReadRequest selector
+     * templates (which hold no private data or cursors) for the same policy binding so revisiting
+     * tabs after denied/empty tabs or same-policy proactive refresh avoids 3-RPC discovery bursts (LT-05).
+     */
+    suspend fun invalidate(clearSelectors: Boolean = false) {
         retainedQuery = null
-        selectorCacheBinding = null
-        knownSelectorsByQuery.clear()
+        if (clearSelectors) {
+            selectorCacheBinding = null
+            lastSelectorSessionGeneration = 0L
+            knownSelectorsByQuery.clear()
+        }
         currentCoroutineContext().ensureActive()
         val written = withContext(NonCancellable) { store.replace(null) }
         if (written != JournalWrite.DURABLE)
             throw GatewayFailure(LocalServiceProblem.STORAGE_UNCERTAIN)
         currentCoroutineContext().ensureActive()
+    }
+
+    private fun sameActorPolicyRenewedSession(batch: StoredClientReadViewBatchV1, access: GatewayAccess): Boolean {
+        if (batch.owner != store.owner || batch.clientLifetimeId != lifetimeId ||
+            batch.connectionId != access.lease.credentials.connectionId) return false
+        return batch.pages.all { page ->
+            val cursor = page.snapshot().cursor
+            cursor.scope == access.view.scope && cursor.actorId == access.view.actorId &&
+                cursor.deviceId == access.view.deviceId && cursor.profile == profile &&
+                cursor.policyRevision == access.view.policy.revision &&
+                cursor.sessionGeneration.value < access.view.generation.value
+        }
     }
 
     private suspend fun stored(): StoredClientReadViewBatchV1? = when (val result = store.load()) {

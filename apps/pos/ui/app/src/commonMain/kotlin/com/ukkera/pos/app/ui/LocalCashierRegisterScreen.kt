@@ -32,6 +32,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -139,10 +140,11 @@ internal fun LocalCashierRegisterScreen(
         if (activeCategory == null) skus
         else skus.filter { categoryIndex.categoryBySkuId[it.reference.id] == activeCategory }
     }
-    val basketCurrency = remember(registerState.cart, skus) {
+    val basketCurrency = remember(registerState.cart, skus, runtimePresentation.display?.branchCurrency) {
         val catalogFallback = skus.firstOrNull { extractSkuSellingPriceValue(it) != null }
             ?.let(::extractSkuSellingPriceValue)
             ?.let(::extractCurrencyFromLocalText)
+            ?: runtimePresentation.display?.branchCurrency
             ?: Currency.EGP
         deriveBasketCurrency(registerState.cart, catalogFallback)
     }
@@ -156,6 +158,12 @@ internal fun LocalCashierRegisterScreen(
             ?.choices
             .orEmpty()
     }
+    val orderCreateActivityInitial = remember(orderCreateForm) {
+        (orderCreateForm?.fields
+            ?.filterIsInstance<LocalFormField.Scalar>()
+            ?.firstOrNull { it.field == LocalField.ACTIVITY }
+            ?.initialValue as? LocalScalarValue.Choice)?.code
+    }
     val channelChoices = remember(orderCreateForm) {
         orderCreateForm?.fields
             ?.filterIsInstance<LocalFormField.Scalar>()
@@ -163,8 +171,8 @@ internal fun LocalCashierRegisterScreen(
             ?.choices
             .orEmpty()
     }
-    LaunchedEffect(activityChoices, channelChoices) {
-        registerController.syncChoices(activityChoices, channelChoices)
+    LaunchedEffect(activityChoices, channelChoices, orderCreateActivityInitial) {
+        registerController.syncChoices(activityChoices, channelChoices, orderCreateActivityInitial)
     }
 
     // Automatic debounced search so cashiers never need to tap a manual Refresh button.
@@ -615,8 +623,14 @@ internal fun LocalCashierRegisterScreen(
                     }
                 }
                 else -> {
+                    var registerPageLoaded by remember(controller, state.workflow) { mutableStateOf(false) }
+                    val registerPageResolved = state.page != null || state.readProblem != null
+                    if (registerPageResolved && !registerPageLoaded) {
+                        SideEffect { registerPageLoaded = true }
+                    }
+                    val registerInitialLoading = !registerPageLoaded && !registerPageResolved
                     PosContentTransition(
-                        targetState = initialPageLoading(state, controller) && skus.isEmpty(),
+                        targetState = (registerInitialLoading || initialPageLoading(state, controller)) && skus.isEmpty(),
                         modifier = Modifier.weight(1f).fillMaxWidth(),
                     ) { loading ->
                         if (loading) {

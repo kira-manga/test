@@ -58,6 +58,7 @@ import com.ukkera.pos.security.SelfOwnedNativeOpenResult
 import com.ukkera.pos.security.SelfOwnedNativeReadResult
 import com.ukkera.pos.security.iosProfileKeyId
 import com.ukkera.pos.security.readOriginalBusinessPublications
+import com.ukkera.pos.types.Currency
 import com.ukkera.pos.security.readOriginalPurchasingPolicies
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Revision
@@ -601,7 +602,7 @@ public class IosLocalSetupNativeServices private constructor(
             peer = service.localPeer,
             serviceIncarnationId = service.serviceIncarnationId,
             installed = installed,
-            labels = LocalBranchDisplayLabels(c.scope, service.companyName, service.branchName),
+            labels = LocalBranchDisplayLabels(c.scope, service.companyName, service.branchName, configuredBranchCurrency()),
             retailPhysicalBinding = null,
             administrationClient = service.endpoint,
             companyPublications = actual.publications,
@@ -890,7 +891,7 @@ public class IosLocalSetupNativeServices private constructor(
             peer = authenticatedPeer,
             serviceIncarnationId = service.serviceIncarnationId,
             installed = installed,
-            labels = LocalBranchDisplayLabels(service.scope, service.companyName, service.branchName),
+            labels = LocalBranchDisplayLabels(service.scope, service.companyName, service.branchName, configuredBranchCurrency()),
             retailPhysicalBinding = null,
             administrationClient = service.endpoint,
             companyPublications = actual.publications,
@@ -911,6 +912,11 @@ public class IosLocalSetupNativeServices private constructor(
 
     private val headCustody: LocalMasterHeadCustody =
         createPlatformMasterHeadCustody("ios-master-${composition.directoryLabel}")
+
+    private fun configuredBranchCurrency(): Currency {
+        val code = runCatching { headCustody.readBranchProfile()?.currencyCode }.getOrNull()
+        return Currency.entries.firstOrNull { it.name.equals(code, ignoreCase = true) } ?: Currency.EGP
+    }
 
     /** Creates the genuine shared [LocalSetupCoordinator] wired to this iOS native services stack. */
     public fun createCoordinator(

@@ -301,7 +301,7 @@ internal fun LocalBranchReportScreen(
                         LiveSyncStatusPill(
                             readProblem = problem,
                             sessionProblem = sessionProblem,
-                            working = state.working,
+                            working = state.working || (capabilityCurrent && state.page == null && state.readProblem == null),
                             onlineText = posText(Res.string.pos_reports_local_live_data_en, Res.string.pos_reports_local_live_data_ar),
                             wasOffline = state.reconnectingFromOffline,
                         )

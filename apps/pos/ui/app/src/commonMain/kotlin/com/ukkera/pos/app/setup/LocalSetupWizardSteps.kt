@@ -13,46 +13,140 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.ukkera.pos.app.ui.ExpandableDetailsSection
+import com.ukkera.pos.app.ui.Notice
 import com.ukkera.pos.app.ui.PosPrimaryButton
 import com.ukkera.pos.app.ui.ReviewField
 import com.ukkera.pos.app.ui.SectionHeading
 import com.ukkera.pos.app.ui.touchTarget
+import com.ukkera.pos.diagnostics.PosDiag
 import com.ukkera.pos.security.LocalCompanyHeadPurposeV1
 import com.ukkera.pos.security.SelfOwnedKeyProtectionV1
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.app.resources.*
 import com.ukkera.pos.app.ui.posText
 
+internal fun logSetupUiAction(phase: LocalSetupPhase, action: String) {
+    PosDiag.info(
+        component = "setup.ui",
+        event = "action_tapped",
+        fields = mapOf("phase" to phase.name, "action" to action),
+    )
+}
+
+internal fun shouldShowFreshPcRecoveryActions(view: LocalSetupView): Boolean =
+    view.existingLocalRoleState != LocalSetupExistingRoleState.NONE
+
+internal fun isSetupResetEnabled(view: LocalSetupView): Boolean =
+    !view.locked && view.work == null &&
+        view.phase !in setOf(LocalSetupPhase.CLOSING, LocalSetupPhase.CLOSED)
+
+internal data class QuickStoreProgressUi(
+    val activeStepIndex: Int,
+    val stepNumber: Int,
+    val totalSteps: Int = 5,
+    val progressFraction: Float,
+)
+
+internal fun quickStoreProgressUi(step: Int?): QuickStoreProgressUi? {
+    val raw = step ?: return null
+    val activeIdx = raw.coerceIn(0, 4)
+    val stepNumber = activeIdx + 1
+    return QuickStoreProgressUi(
+        activeStepIndex = activeIdx,
+        stepNumber = stepNumber,
+        totalSteps = 5,
+        progressFraction = (stepNumber / 5f).coerceIn(0.1f, 1f),
+    )
+}
+
 @Composable
 internal fun RecoveryActions(controller: LocalSetupController, view: LocalSetupView, enabled: Boolean,
     clientOnly: Boolean, masterOnly: Boolean, onRequestResetRole: (() -> Unit)? = null) {
     when (view.phase) {
         LocalSetupPhase.CHOOSE_ROUTE -> {
-            if (!clientOnly) {
-                SetupAction(posText(Res.string.pos_setup_resume_company_setup_en, Res.string.pos_setup_resume_company_setup_ar), enabled, controller::inspectOriginalCompany)
-                SetupAction(posText(Res.string.pos_setup_inspect_installation_en, Res.string.pos_setup_inspect_installation_ar), enabled, controller::inspectOriginalInstallation)
-                SetupAction(posText(Res.string.pos_setup_continue_first_account_en, Res.string.pos_setup_continue_first_account_ar), enabled, controller::openOriginalFirstAccount)
-            }
-            if (!masterOnly && controller.compositionProfile != null) {
-                SetupAction(posText(Res.string.pos_setup_restore_device_pairing_en, Res.string.pos_setup_restore_device_pairing_ar), enabled, controller::inspectOriginalFreshDeviceTarget)
+            if (!shouldShowFreshPcRecoveryActions(view)) {
+                Notice(
+                    posText(
+                        Res.string.pos_w14_setup_fresh_pc_no_prior_setup_en,
+                        Res.string.pos_w14_setup_fresh_pc_no_prior_setup_ar,
+                    ),
+                    info = true,
+                )
+            } else {
+                if (!clientOnly) {
+                    SetupAction(
+                        posText(Res.string.pos_setup_resume_company_setup_en, Res.string.pos_setup_resume_company_setup_ar),
+                        enabled,
+                    ) {
+                        logSetupUiAction(view.phase, "inspect_original_company")
+                        controller.inspectOriginalCompany()
+                    }
+                    SetupAction(
+                        posText(Res.string.pos_setup_inspect_installation_en, Res.string.pos_setup_inspect_installation_ar),
+                        enabled,
+                    ) {
+                        logSetupUiAction(view.phase, "inspect_original_installation")
+                        controller.inspectOriginalInstallation()
+                    }
+                    SetupAction(
+                        posText(Res.string.pos_setup_continue_first_account_en, Res.string.pos_setup_continue_first_account_ar),
+                        enabled,
+                    ) {
+                        logSetupUiAction(view.phase, "open_original_first_account")
+                        controller.openOriginalFirstAccount()
+                    }
+                }
+                if (!masterOnly && controller.compositionProfile != null) {
+                    SetupAction(
+                        posText(Res.string.pos_setup_restore_device_pairing_en, Res.string.pos_setup_restore_device_pairing_ar),
+                        enabled,
+                    ) {
+                        logSetupUiAction(view.phase, "restore_device_pairing")
+                        controller.inspectOriginalFreshDeviceTarget()
+                    }
+                }
             }
         }
         LocalSetupPhase.ORIGINAL_COMPANY_PENDING ->
-            SetupAction(posText(Res.string.pos_setup_resume_company_setup_en, Res.string.pos_setup_resume_company_setup_ar), enabled, controller::resumeOriginalCompany)
+            SetupAction(posText(Res.string.pos_setup_resume_company_setup_en, Res.string.pos_setup_resume_company_setup_ar), enabled) {
+                logSetupUiAction(view.phase, "resume_original_company")
+                controller.resumeOriginalCompany()
+            }
         LocalSetupPhase.ORIGINAL_PREPARATION_RETAINED ->
-            SetupAction(posText(Res.string.pos_setup_prepare_device_en, Res.string.pos_setup_prepare_device_ar), enabled, controller::prepareOriginalNativeTarget)
+            SetupAction(posText(Res.string.pos_setup_prepare_device_en, Res.string.pos_setup_prepare_device_ar), enabled) {
+                logSetupUiAction(view.phase, "prepare_original_target")
+                controller.prepareOriginalNativeTarget()
+            }
         LocalSetupPhase.ORIGINAL_TARGET_RETAINED, LocalSetupPhase.ORIGINAL_RECEIPT_FOUND ->
-            SetupAction(posText(Res.string.pos_setup_continue_first_account_en, Res.string.pos_setup_continue_first_account_ar), enabled, controller::openOriginalFirstAccount)
+            SetupAction(posText(Res.string.pos_setup_continue_first_account_en, Res.string.pos_setup_continue_first_account_ar), enabled) {
+                logSetupUiAction(view.phase, "open_original_first_account")
+                controller.openOriginalFirstAccount()
+            }
         LocalSetupPhase.INSTALLATION_ACK_PENDING ->
-            SetupAction(posText(Res.string.pos_setup_confirm_installation_en, Res.string.pos_setup_confirm_installation_ar), enabled, controller::resumeOriginalInstallationAcknowledgement)
+            SetupAction(posText(Res.string.pos_setup_confirm_installation_en, Res.string.pos_setup_confirm_installation_ar), enabled) {
+                logSetupUiAction(view.phase, "confirm_installation_ack")
+                controller.resumeOriginalInstallationAcknowledgement()
+            }
         LocalSetupPhase.INSTALLATION_RETAINED -> {
             if (view.firstClientEnrollmentAvailable) SetupAction(posText(Res.string.pos_setup_enroll_register_en, Res.string.pos_setup_enroll_register_ar),
-                enabled, controller::enrollOriginalLocalClient)
+                enabled) {
+                logSetupUiAction(view.phase, "enroll_original_local_client")
+                controller.enrollOriginalLocalClient()
+            }
             if (view.firstClientEnrollmentContinuationAvailable) SetupAction(posText(Res.string.pos_setup_continue_enrollment_en, Res.string.pos_setup_continue_enrollment_ar),
-                enabled, controller::continueOriginalLocalClientEnrollment)
+                enabled) {
+                logSetupUiAction(view.phase, "continue_original_local_client_enrollment")
+                controller.continueOriginalLocalClientEnrollment()
+            }
             if (view.localClientConnectionAvailable && !view.localClientConnected) {
-                SetupAction(posText(Res.string.pos_setup_reopen_existing_journals_en, Res.string.pos_setup_reopen_existing_journals_ar), enabled, controller::reconnectOriginalLocalClient)
-                SetupAction(posText(Res.string.pos_setup_recover_interrupted_write_en, Res.string.pos_setup_recover_interrupted_write_ar), enabled, controller::recoverOriginalLocalClientWrites)
+                SetupAction(posText(Res.string.pos_setup_reopen_existing_journals_en, Res.string.pos_setup_reopen_existing_journals_ar), enabled) {
+                    logSetupUiAction(view.phase, "reconnect_original_local_client")
+                    controller.reconnectOriginalLocalClient()
+                }
+                SetupAction(posText(Res.string.pos_setup_recover_interrupted_write_en, Res.string.pos_setup_recover_interrupted_write_ar), enabled) {
+                    logSetupUiAction(view.phase, "recover_original_local_client_writes")
+                    controller.recoverOriginalLocalClientWrites()
+                }
             }
             if (view.localClientConnected) {
                 MasterBackupSection(view, controller, enabled, restore = false)
@@ -63,7 +157,10 @@ internal fun RecoveryActions(controller: LocalSetupController, view: LocalSetupV
         else -> Unit
     }
     if (view.phase !in setOf(LocalSetupPhase.CHOOSE_ROUTE, LocalSetupPhase.NEW_COMPANY_DETAILS)) {
-        SetupAction(posText(Res.string.pos_setup_check_original_installation_again_en, Res.string.pos_setup_check_original_installation_again_ar), enabled, controller::refreshOriginalStatus)
+        SetupAction(posText(Res.string.pos_setup_check_original_installation_again_en, Res.string.pos_setup_check_original_installation_again_ar), enabled) {
+            logSetupUiAction(view.phase, "refresh_original_status")
+            controller.refreshOriginalStatus()
+        }
     }
     if (view.lifecycleStopPending) LifecycleAuthorityForm(posText(Res.string.pos_setup_recover_stop_request_en, Res.string.pos_setup_recover_stop_request_ar),
         controller::authenticateAndStopLocalMaster, enabled)
@@ -74,9 +171,11 @@ internal fun RecoveryActions(controller: LocalSetupController, view: LocalSetupV
     if (onRequestResetRole != null && view.phase !in setOf(LocalSetupPhase.CLOSED, LocalSetupPhase.CLOSING)) {
         SetupAction(
             posText(Res.string.pos_setup_reset_device_switch_role_en, Res.string.pos_setup_reset_device_switch_role_ar),
-            enabled,
-            onRequestResetRole,
-        )
+            isSetupResetEnabled(view),
+        ) {
+            logSetupUiAction(view.phase, "reset_device_role_request")
+            onRequestResetRole()
+        }
     }
 }
 

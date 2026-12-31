@@ -66,6 +66,7 @@ import com.ukkera.pos.app.normalizeLocalNumber
 import com.ukkera.pos.app.resources.*
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.OperationId
+import com.ukkera.pos.types.Revision
 import com.ukkera.pos.types.UtcInstant
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
@@ -211,6 +212,102 @@ internal sealed interface QuickStockInOutcome {
 internal enum class QuickStockInPath {
     OPENING,
     RECEIPT_POST,
+}
+
+internal const val DEFAULT_INLINE_SUPPLIER_EN: String = "General Local Supplier"
+internal const val DEFAULT_INLINE_SUPPLIER_AR: String = "مورد محلي عام"
+
+internal sealed interface QuickSupplierCreateOutcome {
+    data class Created(val supplierRef: LocalRecordReference, val name: LocalText) : QuickSupplierCreateOutcome
+    data class Rejected(val message: LocalText) : QuickSupplierCreateOutcome
+    data class Problem(val problem: LocalServiceProblem) : QuickSupplierCreateOutcome
+    data object PendingRecovery : QuickSupplierCreateOutcome
+}
+
+/**
+ * Runs the genuine Master-enforced `SUPPLIER_CREATE` (`Stage -> Submit -> Acknowledge`) pipeline
+ * so both Quick Stock In (when no active supplier exists yet) and Purchasing's 1-click "+ Add
+ * supplier" modal create an active supplier without dumping the user into manual staging forms.
+ */
+internal suspend fun createLocalSupplierInline(
+    workflows: LocalWorkflowGateway,
+    englishName: String,
+    arabicName: String,
+    supplierReference: String? = null,
+    preferredFormVersion: Int = 1,
+    supplierId: DomainId = DomainId.random(),
+): QuickSupplierCreateOutcome {
+    val cleanEn = englishName.trim()
+    val cleanAr = arabicName.trim()
+    if (cleanEn.isEmpty() && cleanAr.isEmpty()) {
+        return QuickSupplierCreateOutcome.Problem(LocalServiceProblem.INVALID_INPUT)
+    }
+    val resolvedEn = cleanEn.ifEmpty { cleanAr }
+    val resolvedAr = cleanAr.ifEmpty { cleanEn }
+    val cleanRef = supplierReference?.trim()?.takeIf { it.isNotEmpty() }
+
+    fun buildIntent(formVersion: Int): LocalCommandIntent {
+        val baseValues = buildList {
+            add(LocalScalarInput(LocalField.SUPPLIER_ID, LocalScalarValue.Identifier(supplierId)))
+            add(LocalScalarInput(LocalField.NEW_ITEM, LocalScalarValue.Flag(true)))
+            add(LocalScalarInput(LocalField.NAME_ENGLISH, LocalScalarValue.Text(resolvedEn)))
+            add(LocalScalarInput(LocalField.NAME_ARABIC, LocalScalarValue.Text(resolvedAr)))
+            add(LocalScalarInput(LocalField.ACTIVE, LocalScalarValue.Flag(true)))
+            if (formVersion == 2 && cleanRef != null) {
+                add(LocalScalarInput(LocalField.SUPPLIER_REFERENCE, LocalScalarValue.Text(cleanRef)))
+            }
+        }
+        return LocalCommandIntent(
+            operationId = OperationId.random(),
+            action = LocalAction.SUPPLIER_CREATE,
+            formVersion = formVersion,
+            reference = null,
+            values = baseValues,
+        )
+    }
+
+    var activeVersion = if (preferredFormVersion == 2) 2 else 1
+    var staged = workflows.stage(buildIntent(activeVersion))
+    if (activeVersion == 2 && staged is LocalStageResult.NotStaged && staged.problem == LocalServiceProblem.NOT_IMPLEMENTED) {
+        activeVersion = 1
+        staged = workflows.stage(buildIntent(1))
+    }
+    currentCoroutineContext().ensureActive()
+    return when (staged) {
+        is LocalStageResult.Staged -> {
+            val submitted = workflows.submit(staged.operation.operationId)
+            currentCoroutineContext().ensureActive()
+            when (submitted) {
+                is LocalOperationResult.Recorded -> {
+                    when (val ack = workflows.acknowledgeRecorded(submitted.operationId)) {
+                        is LocalAcknowledgementResult.Acknowledged -> {
+                            if (submitted.decision == LocalRecordedDecision.APPLIED) {
+                                val resolvedRef = resolveActiveSuppliers(workflows)
+                                    .firstOrNull { it.reference.id == supplierId }?.reference
+                                    ?: LocalRecordReference(LocalRecordKind.SUPPLIER, supplierId, Revision(0))
+                                QuickSupplierCreateOutcome.Created(resolvedRef, LocalText(resolvedEn, resolvedAr))
+                            } else {
+                                QuickSupplierCreateOutcome.Rejected(submitted.message)
+                            }
+                        }
+                        is LocalAcknowledgementResult.Unresolved -> {
+                            com.ukkera.pos.diagnostics.PosDiag.warn(
+                                component = "purchasing.quick_supplier",
+                                event = "ack_unresolved",
+                                fields = mapOf("problem" to ack.problem.name),
+                            )
+                            QuickSupplierCreateOutcome.PendingRecovery
+                        }
+                    }
+                }
+                is LocalOperationResult.Pending,
+                is LocalOperationResult.Unresolved,
+                -> QuickSupplierCreateOutcome.PendingRecovery
+            }
+        }
+        is LocalStageResult.NotStaged -> QuickSupplierCreateOutcome.Problem(staged.problem)
+        is LocalStageResult.Uncertain -> QuickSupplierCreateOutcome.PendingRecovery
+    }
 }
 
 /**
@@ -422,7 +519,37 @@ internal suspend fun executeQuickStockIn(
     }
 
     // Path B: Item already has stock storage -> receive additional stock via LOCAL_PURCHASE + RECEIPT_POST.
-    val supplierRef = supplierRefOverride ?: resolveFirstActiveSupplier(workflows) ?: return QuickStockInOutcome.SupplierRequired
+    // If the store has no active supplier yet (e.g. created before Wave 14), create the default
+    // local supplier inline via SUPPLIER_CREATE so repeat stock-ins never dead-end on POS-STK-006.
+    val supplierRef = supplierRefOverride
+        ?: resolveFirstActiveSupplier(workflows)
+        ?: when (
+            val created = createLocalSupplierInline(
+                workflows = workflows,
+                englishName = DEFAULT_INLINE_SUPPLIER_EN,
+                arabicName = DEFAULT_INLINE_SUPPLIER_AR,
+                preferredFormVersion = 1,
+            )
+        ) {
+            is QuickSupplierCreateOutcome.Created -> {
+                com.ukkera.pos.diagnostics.PosDiag.info(
+                    component = "stock.quick_in",
+                    event = "inline_default_supplier_created",
+                )
+                created.supplierRef
+            }
+            is QuickSupplierCreateOutcome.PendingRecovery -> return QuickStockInOutcome.PendingRecovery
+            is QuickSupplierCreateOutcome.Problem -> {
+                return if (created.problem == LocalServiceProblem.DENIED ||
+                    created.problem == LocalServiceProblem.NOT_IMPLEMENTED
+                ) {
+                    QuickStockInOutcome.SupplierRequired
+                } else {
+                    QuickStockInOutcome.Problem(created.problem)
+                }
+            }
+            is QuickSupplierCreateOutcome.Rejected -> return QuickStockInOutcome.SupplierRequired
+        }
     val (approved, approveError) = stageSubmitAndAck(
         "receiving_approve_purchase",
         LocalCommandIntent(
@@ -593,6 +720,7 @@ internal fun LocalQuickStockInCard(
     onPendingRecovery: () -> Unit,
     onClose: () -> Unit,
     showHeader: Boolean = true,
+    onStockPostedDetail: ((LocalText) -> Unit)? = null,
 ) {
     val session = runtime.localSessionFor(token) ?: return
     val presentation by runtime.presentation.collectAsState()
@@ -662,7 +790,7 @@ internal fun LocalQuickStockInCard(
         }
 
         val whRead = runCatching {
-            session.workflows.read(LocalWorkflowQuery(LocalWorkflow.SETUP, cursor = "cfg|WAREHOUSE|-"))
+            session.workflows.read(LocalWorkflowQuery(LocalWorkflow.SETUP))
         }.onFailure { if (it is CancellationException) throw it }.getOrNull()
         val setupWarehouses = (whRead as? LocalReadResult.Available)?.page?.records.orEmpty()
             .filter {
@@ -869,7 +997,7 @@ internal fun LocalQuickStockInCard(
                         unitCostInput = ""
                         noteInput = ""
                         lastPreservedNote = preservedNote
-                        successBanner = LocalText(
+                        val postedMessage = LocalText(
                             english = posResolvedText(
                                 AppLanguage.ENGLISH,
                                 Res.string.pos_workflow_quick_stock_in_success_en,
@@ -887,7 +1015,9 @@ internal fun LocalQuickStockInCard(
                                 warehouse.title.arabic.ifBlank { warehouse.title.english },
                             ),
                         )
+                        successBanner = postedMessage
                         runtime.notifyPendingChanged()
+                        onStockPostedDetail?.invoke(postedMessage)
                         onStockPosted()
                     }
                     is QuickStockInOutcome.Rejected -> {
@@ -1284,6 +1414,236 @@ internal fun LocalQuickStockInCard(
                     enabled = !saving,
                 )
             }
+        }
+    }
+}
+
+@Composable
+internal fun LocalPurchasingAddSupplierBar(
+    enabled: Boolean,
+    onOpenAddSupplier: () -> Unit,
+) {
+    PosCard(padding = PaddingValues(16.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            CardHeading(
+                title = posText(
+                    Res.string.pos_w14_purchasing_add_supplier_card_title_en,
+                    Res.string.pos_w14_purchasing_add_supplier_card_title_ar,
+                ),
+                subtitle = posText(
+                    Res.string.pos_w14_purchasing_add_supplier_card_sub_en,
+                    Res.string.pos_w14_purchasing_add_supplier_card_sub_ar,
+                ),
+                modifier = Modifier.weight(1f),
+            )
+            PosPrimaryButton(
+                text = posText(
+                    Res.string.pos_w14_purchasing_add_supplier_btn_en,
+                    Res.string.pos_w14_purchasing_add_supplier_btn_ar,
+                ),
+                onClick = onOpenAddSupplier,
+                enabled = enabled,
+                glyph = Glyph.PLUS,
+                modifier = Modifier.testTag("purchasing-quick-add-supplier-btn"),
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun LocalQuickAddSupplierForm(
+    runtime: UkkeraRuntime,
+    token: NavigationToken,
+    preferredFormVersion: Int,
+    onSupplierCreated: (LocalText) -> Unit,
+    onPendingRecovery: () -> Unit,
+    onClose: () -> Unit,
+) {
+    val session = runtime.localSessionFor(token) ?: return
+    val language = LocalAppLanguage.current
+    val scope = rememberCoroutineScope()
+
+    var englishName by remember(session) { mutableStateOf("") }
+    var arabicName by remember(session) { mutableStateOf("") }
+    var contactNote by remember(session) { mutableStateOf("") }
+    var saving by remember(session) { mutableStateOf(false) }
+    var errorMessage by remember(session) { mutableStateOf<LocalText?>(null) }
+    var errorProblem by remember(session) { mutableStateOf<LocalServiceProblem?>(null) }
+    var pendingNotice by remember(session) { mutableStateOf(false) }
+
+    fun submitSupplier() {
+        if (saving) return
+        if (englishName.isBlank() && arabicName.isBlank()) {
+            errorMessage = posLocalText(
+                Res.string.pos_w14_purchasing_supplier_name_required_en,
+                Res.string.pos_w14_purchasing_supplier_name_required_ar,
+            )
+            errorProblem = null
+            return
+        }
+        saving = true
+        errorMessage = null
+        errorProblem = null
+        pendingNotice = false
+        scope.launch {
+            try {
+                when (
+                    val outcome = createLocalSupplierInline(
+                        workflows = session.workflows,
+                        englishName = englishName,
+                        arabicName = arabicName,
+                        supplierReference = contactNote,
+                        preferredFormVersion = preferredFormVersion,
+                    )
+                ) {
+                    is QuickSupplierCreateOutcome.Created -> {
+                        englishName = ""
+                        arabicName = ""
+                        contactNote = ""
+                        runtime.notifyPendingChanged()
+                        onSupplierCreated(outcome.name)
+                    }
+                    is QuickSupplierCreateOutcome.Rejected -> {
+                        errorMessage = outcome.message
+                    }
+                    is QuickSupplierCreateOutcome.Problem -> {
+                        if (outcome.problem == LocalServiceProblem.SESSION_ENDED) {
+                            runtime.localSessionEnded(session)
+                        }
+                        errorProblem = outcome.problem
+                    }
+                    QuickSupplierCreateOutcome.PendingRecovery -> {
+                        pendingNotice = true
+                        runtime.notifyPendingChanged()
+                        onPendingRecovery()
+                    }
+                }
+            } catch (c: CancellationException) {
+                throw c
+            } catch (failure: Exception) {
+                com.ukkera.pos.diagnostics.PosDiag.warn("purchasing.quick_supplier", "unexpected_exception", error = failure)
+                errorMessage = posLocalText(
+                    Res.string.pos_w14_purchasing_supplier_failed_en,
+                    Res.string.pos_w14_purchasing_supplier_failed_ar,
+                )
+            } finally {
+                saving = false
+            }
+        }
+    }
+
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        PosFixedProgressSlot(visible = saving)
+        if (saving) {
+            Text(
+                posText(
+                    Res.string.pos_w14_purchasing_supplier_saving_en,
+                    Res.string.pos_w14_purchasing_supplier_saving_ar,
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = Muted,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
+        if (pendingNotice) {
+            Notice(
+                posText(
+                    Res.string.pos_w14_purchasing_supplier_pending_en,
+                    Res.string.pos_w14_purchasing_supplier_pending_ar,
+                ),
+                caution = true,
+                code = "POS-STK-010",
+                screen = "purchasing.quick_supplier",
+            )
+        }
+        errorProblem?.let { problem ->
+            Notice(
+                localReadProblemCopy(problem, session.isRemoteMasterClient)?.let { copy(it) } ?: localProblem(problem),
+                caution = true,
+                code = "POS-STK-011",
+                screen = "purchasing.quick_supplier",
+            )
+        }
+        errorMessage?.let { msg ->
+            Notice(
+                language.text(msg),
+                caution = true,
+                code = "POS-STK-012",
+                screen = "purchasing.quick_supplier",
+            )
+        }
+        OutlinedTextField(
+            value = englishName,
+            onValueChange = { if (it.length <= 160) { englishName = it; errorMessage = null; errorProblem = null } },
+            enabled = !saving,
+            singleLine = true,
+            label = {
+                Text(
+                    posText(
+                        Res.string.pos_w14_purchasing_supplier_name_en_label_en,
+                        Res.string.pos_w14_purchasing_supplier_name_en_label_ar,
+                    ),
+                )
+            },
+            modifier = Modifier.fillMaxWidth().testTag("quick-supplier-name-en-input"),
+        )
+        OutlinedTextField(
+            value = arabicName,
+            onValueChange = { if (it.length <= 160) { arabicName = it; errorMessage = null; errorProblem = null } },
+            enabled = !saving,
+            singleLine = true,
+            label = {
+                Text(
+                    posText(
+                        Res.string.pos_w14_purchasing_supplier_name_ar_label_en,
+                        Res.string.pos_w14_purchasing_supplier_name_ar_label_ar,
+                    ),
+                )
+            },
+            modifier = Modifier.fillMaxWidth().testTag("quick-supplier-name-ar-input"),
+        )
+        OutlinedTextField(
+            value = contactNote,
+            onValueChange = { if (it.length <= 256) contactNote = it },
+            enabled = !saving,
+            singleLine = true,
+            label = {
+                Text(
+                    posText(
+                        Res.string.pos_w14_purchasing_supplier_contact_label_en,
+                        Res.string.pos_w14_purchasing_supplier_contact_label_ar,
+                    ),
+                )
+            },
+            modifier = Modifier.fillMaxWidth().testTag("quick-supplier-contact-input"),
+        )
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            PosPrimaryButton(
+                text = posText(
+                    Res.string.pos_w14_purchasing_supplier_save_btn_en,
+                    Res.string.pos_w14_purchasing_supplier_save_btn_ar,
+                ),
+                glyph = Glyph.CHECK,
+                onClick = ::submitSupplier,
+                enabled = !saving && (englishName.isNotBlank() || arabicName.isNotBlank()),
+                modifier = Modifier.testTag("quick-supplier-save-btn"),
+            )
+            PosSecondaryButton(
+                text = posText(Res.string.pos_admin_cancel_en, Res.string.pos_admin_cancel_ar),
+                onClick = onClose,
+                enabled = !saving,
+            )
         }
     }
 }

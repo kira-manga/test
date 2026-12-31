@@ -634,7 +634,11 @@ class Wave11Track1BackendRegressionTest {
             assertEquals(1, refreshCalls.get(), "Attachment-bound workflow read must not proactively rotate and fail expectedAttachment")
             val proactiveChecked = assertIs<LocalSessionCheckResult.Current>(session.current())
             assertEquals(2, refreshCalls.get(), "Proactive refresh on session.current() must rotate before expiry")
-            assertEquals(3L, proactiveChecked.attachmentKey?.generation)
+            assertEquals(
+                2L,
+                proactiveChecked.attachmentKey?.generation,
+                "Unchanged-policy proactive refresh preserves attachmentKey so POS-OPS-042/POS-OPS-020 do not pop mid-shift (LT-12)",
+            )
             assertTrue(session.isCurrent())
 
             // 3. Genuine Master revocation still fails closed and retires session immediately!

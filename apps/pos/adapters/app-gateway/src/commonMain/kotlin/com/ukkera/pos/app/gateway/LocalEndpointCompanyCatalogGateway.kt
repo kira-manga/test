@@ -26,10 +26,13 @@ public class LocalEndpointCompanyCatalogGateway(
     private val credentials: LocalWorkflowCredentialSource,
     private val installed: LocalWorkflowInstallation,
     private val autoApproveCredentials: (() -> Pair<String, CharArray>?)? = null,
+    private val branchCurrency: Currency = Currency.EGP,
 ) : LocalCompanyCatalogGateway {
     // This is NOT the financial journal mutex. Head entry/review never locks ordinary session work.
     private val actions = Mutex()
-    private val accessRunner = LocalGatewayAccessRunner(endpoint, journal.owner, credentials, installed)
+    private val accessRunner = LocalGatewayAccessRunner(
+        endpoint, journal.owner, credentials, installed, branchCurrency = branchCurrency,
+    )
     override public val configured: Boolean = true
     override public val supportsAutoSign: Boolean get() = autoApproveCredentials != null
     override val foodConfiguration: LocalFoodConfigurationGateway = LocalEndpointFoodConfigurationGateway(
@@ -309,7 +312,7 @@ public class LocalEndpointCompanyCatalogGateway(
         draft.validatePublicationInput()
         val price = LocalPriceV1(draft.priceRuleId, Revision(0), channel = null, priority = 0,
             minimumQuantity = Quantity(unitId = draft.baseUnitId, scaled = 0, scale = draft.quantityScale), effectiveFrom = effectiveFrom,
-            unitPrice = UnitPrice.parse(Currency.EGP, draft.unitPriceEgp),
+            unitPrice = UnitPrice.parse(branchCurrency, draft.unitPriceEgp),
             inclusion = if (draft.taxInclusion == LocalCompanyPriceTaxInclusion.INCLUDED) TaxInclusion.INCLUSIVE else TaxInclusion.EXCLUSIVE,
             tax = TaxSnapshot(draft.taxPolicyId, Revision(0), draft.taxCategory, PercentageRate.parse(draft.taxPercent)))
         return LocalPublishedSkuV1(journal.owner.scope.company(), draft.publicationId, draft.skuId, draft.productId,
@@ -568,7 +571,11 @@ public class LocalEndpointCompanyCatalogGateway(
             recordValue(text("Code", "الرمز"), literal(value.code)),
             recordValue(text("Company publication", "إصدار الشركة"), literal(value.publicationId.value)),
             recordValue(text("Content verification code", "رمز التحقق من المحتوى"), literal(output.proposal.contentDigest.value)),
-            recordValue(text("EGP unit price", "سعر الوحدة بالجنيه"), literal(value.unitPriceEgp)),
+            recordValue(
+                if (branchCurrency == Currency.EGP) text("EGP unit price", "سعر الوحدة بالجنيه")
+                else text("${branchCurrency.name} unit price", "سعر الوحدة (${branchCurrency.name})"),
+                literal(value.unitPriceEgp),
+            ),
             recordValue(text("Tax category / rate / inclusion", "الفئة الضريبية / النسبة / التضمين"),
                 literal("${value.taxCategory} / ${value.taxPercent}% / ${value.taxInclusion.name}")),
             recordValue(text("Authority separation", "فصل الصلاحيات"),

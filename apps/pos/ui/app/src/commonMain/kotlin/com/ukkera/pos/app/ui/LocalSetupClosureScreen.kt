@@ -95,6 +95,26 @@ private val COMMON_IANA_TIMEZONES: List<Pair<String, String>> = listOf(
     "UTC" to "UTC+00:00 / Coordinated Universal Time",
 )
 
+internal fun shouldShowSetupClosureInitialSkeleton(
+    initialLoaded: Boolean,
+    state: LocalSetupClosureState,
+    isSubRoute: Boolean,
+): Boolean {
+    if (initialLoaded) return false
+    if (state.availability != LocalSetupClosureAvailability.AVAILABLE) return false
+    if (state.resultProblem != null ||
+        state.checkpointProblem != null ||
+        state.pendingProblem != null ||
+        state.lastProblem != null
+    ) return false
+    val resolved = if (isSubRoute) {
+        state.checkpointsLoaded || state.checkpoints != null
+    } else {
+        state.result != null || state.pending.isNotEmpty()
+    }
+    return !resolved
+}
+
 /**
  * Explicit installed setup closure. Read values come only from protected production reads;
  * entered configuration/manifests are operator input, never pre-filled samples or readiness.
@@ -127,6 +147,12 @@ internal fun LocalSetupClosureScreen(
     }
     val state by controller.state.collectAsState()
     val isSubRoute = route != AppRoute.SetupClosure
+    var sawBusy by remember(controller, isSubRoute) { mutableStateOf(false) }
+    var initialLoaded by remember(controller, isSubRoute) { mutableStateOf(false) }
+    LaunchedEffect(state.busy) {
+        if (state.busy) sawBusy = true
+        else if (sawBusy) initialLoaded = true
+    }
     LaunchedEffect(controller, presentation.localAttachment, active) {
         if (active) controller.activate(token, checkpointsOnly = isSubRoute)
     }
@@ -141,7 +167,7 @@ internal fun LocalSetupClosureScreen(
         }
 
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-            PosContentTransition(targetState = state.busy && !state.checkpointsLoaded && state.result == null && state.pending.isEmpty()) { loading ->
+            PosContentTransition(targetState = shouldShowSetupClosureInitialSkeleton(initialLoaded, state, isSubRoute)) { loading ->
                 if (loading) {
                     PosSkeletonCardList(rows = 4, modifier = Modifier.padding(20.dp))
                     return@PosContentTransition

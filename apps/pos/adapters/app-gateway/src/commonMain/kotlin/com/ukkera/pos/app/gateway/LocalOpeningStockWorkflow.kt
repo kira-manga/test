@@ -54,7 +54,7 @@ internal suspend fun openingStockWorkflow(access: GatewayAccess, query: LocalWor
     val visible = groups.drop(offset).take(16)
     val persistedBatches = if (offset == 0) bulkOpeningBatchesForBasis(access, basisId) else emptyList()
     val bulkPlanForm = openingBulkPlanForm(access, approval, row.revision)
-    return LocalWorkflowPage(query.workflow, listOf(openingBasisRecord(approval, row, selectable = false)) +
+    return LocalWorkflowPage(query.workflow, listOf(openingBasisRecord(approval, row, access.branchCurrency, selectable = false)) +
         persistedBatches.map { bulkOpeningBatchRecord(it) } +
         visible.map { (sku, lines) ->
         LocalRecord(LocalRecordReference(LocalRecordKind.SKU, sku, parentId = basisId),
@@ -62,7 +62,7 @@ internal suspend fun openingStockWorkflow(access: GatewayAccess, query: LocalWor
                 recordValue(fieldLabel(LocalField.SKU_ID), literal(sku.value)),
                 recordValue(text("Approved allocation rows for this SKU", "سطور التخصيص المعتمدة لهذا الصنف"), literal(lines.size.toString())),
                 recordValue(text("Sum of approved value ceilings — not remaining", "مجموع حدود القيمة المعتمدة — ليس المتبقي"),
-                    moneyText(openingValueTotal(lines.map { it.maximumOwnedValue })))))
+                    moneyText(openingValueTotal(lines.map { it.maximumOwnedValue }, access.branchCurrency)))))
     }, listOfNotNull(bulkPlanForm), text(
         "This is an approved allowance, NOT posted opening stock. Select one catalog SKU for bounded single-SKU counted opening, or plan/resume a multi-SKU resumable bulk opening batch partitioned into 16-slice chunks with saved checkpoints surviving restarts. Ceilings are not remaining balances; the master checks exact prior use. ${readCut(cut.reply).english}",
         "هذا سماح معتمد، وليس مخزونًا افتتاحيًا مرحلًا. اختر صنف كتالوج للافتتاحي الفردي المحدود، أو خطّط واستأنف دفعة افتتاحي مجمّعة قابلة للاستئناف مقسَّمة إلى دفعات فرعية من 16 جزءًا بنقاط استئناف دائمة بعد إعادة التشغيل. الحدود ليست أرصدة متبقية؛ يتحقق الجهاز الرئيسي من الاستخدام السابق الدقيق. ${readCut(cut.reply).arabic}"),
@@ -88,7 +88,7 @@ private suspend fun openingBasisDirectory(access: GatewayAccess, query: LocalWor
         val approval = (detailCut.page.detail as? LocalConfigurationDetailV1.ReceivingBasis)?.value ?: unavailable()
         val row = detailCut.page.items.singleOrNull() ?: unavailable()
         if (approval.kind == LocalBasisKindV1.OPENING && (query.search.isBlank() || approval.id.value.contains(query.search)))
-            records += openingBasisRecord(approval, row)
+            records += openingBasisRecord(approval, row, access.branchCurrency)
     }
     return LocalWorkflowPage(query.workflow, records, listOfNotNull(approvalForm), text(
         "Only opening approvals from this bounded source page with current cost-read hints are shown; every shown detail was actually authorized. Other types or hidden details are not inferred. Filtering can leave an empty page with Next. Approval is not posting, and ceilings are NOT remaining balances. Use basis:ID / receipt:ID for exact reads. Counted opening posts stock/value, not a purchase, sale, revenue or cash; drawer float is separate. ${readCut(cut.reply).english}",
@@ -111,7 +111,7 @@ private suspend fun openingBasisRead(access: GatewayAccess, id: DomainId? = null
 }
 
 private fun openingBasisRecord(approval: LocalReceivingApprovalV1, row: LocalConfigurationListItemV1,
-    selectable: Boolean = true): LocalRecord = LocalRecord(
+    branchCurrency: Currency, selectable: Boolean = true): LocalRecord = LocalRecord(
     LocalRecordReference(LocalRecordKind.RECEIVING_BASIS, approval.id, row.revision),
     text("Opening allowance — approval only", "سماح افتتاحي — اعتماد فقط"),
     text("Approved ceilings; posted stock not inferred", "حدود معتمدة؛ لا يُستنتج مخزون مرحل"), buildList {
@@ -121,7 +121,7 @@ private fun openingBasisRecord(approval: LocalReceivingApprovalV1, row: LocalCon
         approval.validUntil?.let { add(recordValue(fieldLabel(LocalField.VALID_UNTIL), literal(it.canonicalString()))) }
         add(recordValue(text("Approved allocation rows", "سطور التخصيص المعتمدة"), literal(approval.lines.size.toString())))
         add(recordValue(text("Total approved value ceiling — not balance", "إجمالي حد القيمة المعتمد — ليس رصيدًا"),
-            moneyText(openingValueTotal(approval.lines.map { it.maximumOwnedValue }))))
+            moneyText(openingValueTotal(approval.lines.map { it.maximumOwnedValue }, branchCurrency))))
     }, selectable = selectable)
 
 private suspend fun openingSkuWorkflow(access: GatewayAccess, query: LocalWorkflowQuery, basisCut: ConfigurationCut,
@@ -178,7 +178,7 @@ private suspend fun openingSkuWorkflow(access: GatewayAccess, query: LocalWorkfl
         else -> text("Count every one of this SKU's ${allocations.size} approved allocations across the pages. Enter all actual warehouse/lot/serial slices and exact owned values, or explicitly confirm an actual ZERO count for an allocation. Removing a slice never records zero. For batches exceeding 16 positive slices or spanning multiple SKUs, use the resumable bulk opening batch workflow on the opening basis page.",
             "عدّ جميع تخصيصات هذا الصنف المعتمدة وعددها ${allocations.size} عبر الصفحات. أدخل كل الأجزاء الفعلية حسب المخزن والتشغيلة والمسلسل وقيمها المملوكة الدقيقة، أو أكد صراحةً أن العد الفعلي للتخصيص صفر. حذف جزء لا يسجل صفرًا. للدفعات التي تتجاوز 16 جزءًا موجبًا أو تشمل عدة أصناف، استخدم مسار الافتتاحي المجمّع القابل للاستئناف في صفحة الأساس الافتتاحي.")
     }
-    return LocalWorkflowPage(query.workflow, listOf(openingBasisRecord(approval, row), sku) + allocationRecords,
+    return LocalWorkflowPage(query.workflow, listOf(openingBasisRecord(approval, row, access.branchCurrency), sku) + allocationRecords,
         listOfNotNull(post), text("${reason.english} Ceilings are not remaining balances. This operation adds stock/value, not sales, revenue, supplier debt or drawer float. Source reads are separate current cuts; the master validates the saved original. ${readCut(basisCut.reply).english} ${readCut(quantities.reply).english}",
         "${reason.arabic} الحدود ليست أرصدة متبقية. يضيف هذا الإجراء المخزون والقيمة، لا المبيعات أو الإيراد أو دين المورد أو رصيد الدرج. قراءات المصادر مراجعات حالية منفصلة؛ يتحقق الجهاز الرئيسي من الأصل المحفوظ. ${readCut(basisCut.reply).arabic} ${readCut(quantities.reply).arabic}"),
         if (offset + visible.size < allocations.size) "opening-allocations:${offset + visible.size}" else null,
@@ -235,7 +235,7 @@ private suspend fun openingReceiptWorkflow(access: GatewayAccess, query: LocalWo
             recordValue(text("Recorded by", "سُجل بواسطة"), literal(receipt.recordedBy.value)),
             recordValue(fieldLabel(LocalField.REASON), literal(receipt.reasonCode)),
             recordValue(text("Total original posted opening value — not current carrying value", "إجمالي القيمة الافتتاحية الأصلية المسجلة — ليس القيمة الدفترية الحالية"),
-                moneyText(openingValueTotal(receipt.lines.map { checkNotNull(it.originalValue) })))), selectable = false)
+                moneyText(openingValueTotal(receipt.lines.map { checkNotNull(it.originalValue) }, access.branchCurrency)))), selectable = false)
     val basis = LocalRecord(LocalRecordReference(LocalRecordKind.RECEIVING_BASIS, receipt.basisId, receipt.basisRevision),
         text("Read the protected opening approval", "اقرأ الاعتماد الافتتاحي المحمي"))
     val values = lines.map { it.skuId }.distinct().map { sku -> LocalRecord(LocalRecordReference(LocalRecordKind.SKU, sku),
@@ -247,11 +247,12 @@ private suspend fun openingReceiptWorkflow(access: GatewayAccess, query: LocalWo
 }
 
 /** Checked display aggregation of actual approved/posted values, never a balance or authority. */
-private fun openingValueTotal(values: List<Money>): Money {
+private fun openingValueTotal(values: List<Money>, defaultCurrency: Currency = Currency.EGP): Money {
+    val currency = values.firstOrNull()?.currency ?: defaultCurrency
     var minor = 0L
     for (value in values) {
-        if (value.currency != Currency.EGP || value.minor < 0 || value.minor > Long.MAX_VALUE - minor) unavailable()
+        if (value.currency != currency || value.minor < 0 || value.minor > Long.MAX_VALUE - minor) unavailable()
         minor += value.minor
     }
-    return Money(Currency.EGP, minor)
+    return Money(currency, minor)
 }

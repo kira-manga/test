@@ -29,6 +29,7 @@ import com.ukkera.pos.security.LocalEmployeePolicyActivationReference
 import com.ukkera.pos.security.LocalProvisioningStatus
 import com.ukkera.pos.security.NativeEmployeeClientJournalAction
 import com.ukkera.pos.security.SelfOwnedInstallationFailureV1
+import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.DomainId
 import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CancellationException
@@ -57,11 +58,12 @@ public open class LocalCohostBranchRuntime internal constructor(
     retailPhysical: LocalRetailPhysicalBinding?,
     publications: LocalCompanyBusinessPublications?,
     companyAutoApproveCredentials: (() -> Pair<String, CharArray>?)? = null,
+    branchCurrency: Currency = Currency.EGP,
 ) {
     private val connections = MutableStateFlow<LocalMasterClientConnection?>(LocalMasterClientConnection(
         original.client, original.peer, original.serviceIncarnationId,
         LocalWorkflowInstallation(original.commandKeys, original.readKeys),
-        LocalBranchDisplayLabels(original.peer.scope, original.companyName, original.material.branchName),
+        LocalBranchDisplayLabels(original.peer.scope, original.companyName, original.material.branchName, branchCurrency),
         retailPhysicalBinding = retailPhysical, administrationClient = original.administration,
         companyPublications = publications?.let(original::serializeBusinessPublications),
         installationId = original.material.coordinates.installationId.takeIf {

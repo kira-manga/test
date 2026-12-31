@@ -37,6 +37,7 @@ import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -49,6 +50,7 @@ import com.ukkera.pos.app.LocalPurchasingSection
 import com.ukkera.pos.app.LocalRecordKind
 import com.ukkera.pos.app.LocalRecordReference
 import com.ukkera.pos.app.LocalSessionWorkspaceMode
+import com.ukkera.pos.app.LocalText
 import com.ukkera.pos.app.LocalWorkBusy
 import com.ukkera.pos.app.LocalWorkflow
 import com.ukkera.pos.app.LocalWorkspaceState
@@ -82,11 +84,11 @@ private fun UkkeraRuntime.hasStationHardwareSettings(): Boolean =
                 it.supportsSerialScanner || it.supportsSerialScale
         }
 
-private enum class SetupHubTab { STORE_WAREHOUSES, BACKUP_STORAGE, GO_LIVE, ADVANCED_SUPPORT }
+private enum class SetupHubTab { STORE_WAREHOUSES, BACKUP_STORAGE, ADVANCED_SUPPORT }
 private enum class SetupConfigDirectoryKind(val cursor: String?) {
     WAREHOUSES(null),
-    PAYMENT_METHODS("cfg|TENDER|-"),
-    SALES_ROUTES("cfg|SALES_ROUTE|-"),
+    PAYMENT_METHODS("cfg|local.payment.tender|-"),
+    SALES_ROUTES("cfg|local.catalog.sales-route|-"),
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -117,7 +119,12 @@ internal fun LocalWorkflowScreen(
     val active = runtime.navigator.isActiveEntry(token)
     // Only destructive departure, attachment retirement and denial clear entry-owned drafts.
     val controller = model.localWorkflows(runtime, token, runtimePresentation.localAttachment)
-    if (controller == null) { LiveUnavailableScreen(area); return }
+    if (controller == null) {
+        if (active) {
+            PosSkeletonCardList(rows = 4, modifier = Modifier.padding(20.dp))
+        }
+        return
+    }
     val state by controller.state.collectAsState()
     if (workspaceMode == LocalSessionWorkspaceMode.REPORTS_ONLY) {
         ReportsOnlyWorkflowScreen(runtime, runtimePresentation, controller, state, active, token)
@@ -216,13 +223,23 @@ internal fun LocalWorkflowScreen(
     }
     val searchUiState = rememberWorkflowSearchUiState(runtime, controller, area, state)
     var quickStockInOpen by remember(controller, area) { mutableStateOf(false) }
+    var stockPostedBanner by remember(controller, area) { mutableStateOf<LocalText?>(null) }
+    var quickAddSupplierOpen by remember(controller, area) { mutableStateOf(false) }
+    var supplierCreatedBanner by remember(controller, area) { mutableStateOf<LocalText?>(null) }
     val showQuickStockInEntry = area == AppArea.STOCK &&
         state.workflow == LocalWorkflow.INVENTORY &&
         modePolicy.mode == LocalSessionWorkspaceMode.POLICY_FILTERED &&
         state.form == null && !state.formFrozen && state.reference == null
+    val supplierCreateForm = state.page?.forms?.firstOrNull { it.action == LocalAction.SUPPLIER_CREATE }
+    val showQuickAddSupplierEntry = area == AppArea.PURCHASING &&
+        state.workflow == LocalWorkflow.PURCHASING &&
+        state.purchasingQuery.section == LocalPurchasingSection.SUPPLIERS &&
+        !modePolicy.isInvoiceOnly &&
+        state.form == null && !state.formFrozen && state.reference == null &&
+        supplierCreateForm != null
     var discardForm by remember(controller, catalogGuards.presentationIdentityKey) { mutableStateOf(false) }
     var review by remember(controller, catalogGuards.presentationIdentityKey) { mutableStateOf<LocalPendingOperation?>(null) }
-    // Back closes what is open in this destination first: quick stock-in, the form, then the selected record or food page.
+    // Back closes what is open in this destination first: quick stock-in/supplier modal, the form, then the selected record or food page.
     val formOpen = state.form != null && !state.formFrozen && !state.working
     val recordOpen = state.reference != null && route !is AppRoute.Order && !state.workflow.usesFoodQueries &&
         state.form == null && !state.formFrozen && (state.working || !localBusy) &&
@@ -231,9 +248,10 @@ internal fun LocalWorkflowScreen(
         (state.working || !localBusy) && workspaceMode in setOf(
             LocalSessionWorkspaceMode.POLICY_FILTERED, LocalSessionWorkspaceMode.KITCHEN_ONLY)
     ) state.foodQuery.backTarget(initialFood ?: state.workflow.defaultFoodQuery(), state.workflow) else null
-    WorkspaceBackHandler(runtime, enabled = quickStockInOpen || formOpen || recordOpen || foodBack != null) {
+    WorkspaceBackHandler(runtime, enabled = quickStockInOpen || quickAddSupplierOpen || formOpen || recordOpen || foodBack != null) {
         when {
             quickStockInOpen -> quickStockInOpen = false
+            quickAddSupplierOpen -> quickAddSupplierOpen = false
             foodBack != null -> controller.selectFood(foodBack, token)
             formOpen && state.form?.dirty == true -> discardForm = true
             formOpen -> controller.discardForm(token)
@@ -306,8 +324,9 @@ internal fun LocalWorkflowScreen(
                 catalogPublicationItems(
                     runtime, runtimePresentation, model, controller, state, token, catalogGuards, otherBusy,
                     showCatalogPublicationCards, catalogStep, onSelectStep = { step ->
-                        if (step != CatalogPublicationStep.NONE) runtime.navigate(NavigationAction.Push(owner.destination(step)), token)
-                        else if (catalogDedicatedSubViewOpen) runtime.navigate(NavigationAction.Back, token)
+                        val liveToken = runtime.navigator.token()
+                        if (step != CatalogPublicationStep.NONE) runtime.navigate(NavigationAction.Push(owner.destination(step)), liveToken)
+                        else if (catalogDedicatedSubViewOpen) runtime.navigate(NavigationAction.Back, liveToken)
                     },
                     employeeAccessDenied = ::employeeConfigurationAccessDenied,
                 )
@@ -323,11 +342,6 @@ internal fun LocalWorkflowScreen(
                                 id = SetupHubTab.BACKUP_STORAGE.name,
                                 label = posText(Res.string.pos_w12_b4_setup_tab_backup_en, Res.string.pos_w12_b4_setup_tab_backup_ar),
                                 glyph = Glyph.SHIELD,
-                            ),
-                            PosTabItem(
-                                id = SetupHubTab.GO_LIVE.name,
-                                label = posText(Res.string.pos_w12_b4_setup_tab_golive_en, Res.string.pos_w12_b4_setup_tab_golive_ar),
-                                glyph = Glyph.CHECK_CIRCLE,
                             ),
                             PosTabItem(
                                 id = SetupHubTab.ADVANCED_SUPPORT.name,
@@ -438,79 +452,105 @@ internal fun LocalWorkflowScreen(
                                 }
                             }
                         }
-                        SetupHubTab.GO_LIVE -> item(key = "setup-golive-tab") {
-                            PosCard(padding = PaddingValues(18.dp)) {
-                                CardHeading(
-                                    title = posText(Res.string.pos_w12_b4_setup_golive_title_en, Res.string.pos_w12_b4_setup_golive_title_ar),
-                                    subtitle = posText(Res.string.pos_w12_b4_setup_golive_sub_en, Res.string.pos_w12_b4_setup_golive_sub_ar),
-                                )
-                                if (uiHints.canOpenSetupClosure) {
-                                    PosPrimaryButton(
-                                        text = posText(Res.string.pos_w12_b4_setup_open_golive_en, Res.string.pos_w12_b4_setup_open_golive_ar),
-                                        onClick = { runtime.navigate(NavigationAction.Push(AppRoute.SetupClosure), token) },
-                                        glyph = Glyph.CHECK_CIRCLE,
-                                    )
-                                } else {
-                                    Notice(
-                                        posText(Res.string.pos_w12_b4_setup_golive_readonly_en, Res.string.pos_w12_b4_setup_golive_readonly_ar),
-                                        info = true,
-                                    )
-                                }
-                                if (runtime.hasStationHardwareSettings()) {
-                                    PosSecondaryButton(
-                                        text = posText(Res.string.pos_w12_b4_setup_station_hardware_en, Res.string.pos_w12_b4_setup_station_hardware_ar),
-                                        onClick = { runtime.navigate(NavigationAction.Push(AppRoute.StationSettings(AppArea.SETUP)), token) },
-                                        glyph = Glyph.PRINTER,
-                                    )
-                                }
-                            }
-                        }
                         SetupHubTab.ADVANCED_SUPPORT -> item(key = "setup-advanced-support-tab") {
-                            PosCard(padding = PaddingValues(18.dp)) {
-                                CardHeading(
-                                    title = posText(Res.string.pos_w12_b4_setup_tab_advanced_en, Res.string.pos_w12_b4_setup_tab_advanced_ar),
-                                    subtitle = posText(Res.string.pos_w12_b4_setup_advanced_sub_en, Res.string.pos_w12_b4_setup_advanced_sub_ar),
-                                )
-                                ConfirmRow(
-                                    label = posText(Res.string.pos_w12_b4_setup_advanced_toggle_en, Res.string.pos_w12_b4_setup_advanced_toggle_ar),
-                                    checked = showSetupAdvancedSupport,
-                                    enabled = !localBusy,
-                                ) { showSetupAdvancedSupport = it }
-                                if (showSetupAdvancedSupport) {
-                                    val complianceRecords = state.page?.records.orEmpty().filter {
-                                        it.reference.kind in setOf(
-                                            LocalRecordKind.RETURN_RIGHTS_CURRENT,
-                                            LocalRecordKind.RETURN_RIGHTS_PUBLICATION,
-                                        )
-                                    }
-                                    complianceRecords.forEach { rec ->
-                                        PosSecondaryButton(
-                                            text = LocalAppLanguage.current.text(rec.title),
-                                            onClick = {
-                                                setupHubTab = SetupHubTab.STORE_WAREHOUSES
-                                                controller.selectRecord(rec.reference, token)
-                                            },
-                                            enabled = !localBusy && !state.formFrozen,
-                                        )
-                                    }
-                                    SavedOperationsBody(
-                                        state = state,
-                                        controller = controller,
-                                        token = token,
-                                        invoiceOnly = modePolicy.isInvoiceOnly,
-                                        localBusy = localBusy,
-                                        onOpenPendingDrawer = { runtime.openPendingDrawer() },
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                PosCard(padding = PaddingValues(18.dp)) {
+                                    CardHeading(
+                                        title = posText(Res.string.pos_w12_b4_setup_golive_title_en, Res.string.pos_w12_b4_setup_golive_title_ar),
+                                        subtitle = posText(Res.string.pos_w12_b4_setup_golive_sub_en, Res.string.pos_w12_b4_setup_golive_sub_ar),
                                     )
+                                    if (uiHints.canOpenSetupClosure) {
+                                        PosPrimaryButton(
+                                            text = posText(Res.string.pos_w12_b4_setup_open_golive_en, Res.string.pos_w12_b4_setup_open_golive_ar),
+                                            onClick = { runtime.navigate(NavigationAction.Push(AppRoute.SetupClosure), token) },
+                                            glyph = Glyph.CHECK_CIRCLE,
+                                        )
+                                    } else {
+                                        Notice(
+                                            posText(Res.string.pos_w12_b4_setup_golive_readonly_en, Res.string.pos_w12_b4_setup_golive_readonly_ar),
+                                            info = true,
+                                        )
+                                    }
+                                    if (runtime.hasStationHardwareSettings()) {
+                                        PosSecondaryButton(
+                                            text = posText(Res.string.pos_w12_b4_setup_station_hardware_en, Res.string.pos_w12_b4_setup_station_hardware_ar),
+                                            onClick = { runtime.navigate(NavigationAction.Push(AppRoute.StationSettings(AppArea.SETUP)), token) },
+                                            glyph = Glyph.PRINTER,
+                                        )
+                                    }
+                                }
+                                PosCard(padding = PaddingValues(18.dp)) {
+                                    CardHeading(
+                                        title = posText(Res.string.pos_w12_b4_setup_tab_advanced_en, Res.string.pos_w12_b4_setup_tab_advanced_ar),
+                                        subtitle = posText(Res.string.pos_w12_b4_setup_advanced_sub_en, Res.string.pos_w12_b4_setup_advanced_sub_ar),
+                                    )
+                                    ConfirmRow(
+                                        label = posText(Res.string.pos_w12_b4_setup_advanced_toggle_en, Res.string.pos_w12_b4_setup_advanced_toggle_ar),
+                                        checked = showSetupAdvancedSupport,
+                                        enabled = !localBusy,
+                                    ) { showSetupAdvancedSupport = it }
+                                    if (showSetupAdvancedSupport) {
+                                        val complianceRecords = state.page?.records.orEmpty().filter {
+                                            it.reference.kind in setOf(
+                                                LocalRecordKind.RETURN_RIGHTS_CURRENT,
+                                                LocalRecordKind.RETURN_RIGHTS_PUBLICATION,
+                                            )
+                                        }
+                                        complianceRecords.forEach { rec ->
+                                            PosSecondaryButton(
+                                                text = LocalAppLanguage.current.text(rec.title),
+                                                onClick = {
+                                                    setupHubTab = SetupHubTab.STORE_WAREHOUSES
+                                                    controller.selectRecord(rec.reference, token)
+                                                },
+                                                enabled = !localBusy && !state.formFrozen,
+                                            )
+                                        }
+                                        SavedOperationsBody(
+                                            state = state,
+                                            controller = controller,
+                                            token = token,
+                                            invoiceOnly = modePolicy.isInvoiceOnly,
+                                            localBusy = localBusy,
+                                            onOpenPendingDrawer = { runtime.openPendingDrawer() },
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
                 }
                 if (showQuickStockInEntry) {
+                    stockPostedBanner?.let { banner ->
+                        item(key = "stock-quick-in-confirmation-banner") {
+                            DismissibleSuccessBanner(
+                                text = LocalAppLanguage.current.text(banner),
+                                onDismiss = { stockPostedBanner = null },
+                                modifier = Modifier.testTag("stock-quick-in-confirmation-banner"),
+                            )
+                        }
+                    }
                     item(key = "stock-quick-in-action-bar") {
                         LocalStockQuickActionBar(
                             enabled = !localBusy && state.form == null && !state.formFrozen,
                             onOpenQuickStockIn = { quickStockInOpen = true },
+                        )
+                    }
+                }
+                if (showQuickAddSupplierEntry) {
+                    supplierCreatedBanner?.let { banner ->
+                        item(key = "purchasing-supplier-added-banner") {
+                            DismissibleSuccessBanner(
+                                text = LocalAppLanguage.current.text(banner),
+                                onDismiss = { supplierCreatedBanner = null },
+                                modifier = Modifier.testTag("purchasing-supplier-added-banner"),
+                            )
+                        }
+                    }
+                    item(key = "purchasing-quick-add-supplier-bar") {
+                        LocalPurchasingAddSupplierBar(
+                            enabled = !localBusy && state.form == null && !state.formFrozen,
+                            onOpenAddSupplier = { quickAddSupplierOpen = true },
                         )
                     }
                 }
@@ -653,13 +693,69 @@ internal fun LocalWorkflowScreen(
                     parentReady = !state.attachmentReviewRequired && !otherBusy &&
                         state.form == null && !state.formFrozen,
                     mayStartNew = mayStartStockIn,
-                    onStockPosted = { controller.refresh(runtime.navigator.token()) },
+                    onStockPostedDetail = { postedSummary -> stockPostedBanner = postedSummary },
+                    onStockPosted = {
+                        quickStockInOpen = false
+                        if (stockPostedBanner == null) {
+                            stockPostedBanner = posLocalText(
+                                Res.string.pos_w14_stock_updated_success_en,
+                                Res.string.pos_w14_stock_updated_success_ar,
+                            )
+                        }
+                        controller.refresh(runtime.navigator.token())
+                    },
                     onPendingRecovery = {
                         controller.refreshPending(runtime.navigator.token())
                         runtime.notifyPendingChanged()
                     },
                     onClose = { quickStockInOpen = false },
                     showHeader = false,
+                )
+            }
+        }
+    }
+    if (showQuickAddSupplierEntry && quickAddSupplierOpen) {
+        PosModalSheet(
+            visible = true,
+            onDismissRequest = { quickAddSupplierOpen = false },
+            title = posText(
+                Res.string.pos_w14_purchasing_add_supplier_modal_title_en,
+                Res.string.pos_w14_purchasing_add_supplier_modal_title_ar,
+            ),
+            subtitle = posText(
+                Res.string.pos_w14_purchasing_add_supplier_modal_sub_en,
+                Res.string.pos_w14_purchasing_add_supplier_modal_sub_ar,
+            ),
+            maxDialogWidth = 540.dp,
+        ) {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                LocalQuickAddSupplierForm(
+                    runtime = runtime,
+                    token = token,
+                    preferredFormVersion = supplierCreateForm?.version ?: 1,
+                    onSupplierCreated = { createdName ->
+                        quickAddSupplierOpen = false
+                        supplierCreatedBanner = LocalText(
+                            english = posResolvedText(
+                                AppLanguage.ENGLISH,
+                                Res.string.pos_w14_purchasing_supplier_added_en,
+                                Res.string.pos_w14_purchasing_supplier_added_ar,
+                                createdName.english,
+                            ),
+                            arabic = posResolvedText(
+                                AppLanguage.ARABIC,
+                                Res.string.pos_w14_purchasing_supplier_added_en,
+                                Res.string.pos_w14_purchasing_supplier_added_ar,
+                                createdName.arabic.ifBlank { createdName.english },
+                            ),
+                        )
+                        controller.refresh(runtime.navigator.token())
+                    },
+                    onPendingRecovery = {
+                        controller.refreshPending(runtime.navigator.token())
+                        runtime.notifyPendingChanged()
+                    },
+                    onClose = { quickAddSupplierOpen = false },
                 )
             }
         }
@@ -687,11 +783,28 @@ internal fun LocalWorkflowScreen(
     }
 }
 
+internal fun shouldShowInitialPageSkeleton(
+    loaded: Boolean,
+    state: LocalWorkspaceState,
+): Boolean {
+    val resolved = state.page != null ||
+        state.readProblem != null ||
+        state.foodUnavailable != null ||
+        state.attachmentReviewRequired ||
+        state.operation != null
+    if (loaded || resolved) return false
+    return state.busy == LocalWorkBusy.NONE || state.busy == LocalWorkBusy.READING
+}
+
 /** A refresh clears the authorized page too. Keep the search field and local drafts mounted then. */
 @Composable
 internal fun initialPageLoading(state: LocalWorkspaceState, owner: Any): Boolean {
     var loaded by remember(owner, state.workflow) { mutableStateOf(false) }
-    val resolved = state.page != null || state.readProblem != null
+    val resolved = state.page != null ||
+        state.readProblem != null ||
+        state.foodUnavailable != null ||
+        state.attachmentReviewRequired ||
+        state.operation != null
     if (resolved && !loaded) SideEffect { loaded = true }
-    return !loaded && !resolved && state.busy == LocalWorkBusy.READING
+    return shouldShowInitialPageSkeleton(loaded, state)
 }

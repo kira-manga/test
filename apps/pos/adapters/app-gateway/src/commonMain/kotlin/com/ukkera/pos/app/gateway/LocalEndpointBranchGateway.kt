@@ -510,7 +510,7 @@ public class LocalEndpointBranchGateway private constructor(
 
     private suspend fun acquire(session: EndpointSession, refreshRequestedFor: LocalSessionAttachmentKey? = null,
         allowRefresh: Boolean = true, expectedAttachment: LocalSessionAttachmentKey? = null,
-        preferCachedView: Boolean = false): CheckedCredential? =
+        preferCachedView: Boolean = false, refreshRequestedForSessionId: DomainId? = null): CheckedCredential? =
         ownedWork(unavailable = {
             reportLocalMasterRpcReadFailure(LocalMasterRpcReadStage.CLIENT_CREDENTIAL_ADMISSION, null)
             null
@@ -530,14 +530,17 @@ public class LocalEndpointBranchGateway private constructor(
                             row.binding != session.connection.credentialBinding) {
                             session.end(LocalSessionLifecycle.REAUTHENTICATION_REQUIRED); return@snapshot null
                         }
-                        // Concurrent explicit refresh requests for one attachment coalesce. A
-                        // queued request cannot rotate the successor merely by arriving later.
-                        val forceRefresh = refreshRequestedFor != null && refreshRequestedFor == session.attachmentKey
+                        // Concurrent explicit or silent refresh requests for one attachment/session coalesce.
+                        // A queued request cannot rotate the successor merely by arriving later (LT-06).
+                        val sessionAlreadyRotated = refreshRequestedForSessionId != null && row.sessionId != refreshRequestedForSessionId
+                        val forceRefresh = refreshRequestedFor != null && refreshRequestedFor == session.attachmentKey && !sessionAlreadyRotated
+                        val alreadyRefreshedSuccessor = sessionAlreadyRotated ||
+                            (refreshRequestedFor != null && refreshRequestedFor != session.attachmentKey)
                         // Proactive rotation runs only on session.current() (expectedAttachment == null),
                         // never mid-call on an Attachment(key)-bound adapter where rotating the attachment
                         // would invalidate expectedAttachment and return null -> SESSION_ENDED.
                         val proactiveRefresh = expectedAttachment == null && !forceRefresh && allowRefresh && session.proactiveRefreshDue(row)
-                        if (preferCachedView && !forceRefresh && !proactiveRefresh) {
+                        if ((preferCachedView || alreadyRefreshedSuccessor) && !forceRefresh && !proactiveRefresh) {
                             val cached = session.freshCachedView(row)
                             if (cached != null) {
                                 return@snapshot lease(session, row, cached)
@@ -558,7 +561,7 @@ public class LocalEndpointBranchGateway private constructor(
                             LocalSessionViewResult.Denied -> {
                                 reportLocalMasterRpcReadFailure(LocalMasterRpcReadStage.CLIENT_CREDENTIAL_DENIED, null)
                                 stage = LocalMasterRpcReadStage.CLIENT_CREDENTIAL_REFRESH
-                                if (allowRefresh) refreshOwned(session, state, row)
+                                if (allowRefresh) refreshOwned(session, state, row, proactive = proactiveRefresh)
                                 else { session.end(LocalSessionLifecycle.REAUTHENTICATION_REQUIRED); null }
                             }
                             LocalSessionViewResult.StorageUncertain -> {
@@ -592,9 +595,14 @@ public class LocalEndpointBranchGateway private constructor(
             }
         }
 
-    private suspend fun refreshOwned(session: EndpointSession, before: StoredClientCredentials, original: StoredClientSessionV1): CheckedCredential? {
+    private suspend fun refreshOwned(session: EndpointSession, before: StoredClientCredentials, original: StoredClientSessionV1,
+        proactive: Boolean = false): CheckedCredential? {
         if (!session.interactive()) return null
-        session.invalidateLeases()
+        // Routine proactive token rotation retires old access-token leases via leaseFence while
+        // keeping the UI presentation attachment live if policy is unchanged (LT-12), preventing
+        // false POS-OPS-042 / POS-OPS-020 interruptions. Explicit refresh and reactive recovery
+        // still retire the old attachment and physical epoch immediately before refresh I/O.
+        if (proactive) session.invalidateAccessLeases() else session.invalidateLeases()
         val pending = before.next(sessions = before.sessions.map {
             if (it.localId == original.localId) it.phase(StoredSessionPhaseV1.REFRESH_PENDING) else it
         })
@@ -626,7 +634,7 @@ public class LocalEndpointBranchGateway private constructor(
             }
             when (val verified = currentView(session.connection, row.access)) {
                 is LocalSessionViewResult.Current -> if (sameSession(row, verified.view) &&
-                    session.acceptPolicy(verified.view.policy, renewed = true)) {
+                    session.acceptPolicy(verified.view.policy, renewed = !proactive)) {
                     session.recordTokenRotated(verified.view)
                     return lease(session, row, verified.view)
                 }
@@ -651,9 +659,15 @@ public class LocalEndpointBranchGateway private constructor(
         }
         val workRemainsBeyondAccess = row.accessExpiresAt.bootId == row.workExpiresAt.bootId &&
             row.accessExpiresAt.elapsedMillis < row.workExpiresAt.elapsedMillis
+        val capturedSessionId = row.sessionId
         val trySilentRefresh: (suspend () -> Boolean)? = if (session.supportsSilentRefreshOnUnauthorized && workRemainsBeyondAccess) {
             {
-                val refreshed = acquire(session, refreshRequestedFor = attachment, allowRefresh = true)
+                val refreshed = acquire(
+                    session,
+                    refreshRequestedFor = attachment,
+                    allowRefresh = true,
+                    refreshRequestedForSessionId = capturedSessionId,
+                )
                 val succeeded = refreshed != null && session.isCurrent()
                 refreshed?.lease?.destroy()
                 succeeded
@@ -754,6 +768,14 @@ public class LocalEndpointBranchGateway private constructor(
          */
         internal var proactiveRefreshThresholdMillis: Long = 25L * 60_000L
 
+        /**
+         * Maximum local reuse window for a confirmed remote-business session view between
+         * idle background polls (45s avoids guaranteed 15s-cadence cache misses while Master
+         * still enforces full RBAC/session validity on every RPC and denials invalidate
+         * immediately; LT-05). Mutable internally for unit tests.
+         */
+        internal var cachedViewTtlMillis: Long = 45_000L
+
         /** Fixed LAN routes with genuine authenticated actor-journal acquisition on this Client. */
         public fun remoteBusiness(connections: StateFlow<LocalRemoteBusinessClientConnection?>,
             credentials: LocalClientCredentialJournal, intents: LocalAuthenticatedClientIntentJournalSource,
@@ -832,7 +854,8 @@ public class LocalEndpointBranchGateway private constructor(
         fun freshCachedView(row: StoredClientSessionV1): LocalSessionView? {
             if (proactiveRefreshDue(row)) return null
             val snapshot = confirmedViewState.value ?: return null
-            if (snapshot.mark.elapsedNow().inWholeMilliseconds > 15_000L) return null
+            val ttl = cachedViewTtlMillis
+            if (ttl <= 0L || snapshot.mark.elapsedNow().inWholeMilliseconds > ttl) return null
             if (!sameSession(row, snapshot.view)) return null
             if (snapshot.view.policy.revision != publishedAttachment.value.policyRevision) return null
             return snapshot.view
@@ -905,6 +928,7 @@ public class LocalEndpointBranchGateway private constructor(
                         source,
                         actual.installed,
                         actual.fullConnection.companyAutoApproveCredentials,
+                        branchCurrency = connection.labels.branchCurrency,
                     )
                 }
             } ?: UnavailableLocalCompanyCatalog
@@ -938,6 +962,11 @@ public class LocalEndpointBranchGateway private constructor(
             return interactive() && !current.retired.value && current.key == key && attachmentOwner.value == key && attachmentState.value == key
         }
         override fun isCurrent(): Boolean = attachmentState.value?.let(::attachmentCurrent) == true
+        /** Retires in-flight access-token leases before proactive rotation without retiring presentation. */
+        fun invalidateAccessLeases() {
+            clearCachedView()
+            leaseFence.value = Any()
+        }
         /** Original actions never follow an access refresh, even within this same UI session. */
         fun invalidateLeases() {
             clearCachedView()

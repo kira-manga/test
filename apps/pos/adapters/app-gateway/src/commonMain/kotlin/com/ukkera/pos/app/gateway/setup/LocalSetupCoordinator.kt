@@ -862,6 +862,7 @@ public class LocalSetupCoordinator(
         val remoteBranchInfo = selfRegistrationCoordinator.clientRemoteBranchInfoLocked()
         val resolvedBranchCurrency = (quickProfile?.currencyCode ?: remoteBranchInfo?.currencyCode)
             ?.let { code -> Currency.entries.firstOrNull { it.name == code } }
+            ?: host.view.branchCurrency
         val branchInfo = quickProfile?.let {
             LocalBranchRegistrationInfoV1(it.branchName, host.view.company?.companyName ?: it.branchName, it.businessType, it.currencyCode)
         } ?: host.view.native?.let {
@@ -950,14 +951,47 @@ internal suspend fun provisionDefaultStoreDefaultsOnGateway(
             session.workflows.acknowledgeRecorded(result.operationId)
             return result
         }
+        val stockInitMark = kotlin.time.TimeSource.Monotonic.markNow()
+        var stockInitialized = false
+        if (AppArea.STOCK in session.display.allowedAreas && shouldContinue()) {
+            val shouldInitStock = if (isFreshStore) {
+                true
+            } else {
+                val setupPage = (session.workflows.read(
+                    com.ukkera.pos.app.LocalWorkflowQuery(
+                        workflow = com.ukkera.pos.app.LocalWorkflow.INVENTORY,
+                        inventory = com.ukkera.pos.app.LocalInventorySection.SETUP,
+                    ),
+                ) as? com.ukkera.pos.app.LocalReadResult.Available)?.page
+                setupPage?.forms?.any { it.action == com.ukkera.pos.app.LocalAction.STOCK_INITIALIZE } == true
+            }
+            if (shouldInitStock && shouldContinue()) {
+                val initOutcome = submitAndAck(
+                    com.ukkera.pos.app.LocalCommandIntent(
+                        operationId = com.ukkera.pos.types.OperationId.random(),
+                        action = com.ukkera.pos.app.LocalAction.STOCK_INITIALIZE,
+                        formVersion = 1,
+                        reference = null,
+                        values = listOf(
+                            com.ukkera.pos.app.LocalScalarInput(com.ukkera.pos.app.LocalField.DOCUMENT_ID, com.ukkera.pos.app.LocalScalarValue.Identifier(DomainId.random())),
+                            com.ukkera.pos.app.LocalScalarInput(com.ukkera.pos.app.LocalField.REASON, com.ukkera.pos.app.LocalScalarValue.Text("quick_store.stock_initialize")),
+                        ),
+                    ),
+                )
+                stockInitialized = initOutcome?.decision == com.ukkera.pos.app.LocalRecordedDecision.APPLIED
+            }
+        }
+        val stockInitMs = stockInitMark.elapsedNow().inWholeMilliseconds
         val warehouseMark = kotlin.time.TimeSource.Monotonic.markNow()
         var warehouseJustCreated = false
         var warehouseRef = if (isFreshStore) {
             null
         } else {
             (session.workflows.read(
-                com.ukkera.pos.app.LocalWorkflowQuery(com.ukkera.pos.app.LocalWorkflow.SETUP, cursor = "cfg|WAREHOUSE|-"),
-            ) as? com.ukkera.pos.app.LocalReadResult.Available)?.page?.records?.firstOrNull()?.reference
+                com.ukkera.pos.app.LocalWorkflowQuery(com.ukkera.pos.app.LocalWorkflow.SETUP),
+            ) as? com.ukkera.pos.app.LocalReadResult.Available)?.page?.records?.firstOrNull {
+                it.reference.kind == com.ukkera.pos.app.LocalRecordKind.WAREHOUSE
+            }?.reference
         }
         if (warehouseRef == null) {
             val warehouseId = DomainId.random()
@@ -982,18 +1016,57 @@ internal suspend fun provisionDefaultStoreDefaultsOnGateway(
                     com.ukkera.pos.app.LocalRecordReference(com.ukkera.pos.app.LocalRecordKind.WAREHOUSE, warehouseId)
                 } else {
                     (session.workflows.read(
-                        com.ukkera.pos.app.LocalWorkflowQuery(com.ukkera.pos.app.LocalWorkflow.SETUP, cursor = "cfg|WAREHOUSE|-"),
-                    ) as? com.ukkera.pos.app.LocalReadResult.Available)?.page?.records?.firstOrNull()?.reference
+                        com.ukkera.pos.app.LocalWorkflowQuery(com.ukkera.pos.app.LocalWorkflow.SETUP),
+                    ) as? com.ukkera.pos.app.LocalReadResult.Available)?.page?.records?.firstOrNull {
+                        it.reference.kind == com.ukkera.pos.app.LocalRecordKind.WAREHOUSE
+                    }?.reference
                 }
         }
         val warehouseMs = warehouseMark.elapsedNow().inWholeMilliseconds
         val activeWarehouse = warehouseRef ?: return
+        val supplierMark = kotlin.time.TimeSource.Monotonic.markNow()
+        var supplierCreated = false
+        if (AppArea.PURCHASING in session.display.allowedAreas && shouldContinue()) {
+            val existingSuppliers = if (isFreshStore) {
+                emptyList()
+            } else {
+                (session.workflows.read(
+                    com.ukkera.pos.app.LocalWorkflowQuery(
+                        workflow = com.ukkera.pos.app.LocalWorkflow.PURCHASING,
+                        purchasing = com.ukkera.pos.app.LocalPurchasingUiQuery(
+                            section = com.ukkera.pos.app.LocalPurchasingSection.SUPPLIERS,
+                        ),
+                    ),
+                ) as? com.ukkera.pos.app.LocalReadResult.Available)?.page?.records.orEmpty()
+            }
+            if (existingSuppliers.isEmpty() && shouldContinue()) {
+                val supplierId = DomainId.random()
+                val supplierOutcome = submitAndAck(
+                    com.ukkera.pos.app.LocalCommandIntent(
+                        operationId = com.ukkera.pos.types.OperationId.random(),
+                        action = com.ukkera.pos.app.LocalAction.SUPPLIER_CREATE,
+                        formVersion = 1,
+                        reference = null,
+                        values = listOf(
+                            com.ukkera.pos.app.LocalScalarInput(com.ukkera.pos.app.LocalField.SUPPLIER_ID, com.ukkera.pos.app.LocalScalarValue.Identifier(supplierId)),
+                            com.ukkera.pos.app.LocalScalarInput(com.ukkera.pos.app.LocalField.NEW_ITEM, com.ukkera.pos.app.LocalScalarValue.Flag(true)),
+                            com.ukkera.pos.app.LocalScalarInput(com.ukkera.pos.app.LocalField.NAME_ENGLISH, com.ukkera.pos.app.LocalScalarValue.Text("General Local Supplier")),
+                            com.ukkera.pos.app.LocalScalarInput(com.ukkera.pos.app.LocalField.NAME_ARABIC, com.ukkera.pos.app.LocalScalarValue.Text("مورد محلي عام")),
+                            com.ukkera.pos.app.LocalScalarInput(com.ukkera.pos.app.LocalField.ACTIVE, com.ukkera.pos.app.LocalScalarValue.Flag(true)),
+                        ),
+                    ),
+                )
+                supplierCreated = supplierOutcome?.decision == com.ukkera.pos.app.LocalRecordedDecision.APPLIED
+            }
+        }
+        val supplierMs = supplierMark.elapsedNow().inWholeMilliseconds
         val routesMark = kotlin.time.TimeSource.Monotonic.markNow()
         val existingRoutes = if (isFreshStore || warehouseJustCreated) {
             emptyList()
         } else {
+            session.workflows.read(com.ukkera.pos.app.LocalWorkflowQuery(com.ukkera.pos.app.LocalWorkflow.SETUP))
             (session.workflows.read(
-                com.ukkera.pos.app.LocalWorkflowQuery(com.ukkera.pos.app.LocalWorkflow.SETUP, cursor = "cfg|SALES_ROUTE|-"),
+                com.ukkera.pos.app.LocalWorkflowQuery(com.ukkera.pos.app.LocalWorkflow.SETUP, cursor = "cfg|${com.ukkera.pos.catalog.store.LocalConfigurationProfile.SALES_ROUTE}|-"),
             ) as? com.ukkera.pos.app.LocalReadResult.Available)?.page?.records.orEmpty()
         }
         var routesCreated = 0
@@ -1006,17 +1079,18 @@ internal suspend fun provisionDefaultStoreDefaultsOnGateway(
                 com.ukkera.pos.app.setup.LocalBusinessType.RETAIL,
                 -> "SUPERMARKET"
             }
+            val allChannels = listOf("COUNTER", "DINE_IN", "TAKEAWAY", "DELIVERY")
             val routePairs = buildList {
-                add("RESTAURANT" to "COUNTER")
+                for (channel in allChannels) {
+                    add(primaryActivity to channel)
+                }
+                for (channel in allChannels) {
+                    add("RESTAURANT" to channel)
+                }
                 add("CAFE" to "COUNTER")
                 add("CLOTHING" to "COUNTER")
                 add("SUPERMARKET" to "COUNTER")
-                add(primaryActivity to "TAKEAWAY")
-                add(primaryActivity to "DELIVERY")
-                if (primaryActivity == "RESTAURANT" || primaryActivity == "CAFE") {
-                    add(primaryActivity to "DINE_IN")
-                }
-            }
+            }.distinct()
             for ((activity, channel) in routePairs) {
                 if (!shouldContinue()) break
                 val routeOutcome = submitAndAck(
@@ -1045,10 +1119,14 @@ internal suspend fun provisionDefaultStoreDefaultsOnGateway(
             "setup.quick_store",
             "default_warehouse_and_routes_provisioned",
             fields = mapOf(
+                "stockInitialized" to stockInitialized.toString(),
                 "warehouseId" to activeWarehouse.id.value,
+                "supplierCreated" to supplierCreated.toString(),
                 "routesCreated" to routesCreated.toString(),
                 "signInMs" to signInMs.toString(),
+                "stockInitMs" to stockInitMs.toString(),
                 "warehouseMs" to warehouseMs.toString(),
+                "supplierMs" to supplierMs.toString(),
                 "routesMs" to routesMs.toString(),
             ),
         )

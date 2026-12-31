@@ -1,6 +1,7 @@
 package com.ukkera.pos.sales.store
 
 import com.ukkera.pos.database.*
+import com.ukkera.pos.diagnostics.PosDiag
 import com.ukkera.pos.inventory.*
 import com.ukkera.pos.inventory.store.*
 import com.ukkera.pos.recovery.RecoveryResourceKey
@@ -661,6 +662,7 @@ internal class CommercePrepared(private val context: CommandContext, admission: 
     override val admissionRestriction: PreparedMutationAdmissionRestriction? = null,
     override val additionalRequirements: List<AuthorizationRequirement> = emptyList(),
     private val proposal: suspend (SalesCommand, UtcInstant, StreamedCommandSink) -> StreamedMutationDecision) : PreparedStreamingMutation() {
+    private val action = admission.action
     private val reason = admission.reason
     override val requirement: AuthorizationRequirement = salesAuthorizationRequirement(admission.action, context.scope, admission.target,
         admission.revision, context.operationId, context.semanticDigest, reason, admission.owner, admission.amount)
@@ -671,7 +673,18 @@ internal class CommercePrepared(private val context: CommandContext, admission: 
     override suspend fun propose(authorization: AuthorizedAction, recordedAt: UtcInstant, sink: StreamedCommandSink): StreamedMutationDecision {
         check(admissionRestriction == null && authorization.principalKind == PrincipalKind.LOCAL_EMPLOYEE && authorization.isBoundTo(requirement, context.originalActorId))
         return try { proposal(SalesCommand(context.operationId, authorization, recordedAt.value, context.semanticDigest, reason), recordedAt, sink) }
-        catch (failure: SalesRuleViolation) { commerceReject("sales.stock.rule_rejected", LocalSalesResultCodec.encode(LocalSalesResultV1.Rejected(failure.rule))) }
+        catch (failure: SalesRuleViolation) {
+            PosDiag.warn(
+                component = "sales.collection",
+                event = "commerce_command_rejected",
+                fields = mapOf(
+                    "action" to action.name,
+                    "code" to "sales.stock.rule_rejected",
+                    "reason" to failure.rule.name,
+                ),
+            )
+            commerceReject("sales.stock.rule_rejected", LocalSalesResultCodec.encode(LocalSalesResultV1.Rejected(failure.rule)))
+        }
         // A discarded reassignment spool cannot prove a technical failure's original
         // phase on restart. Let the kernel roll back/defer it rather than record an
         // invented business refusal. Explicit recipient work-limit refusals are
@@ -690,18 +703,54 @@ internal class CommercePrepared(private val context: CommandContext, admission: 
         }
         catch (failure: LocalSalesQuoteUnavailable) {
             if (technicalFailuresAreUncertain) throw failure
+            val code = if (failure.reason == LocalSalesQuoteUnavailableReason.CAPACITY_REQUIRED) {
+                "sales.stock.capacity_required"
+            } else {
+                "sales.stock.quote_unavailable"
+            }
+            PosDiag.warn(
+                component = "sales.collection",
+                event = "commerce_command_rejected",
+                fields = mapOf(
+                    "action" to action.name,
+                    "code" to code,
+                    "reason" to failure.reason.name,
+                ),
+            )
             if (failure.reason == LocalSalesQuoteUnavailableReason.CAPACITY_REQUIRED) commerceCapacity()
             else commerceReject("sales.stock.quote_unavailable", LocalSalesResultCodec.encode(LocalSalesResultV1.Unavailable(LocalSalesUnavailable.STOCK_REQUIRED)))
         }
         catch (failure: LocalStockRejected) {
             if (technicalFailuresAreUncertain) throw failure
             when (failure.failure) {
-                LocalStockFailure.BOUND_EXCEEDED -> commerceCapacity()
+                LocalStockFailure.BOUND_EXCEEDED -> {
+                    PosDiag.warn(
+                        component = "sales.collection",
+                        event = "commerce_command_rejected",
+                        fields = mapOf(
+                            "action" to action.name,
+                            "code" to "sales.stock.capacity_required",
+                            "reason" to failure.failure.name,
+                        ),
+                    )
+                    commerceCapacity()
+                }
                 LocalStockFailure.INSUFFICIENT_STOCK,
                 LocalStockFailure.UNSAFE_STOCK,
                 LocalStockFailure.PRODUCER_UNAVAILABLE,
-                -> commerceReject("sales.stock.unavailable",
-                    LocalSalesResultCodec.encode(LocalSalesResultV1.Unavailable(LocalSalesUnavailable.STOCK_REQUIRED)))
+                -> {
+                    PosDiag.warn(
+                        component = "sales.collection",
+                        event = "commerce_command_rejected",
+                        fields = mapOf(
+                            "action" to action.name,
+                            "code" to "sales.stock.unavailable",
+                            "reason" to failure.failure.name,
+                        ),
+                    )
+                    commerceReject("sales.stock.unavailable",
+                        LocalSalesResultCodec.encode(LocalSalesResultV1.Unavailable(LocalSalesUnavailable.STOCK_REQUIRED)))
+                }
                 else -> throw failure
             }
         }

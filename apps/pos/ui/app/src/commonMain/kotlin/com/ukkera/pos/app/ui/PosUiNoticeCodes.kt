@@ -71,6 +71,9 @@ public object PosUiNoticeCodes {
     public const val STK_PENDING_RECOVERY: String = "POS-STK-007"
     public const val STK_ACTION_BLOCKED: String = "POS-STK-008"
     public const val STK_CATALOG_LOAD_FAILED: String = "POS-STK-009"
+    public const val STK_QUICK_SUPPLIER_PENDING: String = "POS-STK-010"
+    public const val STK_QUICK_SUPPLIER_PROBLEM: String = "POS-STK-011"
+    public const val STK_QUICK_SUPPLIER_REJECTED: String = "POS-STK-012"
 
     // Branch Setup & Go-Live
     public const val SET_SESSION_UNAVAILABLE: String = "POS-SET-01"

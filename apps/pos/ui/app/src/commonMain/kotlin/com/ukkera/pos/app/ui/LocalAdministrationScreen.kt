@@ -91,6 +91,23 @@ internal fun isRemoteMasterOnlyDirectoryUnavailable(
         (!employeeCreationConfigured || (creationLoaded && creationProblem == null))
 }
 
+internal fun shouldShowAdministrationInitialSkeleton(
+    state: com.ukkera.pos.app.LocalAdministrationWorkspace,
+    creating: Boolean,
+    showHardwareSection: Boolean,
+    showRolesSection: Boolean,
+): Boolean {
+    if (state.view != null || creating || state.original != null || showHardwareSection || showRolesSection) {
+        return false
+    }
+    if (state.readProblem != null || state.restartRequired) return false
+    return state.busy in setOf(
+        LocalAdministrationBusy.NONE,
+        LocalAdministrationBusy.READING,
+        LocalAdministrationBusy.RECOVERING,
+    )
+}
+
 /** Real protected administration, deliberately separate from the generic business-command UI. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -103,10 +120,15 @@ internal fun LocalAdministrationScreen(
     route: AppRoute = if (area == AppArea.PEOPLE) AppRoute.People else AppRoute.Devices,
 ) {
     val runtimePresentation by runtime.presentation.collectAsState()
-    val controller = model.localAdministration(runtime, token, runtimePresentation.localAttachment)
-    if (controller == null) { LiveUnavailableScreen(area); return }
-    val state by controller.state.collectAsState()
     val active = runtime.navigator.isActiveEntry(token)
+    val controller = model.localAdministration(runtime, token, runtimePresentation.localAttachment)
+    if (controller == null) {
+        if (active) {
+            PosSkeletonCardList(rows = 4, modifier = Modifier.padding(20.dp))
+        }
+        return
+    }
+    val state by controller.state.collectAsState()
     val directory = if (area == AppArea.PEOPLE) LocalAdministrationDirectory.ACCOUNTS else LocalAdministrationDirectory.DEVICES
     DisposableEffect(controller, active, directory) {
         if (active) controller.activate(directory)
@@ -135,7 +157,14 @@ internal fun LocalAdministrationScreen(
         }
     }
     if (!active) return
-    if (!controller.displayCurrent(token)) { LiveUnavailableScreen(area); return }
+    if (!controller.displayCurrent(token)) {
+        if (runtimePresentation.sessionProblem == null && runtimePresentation.localAttachment != null) {
+            PosSkeletonCardList(rows = 4, modifier = Modifier.padding(20.dp))
+        } else {
+            LiveUnavailableScreen(area)
+        }
+        return
+    }
     val view = state.view
     val detail = view?.accountDetail
     val grants = remember(detail) { detail?.policy?.grants.orEmpty() }
@@ -192,9 +221,14 @@ internal fun LocalAdministrationScreen(
 
     BoxWithConstraints(Modifier.fillMaxSize().testTag(PosTestTags.ADMIN_SCREEN), contentAlignment = Alignment.TopCenter) {
         val compact = maxWidth < 600.dp
-        PosContentTransition(targetState = view == null && !creating && state.original == null &&
-            !showHardwareSection && !showRolesSection &&
-            state.busy in setOf(LocalAdministrationBusy.READING, LocalAdministrationBusy.RECOVERING)) { loading ->
+        PosContentTransition(
+            targetState = shouldShowAdministrationInitialSkeleton(
+                state = state,
+                creating = creating,
+                showHardwareSection = showHardwareSection,
+                showRolesSection = showRolesSection,
+            ),
+        ) { loading ->
             if (loading) {
                 PosSkeletonCardList(rows = 4, modifier = Modifier.padding(20.dp))
                 return@PosContentTransition
@@ -303,7 +337,7 @@ internal fun LocalAdministrationScreen(
                             LiveSyncStatusPill(
                                 readProblem = if (remoteMasterOnlyDirectory) null else state.readProblem,
                                 sessionProblem = runtimePresentation.sessionProblem,
-                                working = state.working,
+                                working = state.working || (view == null && state.readProblem == null),
                                 onlineText = posText(Res.string.pos_admin_auto_syncing_en, Res.string.pos_admin_auto_syncing_ar),
                                 wasOffline = state.reconnectingFromOffline,
                             )

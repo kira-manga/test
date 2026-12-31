@@ -366,7 +366,7 @@ internal suspend fun prepareConfiguration(access: GatewayAccess, intent: LocalCo
             val validUntil = input.optionalInstant(LocalField.VALID_UNTIL)
             if (intent.lineField != LocalField.LINES || intent.lines.size !in 1..16) invalid(LocalField.LINES)
             val lines = intent.lines.map { row ->
-                val line = InputValues(row.values)
+                val line = InputValues(row.values, access.branchCurrency)
                 val sku = line.reference(LocalField.SKU_ID, LocalRecordKind.SKU)
                 val detail = skuDetail(access, sku.id).first
                 if (detail.skuRevision != sku.revision || !detail.active || detail.tracking == LocalTrackingV1.NONE ||

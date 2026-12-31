@@ -236,12 +236,16 @@ public class DesktopMasterSetupNativeServices(
             clearActiveSlot = { clientTransfer = null },
         )
         clientTransfer = holder
+        val resolvedCurrency = headCustody?.readBranchProfile()?.currencyCode
+            ?.let { code -> com.ukkera.pos.types.Currency.entries.firstOrNull { it.name == code } }
+            ?: com.ukkera.pos.types.Currency.EGP
         val acquired = DesktopLocalBranchRuntime.connectOriginal(
             platform.factory.owner,
             actual.value,
             action,
             storage,
             companyAutoApproveCredentials = headCustody?.autoApproveCredentialsProvider(),
+            branchCurrency = resolvedCurrency,
         )
         if (acquired == null) {
             clientTransfer = null // The real factory's null path already awaited its journal closes.

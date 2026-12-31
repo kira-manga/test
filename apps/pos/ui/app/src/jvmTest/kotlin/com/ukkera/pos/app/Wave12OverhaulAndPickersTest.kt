@@ -1103,17 +1103,15 @@ class Wave12OverhaulAndPickersTest {
                     settleUi()
                     captureVerifiedPng(dir, "desktop_10_staff_devices_roles_$suffix.png", DESKTOP_W, DESKTOP_H)
 
-                    // 11. desktop_11_settings_setup_closure_{en,ar}.png — Verify 4-tab Settings Hub, then capture Setup Closure Configuration (PosTimePickerField + TimeZone PosDropdownField)
+                    // 11. desktop_11_settings_setup_closure_{en,ar}.png — Verify 3 everyday Settings Hub tabs (Setup Closure moved inside Advanced & Support in Wave 14), then capture Setup Closure Configuration
                     runOnUiThread { rt.selectPrimaryArea(AppArea.SETUP, rt.navigator.token()) }
                     val storeTab = if (isEn) "Store & Warehouses" else "المتجر والمخازن"
                     val backupTab = if (isEn) "Backup & Storage" else "النسخ الاحتياطي والتخزين"
-                    val goLiveTab = if (isEn) "Go-Live Checklist" else "قائمة التجهيز للتشغيل"
                     val advancedTab = if (isEn) "Advanced & Support" else "إعدادات متقدمة والدعم"
                     waitUntil(timeoutMillis = 8_000) {
                         onAllNodesWithText(storeTab).fetchSemanticsNodes().isNotEmpty()
                     }
                     onNodeWithText(backupTab).assertIsDisplayed()
-                    onNodeWithText(goLiveTab).assertIsDisplayed()
                     onNodeWithText(advancedTab).assertIsDisplayed()
                     runOnUiThread { rt.navigate(NavigationAction.Push(AppRoute.SetupConfiguration), rt.navigator.token()) }
                     waitUntil(timeoutMillis = 8_000) {

@@ -172,8 +172,8 @@ class Wave10RoleHintsAndDefaultStoreTest {
 
         val workflows = object : LocalWorkflowGateway {
             override suspend fun read(query: LocalWorkflowQuery): LocalReadResult = when (query.cursor) {
-                "cfg|WAREHOUSE|-" -> LocalReadResult.Available(LocalWorkflowPage(LocalWorkflow.SETUP, committedWarehouses.toList(), emptyList()))
-                "cfg|SALES_ROUTE|-" -> LocalReadResult.Available(
+                null, "cfg|local.catalog.warehouse|-" -> LocalReadResult.Available(LocalWorkflowPage(LocalWorkflow.SETUP, committedWarehouses.toList(), emptyList()))
+                "cfg|local.catalog.sales-route|-" -> LocalReadResult.Available(
                     LocalWorkflowPage(
                         LocalWorkflow.SETUP,
                         committedRoutes.map { (a, c) ->

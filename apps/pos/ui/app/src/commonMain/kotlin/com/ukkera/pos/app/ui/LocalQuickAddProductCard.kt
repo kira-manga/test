@@ -248,6 +248,17 @@ internal enum class QuickOpeningStockOutcome {
     SKIPPED,
 }
 
+internal data class QuickAddPublishedSummary(
+    val displayName: LocalText,
+    val openingStockPosted: Boolean,
+    val openingStockSkipped: Boolean = false,
+)
+
+internal fun shouldAutoCloseQuickAddAfterSave(
+    ackConfirmed: Boolean,
+    stockOutcome: QuickOpeningStockOutcome,
+): Boolean = ackConfirmed && stockOutcome != QuickOpeningStockOutcome.PENDING_RECOVERY
+
 internal fun normalizeQuickOpeningQty(raw: String, scale: Int): String? {
     val trimmed = raw.trim()
     if (trimmed.isEmpty()) return null
@@ -293,6 +304,7 @@ internal fun LocalQuickAddProductCard(
     blockedByRecovery: Boolean = false,
     blockedByAttachment: Boolean = false,
     onRefreshBlocked: (() -> Unit)? = null,
+    onPublishedSummary: ((NavigationToken, QuickAddPublishedSummary) -> Unit)? = null,
 ) {
     val session = runtime.localSessionFor(token) ?: return
     val presentation by runtime.presentation.collectAsState()
@@ -320,6 +332,7 @@ internal fun LocalQuickAddProductCard(
     val latestGuard by rememberUpdatedState(guardChanged)
     val latestDenied by rememberUpdatedState(employeeAccessDenied)
     val latestPublished by rememberUpdatedState(onPublished)
+    val latestPublishedSummary by rememberUpdatedState(onPublishedSummary)
     val latestPendingRecovery by rememberUpdatedState(onPendingRecovery)
 
     var englishName by remember(session, attachmentKey) { mutableStateOf("") }
@@ -346,10 +359,11 @@ internal fun LocalQuickAddProductCard(
     var availableWarehouses by remember(session, attachmentKey) { mutableStateOf<List<LocalRecord>>(emptyList()) }
     var selectedWarehouseRef by remember(session, attachmentKey) { mutableStateOf<LocalRecordReference?>(null) }
     var lastSubmittedSkuId by remember(session, attachmentKey) { mutableStateOf<DomainId?>(null) }
+    var lastSubmittedProductName by remember(session, attachmentKey) { mutableStateOf<LocalText?>(null) }
 
     LaunchedEffect(session, attachmentKey) {
         val loaded = runCatching {
-            session.workflows.read(LocalWorkflowQuery(LocalWorkflow.SETUP, cursor = "cfg|WAREHOUSE|-"))
+            session.workflows.read(LocalWorkflowQuery(LocalWorkflow.SETUP))
         }.onFailure { if (it is CancellationException) throw it }.getOrNull()
         val activeWarehouses = (loaded as? LocalReadResult.Available)?.page?.records.orEmpty()
             .filter { it.reference.kind == LocalRecordKind.WAREHOUSE && !it.status?.english.equals("Inactive", ignoreCase = true) }
@@ -566,7 +580,11 @@ internal fun LocalQuickAddProductCard(
         return if (posted.decision == LocalRecordedDecision.APPLIED) QuickOpeningStockOutcome.POSTED else QuickOpeningStockOutcome.SKIPPED
     }
 
-    suspend fun finishActivation(originalActionId: DomainId, publishedSkuId: DomainId? = lastSubmittedSkuId) {
+    suspend fun finishActivation(
+        originalActionId: DomainId,
+        publishedSkuId: DomainId? = lastSubmittedSkuId,
+        publishedProductName: LocalText? = lastSubmittedProductName,
+    ) {
         val stageStarted = kotlin.time.TimeSource.Monotonic.markNow()
         val staged = retryTransientBusy(
             stage = "stageActivation",
@@ -672,6 +690,11 @@ internal fun LocalQuickAddProductCard(
                                 latestPendingRecovery(runtime.navigator.token())
                                 return
                             }
+                            val savedDisplayName = publishedProductName
+                                ?: LocalText(
+                                    english = englishName.trim().ifEmpty { arabicName.trim() },
+                                    arabic = arabicName.trim().ifEmpty { englishName.trim() },
+                                )
                             englishName = ""
                             arabicName = ""
                             priceEgp = ""
@@ -687,6 +710,7 @@ internal fun LocalQuickAddProductCard(
                             unitsPerPack = 12
                             packUnitCode = "PACK"
                             lastSubmittedSkuId = null
+                            lastSubmittedProductName = null
                             pendingReview = null
                             ownerPassword = ""
                             recoveryHandoffActive = false
@@ -729,7 +753,18 @@ internal fun LocalQuickAddProductCard(
                             localWorking = false
                             latestGuard(false, false)
                             runtime.notifyPendingChanged()
-                            latestPublished(runtime.navigator.token())
+                            val freshToken = runtime.navigator.token()
+                            latestPublished(freshToken)
+                            if (shouldAutoCloseQuickAddAfterSave(ackConfirmed, stockOutcome)) {
+                                latestPublishedSummary?.invoke(
+                                    freshToken,
+                                    QuickAddPublishedSummary(
+                                        displayName = savedDisplayName,
+                                        openingStockPosted = stockAttempted && stockOutcome == QuickOpeningStockOutcome.POSTED,
+                                        openingStockSkipped = stockAttempted && stockOutcome == QuickOpeningStockOutcome.SKIPPED,
+                                    ),
+                                )
+                            }
                         } else {
                             val rejectionCode = if (ackConfirmed) PosUiNoticeCodes.CAT_SUBMIT_REJECTED else PosUiNoticeCodes.CAT_PENDING_RECOVERY
                             com.ukkera.pos.diagnostics.PosDiag.warn(
@@ -904,6 +939,8 @@ internal fun LocalQuickAddProductCard(
             return
         }
         lastSubmittedSkuId = draft.skuId
+        val submittedName = LocalText(draft.englishName, draft.arabicName)
+        lastSubmittedProductName = submittedName
         com.ukkera.pos.diagnostics.PosDiag.info(
             component = "catalog.quick_add",
             event = "start",
@@ -941,7 +978,7 @@ internal fun LocalQuickAddProductCard(
                 val prepMs = prepStarted.elapsedNow().inWholeMilliseconds
                 when (prepared) {
                     is LocalCompanyCatalogReviewResult.Completed -> {
-                        finishActivation(prepared.publication.originalActionId, draft.skuId)
+                        finishActivation(prepared.publication.originalActionId, draft.skuId, submittedName)
                     }
                     is LocalCompanyCatalogReviewResult.Review -> {
                         val review = prepared.review
@@ -959,7 +996,7 @@ internal fun LocalQuickAddProductCard(
                                         event = "auto_approve_ok",
                                         latencyMs = prepMs + approveMs,
                                     )
-                                    finishActivation(approved.publication.originalActionId, draft.skuId)
+                                    finishActivation(approved.publication.originalActionId, draft.skuId, submittedName)
                                 }
                                 is LocalCompanyCatalogApprovalResult.Unavailable -> {
                                     if (approved.problem == LocalServiceProblem.NOT_CONFIGURED) {

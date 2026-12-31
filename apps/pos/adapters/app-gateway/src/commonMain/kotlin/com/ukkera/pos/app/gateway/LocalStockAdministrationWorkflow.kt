@@ -73,7 +73,7 @@ internal suspend fun stockCostWorkflow(access: GatewayAccess, query: LocalWorkfl
     if (page.skuId != skuId ||
         page.itemStorageRevision == null && page.rows.isNotEmpty() ||
         page.itemStorageRevision?.value?.let { it <= 0 } == true ||
-        page.rows.any { it.quantity.scaled < 0 || it.carryingValue.currency != Currency.EGP || it.carryingValue.minor < 0 ||
+        page.rows.any { it.quantity.scaled < 0 || it.carryingValue.currency != access.branchCurrency || it.carryingValue.minor < 0 ||
             it.storageRevision.value <= 0 || it.valuationRevision.value < 0 }) unavailable()
     val records = page.rows.map { row -> LocalRecord(LocalRecordReference(LocalRecordKind.STOCK_VALUE_POOL, row.poolId, parentId = skuId),
         text("Company-owned stock value", "قيمة مخزون مملوك للشركة"), values = listOf(

@@ -281,6 +281,7 @@ internal class SetupQuickStoreCoordinator(
                     ) {
                             val totalMark = TimeSource.Monotonic.markNow()
                             try {
+                            // Step 1 of 5 (index 0): Creating company & branch.
                             change { it.copy(quickStoreProgressStep = 0) }
                             // 1. Provision company root & internal head authority (real OS-custodied keys).
                             val owner = host.acquireProvisioner(originalOnly = false) ?: return@setupOperation
@@ -326,8 +327,7 @@ internal class SetupQuickStoreCoordinator(
                             val companyInspect = owner.value.inspect() as? LocalProvisionerInspection.Enrolled
                                 ?: run { fail(LocalSetupProblem.STATE_UNCERTAIN); return@setupOperation }
 
-                            // 2. Allocate branch and issue original native grant.
-                            change { it.copy(quickStoreProgressStep = 1) }
+                            // 2. Allocate branch and issue original native grant (still Step 1 of 5).
                             val branchMark = TimeSource.Monotonic.markNow()
                             val branchFacts = SelfOwnedBranchFactsV1(
                                 companyInspect.company.rootFingerprint,
@@ -358,7 +358,8 @@ internal class SetupQuickStoreCoordinator(
                             val branchMs = branchMark.elapsedNow().inWholeMilliseconds
                             if (!continueWork()) return@setupOperation
 
-                            // 3. Hand off P1 -> P2 native target and open original installation owner.
+                            // Step 2 of 5 (index 1): Starting branch service & owner account.
+                            change { it.copy(quickStoreProgressStep = 1) }
                             val openMasterMark = TimeSource.Monotonic.markNow()
                             owner.close()
                             if (!continueWork()) return@setupOperation
@@ -369,7 +370,7 @@ internal class SetupQuickStoreCoordinator(
                             if (!continueWork()) return@setupOperation
 
                             // 4. Install the single Super-User Owner account (full permissions, epoch 0).
-                            change { it.copy(quickStoreProgressStep = 2) }
+                            change { it.copy(quickStoreProgressStep = 1) }
                             val installOwnerMark = TimeSource.Monotonic.markNow()
                             val target = withSetupLock(gate) { host.activeOperationalTargetLocked() }
                                 ?: run { fail(LocalSetupProblem.STATE_UNCERTAIN); return@setupOperation }
@@ -388,7 +389,10 @@ internal class SetupQuickStoreCoordinator(
                             if (!continueWork()) return@setupOperation
 
                             withSetupLock(gate) { target.markInstalledInThisLifetimeLocked() }
-                            change { it.copy(phase = LocalSetupPhase.ORIGINAL_UNRESOLVED, definitionReview = null, quickStoreProgressStep = 2) }
+                            // Detach any definition review while native/SQL installation is in flight
+                            // so an abort cannot leave a stale review form, while explicitly keeping
+                            // quickStoreProgressStep populated so the determinate progress card stays visible.
+                            change { it.copy(phase = LocalSetupPhase.ORIGINAL_UNRESOLVED, definitionReview = null, quickStoreProgressStep = 1) }
                             val installHeadCopy = activeHeadSecret.copyOf()
                             val installOwnerCopy = ownedPassword.copyOf()
                             val installOutcome = try {
@@ -430,7 +434,7 @@ internal class SetupQuickStoreCoordinator(
                                 var policyUpgradeMs = 0L
                                 var defaultsProvisionMs = 0L
                                 if (master.mode.value == LocalMasterLifecycleMode.OPERATIONAL && continueWork()) {
-                                    change { it.copy(quickStoreProgressStep = 3) }
+                                    change { it.copy(quickStoreProgressStep = 1) }
                                     // Transition from the fresh-install target (`installedInThisLifetime = true`)
                                     // into the operational existing-only target FIRST, then enroll the cohost
                                     // client & physical journals ONCE directly on that operational target.
@@ -440,10 +444,13 @@ internal class SetupQuickStoreCoordinator(
                                     host.openOriginalInstallation(keepPendingOwner = false)
                                     reopenMasterMs = reopenMark.elapsedNow().inWholeMilliseconds
                                     if (continueWork()) {
+                                        change { it.copy(quickStoreProgressStep = 1) }
                                         val connectMark = TimeSource.Monotonic.markNow()
                                         if (host.attachReopenedCohostClient()) {
                                             connectClientMs = connectMark.elapsedNow().inWholeMilliseconds
                                             if (continueWork()) {
+                                                // Step 3 of 5 (index 2): Upgrading owner permissions.
+                                                change { it.copy(quickStoreProgressStep = 2) }
                                                 val policyUpgradeMark = TimeSource.Monotonic.markNow()
                                                 val upgradeHeadCopy = activeHeadSecret.copyOf()
                                                 try {
@@ -456,6 +463,8 @@ internal class SetupQuickStoreCoordinator(
                                                 }
                                                 policyUpgradeMs = policyUpgradeMark.elapsedNow().inWholeMilliseconds
                                                 if (continueWork()) {
+                                                    // Step 4 of 5 (index 3): Setting up default warehouse, supplier & sales routes.
+                                                    change { it.copy(quickStoreProgressStep = 3) }
                                                     val defaultsMark = TimeSource.Monotonic.markNow()
                                                     val defaultsPasswordCopy = ownedPassword.copyOf()
                                                     try {
@@ -474,6 +483,7 @@ internal class SetupQuickStoreCoordinator(
                                     }
                                 }
                                 val cohostReopenMs = cohostReopenMark.elapsedNow().inWholeMilliseconds
+                                // Step 5 of 5 (index 4): Finishing & opening store.
                                 change { it.copy(quickStoreProgressStep = 4) }
                                 PosDiag.info(
                                     component = "setup.quick_store",

@@ -425,7 +425,7 @@ internal suspend fun prepareReceiving(access: GatewayAccess, intent: LocalComman
             val items = mutableMapOf<DomainId, LocalStockItemVersion>()
             val details = mutableMapOf<DomainId, LocalConfigurationDetailV1.Sku>()
             val lines = intent.lines.map { row ->
-                val line = InputValues(row.values)
+                val line = InputValues(row.values, access.branchCurrency)
                 val allocation = basis.lines.singleOrNull { it.allocationId == line.id(LocalField.ALLOCATION_ID) } ?: invalid(LocalField.ALLOCATION_ID)
                 val sku = line.reference(LocalField.SKU_ID, LocalRecordKind.SKU)
                 val warehouse = line.id(LocalField.WAREHOUSE_ID)

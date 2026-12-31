@@ -37,7 +37,7 @@ private val NON_LOCAL_HUMAN_ACTIONS: Set<SecurityAction> = setOf(
     SecurityAction.BRANCH_ACTIVITY_ACTIVATE,
 )
 
-private val ADMINISTER_ACTIONS: Set<SecurityAction> = setOf(
+private val PURE_ADMINISTER_ACTIONS: Set<SecurityAction> = setOf(
     SecurityAction.CATALOG_ACTIVATE,
     SecurityAction.WAREHOUSE_CONFIGURE,
     SecurityAction.TENDER_CONFIGURE,
@@ -50,18 +50,48 @@ private val ADMINISTER_ACTIONS: Set<SecurityAction> = setOf(
     SecurityAction.RECOVERY_COPY,
     SecurityAction.RECOVERY_ACTIVATION,
     SecurityAction.RECOVERY_RECONCILIATION,
+    SecurityAction.SETUP_CONFIGURATION_SETTLE,
+    SecurityAction.SETUP_CATALOG_IMPORT_SETTLE,
+    SecurityAction.SETUP_OPENING_SETTLE,
 )
+
+/**
+ * Operational actions where non-manager presets (Cashier, Inventory, Returns) require [PermissionVerb.PERFORM],
+ * while Owners / Full Admins additionally require [PermissionVerb.ADMINISTER] for administrative configuration,
+ * setup visibility, station configuration, or master-level recovery.
+ */
+private val DUAL_PERFORM_AND_ADMINISTER_ACTIONS: Set<SecurityAction> = setOf(
+    SecurityAction.CASH_CONFIGURE,
+    SecurityAction.FLOOR_READ,
+    SecurityAction.OPERATION_RESULT_RECOVERY,
+    SecurityAction.KITCHEN_TASK,
+)
+
+internal val ADMINISTER_ACTIONS: Set<SecurityAction> =
+    PURE_ADMINISTER_ACTIONS +
+        DUAL_PERFORM_AND_ADMINISTER_ACTIONS +
+        setOf(SecurityAction.PURCHASING_APPROVE, SecurityAction.INVENTORY_ADJUST)
 
 private val EXPORT_ACTIONS: Set<SecurityAction> = setOf(
     SecurityAction.BRANCH_REPORT,
     SecurityAction.PURCHASING_DOCUMENT_READ,
 )
 
+private val MANAGER_EXPORT_ACTIONS: Set<SecurityAction> = setOf(
+    SecurityAction.PURCHASING_READ,
+    SecurityAction.INVENTORY_QUANTITY_READ,
+    SecurityAction.INVENTORY_COST_READ,
+)
+
 private fun verbsForAction(action: SecurityAction, includeApproveAndRequest: Boolean): List<PermissionVerb> = buildList {
     when (action) {
-        in ADMINISTER_ACTIONS -> {
+        in PURE_ADMINISTER_ACTIONS -> {
             add(PermissionVerb.ADMINISTER)
             if (includeApproveAndRequest) add(PermissionVerb.PERFORM)
+        }
+        in DUAL_PERFORM_AND_ADMINISTER_ACTIONS -> {
+            if (includeApproveAndRequest) add(PermissionVerb.ADMINISTER)
+            add(PermissionVerb.PERFORM)
         }
         SecurityAction.PURCHASING_APPROVE -> {
             add(PermissionVerb.ADMINISTER)
@@ -72,6 +102,7 @@ private fun verbsForAction(action: SecurityAction, includeApproveAndRequest: Boo
             }
         }
         SecurityAction.INVENTORY_ADJUST -> {
+            if (includeApproveAndRequest) add(PermissionVerb.ADMINISTER)
             add(PermissionVerb.PERFORM)
             if (includeApproveAndRequest) {
                 add(PermissionVerb.REQUEST)
@@ -81,6 +112,10 @@ private fun verbsForAction(action: SecurityAction, includeApproveAndRequest: Boo
         in EXPORT_ACTIONS -> {
             add(PermissionVerb.PERFORM)
             add(PermissionVerb.EXPORT)
+        }
+        in MANAGER_EXPORT_ACTIONS -> {
+            add(PermissionVerb.PERFORM)
+            if (includeApproveAndRequest) add(PermissionVerb.EXPORT)
         }
         else -> {
             add(PermissionVerb.PERFORM)
@@ -178,20 +213,44 @@ public fun defaultSuperUserEmployeeCreationConfiguration(): LocalEmployeeCreatio
 
 /**
  * Produces the Revision(1) policy upgrade attaching [defaultSuperUserEmployeeCreationConfiguration]
- * to a newly installed Quick-Store Super-User Owner (since frozen genesis packet V2 requires
- * `employeeCreationConfiguration == null` at Revision 0).
+ * and [SecurityAction.BRANCH_ACTIVITY_ACTIVATE] grants to a newly installed Quick-Store Super-User
+ * Owner (since frozen genesis packet V2 requires `employeeCreationConfiguration == null` and the
+ * 74-action wire table excluding `BRANCH_ACTIVITY_ACTIVATE` at Revision 0, whereas Revision 1+
+ * `LocalEmployeePolicyActivationDefinition` encodes the full `SecurityAction.entries` set).
  */
-public fun buildSuperUserCreationPolicyUpgrade(basePolicy: ActivatedLocalPolicy): ActivatedLocalPolicy =
-    ActivatedLocalPolicy(
+public fun buildSuperUserCreationPolicyUpgrade(basePolicy: ActivatedLocalPolicy): ActivatedLocalPolicy {
+    val existingActions = basePolicy.grants.map { it.permission }.toSet()
+    val extraBranchActivityGrants = listOf(PermissionVerb.ADMINISTER, PermissionVerb.PERFORM)
+        .map { verb -> Permission(SecurityAction.BRANCH_ACTIVITY_ACTIVATE, verb) }
+        .filterNot { it in existingActions }
+        .map { permission ->
+            PermissionGrant(
+                permission = permission,
+                scope = basePolicy.scope,
+                effect = GrantEffect.ALLOW,
+                limits = PermissionLimits(),
+                ownerAccess = OwnerAccess.ANY_OWNER,
+                namedSubjectId = basePolicy.actorId,
+                delegationCeiling = PermissionLimits(),
+            )
+        }
+    val upgradedApprovalPolicy = basePolicy.approvalPolicy?.let { approval ->
+        LocalApprovalPolicy(
+            validForMillis = approval.validForMillis,
+            namedSelfApprovalActions = approval.namedSelfApprovalActions + SecurityAction.BRANCH_ACTIVITY_ACTIVATE,
+        )
+    }
+    return ActivatedLocalPolicy(
         scope = basePolicy.scope,
         actorId = basePolicy.actorId,
         revision = basePolicy.revision.next(),
-        grants = basePolicy.grants,
+        grants = basePolicy.grants + extraBranchActivityGrants,
         sessionPolicy = basePolicy.sessionPolicy,
         throttlePolicy = basePolicy.throttlePolicy,
-        approvalPolicy = basePolicy.approvalPolicy,
+        approvalPolicy = upgradedApprovalPolicy,
         employeeCreationConfiguration = defaultSuperUserEmployeeCreationConfiguration(),
     )
+}
 
 /** Builds the complete Super-User / Owner account provisioning for single-account Master branch creation. */
 public fun buildSuperUserAccountProvisioning(

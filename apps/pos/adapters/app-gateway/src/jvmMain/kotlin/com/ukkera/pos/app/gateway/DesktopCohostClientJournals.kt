@@ -461,14 +461,16 @@ public class DesktopLocalBranchRuntime private constructor(
     retailPhysical: LocalRetailPhysicalBinding?,
     publications: com.ukkera.pos.security.LocalCompanyBusinessPublications?,
     companyAutoApproveCredentials: (() -> Pair<String, CharArray>?)? = null,
-) : LocalCohostBranchRuntime(original, journals, retailPhysical, publications, companyAutoApproveCredentials) {
+    branchCurrency: com.ukkera.pos.types.Currency = com.ukkera.pos.types.Currency.EGP,
+) : LocalCohostBranchRuntime(original, journals, retailPhysical, publications, companyAutoApproveCredentials, branchCurrency) {
     override fun toString(): String = "DesktopLocalBranchRuntime([REDACTED])"
 
     public companion object {
         /** Called by the retained service platform owner only, never by a serialized body. */
         public suspend fun connectOriginal(host: SelfOwnedMasterHostOwner, master: AndroidSelfOwnedMasterService,
             action: LocalOriginalClientJournalAction, storage: DesktopClientJournalStorage,
-            companyAutoApproveCredentials: (() -> Pair<String, CharArray>?)? = null): DesktopLocalBranchRuntime? {
+            companyAutoApproveCredentials: (() -> Pair<String, CharArray>?)? = null,
+            branchCurrency: com.ukkera.pos.types.Currency = com.ukkera.pos.types.Currency.EGP): DesktopLocalBranchRuntime? {
             currentCoroutineContext().ensureActive()
             val original = master.originalLocalClient()
             if (!original.belongsTo(host)) return null
@@ -485,7 +487,7 @@ public class DesktopLocalBranchRuntime private constructor(
                 check(original.isCurrent())
                 val journals = DesktopSameCohostClientJournals(host, original, acquired, storage)
                 val runtime = DesktopLocalBranchRuntime(
-                    original, journals, retailPhysical, publications, companyAutoApproveCredentials,
+                    original, journals, retailPhysical, publications, companyAutoApproveCredentials, branchCurrency,
                 ).also { candidate = it }
                 check(runtime.isCurrent())
                 return runtime.also { delivered = true }

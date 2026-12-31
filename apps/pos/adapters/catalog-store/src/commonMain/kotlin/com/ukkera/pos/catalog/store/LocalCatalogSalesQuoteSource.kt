@@ -1,6 +1,7 @@
 package com.ukkera.pos.catalog.store
 
 import com.ukkera.pos.database.*
+import com.ukkera.pos.diagnostics.PosDiag
 import com.ukkera.pos.sales.store.*
 import com.ukkera.pos.types.OperationId
 import com.ukkera.pos.sales.store.TransactionSalesStockQuoteSource
@@ -140,25 +141,54 @@ public class LocalCatalogNormalizedSalesQuoteSource(private val signatures: Comp
 
 private suspend fun selectedRetailCurrent(view: BusinessFactRead, selection: LocalOrderSelectionV1,
     signatures: CompanyPublicationSignatureVerifier, stock: LocalStockRepository?, normalized: Boolean): PreparedSalesQuote? {
-        if (selection.serviceContextId != null ||
-            selection.lines.isEmpty() || selection.lines.size > (if (normalized) 256 else LocalStockStoreProfile.MAX_LINES_PER_COMMAND) ||
-            selection.lines.map { it.portionId }.distinct().size != selection.lines.size ||
-            selection.charges.any { it is LocalOrderChargeSelectionV1.Fixed && it.amount.currency != selection.currency } ||
-            !validateManualDiscountSelection(selection)) return null
+        fun rejectQuote(guard: String, extra: Map<String, String> = emptyMap()): PreparedSalesQuote? {
+            PosDiag.warn(
+                component = "sales.quote",
+                event = "selected_retail_quote_rejected",
+                fields = buildMap {
+                    put("guard", guard)
+                    put("activity", selection.activity.name)
+                    put("channel", selection.channel.name)
+                    put("currency", selection.currency.name)
+                    put("normalized", normalized.toString())
+                    put("lineCount", selection.lines.size.toString())
+                    putAll(extra)
+                },
+            )
+            return null
+        }
+        val maxLines = if (normalized) 256 else LocalStockStoreProfile.MAX_LINES_PER_COMMAND
+        if (selection.serviceContextId != null) return rejectQuote("service_context_present")
+        if (selection.lines.isEmpty()) return rejectQuote("empty_lines")
+        if (selection.lines.size > maxLines) return rejectQuote("too_many_lines")
+        if (selection.lines.map { it.portionId }.distinct().size != selection.lines.size) return rejectQuote("duplicate_portion_id")
+        if (selection.charges.any { it is LocalOrderChargeSelectionV1.Fixed && it.amount.currency != selection.currency }) {
+            return rejectQuote("fixed_charge_currency_mismatch")
+        }
+        if (!validateManualDiscountSelection(selection)) return rejectQuote("invalid_manual_discount")
         val cursor = view.aggregate(LocalConfigurationProfile.key(LocalConfigurationProfile.CATALOG_CURSOR, view.scope.branchId))
-            ?.let { decodeRecord(view.scope, it) } ?: return null
+            ?.let { decodeRecord(view.scope, it) } ?: return rejectQuote("catalog_cursor_missing")
         check(cursor.body is ConfigurationBody.CatalogCursor)
-        if (cursor.revision != selection.expectedCatalogRevision) return null
-        val routeId = view.claim(salesRouteClaim(selection.activity, selection.channel)) ?: return null
+        if (cursor.revision != selection.expectedCatalogRevision) {
+            return rejectQuote(
+                "catalog_revision_mismatch",
+                mapOf(
+                    "cursorRevision" to cursor.revision.value.toString(),
+                    "expectedRevision" to selection.expectedCatalogRevision.value.toString(),
+                ),
+            )
+        }
+        val routeId = view.claim(salesRouteClaim(selection.activity, selection.channel))
+            ?: return rejectQuote("sales_route_missing")
         val routeRecord = view.aggregate(LocalConfigurationProfile.key(LocalConfigurationProfile.SALES_ROUTE, routeId))
             ?.let { decodeRecord(view.scope, it) } ?: error("Selected warehouse route lost its source")
         val route = (routeRecord.body as? ConfigurationBody.SalesRoute)?.value ?: error("Invalid warehouse route")
         check(route.activity == selection.activity && route.channel == selection.channel)
-        if (!route.active) return null
+        if (!route.active) return rejectQuote("sales_route_inactive")
         val warehouseRecord = view.aggregate(LocalConfigurationProfile.key(LocalConfigurationProfile.WAREHOUSE, route.warehouseId))
             ?.let { decodeRecord(view.scope, it) } ?: error("Warehouse route lost its warehouse")
         val warehouse = (warehouseRecord.body as? ConfigurationBody.Warehouse)?.value ?: error("Invalid warehouse")
-        if (!warehouse.active) return null
+        if (!warehouse.active) return rejectQuote("warehouse_inactive")
         val selectedRecords = linkedMapOf<DomainId, ConfigurationRecord>()
         val definitions = linkedMapOf<DomainId, LocalPublishedSkuV1>()
         val resolvedBaseQuantities = ArrayList<Quantity>(selection.lines.size)
@@ -166,12 +196,14 @@ private suspend fun selectedRetailCurrent(view: BusinessFactRead, selection: Loc
         // The SKU is the concrete item selector; a variant must identify that same SKU. It is
         // not an ignored modifier or a way to select another product's stock under this price.
         for (line in selection.lines) {
-            if (line.quantity.scaled <= 0 || line.modifierIds.isNotEmpty() ||
-                (line.variantId != null && line.variantId != line.itemId)) return null
+            if (line.quantity.scaled <= 0) return rejectQuote("non_positive_quantity")
+            if (line.modifierIds.isNotEmpty()) return rejectQuote("modifiers_unsupported")
+            if (line.variantId != null && line.variantId != line.itemId) return rejectQuote("variant_mismatch")
             val serialId = line.serialId
-            if (serialId != null && !seenSerials.add(serialId)) return null
+            if (serialId != null && !seenSerials.add(serialId)) return rejectQuote("duplicate_serial_id")
             val sku = definitions[line.itemId] ?: run {
-                val row = view.aggregate(LocalConfigurationProfile.key(LocalConfigurationProfile.SKU, line.itemId)) ?: return null
+                val row = view.aggregate(LocalConfigurationProfile.key(LocalConfigurationProfile.SKU, line.itemId))
+                    ?: return rejectQuote("sku_missing")
                 val record = decodeRecord(view.scope, row)
                 val signed = (record.body as? ConfigurationBody.Sku)?.value ?: error("Invalid catalog item")
                 check(signatures.verify(signed.definition.company, signed.signingKeyId,
@@ -180,12 +212,30 @@ private suspend fun selectedRetailCurrent(view: BusinessFactRead, selection: Loc
                 definitions[line.itemId] = signed.definition
                 signed.definition
             }
-            if (!sku.active || !sku.canSell || sku.fulfillment != LocalFulfillmentV1.RETAIL ||
-                sku.tracking !in setOf(LocalTrackingV1.QUANTITY, LocalTrackingV1.LOT, LocalTrackingV1.SERIAL)) return null
-            val baseQuantity = resolveLineBaseQuantity(line, sku) ?: return null
+            if (!sku.active) return rejectQuote("sku_inactive")
+            if (!sku.canSell) return rejectQuote("sku_not_sellable")
+            if (sku.fulfillment != LocalFulfillmentV1.RETAIL) {
+                return rejectQuote("sku_not_retail", mapOf("fulfillment" to sku.fulfillment.name))
+            }
+            if (sku.tracking !in setOf(LocalTrackingV1.QUANTITY, LocalTrackingV1.LOT, LocalTrackingV1.SERIAL)) {
+                return rejectQuote("sku_tracking_unsupported", mapOf("tracking" to sku.tracking.name))
+            }
+            val baseQuantity = resolveLineBaseQuantity(line, sku)
+                ?: return rejectQuote(
+                    "line_base_quantity_invalid",
+                    mapOf(
+                        "lineScale" to line.quantity.scale.toString(),
+                        "skuScale" to sku.quantityScale.toString(),
+                        "unitMatch" to (line.quantity.unitId == sku.baseUnitId).toString(),
+                        "hasConversion" to (line.conversionId != null).toString(),
+                        "tracking" to sku.tracking.name,
+                    ),
+                )
             resolvedBaseQuantities += baseQuantity
         }
-        if (!normalized && definitions.size > LocalStockStoreProfile.MAX_ITEMS_PER_COMMAND) return null
+        if (!normalized && definitions.size > LocalStockStoreProfile.MAX_ITEMS_PER_COMMAND) {
+            return rejectQuote("legacy_max_items_exceeded")
+        }
         val hasPromise = definitions.values.any { it.returnPromise != null }
         val requiresOriginalCapture = hasPromise || definitions.values.any { it.containerDeposit != null }
         if (!normalized && requiresOriginalCapture) {
@@ -215,7 +265,9 @@ private suspend fun selectedRetailCurrent(view: BusinessFactRead, selection: Loc
         // Bound the complete captured price closure, not merely the eventual selected rules.
         // All candidate contexts can affect priority/effective-time selection. Do not partially
         // load them and silently choose a different price when this retail profile is exceeded.
-        if (!normalized && definitions.values.sumOf { it.prices.size } > MAX_CAPTURED_PRICE_CONTEXTS) return null
+        if (!normalized && definitions.values.sumOf { it.prices.size } > MAX_CAPTURED_PRICE_CONTEXTS) {
+            return rejectQuote("legacy_max_price_contexts_exceeded")
+        }
         val pricing = linkedMapOf<DomainId, PreparedLocalSkuPricing>()
         for ((id, sku) in definitions) pricing[id] = prepareLocalSkuPricing(view, sku, signatures)
         val activePromotions = readActivePromotionCatalog(view, signatures)
@@ -224,10 +276,14 @@ private suspend fun selectedRetailCurrent(view: BusinessFactRead, selection: Loc
         } catch (failure: LocalStockRejected) {
             // A selected closure can exceed an engineering budget without corrupting Room.
             // No partial stock cut, invented zero balance or alternate fixture is returned.
-            if (failure.failure == LocalStockFailure.BOUND_EXCEEDED) return null
+            if (failure.failure == LocalStockFailure.BOUND_EXCEEDED) {
+                return rejectQuote("legacy_stock_bound_exceeded")
+            }
             throw failure
         }
-        if (cut != null && cut.items.any { it.storageRevision == null }) return null
+        if (cut != null && cut.items.any { it.storageRevision == null }) {
+            return rejectQuote("legacy_stock_uninitialized")
+        }
         val resources = cut?.let { checkNotNull(stock).resources(it) }.orEmpty() + activePromotions?.resources.orEmpty() + buildSet {
             pricing.values.forEach { addAll(it.resources) }
             captured.forEach { addAll(it.resources) }
@@ -340,6 +396,11 @@ internal fun evaluateRetailPricingSnapshot(
     }
     if (effectiveCatalog == null) {
         if (enteredPromoCodes.isNotEmpty()) {
+            PosDiag.warn(
+                component = "sales.quote",
+                event = "selected_retail_quote_rejected",
+                fields = mapOf("guard" to "promo_code_no_active_catalog", "channel" to channel, "currency" to currency.name),
+            )
             throw LocalSalesQuoteUnavailable(LocalSalesQuoteUnavailableReason.UNSUPPORTED_SELECTOR)
         }
         val (adjustments, basketLimits) = buildManualDiscountAdjustment(
@@ -364,6 +425,16 @@ internal fun evaluateRetailPricingSnapshot(
                 ),
             )
         } catch (failure: PricingRejectedException) {
+            PosDiag.warn(
+                component = "sales.quote",
+                event = "selected_retail_quote_rejected",
+                fields = mapOf(
+                    "guard" to "pricing_engine_rejected",
+                    "pricingFailure" to failure.failure.name,
+                    "channel" to channel,
+                    "currency" to currency.name,
+                ),
+            )
             throw LocalSalesQuoteUnavailable(
                 if (failure.failure == PricingFailure.ARITHMETIC_OR_POSTING_LIMIT)
                     LocalSalesQuoteUnavailableReason.CAPACITY_REQUIRED
@@ -422,6 +493,16 @@ internal fun evaluateRetailPricingSnapshot(
             ),
         )
     } catch (failure: PromotionRejectedException) {
+        PosDiag.warn(
+            component = "sales.quote",
+            event = "selected_retail_quote_rejected",
+            fields = mapOf(
+                "guard" to "promotion_selector_rejected",
+                "promotionFailure" to failure.failure.name,
+                "channel" to channel,
+                "currency" to currency.name,
+            ),
+        )
         val reason = when (failure.failure) {
             PromotionFailure.RESOURCE_LIMIT, PromotionFailure.ARITHMETIC_LIMIT ->
                 LocalSalesQuoteUnavailableReason.CAPACITY_REQUIRED
@@ -429,6 +510,16 @@ internal fun evaluateRetailPricingSnapshot(
         }
         throw LocalSalesQuoteUnavailable(reason)
     } catch (failure: PricingRejectedException) {
+        PosDiag.warn(
+            component = "sales.quote",
+            event = "selected_retail_quote_rejected",
+            fields = mapOf(
+                "guard" to "promotion_pricing_rejected",
+                "pricingFailure" to failure.failure.name,
+                "channel" to channel,
+                "currency" to currency.name,
+            ),
+        )
         throw LocalSalesQuoteUnavailable(
             if (failure.failure == PricingFailure.ARITHMETIC_OR_POSTING_LIMIT)
                 LocalSalesQuoteUnavailableReason.CAPACITY_REQUIRED
@@ -438,6 +529,11 @@ internal fun evaluateRetailPricingSnapshot(
     if (enteredPromoCodes.isNotEmpty()) {
         val appliedCodes = promoQuote.selected.mapNotNull { it.rule.eligibility.requiredCode }.toSet()
         if (enteredPromoCodes.any { it !in appliedCodes }) {
+            PosDiag.warn(
+                component = "sales.quote",
+                event = "selected_retail_quote_rejected",
+                fields = mapOf("guard" to "promo_code_not_applied", "channel" to channel, "currency" to currency.name),
+            )
             throw LocalSalesQuoteUnavailable(LocalSalesQuoteUnavailableReason.UNSUPPORTED_SELECTOR)
         }
     }
@@ -481,8 +577,14 @@ private class LegacyRetailReturnPromiseRefusal(
     resources: Set<RecoveryResourceKey>,
 ) : PreparedSalesQuote {
     override val recoveryResources: Set<RecoveryResourceKey> = resources.toSet()
-    override fun quote(quoteId: DomainId, quoteRevision: Revision, at: UtcInstant): LocalSalesQuotedOrder =
+    override fun quote(quoteId: DomainId, quoteRevision: Revision, at: UtcInstant): LocalSalesQuotedOrder {
+        PosDiag.warn(
+            component = "sales.quote",
+            event = "selected_retail_quote_rejected",
+            fields = mapOf("guard" to "legacy_return_promise_requires_normalized_quote"),
+        )
         throw LocalSalesQuoteUnavailable(LocalSalesQuoteUnavailableReason.RETURN_PROMISE_REQUIRES_NORMALIZED_QUOTE)
+    }
 }
 
 private val EXACT_ZERO: ExactRational = ExactRational.ratio(0L, 1L)
@@ -573,6 +675,16 @@ private class SelectedRetailQuote(
         val selected = lines.map { (line, baseQuantity, pricing) ->
             val resolvedPrice = pricing.resolve(channel, baseQuantity, at)
             if (resolvedPrice.effectiveUnitPrice.currency != currency) {
+                PosDiag.warn(
+                    component = "sales.quote",
+                    event = "selected_retail_quote_rejected",
+                    fields = mapOf(
+                        "guard" to "price_currency_mismatch",
+                        "channel" to channel,
+                        "expectedCurrency" to currency.name,
+                        "priceCurrency" to resolvedPrice.effectiveUnitPrice.currency.name,
+                    ),
+                )
                 throw LocalSalesQuoteUnavailable(LocalSalesQuoteUnavailableReason.UNSUPPORTED_SELECTOR)
             }
             Triple(line, baseQuantity, resolvedPrice)
@@ -617,6 +729,16 @@ private class SelectedRetailQuote(
                 LocalStockAllocationRequest(line.portionId, line.itemId, warehouseId, baseQuantity, line.serialId)
             }, at)
         } catch (failure: LocalStockRejected) {
+            PosDiag.warn(
+                component = "sales.quote",
+                event = "selected_retail_quote_rejected",
+                fields = mapOf(
+                    "guard" to "legacy_stock_allocate_rejected",
+                    "stockFailure" to failure.failure.name,
+                    "channel" to channel,
+                    "currency" to currency.name,
+                ),
+            )
             when (failure.failure) {
                 LocalStockFailure.INSUFFICIENT_STOCK -> throw LocalSalesQuoteUnavailable(LocalSalesQuoteUnavailableReason.INSUFFICIENT_STOCK)
                 LocalStockFailure.BOUND_EXCEEDED -> throw LocalSalesQuoteUnavailable(LocalSalesQuoteUnavailableReason.CAPACITY_REQUIRED)
@@ -638,10 +760,42 @@ internal fun selectedRetailPrice(prices: List<LocalPriceV1>, channel: String, qu
             at >= price.effectiveFrom && (price.effectiveUntil == null || at < price.effectiveUntil)
     }.sortedWith(compareByDescending<LocalPriceV1> { it.priority }
         .thenByDescending { it.channel != null }.thenByDescending { it.minimumQuantity }.thenBy { it.ruleId.value })
-    val selected = eligible.firstOrNull() ?: throw LocalSalesQuoteUnavailable(LocalSalesQuoteUnavailableReason.NO_EFFECTIVE_PRICE)
+    val selected = eligible.firstOrNull() ?: run {
+        PosDiag.warn(
+            component = "sales.quote",
+            event = "selected_retail_quote_rejected",
+            fields = mapOf(
+                "guard" to "no_effective_price",
+                "channel" to channel,
+                "priceCount" to prices.size.toString(),
+                "channelMatches" to prices.count { it.channel == null || it.channel == channel }.toString(),
+                "unitMatches" to prices.count { it.minimumQuantity.unitId == quantity.unitId }.toString(),
+                "scaleMatches" to prices.count { it.minimumQuantity.scale == quantity.scale }.toString(),
+                "qtyMatches" to prices.count {
+                    it.minimumQuantity.unitId == quantity.unitId &&
+                        it.minimumQuantity.scale == quantity.scale &&
+                        quantity >= it.minimumQuantity &&
+                        (it.maximumQuantityExclusive == null || quantity < it.maximumQuantityExclusive)
+                }.toString(),
+                "effectiveWindowMatches" to prices.count {
+                    at >= it.effectiveFrom && (it.effectiveUntil == null || at < it.effectiveUntil)
+                }.toString(),
+            ),
+        )
+        throw LocalSalesQuoteUnavailable(LocalSalesQuoteUnavailableReason.NO_EFFECTIVE_PRICE)
+    }
     if (eligible.any { it.priority == selected.priority && (it.channel != null) == (selected.channel != null) &&
             it.minimumQuantity == selected.minimumQuantity &&
             (it.unitPrice != selected.unitPrice || it.inclusion != selected.inclusion || it.tax != selected.tax) }) {
+        PosDiag.warn(
+            component = "sales.quote",
+            event = "selected_retail_quote_rejected",
+            fields = mapOf(
+                "guard" to "ambiguous_price",
+                "channel" to channel,
+                "eligibleCount" to eligible.size.toString(),
+            ),
+        )
         throw LocalSalesQuoteUnavailable(LocalSalesQuoteUnavailableReason.AMBIGUOUS_PRICE)
     }
     return selected
