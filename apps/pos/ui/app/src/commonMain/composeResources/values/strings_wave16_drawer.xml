@@ -225,4 +225,6 @@
     <string name="pos_w16_drawer_save_ar">حفظ</string>
     <string name="pos_w16_drawer_pending_notice_en">You have a saved cash action awaiting confirmation before starting a new action.</string>
     <string name="pos_w16_drawer_pending_notice_ar">لديك إجراء نقدي محفوظ بانتظار التأكيد قبل بدء إجراء جديد.</string>
+    <string name="pos_w16_drawer_invalid_retained_float_en">Enter a valid amount to keep in the drawer that is less than the counted cash.</string>
+    <string name="pos_w16_drawer_invalid_retained_float_ar">أدخل مبلغًا صحيحًا للإبقاء في الدرج يكون أقل من النقدية المعدودة.</string>
 </resources>

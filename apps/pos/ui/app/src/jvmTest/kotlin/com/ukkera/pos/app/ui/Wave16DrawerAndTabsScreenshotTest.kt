@@ -92,15 +92,17 @@ class Wave16DrawerAndTabsScreenshotTest {
 
     private val uuidRegex = Regex("""[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}""")
 
-    private fun screenshotDir(): Path {
-        val defaultOut =
-            "/root/.t3/userdata/providers/antigravity/7be9b928ae8cba283f02640839db79b9ad29c4740201527659e873129d9e1991/antigravity-acp/brain/1bccc181-8f69-4c40-b850-8a835e3729e6/wave16-screenshots"
+    private fun screenshotDir(): Pair<Path, Boolean> {
         val configured = System.getProperty("pos.wave16.screenshotDir")
             ?.takeIf { it.isNotBlank() }
-            ?: defaultOut
-        val dir = Path.of(configured)
-        Files.createDirectories(dir)
-        return dir
+            ?: System.getenv("POS_WAVE16_SCREENSHOT_DIR")?.takeIf { it.isNotBlank() }
+        return if (configured != null) {
+            val dir = Path.of(configured)
+            Files.createDirectories(dir)
+            dir to false
+        } else {
+            Files.createTempDirectory("ukkera-wave16-screenshots") to true
+        }
     }
 
     private fun ComposeUiTest.settleUi() {
@@ -437,86 +439,91 @@ class Wave16DrawerAndTabsScreenshotTest {
 
     @Test
     fun renderAllSixWave16DrawerAndSegmentedTabScreenshotsAndVerifyCleanUi() {
-        val dir = screenshotDir()
+        val (dir, isTemp) = screenshotDir()
+        try {
+            // 1. desktop_drawer_open_shift_en.png (1280x800, EN LTR)
+            renderDrawerScene(desktopW, desktopH, AppLanguage.ENGLISH, ::openShiftCashPage) {
+                onNodeWithTag("drawer-open-shift-hero").assertIsDisplayed()
+                onNodeWithText("My Shift").assertIsDisplayed()
+                onNodeWithText("Shift History").assertIsDisplayed()
+                onNodeWithText("Cash In").assertIsDisplayed()
+                onNodeWithText("Cash Out").assertIsDisplayed()
+                onNodeWithText("Close Shift").assertIsDisplayed()
+                assertZeroRawUuidsOrJargon("desktop_drawer_open_shift_en")
+                captureVerifiedPng(dir, "desktop_drawer_open_shift_en.png", desktopW, desktopH)
 
-        // 1. desktop_drawer_open_shift_en.png (1280x800, EN LTR)
-        renderDrawerScene(desktopW, desktopH, AppLanguage.ENGLISH, ::openShiftCashPage) {
-            onNodeWithTag("drawer-open-shift-hero").assertIsDisplayed()
-            onNodeWithText("My Shift").assertIsDisplayed()
-            onNodeWithText("Shift History").assertIsDisplayed()
-            onNodeWithText("Cash In").assertIsDisplayed()
-            onNodeWithText("Cash Out").assertIsDisplayed()
-            onNodeWithText("Close Shift").assertIsDisplayed()
-            assertZeroRawUuidsOrJargon("desktop_drawer_open_shift_en")
-            captureVerifiedPng(dir, "desktop_drawer_open_shift_en.png", desktopW, desktopH)
-
-            // Verify switching to Shift History tab cleanly shows empty state without raw UUIDs
-            onNodeWithText("Shift History").performClick()
-            settleUi()
-            onNodeWithText("No closed shifts to display").assertIsDisplayed()
-            assertZeroRawUuidsOrJargon("desktop_drawer_shift_history_en")
-        }
-
-        // 2. desktop_drawer_open_shift_ar.png (1280x800, AR RTL)
-        renderDrawerScene(desktopW, desktopH, AppLanguage.ARABIC, ::openShiftCashPage) {
-            onNodeWithTag("drawer-open-shift-hero").assertIsDisplayed()
-            onNodeWithText("الوردية الحالية").assertIsDisplayed()
-            onNodeWithText("سجل الورديات").assertIsDisplayed()
-            onNodeWithText("إيداع نقدي").assertIsDisplayed()
-            assertZeroRawUuidsOrJargon("desktop_drawer_open_shift_ar")
-            captureVerifiedPng(dir, "desktop_drawer_open_shift_ar.png", desktopW, desktopH)
-        }
-
-        // 3. desktop_drawer_no_shift_en.png (1280x800, EN LTR)
-        renderDrawerScene(desktopW, desktopH, AppLanguage.ENGLISH, ::noShiftReadyCashPage) {
-            onNodeWithTag("cash-quick-open-shift-card").assertIsDisplayed()
-            onNodeWithText("Ready to start your shift").assertIsDisplayed()
-            onNodeWithText("Main Counter").assertIsDisplayed()
-            onNodeWithText("Counter 2").assertIsDisplayed()
-            onNodeWithText("Open Shift").assertIsDisplayed()
-            assertZeroRawUuidsOrJargon("desktop_drawer_no_shift_en")
-            captureVerifiedPng(dir, "desktop_drawer_no_shift_en.png", desktopW, desktopH)
-        }
-
-        // 4. phone_drawer_open_shift_en.png (412x915, EN LTR)
-        renderDrawerScene(phoneW, phoneH, AppLanguage.ENGLISH, ::openShiftCashPage) {
-            onNodeWithTag("drawer-open-shift-hero").assertIsDisplayed()
-            onNodeWithText("My Shift").assertIsDisplayed()
-            assertZeroRawUuidsOrJargon("phone_drawer_open_shift_en")
-            captureVerifiedPng(dir, "phone_drawer_open_shift_en.png", phoneW, phoneH)
-        }
-
-        // 5 & 6. phone_drawer_open_shift_ar.png + phone_drawer_cash_in_modal_ar.png (412x915, AR RTL)
-        renderDrawerScene(phoneW, phoneH, AppLanguage.ARABIC, ::openShiftCashPage) {
-            onNodeWithTag("drawer-open-shift-hero").assertIsDisplayed()
-            onNodeWithText("الوردية الحالية").assertIsDisplayed()
-            assertZeroRawUuidsOrJargon("phone_drawer_open_shift_ar")
-            captureVerifiedPng(dir, "phone_drawer_open_shift_ar.png", phoneW, phoneH)
-
-            // Open the 1-click Cash In modal in Arabic RTL
-            onNodeWithTag("drawer-action-cash-in").performClick()
-            waitUntil(timeoutMillis = 5_000) {
-                onAllNodesWithTag("drawer-cash-move-amount-input").fetchSemanticsNodes().isNotEmpty()
+                // Verify switching to Shift History tab cleanly shows empty state without raw UUIDs
+                onNodeWithText("Shift History").performClick()
+                settleUi()
+                onNodeWithText("No closed shifts to display").assertIsDisplayed()
+                assertZeroRawUuidsOrJargon("desktop_drawer_shift_history_en")
             }
-            settleUi()
-            onNodeWithTag("drawer-cash-move-save-cta").assertIsDisplayed()
-            assertZeroRawUuidsOrJargon("phone_drawer_cash_in_modal_ar")
-            captureVerifiedPng(dir, "phone_drawer_cash_in_modal_ar.png", phoneW, phoneH)
-        }
 
-        // Verify all 6 PNG files were created cleanly
-        val expectedFiles = listOf(
-            "desktop_drawer_open_shift_en.png",
-            "desktop_drawer_open_shift_ar.png",
-            "desktop_drawer_no_shift_en.png",
-            "phone_drawer_open_shift_en.png",
-            "phone_drawer_open_shift_ar.png",
-            "phone_drawer_cash_in_modal_ar.png",
-        )
-        expectedFiles.forEach { name ->
-            val p = dir.resolve(name)
-            assertTrue(Files.isRegularFile(p), "Expected screenshot file $p")
-            assertFalse(Files.size(p) < 4_096, "Screenshot file $p unexpectedly small")
+            // 2. desktop_drawer_open_shift_ar.png (1280x800, AR RTL)
+            renderDrawerScene(desktopW, desktopH, AppLanguage.ARABIC, ::openShiftCashPage) {
+                onNodeWithTag("drawer-open-shift-hero").assertIsDisplayed()
+                onNodeWithText("الوردية الحالية").assertIsDisplayed()
+                onNodeWithText("سجل الورديات").assertIsDisplayed()
+                onNodeWithText("إيداع نقدي").assertIsDisplayed()
+                assertZeroRawUuidsOrJargon("desktop_drawer_open_shift_ar")
+                captureVerifiedPng(dir, "desktop_drawer_open_shift_ar.png", desktopW, desktopH)
+            }
+
+            // 3. desktop_drawer_no_shift_en.png (1280x800, EN LTR)
+            renderDrawerScene(desktopW, desktopH, AppLanguage.ENGLISH, ::noShiftReadyCashPage) {
+                onNodeWithTag("cash-quick-open-shift-card").assertIsDisplayed()
+                onNodeWithText("Ready to start your shift").assertIsDisplayed()
+                onNodeWithText("Main Counter").assertIsDisplayed()
+                onNodeWithText("Counter 2").assertIsDisplayed()
+                onNodeWithText("Open Shift").assertIsDisplayed()
+                assertZeroRawUuidsOrJargon("desktop_drawer_no_shift_en")
+                captureVerifiedPng(dir, "desktop_drawer_no_shift_en.png", desktopW, desktopH)
+            }
+
+            // 4. phone_drawer_open_shift_en.png (412x915, EN LTR)
+            renderDrawerScene(phoneW, phoneH, AppLanguage.ENGLISH, ::openShiftCashPage) {
+                onNodeWithTag("drawer-open-shift-hero").assertIsDisplayed()
+                onNodeWithText("My Shift").assertIsDisplayed()
+                assertZeroRawUuidsOrJargon("phone_drawer_open_shift_en")
+                captureVerifiedPng(dir, "phone_drawer_open_shift_en.png", phoneW, phoneH)
+            }
+
+            // 5 & 6. phone_drawer_open_shift_ar.png + phone_drawer_cash_in_modal_ar.png (412x915, AR RTL)
+            renderDrawerScene(phoneW, phoneH, AppLanguage.ARABIC, ::openShiftCashPage) {
+                onNodeWithTag("drawer-open-shift-hero").assertIsDisplayed()
+                onNodeWithText("الوردية الحالية").assertIsDisplayed()
+                assertZeroRawUuidsOrJargon("phone_drawer_open_shift_ar")
+                captureVerifiedPng(dir, "phone_drawer_open_shift_ar.png", phoneW, phoneH)
+
+                // Open the 1-click Cash In modal in Arabic RTL
+                onNodeWithTag("drawer-action-cash-in").performClick()
+                waitUntil(timeoutMillis = 5_000) {
+                    onAllNodesWithTag("drawer-cash-move-amount-input").fetchSemanticsNodes().isNotEmpty()
+                }
+                settleUi()
+                onNodeWithTag("drawer-cash-move-save-cta").assertIsDisplayed()
+                assertZeroRawUuidsOrJargon("phone_drawer_cash_in_modal_ar")
+                captureVerifiedPng(dir, "phone_drawer_cash_in_modal_ar.png", phoneW, phoneH)
+            }
+
+            // Verify all 6 PNG files were created cleanly
+            val expectedFiles = listOf(
+                "desktop_drawer_open_shift_en.png",
+                "desktop_drawer_open_shift_ar.png",
+                "desktop_drawer_no_shift_en.png",
+                "phone_drawer_open_shift_en.png",
+                "phone_drawer_open_shift_ar.png",
+                "phone_drawer_cash_in_modal_ar.png",
+            )
+            expectedFiles.forEach { name ->
+                val p = dir.resolve(name)
+                assertTrue(Files.isRegularFile(p), "Expected screenshot file $p")
+                assertFalse(Files.size(p) < 4_096, "Screenshot file $p unexpectedly small")
+            }
+        } finally {
+            if (isTemp) {
+                dir.toFile().deleteRecursively()
+            }
         }
     }
 }

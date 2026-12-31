@@ -693,6 +693,10 @@ internal fun LocalDrawerHubView(
                                     transferStatus = transferStatus,
                                     enabled = controlsEnabled,
                                     onCompleted = { msg -> onRefreshAfterMutation(msg) },
+                                    onRefreshState = {
+                                        runtime.notifyPendingChanged()
+                                        controller.refresh(runtime.navigator.token())
+                                    },
                                     onPendingRecovery = { prob -> onMutationRecovery(prob) },
                                 )
                             }
@@ -1481,6 +1485,7 @@ private fun ClosingShiftGuidedCard(
     transferStatus: String?,
     enabled: Boolean,
     onCompleted: (LocalText) -> Unit,
+    onRefreshState: () -> Unit,
     onPendingRecovery: (LocalServiceProblem?) -> Unit,
 ) {
     val tokens = LocalUkkeraTokens.current
@@ -1758,9 +1763,24 @@ private fun ClosingShiftGuidedCard(
                         )
                         return@PosPrimaryButton
                     }
+                    val validatedRetainedMinor = if (dropToSafe && transferStatus != "RECEIVED") {
+                        val parsed = parseMoneyMinor(retainedInput, currency)
+                        if (parsed == null || parsed < 0L || parsed >= countedMinor) {
+                            errorMessage = posLocalText(
+                                Res.string.pos_w16_drawer_invalid_retained_float_en,
+                                Res.string.pos_w16_drawer_invalid_retained_float_ar,
+                            )
+                            return@PosPrimaryButton
+                        }
+                        parsed
+                    } else {
+                        null
+                    }
                     busy = true
                     errorMessage = null
                     scope.launch {
+                        var countCommitted = false
+                        var completed = false
                         try {
                             var latestForms = listOfNotNull(recordCountForm, submitCountedForm, deliverCountedForm)
                             val existingCountMinor = parseMoneyMinorFromRecordText(shift.countedRaw, currency)
@@ -1799,7 +1819,9 @@ private fun ClosingShiftGuidedCard(
                                         ),
                                     )
                                 ) {
-                                    is DrawerCommandOutcome.Applied -> Unit
+                                    is DrawerCommandOutcome.Applied -> {
+                                        countCommitted = true
+                                    }
                                     is DrawerCommandOutcome.Rejected -> {
                                         errorMessage = countOutcome.message
                                         runtime.notifyPendingChanged()
@@ -1825,9 +1847,8 @@ private fun ClosingShiftGuidedCard(
 
                             val deliverForm = latestForms.firstOrNull { it.action == LocalAction.CASH_DELIVER_COUNTED }
                             val submitForm = latestForms.firstOrNull { it.action == LocalAction.CASH_SUBMIT_COUNTED }
-                            val retainedMinor = parseMoneyMinor(retainedInput, currency) ?: 0L
 
-                            if (dropToSafe && deliverForm != null && retainedMinor in 0L until countedMinor) {
+                            if (dropToSafe && deliverForm != null && validatedRetainedMinor != null) {
                                 val choices = deliverForm.referenceChoices(LocalField.RECEIVING_CUSTODY_ID)
                                 val chosenSafe = choices.firstOrNull { it.reference.id == selectedSafeId } ?: choices.firstOrNull()
                                 val sessId = deliverForm.initialScalar(LocalField.SESSION_ID)
@@ -1849,7 +1870,7 @@ private fun ClosingShiftGuidedCard(
                                                     LocalScalarInput(LocalField.EXPECTED_REVISION, expRev),
                                                     LocalScalarInput(LocalField.CASH_COUNT_ID, countId),
                                                     LocalScalarInput(LocalField.COUNTED_CASH, countedVal),
-                                                    LocalScalarInput(LocalField.RETAINED_FLOAT, LocalScalarValue.Decimal(formatMoneyCanonical(retainedMinor, currency))),
+                                                    LocalScalarInput(LocalField.RETAINED_FLOAT, LocalScalarValue.Decimal(formatMoneyCanonical(validatedRetainedMinor, currency))),
                                                     LocalScalarInput(LocalField.TRANSFER_ID, LocalScalarValue.Identifier(DomainId.random())),
                                                     LocalScalarInput(LocalField.RECEIVING_CUSTODY_ID, LocalScalarValue.Reference(chosenSafe.reference)),
                                                     LocalScalarInput(LocalField.DELIVERY_EVIDENCE_ID, LocalScalarValue.Identifier(DomainId.random())),
@@ -1859,6 +1880,7 @@ private fun ClosingShiftGuidedCard(
                                         )
                                     ) {
                                         is DrawerCommandOutcome.Applied -> {
+                                            completed = true
                                             onCompleted(
                                                 posLocalText(
                                                     Res.string.pos_w16_drawer_drop_safe_saved_en,
@@ -1925,6 +1947,7 @@ private fun ClosingShiftGuidedCard(
                                     )
                                 ) {
                                     is DrawerCommandOutcome.Applied -> {
+                                        completed = true
                                         onCompleted(
                                             posLocalText(
                                                 Res.string.pos_w16_drawer_shift_closed_success_en,
@@ -1950,6 +1973,9 @@ private fun ClosingShiftGuidedCard(
                         } catch (cancelled: CancellationException) {
                             throw cancelled
                         } finally {
+                            if (countCommitted && !completed) {
+                                onRefreshState()
+                            }
                             busy = false
                         }
                     }
