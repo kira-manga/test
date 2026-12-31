@@ -62,6 +62,10 @@ internal suspend fun foodStockKitchenExecutionAdmission(request: LocalFoodStockR
         is LocalFoodFinancialRequestV1.BeginCollection -> {
             val order = foodOrder(view, action.orderId)
             val binding = foodPrepareQuotationBinding(view, recipes, order, order.value.portionIds, wholeOrder = true)
+            if (!localCashSessionSourcePresent(view, action.sessionId)) {
+                return FoodKitchenExecutionAdmission(PreparedMutationAdmissionRestriction.SOURCE_UNAVAILABLE,
+                    binding.resources + cashResource(action.sessionId) + orderResource(action.collectionId))
+            }
             val cash = LocalSalesStorage.cash(view, action.sessionId)
             FoodKitchenExecutionAdmission(binding.restriction,
                 binding.resources + cashResources(cash) + orderResource(action.collectionId) + binding.before.map {

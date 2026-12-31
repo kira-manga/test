@@ -23,10 +23,12 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -52,9 +54,11 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.*
 import com.ukkera.pos.app.navigation.AppArea
@@ -518,7 +522,13 @@ internal fun LocalCashierRegisterScreen(
                     )
                 }
                 is RegisterPhase.NeedsCashSession -> {
-                    PosCard {
+                    val readiness = currentPhase.readiness
+                    val canConfigureSetup = when (readiness) {
+                        is CashShiftReadiness.NeedsDrawerSetup -> readiness.canConfigure
+                        is CashShiftReadiness.NeedsCustodianSetup -> readiness.canConfigure
+                        else -> false
+                    }
+                    PosCard(modifier = Modifier.testTag("register-needs-cash-session-card")) {
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                             Surface(color = AmberSurface, shape = CircleShape) {
                                 PosIcon(Glyph.WALLET, tint = AmberText, modifier = Modifier.padding(12.dp).size(24.dp))
@@ -533,16 +543,145 @@ internal fun LocalCashierRegisterScreen(
                                 modifier = Modifier.weight(1f),
                             )
                         }
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            PosPrimaryButton(
-                                text = posText(Res.string.pos_register_open_cash_drawer_en, Res.string.pos_register_open_cash_drawer_ar),
-                                onClick = {
-                                    registerController.returnToBuilding()
-                                    registerController.clearLeaveGuardForNavigation()
-                                    runtime.navigate(NavigationAction.SelectArea(AppArea.DRAWER), token)
-                                },
-                                glyph = Glyph.WALLET,
+                        when (readiness) {
+                            is CashShiftReadiness.ReadyToOpen -> {
+                                if (readiness.drawers.size > 1) {
+                                    FlowRow(
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                                    ) {
+                                        readiness.drawers.forEach { choice ->
+                                            PosChip(
+                                                selected = choice.reference.id == (currentPhase.selectedDrawerId ?: readiness.defaultDrawer.reference.id),
+                                                enabled = !currentPhase.busy,
+                                                onClick = { registerController.selectQuickShiftDrawer(choice.reference.id) },
+                                                label = language.text(choice.label),
+                                            )
+                                        }
+                                    }
+                                } else {
+                                    Text(
+                                        "${posText(Res.string.pos_w15_reg_drawer_label_en, Res.string.pos_w15_reg_drawer_label_ar)}: ${language.text(readiness.defaultDrawer.label)}",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = TextPrimary,
+                                    )
+                                }
+                                OutlinedTextField(
+                                    value = currentPhase.openingFloatInput,
+                                    onValueChange = registerController::updateQuickShiftOpeningFloat,
+                                    singleLine = true,
+                                    enabled = !currentPhase.busy,
+                                    shape = RoundedCornerShape(12.dp),
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                    label = {
+                                        Text(
+                                            posText(
+                                                Res.string.pos_w15_reg_opening_float_label_en,
+                                                Res.string.pos_w15_reg_opening_float_label_ar,
+                                                language.currencyLabel(currentPhase.currency),
+                                            ),
+                                        )
+                                    },
+                                    modifier = Modifier.fillMaxWidth().testTag("register-quick-shift-float-input"),
+                                )
+                            }
+                            is CashShiftReadiness.NeedsDrawerSetup,
+                            is CashShiftReadiness.NeedsCustodianSetup,
+                            -> {
+                                if (canConfigureSetup) {
+                                    Text(
+                                        posText(
+                                            Res.string.pos_w15_reg_admin_setup_drawer_hint_en,
+                                            Res.string.pos_w15_reg_admin_setup_drawer_hint_ar,
+                                        ),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = TextPrimary,
+                                    )
+                                    OutlinedTextField(
+                                        value = currentPhase.openingFloatInput,
+                                        onValueChange = registerController::updateQuickShiftOpeningFloat,
+                                        singleLine = true,
+                                        enabled = !currentPhase.busy,
+                                        shape = RoundedCornerShape(12.dp),
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                        label = {
+                                            Text(
+                                                posText(
+                                                    Res.string.pos_w15_reg_opening_float_label_en,
+                                                    Res.string.pos_w15_reg_opening_float_label_ar,
+                                                    language.currencyLabel(currentPhase.currency),
+                                                ),
+                                            )
+                                        },
+                                        modifier = Modifier.fillMaxWidth().testTag("register-quick-shift-float-input"),
+                                    )
+                                } else {
+                                    Notice(
+                                        if (readiness is CashShiftReadiness.NeedsDrawerSetup) {
+                                            posText(
+                                                Res.string.pos_w15_reg_needs_manager_drawer_setup_en,
+                                                Res.string.pos_w15_reg_needs_manager_drawer_setup_ar,
+                                            )
+                                        } else {
+                                            posText(
+                                                Res.string.pos_w15_reg_needs_manager_cash_setup_en,
+                                                Res.string.pos_w15_reg_needs_manager_cash_setup_ar,
+                                            )
+                                        },
+                                        info = true,
+                                    )
+                                }
+                            }
+                            else -> Unit
+                        }
+                        currentPhase.inlineError?.let { err ->
+                            Notice(
+                                language.text(err),
+                                caution = true,
+                                code = "POS-REG-039",
+                                screen = "cashier.register.screen",
+                                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                             )
+                        }
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            when {
+                                readiness is CashShiftReadiness.ReadyToOpen -> {
+                                    PosPrimaryButton(
+                                        text = posText(
+                                            Res.string.pos_w15_reg_open_shift_continue_cta_en,
+                                            Res.string.pos_w15_reg_open_shift_continue_cta_ar,
+                                        ),
+                                        onClick = { registerController.openShiftAndContinueToPayment(token) },
+                                        enabled = !currentPhase.busy,
+                                        glyph = Glyph.WALLET,
+                                        modifier = Modifier.testTag("register-quick-open-shift-cta"),
+                                    )
+                                }
+                                canConfigureSetup -> {
+                                    PosPrimaryButton(
+                                        text = posText(
+                                            Res.string.pos_w15_reg_setup_drawer_open_shift_cta_en,
+                                            Res.string.pos_w15_reg_setup_drawer_open_shift_cta_ar,
+                                        ),
+                                        onClick = { registerController.openShiftAndContinueToPayment(token) },
+                                        enabled = !currentPhase.busy,
+                                        glyph = Glyph.WALLET,
+                                        modifier = Modifier.testTag("register-quick-setup-open-shift-cta"),
+                                    )
+                                }
+                                readiness is CashShiftReadiness.Unavailable -> {
+                                    PosPrimaryButton(
+                                        text = posText(Res.string.pos_register_open_cash_drawer_en, Res.string.pos_register_open_cash_drawer_ar),
+                                        onClick = {
+                                            registerController.returnToBuilding()
+                                            registerController.clearLeaveGuardForNavigation()
+                                            runtime.navigate(NavigationAction.SelectArea(AppArea.DRAWER), token)
+                                        },
+                                        enabled = !currentPhase.busy,
+                                        glyph = Glyph.WALLET,
+                                    )
+                                }
+                            }
                             OutlinedButton(
                                 onClick = {
                                     registerController.returnToBuilding()
@@ -550,11 +689,13 @@ internal fun LocalCashierRegisterScreen(
                                     controller.selectRecord(LocalRecordReference(LocalRecordKind.ORDER, currentPhase.orderId), token)
                                     onOpenAdvanced()
                                 },
+                                enabled = !currentPhase.busy,
                                 shape = RoundedCornerShape(10.dp),
                                 modifier = Modifier.touchTarget(),
                             ) { Text(posText(Res.string.pos_register_open_order_in_multi_stage_view_en, Res.string.pos_register_open_order_in_multi_stage_view_ar)) }
                             OutlinedButton(
                                 onClick = { registerController.returnToBuilding() },
+                                enabled = !currentPhase.busy,
                                 shape = RoundedCornerShape(10.dp),
                                 modifier = Modifier.touchTarget(),
                             ) { Text(posText(Res.string.pos_register_back_to_register_en, Res.string.pos_register_back_to_register_ar)) }
@@ -979,5 +1120,7 @@ internal fun RegisterErrorNotice(err: RegisterErrorBanner, language: AppLanguage
             Notice(msg, error = true, modifier = liveMod, code = "POS-REG-037", screen = "cashier.register.screen")
         PosRegisterErrorReason.ORDER_MISSING_SALES_ROUTE ->
             Notice(msg, error = true, modifier = liveMod, code = "POS-REG-038", screen = "cashier.register.screen")
+        PosRegisterErrorReason.ORDER_CASH_HANDLING_REQUIRED ->
+            Notice(msg, error = true, modifier = liveMod, code = "POS-REG-040", screen = "cashier.register.screen")
     }
 }

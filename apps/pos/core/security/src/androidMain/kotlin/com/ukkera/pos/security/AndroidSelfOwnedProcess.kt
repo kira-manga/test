@@ -21,10 +21,22 @@ internal object AndroidSelfOwnedProcess : SelfOwnedProcessPlatform {
             Log.i("UkkeraNativeOwner", message)
         }
     }
-    override fun warn(message: String) { Log.w("UkkeraNativeOwner", message) }
+    override fun warn(message: String) {
+        try { Log.w("UkkeraNativeOwner", message) } catch (_: Throwable) {}
+        try { com.ukkera.pos.diagnostics.PosDiag.warn("native.owner", "warning", message = message) } catch (_: Throwable) {}
+    }
+    override fun fatalSync(message: String) {
+        try { Log.e("UkkeraNativeOwner", message) } catch (_: Throwable) {}
+        try { com.ukkera.pos.diagnostics.PosDiag.fatal("native.owner", "fatal", message = message) } catch (_: Throwable) {}
+    }
     override fun recordExclusionBeforeTerminate(message: String): Boolean {
         try {
             Log.e("UkkeraNativeOwner", message)
+        } catch (_: Throwable) {
+            /* Best-effort synchronous diagnostic before SIGKILL. */
+        }
+        try {
+            com.ukkera.pos.diagnostics.PosDiag.fatal("native.owner", "process_exclusion", message = message)
         } catch (_: Throwable) {
             /* Best-effort synchronous diagnostic before SIGKILL. */
         }

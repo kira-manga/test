@@ -99,6 +99,7 @@ internal class SetupCoordinatorHost(
     private val lockPresentationOp: () -> Unit,
     private val requestRetirementOp: (Boolean) -> Deferred<Unit>,
     private val beginRetirementOp: (LocalMasterLifecycleIntent?) -> Deferred<Unit>,
+    private val onEmployeeCreatedOp: (com.ukkera.pos.security.BranchScope, DomainId, Boolean, Boolean) -> Unit = { _, _, _, _ -> },
 ) {
     var view: LocalSetupView = LocalSetupView()
     var native: OwnedNative? = null
@@ -157,6 +158,12 @@ internal class SetupCoordinatorHost(
     fun lockPresentation() = lockPresentationOp()
     fun requestRetirement(intentional: Boolean = false): Deferred<Unit> = requestRetirementOp(intentional)
     fun beginRetirement(authenticatedStop: LocalMasterLifecycleIntent? = null): Deferred<Unit> = beginRetirementOp(authenticatedStop)
+    fun onEmployeeAccountCreated(
+        scope: com.ukkera.pos.security.BranchScope,
+        actorId: DomainId,
+        needsCashCustody: Boolean,
+        tryImmediateActiveSession: Boolean,
+    ) = onEmployeeCreatedOp(scope, actorId, needsCashCustody, tryImmediateActiveSession)
 }
 
 /**
@@ -188,6 +195,8 @@ public class LocalSetupCoordinator(
     private val headCustody: LocalMasterHeadCustody = InMemoryLocalMasterHeadCustody(),
     /** Optional Manager authority verifier for post-setup custody-backed approvals (#845). */
     private val managerAuthVerifier: (suspend (SecurityAction, LocalSetupManagerCredentials?) -> Boolean)? = null,
+    /** Optional hook invoked after an employee account is created via enrollment or self-registration approval. */
+    private val onEmployeeEnrolled: (suspend (actorId: DomainId, needsCashCustody: Boolean) -> Unit)? = null,
 ) : LocalSetupController {
     private val gate = LocalSetupMonitor()
     private val scope = CoroutineScope(SupervisorJob() + execution.dispatcher)
@@ -215,6 +224,7 @@ public class LocalSetupCoordinator(
         failOp = ::fail, acquisitionFailureOp = ::acquisitionFailure, nativeFailureOp = ::nativeFailure,
         authorityFailureOp = ::authorityFailure, problemLockedOp = ::problemLocked, publishLockedOp = ::publishLocked,
         lockPresentationOp = ::lockPresentation, requestRetirementOp = ::requestRetirement, beginRetirementOp = ::beginRetirement,
+        onEmployeeCreatedOp = ::handleEmployeeAccountCreated,
     )
 
     private val quickStoreCoordinator: SetupQuickStoreCoordinator = SetupQuickStoreCoordinator(
@@ -386,6 +396,9 @@ public class LocalSetupCoordinator(
         start = { kind, phases, prepare -> start(kind, phases, prepare = prepare) },
         employeeOpenPhases = SetupCoordinatorConstants.EMPLOYEE_OPEN_PHASES,
         managerAuthVerifier = managerAuthVerifier,
+        onEmployeeCreated = { branchScope, actorId, needsCashCustody ->
+            handleEmployeeAccountCreated(branchScope, actorId, needsCashCustody, tryImmediateActiveSession = true)
+        },
     ).also { host.selfRegistration = it }
 
     private val backupAndMaintenanceCoordinator: SetupBackupAndMaintenanceCoordinator = SetupBackupAndMaintenanceCoordinator(
@@ -398,6 +411,65 @@ public class LocalSetupCoordinator(
         stopLifecyclePhases = SetupCoordinatorConstants.STOP_LIFECYCLE_PHASES,
         resumeLifecyclePhases = SetupCoordinatorConstants.RESUME_LIFECYCLE_PHASES,
     )
+
+    private fun handleEmployeeAccountCreated(
+        branchScope: com.ukkera.pos.security.BranchScope,
+        actorId: DomainId,
+        needsCashCustody: Boolean,
+        tryImmediateActiveSession: Boolean,
+    ) {
+        if (needsCashCustody) {
+            com.ukkera.pos.app.gateway.PendingCashCustodianQueue.enqueue(
+                companyId = branchScope.companyId,
+                branchId = branchScope.branchId,
+                actorId = actorId,
+            )
+        }
+        val callback = onEmployeeEnrolled
+        if (callback != null) {
+            scope.launch {
+                try {
+                    callback(actorId, needsCashCustody)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: Throwable) {
+                    PosDiag.warn("setup.coordinator", "employee_enrolled_callback_failed", error = failure)
+                }
+            }
+        }
+        if (tryImmediateActiveSession && needsCashCustody) {
+            val activeSession = withSetupLock(gate) {
+                if (retiring) null
+                else ((host.native as? Target)?.localClient?.takeIf { it.isCurrent() }?.localBranchGateway()
+                    as? com.ukkera.pos.app.gateway.LocalEndpointBranchGateway)?.activeBranchSession()
+            }
+            if (activeSession != null && AppArea.DRAWER in activeSession.display.allowedAreas && activeSession.isCurrent()) {
+                scope.launch {
+                    try {
+                        com.ukkera.pos.app.gateway.reconcilePendingCashCustodians(activeSession, ensureDefaultDrawer = true)
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (failure: Throwable) {
+                        PosDiag.warn("setup.coordinator", "immediate_custodian_reconcile_failed", error = failure)
+                    }
+                }
+            }
+        }
+    }
+
+    /** Returns pending newly-enrolled/approved employee actor IDs queued for cash custodian provisioning. */
+    public fun pendingCashCustodianActorIds(): Set<DomainId> {
+        val branchScope = withSetupLock(gate) {
+            (host.native as? Target)?.context?.materialAtOpen?.coordinates?.scope
+        } ?: return emptySet()
+        return com.ukkera.pos.app.gateway.PendingCashCustodianQueue.snapshot(branchScope.companyId, branchScope.branchId)
+    }
+
+    /** Reconciles pending newly-enrolled/approved employee cash custodians under an authorized [BranchUiSession]. */
+    public suspend fun reconcilePendingCashCustodians(
+        session: BranchUiSession,
+        ensureDefaultDrawer: Boolean = true,
+    ): Int = com.ukkera.pos.app.gateway.reconcilePendingCashCustodians(session, ensureDefaultDrawer)
 
     private fun operationalBackupMaster(): LocalSetupMaster? = withSetupLock(gate) {
         if (retiring) null else (host.native as? Target)?.master?.takeIf { it.mode.value == LocalMasterLifecycleMode.OPERATIONAL }
@@ -1115,6 +1187,21 @@ internal suspend fun provisionDefaultStoreDefaultsOnGateway(
             }
         }
         val routesMs = routesMark.elapsedNow().inWholeMilliseconds
+        val cashProvisionMark = kotlin.time.TimeSource.Monotonic.markNow()
+        var custodianConfigured = false
+        var drawerConfigured = false
+        if (AppArea.DRAWER in session.display.allowedAreas && shouldContinue()) {
+            val cashOutcome = com.ukkera.pos.app.gateway.ensureCashCustodianConfigured(
+                workflows = session.workflows,
+                actorId = session.display.actorId,
+                ensureDefaultDrawer = true,
+                defaultDrawerLabel = "Main Counter",
+                isFreshStore = isFreshStore,
+            )
+            custodianConfigured = cashOutcome.custodianReady
+            drawerConfigured = cashOutcome.drawerReady
+        }
+        val cashProvisionMs = cashProvisionMark.elapsedNow().inWholeMilliseconds
         PosDiag.info(
             "setup.quick_store",
             "default_warehouse_and_routes_provisioned",
@@ -1123,11 +1210,14 @@ internal suspend fun provisionDefaultStoreDefaultsOnGateway(
                 "warehouseId" to activeWarehouse.id.value,
                 "supplierCreated" to supplierCreated.toString(),
                 "routesCreated" to routesCreated.toString(),
+                "custodianConfigured" to custodianConfigured.toString(),
+                "drawerConfigured" to drawerConfigured.toString(),
                 "signInMs" to signInMs.toString(),
                 "stockInitMs" to stockInitMs.toString(),
                 "warehouseMs" to warehouseMs.toString(),
                 "supplierMs" to supplierMs.toString(),
                 "routesMs" to routesMs.toString(),
+                "cashProvisionMs" to cashProvisionMs.toString(),
             ),
         )
     } catch (cancelled: CancellationException) {

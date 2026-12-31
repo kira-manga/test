@@ -78,12 +78,17 @@ internal object PosDiagJvmRollingFileSink {
         runCatching { asyncWriter.submit {}.get(5, TimeUnit.SECONDS) }
     }
 
-    fun appendLine(role: String, line: String) {
+    fun appendLine(role: String, line: String, sync: Boolean = false) {
         val target = resolveLogFile(role) ?: return
-        appendLineToFile(target, line)
+        appendLineToFile(target, line, sync = sync)
     }
 
-    private fun appendLineToFile(target: File, line: String) {
+    fun appendLineSync(role: String, line: String) {
+        val target = resolveLogFile(role) ?: return
+        appendLineToFile(target, line, sync = true)
+    }
+
+    private fun appendLineToFile(target: File, line: String, sync: Boolean = false) {
         synchronized(writeLock) {
             val parent = target.parentFile ?: return
             if (!parent.exists()) {
@@ -117,6 +122,9 @@ internal object PosDiagJvmRollingFileSink {
                 fos.write(line.toByteArray(StandardCharsets.UTF_8))
                 fos.write('\n'.code)
                 fos.flush()
+                if (sync) {
+                    runCatching { fos.fd.sync() }
+                }
             }
             if (createdNew) {
                 applyOwnerOnlyPermissions(target, isDir = false)
@@ -135,6 +143,17 @@ internal object PosDiagJvmRollingFileSink {
 internal actual fun posDiagEmitLocal(level: PosDiagLevel, event: PosDiagEvent) {
     if (level == PosDiagLevel.TRACE || level == PosDiagLevel.DEBUG) return
     val line = posDiagFormatLocalLine(event)
+    if (level == PosDiagLevel.FATAL) {
+        runCatching {
+            System.err.println(line)
+            System.err.flush()
+        }
+        runCatching {
+            val ts = Instant.ofEpochMilli(event.tsMs).toString()
+            PosDiagJvmRollingFileSink.appendLineSync(event.role, "$ts $line")
+        }
+        return
+    }
     System.err.println(line)
     runCatching {
         val ts = Instant.ofEpochMilli(event.tsMs).toString()

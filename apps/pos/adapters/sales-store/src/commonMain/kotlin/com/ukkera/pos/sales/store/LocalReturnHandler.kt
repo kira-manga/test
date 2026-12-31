@@ -70,6 +70,13 @@ public class LocalReturnHandler(
     }
 
     private suspend fun intake(request: LocalReturnRequestV1.RecordClaim, view: CommandReadView, context: CommandContext): PreparedMutation {
+        if (!localCustodianSourcePresent(view, context.originalActorId)) {
+            return LocalSalesPrepared(context, SecurityAction.RETURN_CLAIM, request.claimId, Revision(0),
+                context.originalActorId, "return.claim.intake",
+                resources = setOf(entitlementResource(request.claimId), orderResource(context.originalActorId))) { _, _ ->
+                salesUnavailable(LocalSalesUnavailable.SOURCE_REQUIRED)
+            }
+        }
         val work = LocalSalesStorage.work(view, context.originalActorId)
         val exists = legacyReturnIntakeExists(view, request.claimId)
         return LocalSalesPrepared(context, SecurityAction.RETURN_CLAIM, request.claimId, Revision(0), context.originalActorId,
@@ -80,6 +87,13 @@ public class LocalReturnHandler(
     }
 
     private suspend fun bind(request: LocalReturnRequestV1.BindClaim, view: CommandReadView, context: CommandContext): PreparedMutation {
+        if (!localReturnIntakeSourcePresent(view, request.claimId)) {
+            return LocalSalesPrepared(context, SecurityAction.RETURN_CLAIM, request.claimId, Revision(0),
+                context.originalActorId, "return.claim.bind",
+                resources = setOf(entitlementResource(request.claimId), orderResource(context.originalActorId))) { _, _ ->
+                salesUnavailable(LocalSalesUnavailable.SOURCE_REQUIRED)
+            }
+        }
         val intake = readIntake(view, request.claimId)
         val work = LocalSalesStorage.work(view, intake.value.originalActorId)
         val facts = intake.value.facts
@@ -118,6 +132,16 @@ public class LocalReturnHandler(
     }
 
     private suspend fun acceptReturn(request: LocalReturnRequestV1.Accept, view: CommandReadView, context: CommandContext): PreparedMutation {
+        if (!returnSaleSourcePresent(view, request.saleId) ||
+            !localReturnClaimSourcePresent(view, request.claimId) ||
+            !localCustodianSourcePresent(view, context.originalActorId)) {
+            return LocalSalesPrepared(context, SecurityAction.RETURN_ACCEPT, request.saleId, request.expectedEntitlementRevision,
+                context.originalActorId, "return.accept",
+                resources = setOf(entitlementResource(request.saleId), entitlementResource(request.claimId),
+                    entitlementResource(request.returnId), orderResource(context.originalActorId))) { _, _ ->
+                salesUnavailable(LocalSalesUnavailable.SOURCE_REQUIRED)
+            }
+        }
         val cut = readClaim(view, request.saleId, request.claimId)
         val work = LocalSalesStorage.work(view, context.originalActorId)
         val acceptsWork = acceptsNewWork(view, context.originalActorId)
@@ -166,6 +190,17 @@ public class LocalReturnHandler(
 
     /** Original v1/v2 operation/body identity is preserved; only a new physical start is refused. */
     private suspend fun startRefund(request: LocalReturnRequestV1.StartRefund, view: CommandReadView, context: CommandContext): PreparedMutation {
+        if (!returnSaleSourcePresent(view, request.saleId) ||
+            !localReturnClaimSourcePresent(view, request.claimId) ||
+            !localAcceptedReturnSourcePresent(view, request.returnId) ||
+            !localCashSessionSourcePresent(view, request.sessionId)) {
+            return LocalSalesPrepared(context, SecurityAction.REFUND_RECORD, request.returnId, request.expectedReturnRevision,
+                context.originalActorId, "refund.start", request.amount,
+                setOf(entitlementResource(request.returnId), entitlementResource(request.claimId),
+                    entitlementResource(request.saleId), cashResource(request.sessionId))) { _, _ ->
+                salesUnavailable(LocalSalesUnavailable.SOURCE_REQUIRED)
+            }
+        }
         val cut = readAcceptedReturn(view, request.saleId, request.claimId, request.returnId)
         val cash = LocalSalesStorage.cash(view, request.sessionId)
         return legacyJournalRequired(context, SecurityAction.REFUND_RECORD, request.returnId,
@@ -180,6 +215,17 @@ public class LocalReturnHandler(
 
     /** Recovery must use the exact old retained slot; it may not acquire another legacy allocation. */
     private suspend fun reserveRecording(request: LocalReturnRequestV1.ReserveRefundRecording, view: CommandReadView, context: CommandContext): PreparedMutation {
+        if (!returnSaleSourcePresent(view, request.saleId) ||
+            !localReturnClaimSourcePresent(view, request.claimId) ||
+            !localAcceptedReturnSourcePresent(view, request.returnId) ||
+            !localCashSessionSourcePresent(view, request.sessionId)) {
+            return LocalSalesPrepared(context, SecurityAction.REFUND_RECORD, request.returnId, request.expectedReturnRevision,
+                context.originalActorId, "refund.reserve",
+                resources = setOf(entitlementResource(request.returnId), entitlementResource(request.claimId),
+                    entitlementResource(request.saleId), cashResource(request.sessionId))) { _, _ ->
+                salesUnavailable(LocalSalesUnavailable.SOURCE_REQUIRED)
+            }
+        }
         val cut = readAcceptedReturn(view, request.saleId, request.claimId, request.returnId)
         val cash = LocalSalesStorage.cash(view, request.sessionId)
         val attempt = requireRefundAttempt(view, cut, cash, request.attemptId)
@@ -189,6 +235,17 @@ public class LocalReturnHandler(
     }
 
     private suspend fun refundOutcome(request: LocalReturnRequestV1.RecordRefundOutcome, view: CommandReadView, context: CommandContext): PreparedMutation {
+        if (!returnSaleSourcePresent(view, request.saleId) ||
+            !localReturnClaimSourcePresent(view, request.claimId) ||
+            !localAcceptedReturnSourcePresent(view, request.returnId) ||
+            !localCashSessionSourcePresent(view, request.sessionId)) {
+            return LocalSalesPrepared(context, SecurityAction.REFUND_RECORD, request.returnId, request.expectedReturnRevision,
+                context.originalActorId, "refund.observe",
+                resources = setOf(entitlementResource(request.returnId), entitlementResource(request.claimId),
+                    entitlementResource(request.saleId), cashResource(request.sessionId))) { _, _ ->
+                salesUnavailable(LocalSalesUnavailable.SOURCE_REQUIRED)
+            }
+        }
         val cut = readAcceptedReturn(view, request.saleId, request.claimId, request.returnId)
         val cash = LocalSalesStorage.cash(view, request.sessionId)
         val attempt = requireRefundAttempt(view, cut, cash, request.attemptId)

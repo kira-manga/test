@@ -2,6 +2,7 @@ package com.ukkera.pos.database
 
 internal expect fun jcaDiagInfo(message: String)
 internal expect fun jcaDiagWarn(message: String)
+internal expect fun jcaDiagFatalSync(message: String)
 
 internal actual fun localMasterRpcReadTraceEnabled(): Boolean =
     java.lang.Boolean.getBoolean("ukkera.lan.verifierDiagnostics")
@@ -34,10 +35,10 @@ internal actual fun reportLocalMasterRpcReadTiming(
 }
 
 internal actual fun reportOriginalInstallationBodyFailure(failure: Throwable) =
-    reportJcaStaticFailure("Original installation body refused", failure)
+    reportJcaStaticFailure("Original installation body refused", failure, fatalSync = true)
 
 internal actual fun reportRuntimeHistoryLoanFailure(failure: Throwable) =
-    reportJcaStaticFailure("Runtime history work refused", failure)
+    reportJcaStaticFailure("Runtime history work refused", failure, fatalSync = true)
 
 internal actual fun reportRuntimeHistoryStage(stage: RuntimeHistoryDiagnosticStage) {
     try {
@@ -52,7 +53,7 @@ public actual fun reportLocalMasterRpcAuthenticationStage(stage: LocalMasterRpcA
 }
 
 internal actual fun reportPhysicalRecordingFailure(failure: Throwable) =
-    reportJcaStaticFailure("Physical recording refused", failure)
+    reportJcaStaticFailure("Physical recording refused", failure, fatalSync = true)
 
 public actual fun reportLocalMasterRpcReadFailure(stage: LocalMasterRpcReadStage, failure: Throwable?) {
     try {
@@ -93,7 +94,7 @@ internal actual fun reportRuntimeHistoryCommandCaptureRefusal(
 }
 
 /** Bounded static locations only; no exception messages, paths, inputs or key material. */
-private fun reportJcaStaticFailure(phase: String, failure: Throwable) {
+private fun reportJcaStaticFailure(phase: String, failure: Throwable, fatalSync: Boolean = false) {
     try {
         val locations = failure.stackTrace.filter { it.className.startsWith("com.ukkera.pos.") }
             .take(8).joinToString(" <- ") { "${it.className}.${it.methodName}:${it.lineNumber}" }
@@ -101,6 +102,7 @@ private fun reportJcaStaticFailure(phase: String, failure: Throwable) {
         val rpc = (failure as? dev.p2pkit.rpc.RpcFailure)?.let {
             "; rpcKind=${it.kind.name}; rpcPhase=${it.phase.name}; rpcEvidence=${it.executionEvidence.name}"
         }.orEmpty()
-        jcaDiagWarn("$phase: ${failure.javaClass.simpleName}; nativeReason=$nativeReason$rpc; $locations")
+        val message = "$phase: ${failure.javaClass.simpleName}; nativeReason=$nativeReason$rpc; $locations"
+        if (fatalSync) jcaDiagFatalSync(message) else jcaDiagWarn(message)
     } catch (_: Throwable) { /* Diagnostics cannot change custody or the protected outcome. */ }
 }

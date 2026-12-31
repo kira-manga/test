@@ -479,7 +479,7 @@ internal class AndroidOwnedRoomCoroutines(
                 val locations = observed.stackTrace.filter {
                     it.className.startsWith("com.ukkera.pos.")
                 }.take(6).joinToString(" <- ") { "${it.className}.${it.methodName}:${it.lineNumber}" }
-                platform.warn("Owned Room custody fault: type=${observed.javaClass.simpleName}; $locations")
+                platform.fatalSync("Owned Room custody fault: type=${observed.javaClass.simpleName}; $locations")
             } catch (_: Throwable) { /* Diagnostic failure cannot skip exclusion. */ }
             // Denial/exclusion only, never proof of death and never a lease-release path.
             work.nativeClosureUnknown()

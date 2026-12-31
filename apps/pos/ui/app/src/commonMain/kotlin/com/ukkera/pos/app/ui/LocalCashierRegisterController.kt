@@ -112,6 +112,13 @@ internal sealed interface RegisterPhase {
     data class NeedsCashSession(
         val orderId: DomainId,
         val payableText: String,
+        val preferredMethod: String = "CASH",
+        val readiness: CashShiftReadiness = CashShiftReadiness.Unavailable,
+        val selectedDrawerId: DomainId? = null,
+        val openingFloatInput: String = "0.00",
+        val busy: Boolean = false,
+        val inlineError: LocalText? = null,
+        val currency: Currency = Currency.EGP,
     ) : RegisterPhase
     data class NeedsRecovery(
         val operationId: OperationId,
@@ -188,6 +195,7 @@ internal enum class PosRegisterErrorReason(val code: String) {
     SALE_REVISION_CONFLICT("POS-REG-036"),
     ORDER_INSUFFICIENT_STOCK("POS-REG-037"),
     ORDER_MISSING_SALES_ROUTE("POS-REG-038"),
+    ORDER_CASH_HANDLING_REQUIRED("POS-REG-040"),
 }
 
 internal data class RegisterErrorBanner(
@@ -216,6 +224,9 @@ internal fun registerErrorBanner(
 
 internal fun classifyOrderRejectionReason(message: LocalText, defaultReason: PosRegisterErrorReason): PosRegisterErrorReason {
     val en = message.english.lowercase()
+    if ("source_required" in en || "cash handling is not set up" in en) {
+        return PosRegisterErrorReason.ORDER_CASH_HANDLING_REQUIRED
+    }
     val hasStock = "stock" in en || "insufficient" in en
     val hasRoute = "route" in en || "warehouse" in en
     return when {
@@ -582,6 +593,189 @@ internal class LocalCashierRegisterController(
 
     fun returnToBuilding() {
         updateState { it.copy(phase = RegisterPhase.Building) }
+    }
+
+    fun selectQuickShiftDrawer(drawerId: DomainId) {
+        updateState { current ->
+            val needs = current.phase as? RegisterPhase.NeedsCashSession ?: return@updateState current
+            if (needs.busy) return@updateState current
+            current.copy(phase = needs.copy(selectedDrawerId = drawerId, inlineError = null))
+        }
+    }
+
+    fun updateQuickShiftOpeningFloat(raw: String) {
+        updateState { current ->
+            val needs = current.phase as? RegisterPhase.NeedsCashSession ?: return@updateState current
+            if (needs.busy) return@updateState current
+            current.copy(phase = needs.copy(openingFloatInput = sanitizeOpeningFloatInput(raw), inlineError = null))
+        }
+    }
+
+    /**
+     * 1-click inline shift opening from [RegisterPhase.NeedsCashSession].
+     * When the signed-in operator has `CASH_CONFIGURE` and no drawer/custodian exists yet,
+     * configures custodian + default Main Counter drawer first, opens the shift, and immediately
+     * continues into [RegisterPhase.ConfirmPayment].
+     */
+    fun openShiftAndContinueToPayment(token: NavigationToken) {
+        val snap = mutableState.value
+        val needs = snap.phase as? RegisterPhase.NeedsCashSession ?: return
+        if (closed || needs.busy || snap.mutationInFlight) return
+        val session = requireActiveSession(token) ?: return
+        val openingFloatMinor = parseMoneyMinor(needs.openingFloatInput, needs.currency)
+        if (openingFloatMinor == null || openingFloatMinor < 0L) {
+            updateState { current ->
+                val cur = current.phase as? RegisterPhase.NeedsCashSession ?: return@updateState current
+                current.copy(
+                    phase = cur.copy(
+                        inlineError = posLocalText(
+                            Res.string.pos_w15_reg_invalid_opening_float_en,
+                            Res.string.pos_w15_reg_invalid_opening_float_ar,
+                        ),
+                    ),
+                )
+            }
+            return
+        }
+        updateState { current ->
+            val cur = current.phase as? RegisterPhase.NeedsCashSession ?: return@updateState current
+            current.copy(mutationInFlight = true, errorBanner = null, phase = cur.copy(busy = true, inlineError = null))
+        }
+        activeJob = scope.launch {
+            try {
+                var readiness = needs.readiness
+                if (readiness is CashShiftReadiness.NeedsDrawerSetup || readiness is CashShiftReadiness.NeedsCustodianSetup) {
+                    val setupOutcome = ensureCashCustodianConfiguredUi(
+                        workflows = session.workflows,
+                        actorId = session.display.actorId,
+                        ensureDefaultDrawer = true,
+                    )
+                    if (!setupOutcome.custodianReady) {
+                        val refreshedReadiness = probeCashShiftReadiness(session.workflows, needs.currency)
+                        updateState { current ->
+                            val cur = current.phase as? RegisterPhase.NeedsCashSession ?: return@updateState current
+                            current.copy(
+                                phase = cur.copy(
+                                    readiness = refreshedReadiness,
+                                    busy = false,
+                                    inlineError = posLocalText(
+                                        Res.string.pos_w15_reg_cash_setup_failed_en,
+                                        Res.string.pos_w15_reg_cash_setup_failed_ar,
+                                    ),
+                                ),
+                            )
+                        }
+                        return@launch
+                    }
+                    readiness = probeCashShiftReadiness(session.workflows, needs.currency)
+                }
+
+                when (val currentReadiness = readiness) {
+                    is CashShiftReadiness.OpenSession -> {
+                        readOrderAndEnterPayment(session, needs.orderId, needs.preferredMethod)
+                    }
+                    is CashShiftReadiness.ReadyToOpen -> {
+                        val chosenDrawer = currentReadiness.drawers.firstOrNull { it.reference.id == needs.selectedDrawerId }
+                            ?: currentReadiness.defaultDrawer
+                        when (
+                            val opened = executeQuickOpenCashShift(
+                                workflows = session.workflows,
+                                openForm = currentReadiness.openForm,
+                                drawer = chosenDrawer,
+                                openingFloatMinor = openingFloatMinor,
+                                currency = currentReadiness.currency,
+                                clock = clock,
+                            )
+                        ) {
+                            is QuickOpenCashShiftResult.Opened -> {
+                                runtime.notifyPendingChanged()
+                                readOrderAndEnterPayment(session, needs.orderId, needs.preferredMethod)
+                            }
+                            is QuickOpenCashShiftResult.Rejected -> {
+                                runtime.notifyPendingChanged()
+                                val refreshed = probeCashShiftReadiness(session.workflows, currentReadiness.currency)
+                                updateState { current ->
+                                    val cur = current.phase as? RegisterPhase.NeedsCashSession ?: return@updateState current
+                                    current.copy(
+                                        phase = cur.copy(
+                                            readiness = refreshed,
+                                            selectedDrawerId = (refreshed as? CashShiftReadiness.ReadyToOpen)?.defaultDrawer?.reference?.id,
+                                            busy = false,
+                                            inlineError = opened.message,
+                                        ),
+                                    )
+                                }
+                            }
+                            is QuickOpenCashShiftResult.NeedsRecovery -> {
+                                opened.problem?.let { handleSessionProblem(session, it) }
+                                updateState {
+                                    it.copy(
+                                        phase = RegisterPhase.NeedsRecovery(
+                                            operationId = opened.operationId,
+                                            action = LocalAction.CASH_OPEN,
+                                            preferredMethod = needs.preferredMethod,
+                                            reason = posLocalTextWithLocalizedArg(
+                                                Res.string.pos_register_ack_unresolved_en,
+                                                Res.string.pos_register_ack_unresolved_ar,
+                                                localizedProblemText(opened.problem ?: LocalServiceProblem.STORAGE_UNCERTAIN),
+                                            ),
+                                        ),
+                                    )
+                                }
+                            }
+                            is QuickOpenCashShiftResult.Unavailable -> {
+                                handleSessionProblem(session, opened.problem)
+                                updateState { current ->
+                                    val cur = current.phase as? RegisterPhase.NeedsCashSession ?: return@updateState current
+                                    current.copy(
+                                        phase = cur.copy(
+                                            busy = false,
+                                            inlineError = localizedProblemText(opened.problem),
+                                        ),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    else -> {
+                        updateState { current ->
+                            val cur = current.phase as? RegisterPhase.NeedsCashSession ?: return@updateState current
+                            current.copy(
+                                phase = cur.copy(
+                                    readiness = currentReadiness,
+                                    busy = false,
+                                    inlineError = posLocalText(
+                                        Res.string.pos_w15_reg_cash_setup_failed_en,
+                                        Res.string.pos_w15_reg_cash_setup_failed_ar,
+                                    ),
+                                ),
+                            )
+                        }
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                PosDiag.warn("CashierRegister", "quick_open_shift_failed", error = failure)
+                updateState { current ->
+                    val cur = current.phase as? RegisterPhase.NeedsCashSession ?: return@updateState current
+                    current.copy(
+                        phase = cur.copy(
+                            busy = false,
+                            inlineError = posLocalText(
+                                Res.string.pos_w15_reg_cash_setup_failed_en,
+                                Res.string.pos_w15_reg_cash_setup_failed_ar,
+                            ),
+                        ),
+                    )
+                }
+            } finally {
+                updateState { current ->
+                    val nextPhase = (current.phase as? RegisterPhase.NeedsCashSession)?.copy(busy = false) ?: current.phase
+                    current.copy(mutationInFlight = false, phase = nextPhase)
+                }
+            }
+        }
     }
 
     /** Temporarily clears the fast-register leave guard before an intentional area switch (e.g. opening Cash Drawer). */
@@ -1194,6 +1388,7 @@ internal class LocalCashierRegisterController(
                 val lineRecords = orderPage.records.filter {
                     it.reference.kind == LocalRecordKind.ORDER_LINE
                 }
+                val orderCurrency = resolveOrderCurrency(orderRecord, lineRecords, mutableState.value.cart)
                 if (atomicForm == null) {
                     val payableText = orderRecord?.values
                         ?.firstOrNull {
@@ -1201,10 +1396,28 @@ internal class LocalCashierRegisterController(
                                 it.label.english.contains("total", ignoreCase = true)
                         }
                         ?.value?.english ?: "—"
-                    updateState { it.copy(phase = RegisterPhase.NeedsCashSession(targetOrderId, payableText)) }
+                    val readiness = if (canReadWorkflow(LocalWorkflow.CASH)) {
+                        probeCashShiftReadiness(session.workflows, orderCurrency)
+                    } else {
+                        CashShiftReadiness.Unavailable
+                    }
+                    val shiftCurrency = (readiness as? CashShiftReadiness.ReadyToOpen)?.currency ?: orderCurrency
+                    val defaultDrawerId = (readiness as? CashShiftReadiness.ReadyToOpen)?.defaultDrawer?.reference?.id
+                    updateState {
+                        it.copy(
+                            phase = RegisterPhase.NeedsCashSession(
+                                orderId = targetOrderId,
+                                payableText = payableText,
+                                preferredMethod = preferredMethod,
+                                readiness = readiness,
+                                selectedDrawerId = defaultDrawerId,
+                                openingFloatInput = formatMoneyCanonical(0L, shiftCurrency),
+                                currency = shiftCurrency,
+                            ),
+                        )
+                    }
                     return
                 }
-                val orderCurrency = resolveOrderCurrency(orderRecord, lineRecords, mutableState.value.cart)
                 val atomicScalars = atomicForm.fields.filterIsInstance<LocalFormField.Scalar>()
                 val amountStr = (atomicScalars
                     .firstOrNull { it.field == LocalField.AMOUNT }

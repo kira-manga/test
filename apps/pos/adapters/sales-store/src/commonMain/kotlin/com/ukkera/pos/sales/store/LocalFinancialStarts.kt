@@ -58,6 +58,12 @@ private sealed interface RetailStartDraft {
 internal suspend fun prepareRetailPaymentStart(request: LocalCollectionRequestV3.Start, view: CommandReadView,
     context: CommandContext, stock: LocalStockRepository, tenderSource: TransactionSalesTenderSource,
     participantsSource: TransactionRetailJournalParticipantsSource): PreparedMutation {
+    if (!localCollectionSourcePresent(view, request.collectionId)) {
+        return refusedRetailStart(context, SecurityAction.COLLECTION_ATTEST, request.collectionId,
+            request.expectedCollectionRevision, context.originalActorId, request.amount,
+            setOf(orderResource(request.collectionId), cashResource(request.sessionId)),
+            retailUnavailable(LocalJournalUnavailableV3.SOURCE_REQUIRED), true)
+    }
     val row = LocalSalesStorage.required(view, LocalSalesStoreProfile.key(LocalSalesStoreProfile.COLLECTION_KIND, request.collectionId))
     if (normalizedCollection(row, view.scope).stockRequirements.normalized)
         return prepareNormalizedRetailPaymentStart(request, view, context, stock, tenderSource, participantsSource, row)
@@ -320,6 +326,16 @@ private suspend fun prepareNormalizedRetailPaymentStart(request: LocalCollection
 
 internal suspend fun prepareRetailRefundStart(request: LocalReturnRequestV3.Start, view: CommandReadView,
     context: CommandContext, participantsSource: TransactionRetailJournalParticipantsSource): PreparedMutation {
+    if (!returnSaleSourcePresent(view, request.saleId) ||
+        !localReturnClaimSourcePresent(view, request.claimId) ||
+        !localAcceptedReturnSourcePresent(view, request.returnId) ||
+        !localCashSessionSourcePresent(view, request.sessionId)) {
+        return refusedRetailStart(context, SecurityAction.REFUND_RECORD, request.returnId,
+            request.expectedReturnRevision, context.originalActorId, request.amount,
+            setOf(entitlementResource(request.returnId), entitlementResource(request.claimId),
+                entitlementResource(request.saleId), cashResource(request.sessionId)),
+            retailUnavailable(LocalJournalUnavailableV3.SOURCE_REQUIRED), false)
+    }
     suspend fun acceptedReturn(sources: CommandReadView): LocalReturnCut =
         readAcceptedReturn(sources, request.saleId, request.claimId, request.returnId)
     // Share completed immutable producer proofs during this one read. The

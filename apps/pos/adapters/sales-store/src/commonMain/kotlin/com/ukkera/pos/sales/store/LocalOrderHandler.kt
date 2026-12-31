@@ -71,6 +71,13 @@ public class LocalOrderHandler(private val quoteSource: TransactionSalesQuoteSou
     }
 
     private suspend fun create(request: LocalOrderRequestV1.Create, view: CommandReadView, context: CommandContext): PreparedMutation {
+        if (!localCustodianSourcePresent(view, context.originalActorId)) {
+            return LocalSalesPrepared(context, SecurityAction.ORDER_CREATE, request.orderId, Revision(0),
+                context.originalActorId, "order.create",
+                resources = setOf(orderResource(request.orderId), orderResource(context.originalActorId))) { _, _ ->
+                salesUnavailable(LocalSalesUnavailable.SOURCE_REQUIRED)
+            }
+        }
         val program = createProgram(request, view, context.scope, context.operationId, context.originalActorId)
         val discountAdmission = manualDiscountAdmission(
             request.selection, program.discountLimitUse, context, request.orderId, Revision(0), context.originalActorId, "order.create.discount",
@@ -214,6 +221,13 @@ public class LocalOrderHandler(private val quoteSource: TransactionSalesQuoteSou
     }
 
     private suspend fun replace(request: LocalOrderRequestV1.ReplaceUnlocked, view: CommandReadView, context: CommandContext): PreparedMutation {
+        if (!localOrderSourcePresent(view, request.orderId)) {
+            return LocalSalesPrepared(context, SecurityAction.ORDER_EDIT, request.orderId, request.expectedRevision,
+                context.originalActorId, "order.replace",
+                resources = setOf(orderResource(request.orderId), orderResource(context.originalActorId))) { _, _ ->
+                salesUnavailable(LocalSalesUnavailable.SOURCE_REQUIRED)
+            }
+        }
         val cut = readOrder(view, request.orderId)
         val acceptingNewWork = acceptsNewWork(view, cut.order.value.ownerId)
         val source = quoteSource.current(view, request.selection)
@@ -243,6 +257,13 @@ public class LocalOrderHandler(private val quoteSource: TransactionSalesQuoteSou
 }
 
 private suspend fun offerHandoff(request: LocalOrderRequestV1.OfferHandoff, view: CommandReadView, context: CommandContext): PreparedMutation {
+    if (!localOrderSourcePresent(view, request.orderId) || !localCustodianSourcePresent(view, request.recipientId)) {
+        return LocalSalesPrepared(context, SecurityAction.ORDER_HANDOFF, request.orderId, request.expectedRevision,
+            context.originalActorId, "order.handoff.offer",
+            resources = setOf(orderResource(request.orderId), orderResource(request.recipientId))) { _, _ ->
+            salesUnavailable(LocalSalesUnavailable.SOURCE_REQUIRED)
+        }
+    }
     val cut = readOrder(view, request.orderId)
     LocalSalesStorage.custodian(view, request.recipientId)
     val recipientWork = LocalSalesStorage.work(view, request.recipientId)
@@ -263,6 +284,13 @@ private suspend fun offerHandoff(request: LocalOrderRequestV1.OfferHandoff, view
 }
 
 private suspend fun cancelHandoff(request: LocalOrderRequestV1.CancelHandoff, view: CommandReadView, context: CommandContext): PreparedMutation {
+    if (!localOrderSourcePresent(view, request.orderId)) {
+        return LocalSalesPrepared(context, SecurityAction.ORDER_HANDOFF, request.orderId, request.expectedRevision,
+            context.originalActorId, "order.handoff.cancel",
+            resources = setOf(orderResource(request.orderId))) { _, _ ->
+            salesUnavailable(LocalSalesUnavailable.SOURCE_REQUIRED)
+        }
+    }
     val cut = readOrder(view, request.orderId)
     return LocalSalesPrepared(context, SecurityAction.ORDER_HANDOFF, request.orderId, request.expectedRevision, cut.order.value.ownerId,
         "order.handoff.cancel", resources = orderResources(cut)) { command, _ ->
@@ -276,6 +304,13 @@ private suspend fun cancelHandoff(request: LocalOrderRequestV1.CancelHandoff, vi
 }
 
 private suspend fun acceptHandoff(request: LocalOrderRequestV1.AcceptHandoff, view: CommandReadView, context: CommandContext): PreparedMutation {
+    if (!localOrderSourcePresent(view, request.orderId) || !localCustodianSourcePresent(view, context.originalActorId)) {
+        return LocalSalesPrepared(context, SecurityAction.ORDER_HANDOFF, request.orderId, request.expectedRevision,
+            context.originalActorId, "order.handoff.accept",
+            resources = setOf(orderResource(request.orderId), orderResource(context.originalActorId))) { _, _ ->
+            salesUnavailable(LocalSalesUnavailable.SOURCE_REQUIRED)
+        }
+    }
     val cut = readOrder(view, request.orderId)
     val recipient = LocalSalesStorage.work(view, context.originalActorId)
     val acceptingNewWork = acceptsNewWork(view, context.originalActorId)

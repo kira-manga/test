@@ -40,6 +40,13 @@ internal class MacDesktopOriginalOs private constructor(
         System.err.println("UkkeraNativeOwner W $message")
         runCatching { com.ukkera.pos.diagnostics.PosDiag.warn("native.owner", "warning", message = message) }
     }
+    override fun fatalSync(message: String) {
+        runCatching {
+            System.err.println("UkkeraNativeOwner F $message")
+            System.err.flush()
+        }
+        runCatching { com.ukkera.pos.diagnostics.PosDiag.fatal("native.owner", "fatal", message = message) }
+    }
     override fun toString(): String = "MacDesktopOriginalOs([REDACTED])"
 
     companion object {

@@ -45,6 +45,9 @@ public interface SelfOwnedMasterDiagnostics {
     public fun elapsedRealtimeMillis(): Long
     public fun info(message: String)
     public fun warn(message: String)
+    public fun fatalSync(message: String) {
+        warn(message)
+    }
 }
 
 /** Platform bindings for the shared self-owned Master. All members are required. */

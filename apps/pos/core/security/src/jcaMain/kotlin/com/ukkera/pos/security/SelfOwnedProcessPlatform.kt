@@ -20,9 +20,14 @@ internal interface SelfOwnedProcessPlatform {
     fun info(message: String)
     fun warn(message: String)
     /**
+     * Synchronous fatal diagnostic flush for custody/Room faults that precede process exclusion
+     * (`Runtime.getRuntime().halt(70)` / `SIGKILL`). Must never block on async queues or throw.
+     */
+    fun fatalSync(message: String) = warn(message)
+    /**
      * Optional synchronous pre-halt diagnostic flush for platforms whose [terminate] calls
-     * `Runtime.getRuntime().halt(70)` immediately (where an asynchronous coroutine warn would
-     * always lose the race). Must never block or throw; returns true when already emitted.
+     * `Runtime.getRuntime().halt(70)` / `SIGKILL` immediately (where an asynchronous coroutine warn
+     * would always lose the race). Must never block or throw; returns true when already emitted.
      */
     fun recordExclusionBeforeTerminate(message: String): Boolean = false
     /** Native errno of a platform exception, when it carries one. */

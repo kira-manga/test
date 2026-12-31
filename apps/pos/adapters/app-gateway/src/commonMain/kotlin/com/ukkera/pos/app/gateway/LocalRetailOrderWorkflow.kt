@@ -141,7 +141,7 @@ private fun retailOrderOutcome(original: RetailOrderOriginal, committed: Boolean
             if (original.formVersion == 1) "sales.domain_rejected" else "sales.stock.rule_rejected"
         is LocalSalesResultV1.Unavailable -> !committed && code in
             if (original.formVersion == 1) setOf("sales.profile_unavailable")
-            else setOf("sales.stock.quote_unavailable", "sales.stock.unavailable", "sales.stock.capacity_required")
+            else setOf("sales.stock.quote_unavailable", "sales.stock.unavailable", "sales.stock.capacity_required", "sales.stock.source_required")
         is LocalSalesResultV1.StockResolutionRequired -> false
     }
     if (!valid) throw GatewayFailure(LocalServiceProblem.STORAGE_UNCERTAIN)

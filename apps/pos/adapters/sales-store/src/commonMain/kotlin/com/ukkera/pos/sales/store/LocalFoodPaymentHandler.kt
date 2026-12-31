@@ -94,6 +94,7 @@ public class LocalFoodPaymentHandler(private val stock: LocalStockRepository,
             // silently accept unrelated catalogue observations or lose its exact closure.
             val supportView = FoodReadView(commerceLoan(borrowed, stock))
             val supportCut = foodPaymentCollectionCut(supportView, request.collectionId, recipes)
+            if (!localCashSessionSourcePresent(supportView, request.sessionId)) return refuse("food.payment.not_available")
             val supportCash = LocalSalesStorage.cash(supportView, request.sessionId)
             // Original custody may include already-issued dine-in service. Cancellation,
             // pickup, responsibility and post-transfer funding remain held lanes.
@@ -114,6 +115,7 @@ public class LocalFoodPaymentHandler(private val stock: LocalStockRepository,
             val activeCapture = view.requireStockRelational().beginReadEvidence(context)
             capture = activeCapture
             val cut = foodPaymentCollectionCut(view, request.collectionId, recipes)
+            if (!localCashSessionSourcePresent(view, request.sessionId)) return refuse("food.payment.not_available")
             val cash = LocalSalesStorage.cash(view, request.sessionId)
             val inputs = foodPaymentCutInputs(cut)
             val cashInput = foodFinancialCashInput(cash)

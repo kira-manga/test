@@ -990,13 +990,16 @@ internal fun renderRecorded(entry: StoredClientIntentV1, reply: MutationReply.Re
                         }, selectable = entry.localAction != LocalAction.ORDER_REASSIGN)
                 }
                 is LocalSalesResultV1.Rejected -> message = text("Recorded rejection: ${value.rule.name}", "رفض مسجل: ${value.rule.name}")
-                is LocalSalesResultV1.Unavailable -> message = if (value.reason == LocalSalesUnavailable.STOCK_REQUIRED) {
-                    text(
+                is LocalSalesResultV1.Unavailable -> message = when (value.reason) {
+                    LocalSalesUnavailable.STOCK_REQUIRED -> text(
                         "Insufficient stock available to complete this sale. Check warehouse stock and sales stock routes before retrying.",
                         "المخزون المتاح غير كافٍ لإتمام هذا البيع. تحقق من مخزون المخزن ومسارات مخزون المبيعات قبل إعادة المحاولة.",
                     )
-                } else {
-                    text(
+                    LocalSalesUnavailable.SOURCE_REQUIRED -> text(
+                        "Cash handling is not set up for your account yet. Ask a Manager or Owner to enable Cash Handling in Staff & Devices, or open Cash Drawer to finish setup.",
+                        "لم يتم إعداد التعامل النقدي لحسابك بعد. اطلب من المدير أو المالك تفعيل التعامل النقدي من الموظفين والأجهزة، أو افتح الدرج النقدي لإكمال الإعداد.",
+                    )
+                    else -> text(
                         "Recorded refusal; required capability is unavailable: ${value.reason.name}",
                         "رفض مسجل؛ القدرة المطلوبة غير متاحة: ${value.reason.name}",
                     )

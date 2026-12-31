@@ -56,6 +56,7 @@ internal class SetupSelfRegistrationCoordinator(
     private val employeeOpenPhases: Set<LocalSetupPhase>,
     private val managerAuthVerifier: (suspend (SecurityAction, LocalSetupManagerCredentials?) -> Boolean)? = null,
     private val pollIntervalMillis: Long = SELF_REGISTRATION_POLL_INTERVAL_MILLIS,
+    private val onEmployeeCreated: (com.ukkera.pos.security.BranchScope, DomainId, Boolean) -> Unit = { _, _, _ -> },
 ) {
     internal class ConnectedLanClientHandle(
         val client: LocalSetupLanClient,
@@ -998,6 +999,11 @@ internal class SetupSelfRegistrationCoordinator(
                                 "role" to record.view.requestedRole.name,
                                 "cohostJournal" to journalOk.toString(),
                             ),
+                        )
+                        onEmployeeCreated(
+                            identity.scope,
+                            identity.actorId,
+                            com.ukkera.pos.app.gateway.actionsNeedCashCustody(finalActions),
                         )
                     }
 

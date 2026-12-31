@@ -488,6 +488,13 @@ public class IosSelfOwnedMasterService private constructor(
                         tx.readOriginalInstallationReceipt(c.scope, c.installationId)
                     } ?: run {
                         modeFlow.value = LocalMasterLifecycleMode.UNRESOLVED
+                        runCatching {
+                            com.ukkera.pos.diagnostics.PosDiag.fatal(
+                                component = "native.database",
+                                event = "ios_master_unresolved",
+                                message = "iOS Master entered UNRESOLVED: phase=install_readback_missing; type=none",
+                            )
+                        }
                         return@withLock LocalMasterInstallationOutcome.Unresolved
                     }
                     check(readBack.copyWireBytes().contentEquals(receipt.copyWireBytes())) {
@@ -538,17 +545,31 @@ public class IosSelfOwnedMasterService private constructor(
                         modeFlow.value = if (receiptCommitted) {
                             LocalMasterLifecycleMode.INSTALLATION_ACK_PENDING
                         } else {
+                            runCatching {
+                                com.ukkera.pos.diagnostics.PosDiag.warn(
+                                    component = "native.database",
+                                    event = "ios_master_unresolved",
+                                    message = "iOS Master entered UNRESOLVED: phase=install_cancelled_before_commit; type=CancellationException",
+                                )
+                            }
                             LocalMasterLifecycleMode.UNRESOLVED
                         }
                     }
                 }
             }
             throw cancelled
-        } catch (_: Throwable) {
+        } catch (failure: Throwable) {
             gate.withLock {
                 if (modeFlow.value == LocalMasterLifecycleMode.INSTALLING) {
                     modeFlow.value = LocalMasterLifecycleMode.UNRESOLVED
                 }
+            }
+            runCatching {
+                com.ukkera.pos.diagnostics.PosDiag.fatal(
+                    component = "native.database",
+                    event = "ios_master_unresolved",
+                    message = "iOS Master entered UNRESOLVED: phase=install_original_failed; type=${failure::class.simpleName ?: "Throwable"}",
+                )
             }
             return LocalMasterInstallationOutcome.Unresolved
         } finally {
@@ -972,7 +993,14 @@ public class IosSelfOwnedMasterService private constructor(
             ensureMasterSdkOriginal(captureMasterSdk)
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (_: Throwable) {
+        } catch (failure: Throwable) {
+            runCatching {
+                com.ukkera.pos.diagnostics.PosDiag.warn(
+                    component = "native.database",
+                    event = "ios_master_state_uncertain",
+                    message = "iOS Master STATE_UNCERTAIN: phase=prepare_sdk_pairing_master_sdk; type=${failure::class.simpleName ?: "Throwable"}",
+                )
+            }
             return LocalCompanyAuthorityResult.Unavailable(
                 LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE,
                 SelfOwnedInstallationFailureV1.STATE_UNCERTAIN,
@@ -2016,12 +2044,20 @@ public class IosSelfOwnedMasterService private constructor(
         step { rpcCleanupScope.cancel() }
         suspendStep { room.closeSuspend() }
         step { custody.close() }
-        if (firstError == null) {
+        val error = firstError
+        if (error == null) {
             closed = true
             modeFlow.value = LocalMasterLifecycleMode.CLOSED
             completion.complete(true)
         } else {
             modeFlow.value = LocalMasterLifecycleMode.UNRESOLVED
+            runCatching {
+                com.ukkera.pos.diagnostics.PosDiag.fatal(
+                    component = "native.database",
+                    event = "ios_master_unresolved",
+                    message = "iOS Master entered UNRESOLVED: phase=quiesce_and_close_failed; type=${error::class.simpleName ?: "Throwable"}",
+                )
+            }
             completion.complete(false)
         }
         completion.await()
@@ -2255,7 +2291,14 @@ public class IosSelfOwnedMasterService private constructor(
                     runCatching { custody.close() }
                 }
                 throw cancelled
-            } catch (_: Throwable) {
+            } catch (failure: Throwable) {
+                runCatching {
+                    com.ukkera.pos.diagnostics.PosDiag.fatal(
+                        component = "native.database",
+                        event = "ios_master_state_uncertain",
+                        message = "iOS Master open STATE_UNCERTAIN: phase=service_open_failed; type=${failure::class.simpleName ?: "Throwable"}",
+                    )
+                }
                 withContext(NonCancellable) {
                     runCatching { room?.closeSuspend() }
                     runCatching { custody.close() }

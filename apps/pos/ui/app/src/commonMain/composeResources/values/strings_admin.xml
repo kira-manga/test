@@ -1350,4 +1350,14 @@
     <string name="pos_w12_b6_adm_adv_migration_title_ar">بيان الترحيل المتقدم (للدعم الفني فقط)</string>
     <string name="pos_w12_b6_adm_adv_migration_sub_en">Only needed when importing pre-recorded references from an external migration.</string>
     <string name="pos_w12_b6_adm_adv_migration_sub_ar">مطلوب فقط عند استيراد مراجع مسجلة مسبقاً من ترحيل خارجي.</string>
+    <string name="pos_w15_admin_enable_cash_handling_en">Enable Cash Handling</string>
+    <string name="pos_w15_admin_enable_cash_handling_ar">تفعيل التعامل النقدي</string>
+    <string name="pos_w15_admin_cash_handling_enabled_en">Cash handling is now enabled for this employee.</string>
+    <string name="pos_w15_admin_cash_handling_enabled_ar">تم تفعيل التعامل النقدي لهذا الموظف.</string>
+    <string name="pos_w15_admin_cash_handling_already_enabled_en">Cash handling is already enabled for this employee.</string>
+    <string name="pos_w15_admin_cash_handling_already_enabled_ar">التعامل النقدي مفعّل بالفعل لهذا الموظف.</string>
+    <string name="pos_w15_admin_cash_handling_unauthorized_en">Your account does not have permission to configure cash handling.</string>
+    <string name="pos_w15_admin_cash_handling_unauthorized_ar">لا يملك حسابك صلاحية إعداد التعامل النقدي.</string>
+    <string name="pos_w15_admin_cash_handling_failed_en">Could not enable cash handling right now. Check pending operations or try again.</string>
+    <string name="pos_w15_admin_cash_handling_failed_ar">تعذّر تفعيل التعامل النقدي الآن. تحقق من العمليات المعلّقة أو أعد المحاولة.</string>
 </resources>

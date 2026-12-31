@@ -211,6 +211,7 @@ public class LocalEndpointBranchGateway private constructor(
     private val closed = MutableStateFlow(false)
     private val signingIn = MutableStateFlow(false)
     private val active = MutableStateFlow<EndpointSession?>(null)
+    internal fun activeBranchSession(): BranchUiSession? = active.value?.takeIf { it.isCurrent() }
     // Retain failed original denials after the interactive session pointer is removed.
     // Only a successful negative drain may release a session's attachment.
     private val physicalLifetimes = LocalRetailPhysicalLifetime()
@@ -373,6 +374,22 @@ public class LocalEndpointBranchGateway private constructor(
                         currentCoroutineContext().ensureActive()
                         if (!session.bindingCurrent()) return@snapshot rejected(SignInFailure.UNAVAILABLE)
                         unclaimed = null
+                        val signedInBranchId = display.branchId
+                        if (signedInBranchId != null &&
+                            composition in setOf(Composition.FULL_BUSINESS, Composition.REMOTE_BUSINESS) &&
+                            com.ukkera.pos.app.navigation.AppArea.DRAWER in display.allowedAreas &&
+                            PendingCashCustodianQueue.hasPending(display.companyId, signedInBranchId)
+                        ) {
+                            work.launch {
+                                try {
+                                    reconcilePendingCashCustodians(session, ensureDefaultDrawer = true)
+                                } catch (cancelled: CancellationException) {
+                                    throw cancelled
+                                } catch (failure: Throwable) {
+                                    PosDiag.warn("gateway.branch", "post_signin_custodian_reconcile_failed", error = failure)
+                                }
+                            }
+                        }
                         SignInResult.Authenticated(session)
                     } finally {
                         // A failed original denial must not strand credential buffers.

@@ -298,6 +298,22 @@ public object PosDiag {
         error: Throwable? = null,
     ): Unit = record(PosDiagLevel.ERROR, component, event, message, fields, correlationId, latencyMs, error)
 
+    /**
+     * Synchronous fatal diagnostic entry point for pre-`halt(70)` / pre-`SIGKILL` / custody-fault
+     * paths. Passes through [PosDiagRedactor] identically to [error]/[warn] and flushes locally
+     * (stderr/Log.e/NSLog + `fsync`ed local file sink where supported) synchronously on the caller
+     * thread before returning.
+     */
+    public fun fatal(
+        component: String,
+        event: String,
+        message: String = "",
+        fields: Map<String, Any?> = emptyMap(),
+        correlationId: String = "",
+        latencyMs: Long? = null,
+        error: Throwable? = null,
+    ): Unit = record(PosDiagLevel.FATAL, component, event, message, fields, correlationId, latencyMs, error)
+
     public fun rpc(
         component: String,
         method: String,

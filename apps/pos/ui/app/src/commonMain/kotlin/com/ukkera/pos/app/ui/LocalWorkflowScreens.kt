@@ -226,6 +226,7 @@ internal fun LocalWorkflowScreen(
     var stockPostedBanner by remember(controller, area) { mutableStateOf<LocalText?>(null) }
     var quickAddSupplierOpen by remember(controller, area) { mutableStateOf(false) }
     var supplierCreatedBanner by remember(controller, area) { mutableStateOf<LocalText?>(null) }
+    var cashQuickBanner by remember(controller, area) { mutableStateOf<LocalText?>(null) }
     val showQuickStockInEntry = area == AppArea.STOCK &&
         state.workflow == LocalWorkflow.INVENTORY &&
         modePolicy.mode == LocalSessionWorkspaceMode.POLICY_FILTERED &&
@@ -554,6 +555,46 @@ internal fun LocalWorkflowScreen(
                         )
                     }
                 }
+                if (state.workflow == LocalWorkflow.CASH &&
+                    state.cashQuery.section == com.ukkera.pos.app.LocalCashSection.MY_CASH &&
+                    state.reference == null &&
+                    state.form == null &&
+                    !state.formFrozen
+                ) {
+                    cashQuickBanner?.let { banner ->
+                        item(key = "cash-quick-open-banner") {
+                            DismissibleSuccessBanner(
+                                text = LocalAppLanguage.current.text(banner),
+                                onDismiss = { cashQuickBanner = null },
+                                modifier = Modifier.testTag("cash-quick-open-banner"),
+                            )
+                        }
+                    }
+                    state.page?.let { cashPage ->
+                        val cashReadiness = com.ukkera.pos.app.classifyCashShiftReadiness(cashPage, branchCurrency)
+                        if (cashReadiness !is com.ukkera.pos.app.CashShiftReadiness.OpenSession &&
+                            cashReadiness !is com.ukkera.pos.app.CashShiftReadiness.Unavailable
+                        ) {
+                            item(key = "cash-quick-open-shift") {
+                                LocalCashQuickOpenShiftCard(
+                                    runtime = runtime,
+                                    token = token,
+                                    readiness = cashReadiness,
+                                    branchCurrency = branchCurrency,
+                                    enabled = state.canStart && !localBusy,
+                                    onCompleted = { summary ->
+                                        cashQuickBanner = summary
+                                        controller.refresh(runtime.navigator.token())
+                                    },
+                                    onPendingRecovery = {
+                                        controller.refreshPending(runtime.navigator.token())
+                                        runtime.notifyPendingChanged()
+                                    },
+                                )
+                            }
+                        }
+                    }
+                }
                 item { PosFixedProgressSlot(visible = state.working) }
                 if (state.working && state.busy in setOf(LocalWorkBusy.STAGING, LocalWorkBusy.SUBMITTING, LocalWorkBusy.ACKNOWLEDGING)) item(key = "local-workflow-loading") {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
@@ -732,7 +773,7 @@ internal fun LocalWorkflowScreen(
                 LocalQuickAddSupplierForm(
                     runtime = runtime,
                     token = token,
-                    preferredFormVersion = supplierCreateForm?.version ?: 1,
+                    preferredFormVersion = supplierCreateForm.version,
                     onSupplierCreated = { createdName ->
                         quickAddSupplierOpen = false
                         supplierCreatedBanner = LocalText(

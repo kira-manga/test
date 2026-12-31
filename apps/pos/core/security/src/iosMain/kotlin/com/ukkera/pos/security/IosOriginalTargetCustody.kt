@@ -533,7 +533,7 @@ public object IosSelfOwnedInstallationOwner {
             val leaseClosed = openLease == null || runCatching { openLease.close() }.isSuccess
             if (leaseClosed) releaseSlot(slotKey) else markSlotUncertain(slotKey)
             throw cancelled
-        } catch (_: Throwable) {
+        } catch (failure: Throwable) {
             runCatching { pepperKey?.close() }
             runCatching { storageKey?.close() }
             runCatching { targetSigningKey?.close() }
@@ -541,6 +541,13 @@ public object IosSelfOwnedInstallationOwner {
             val openLease = lease
             val leaseClosed = openLease == null || runCatching { openLease.close() }.isSuccess
             if (leaseClosed) releaseSlot(slotKey) else markSlotUncertain(slotKey)
+            runCatching {
+                com.ukkera.pos.diagnostics.PosDiag.warn(
+                    component = "native.owner",
+                    event = "ios_target_open_state_uncertain",
+                    message = "iOS target custody open entered STATE_UNCERTAIN: phase=open_internal; type=${failure::class.simpleName ?: "Throwable"}",
+                )
+            }
             return SelfOwnedNativeOpenResult.Unresolved(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
         }
     }
@@ -553,6 +560,13 @@ public object IosSelfOwnedInstallationOwner {
     private fun markSlotUncertain(slotKey: String) {
         activeLock.lock()
         try { activeOwners[slotKey] = OwnerSlotState.UncertainClose } finally { activeLock.unlock() }
+        runCatching {
+            com.ukkera.pos.diagnostics.PosDiag.fatal(
+                component = "native.owner",
+                event = "ios_target_slot_uncertain",
+                message = "iOS target custody slot entered STATE_UNCERTAIN: phase=mark_slot_uncertain",
+            )
+        }
     }
 }
 
@@ -635,7 +649,14 @@ internal class IosSelfOwnedNativeContextController(
             SelfOwnedIosNativeReadResultV1.Retained(buildMaterial(fresh), binding)
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (_: Throwable) {
+        } catch (failure: Throwable) {
+            runCatching {
+                com.ukkera.pos.diagnostics.PosDiag.warn(
+                    component = "native.owner",
+                    event = "ios_target_readback_state_uncertain",
+                    message = "iOS target binding readback entered STATE_UNCERTAIN: phase=read_original_binding; type=${failure::class.simpleName ?: "Throwable"}",
+                )
+            }
             SelfOwnedIosNativeReadResultV1.Unresolved(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
         } finally {
             lock.unlock()
@@ -711,7 +732,14 @@ internal class IosSelfOwnedNativeContextController(
             SelfOwnedNativeWithdrawal.Retained
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (_: Throwable) {
+        } catch (failure: Throwable) {
+            runCatching {
+                com.ukkera.pos.diagnostics.PosDiag.warn(
+                    component = "native.owner",
+                    event = "ios_target_withdraw_state_uncertain",
+                    message = "iOS target ceremony withdrawal entered STATE_UNCERTAIN: phase=withdraw_ceremonies; type=${failure::class.simpleName ?: "Throwable"}",
+                )
+            }
             SelfOwnedNativeWithdrawal.Unavailable(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
         } finally {
             lock.unlock()
@@ -1024,12 +1052,20 @@ internal class IosSelfOwnedNativeContextController(
         step { targetSigningKey.close() }
         step { metaKey.close() }
         step { lease.close() }
-        if (firstError == null) {
+        val error = firstError
+        if (error == null) {
             onConfirmedClose()
         } else {
             closeUncertain = true
+            runCatching {
+                com.ukkera.pos.diagnostics.PosDiag.fatal(
+                    component = "native.owner",
+                    event = "ios_target_close_uncertain",
+                    message = "iOS target custody close entered STATE_UNCERTAIN: phase=close_owned; type=${error::class.simpleName ?: "Throwable"}",
+                )
+            }
             onUncertainClose()
-            throw firstError!!
+            throw error
         }
     }
 }

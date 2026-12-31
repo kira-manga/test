@@ -64,6 +64,13 @@ public class LocalFoodFinancialHandler(private val stock: LocalStockRepository,
         val batches = order.value.batchIds.map { foodRead(view, LocalFoodProfileV1.PRICE_BATCH, it) ?: error("food.financial.price_missing") }
         val quote = foodFinancialQuote(request.orderId, batches.map { it.envelope })
         check(quote.portionIds == order.value.portionIds && quote.payable == order.value.originalQuotedTotal)
+        if (!localCashSessionSourcePresent(view, request.sessionId)) {
+            return FoodFinancialPrepared(context, SecurityAction.COLLECTION_BEGIN, request.orderId, request.expectedOrderRevision,
+                order.value.ownerId, "food.collection.begin", quote.payable,
+                foodResources(order, portions) + cashResource(request.sessionId) + orderResource(request.collectionId)) { _, _ ->
+                foodFinancialReject("food.financial.cash_session_unavailable")
+            }
+        }
         val cash = LocalSalesStorage.cash(view, request.sessionId)
         val existing = foodFinancialRead(view, LocalFoodFinancialProfileV1.COLLECTION, request.collectionId)
         val unsent = portions.filter { (it.envelope.body as FoodBodyV1.Portion).preparation.status == FoodPreparationStatus.NOT_SENT }

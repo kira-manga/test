@@ -26,6 +26,7 @@ internal interface DesktopOriginalOs {
     fun openSdkIdentityStore(profile: SelfOwnedNativeProfileV1): dev.p2pkit.core.security.JvmSecureIdentityStore
     fun info(message: String) {}
     fun warn(message: String) {}
+    fun fatalSync(message: String) = warn(message)
 }
 
 /**
@@ -165,10 +166,18 @@ internal class DesktopSelfOwnedProcess(private val os: DesktopOriginalOs) : Self
     }
     override fun info(message: String) = os.info(message)
     override fun warn(message: String) = os.warn(message)
+    override fun fatalSync(message: String) {
+        try {
+            os.fatalSync(message)
+            try { System.err.flush() } catch (_: Throwable) {}
+        } catch (_: Throwable) {
+            /* Best-effort synchronous diagnostic; never prevent exclusion/halt. */
+        }
+    }
     override fun recordExclusionBeforeTerminate(message: String): Boolean {
         return try {
-            os.warn(message)
-            System.err.flush()
+            os.fatalSync(message)
+            try { System.err.flush() } catch (_: Throwable) {}
             true
         } catch (_: Throwable) {
             false

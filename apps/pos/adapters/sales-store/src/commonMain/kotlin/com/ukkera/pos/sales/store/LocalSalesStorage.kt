@@ -218,6 +218,58 @@ internal suspend fun localCustodianSourcePresent(view: BusinessFactRead, id: Dom
         listOf(configuredClaim(LocalSalesStoreProfile.CUSTODIAN_KIND, id), LocalSalesStoreProfile.activeCustodian(id)),
         listOf(LocalSalesStoreProfile.key(LocalSalesStoreProfile.WORK_KIND, id)))
 
+internal suspend fun localDrawerSourcePresent(view: BusinessFactRead, id: DomainId): Boolean =
+    localSalesSourcePresent(view, LocalSalesStoreProfile.key(LocalSalesStoreProfile.DRAWER_KIND, id),
+        listOf(configuredClaim(LocalSalesStoreProfile.DRAWER_KIND, id), LocalSalesStoreProfile.activeDrawer(id)))
+
+internal suspend fun localSafeSourcePresent(view: BusinessFactRead, id: DomainId): Boolean =
+    localSalesSourcePresent(view, LocalSalesStoreProfile.key(LocalSalesStoreProfile.SAFE_KIND, id),
+        listOf(configuredClaim(LocalSalesStoreProfile.SAFE_KIND, id)),
+        listOf(LocalSalesStoreProfile.key(LocalSafeFloatCodec.LEDGER_KIND, id)))
+
+internal suspend fun localCashSessionSourcePresent(view: BusinessFactRead, id: DomainId): Boolean =
+    localSalesSourcePresent(view, CashNonSaleStoreProfile.sessionKey(id),
+        listOf(LocalSalesStoreProfile.unique("cash_session", id), cashCountHistoryClaim(id)),
+        listOf(LocalSalesStoreProfile.key(LocalSalesStoreProfile.CLOSING_COUNT_INDEX_KIND, id),
+            LocalSalesStoreProfile.key(LocalSafeFloatCodec.SESSION_INDEX_KIND, id)))
+
+internal suspend fun localTransferSourcePresent(view: BusinessFactRead, id: DomainId): Boolean =
+    localSalesSourcePresent(view, LocalSalesStoreProfile.key(LocalSalesStoreProfile.TRANSFER_KIND, id),
+        listOf(LocalSalesStoreProfile.unique("safe_transfer", id), ClaimKey(LocalSalesStoreProfile.SAFE_RECEIPT_NAMESPACE, id.value)))
+
+internal suspend fun localOrderSourcePresent(view: BusinessFactRead, id: DomainId): Boolean {
+    val key = LocalSalesStoreProfile.key(LocalSalesStoreProfile.ORDER_KIND, id)
+    return localSalesSourcePresent(view, key,
+        listOf(LocalSalesStoreProfile.unique("order", id), LocalSalesStoreProfile.unique("sale_order", id)),
+        listOf(LocalSalesStoreProfile.key(LocalSalesStoreProfile.ORDER_CONTEXT_KIND, id), commerceLinkKey(key)))
+}
+
+internal suspend fun localCollectionSourcePresent(view: BusinessFactRead, id: DomainId): Boolean {
+    val key = LocalSalesStoreProfile.key(LocalSalesStoreProfile.COLLECTION_KIND, id)
+    return localSalesSourcePresent(view, key,
+        listOf(LocalSalesStoreProfile.unique("collection", id)),
+        listOf(commerceLinkKey(key)))
+}
+
+internal suspend fun localReturnIntakeSourcePresent(view: BusinessFactRead, id: DomainId): Boolean =
+    localSalesSourcePresent(view, LocalSalesStoreProfile.key(LocalSalesStoreProfile.RETURN_INTAKE_KIND, id),
+        listOf(LocalSalesStoreProfile.unique("return_intake", id)))
+
+internal suspend fun localReturnClaimSourcePresent(view: BusinessFactRead, id: DomainId): Boolean =
+    localSalesSourcePresent(view, LocalSalesStoreProfile.key(LocalSalesStoreProfile.RETURN_CLAIM_KIND, id),
+        listOf(LocalSalesStoreProfile.unique("return_claim", id), LocalReturnCaseProfileV1.source("claim", id),
+            LocalSalesStoreProfile.unique("claim_acceptance", id)))
+
+internal suspend fun localAcceptedReturnSourcePresent(view: BusinessFactRead, id: DomainId): Boolean =
+    localSalesSourcePresent(view, LocalSalesStoreProfile.key(LocalSalesStoreProfile.RETURN_KIND, id),
+        listOf(LocalSalesStoreProfile.unique("accepted_return", id), LocalSalesStoreProfile.unique("return_claim_source", id),
+            LocalReturnStockProfileV1.stateClaim(id)),
+        listOf(LocalReturnStockProfileV1.stateKey(id)))
+
+internal suspend fun localReturnCaseSourcePresent(view: BusinessFactRead, id: DomainId): Boolean =
+    localSalesSourcePresent(view, LocalReturnCaseProfileV1.key(LocalReturnCaseProfileV1.CASE, id),
+        listOf(LocalReturnCaseProfileV1.source("case", id), LocalReturnCaseProfileV1.source("claim", id)))
+
 internal fun LocalCashEvidenceV1.domain(actorId: DomainId): CashierEvidence = CashierEvidence(evidenceId, actorId, occurredAt.value)
 
 /** Reserve a physical money source identity at intent time, even before its cash fact exists. */

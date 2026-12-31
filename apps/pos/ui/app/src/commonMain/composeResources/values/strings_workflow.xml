@@ -1604,4 +1604,20 @@
     <string name="pos_w12_b4_yes_ar">نعم</string>
     <string name="pos_w12_b4_no_en">No</string>
     <string name="pos_w12_b4_no_ar">لا</string>
+    <string name="pos_w15_cash_quick_open_title_en">Quick Open Shift</string>
+    <string name="pos_w15_cash_quick_open_title_ar">فتح وردية سريع</string>
+    <string name="pos_w15_cash_quick_open_sub_en">Enter your starting cash in the drawer and tap once to begin your shift.</string>
+    <string name="pos_w15_cash_quick_open_sub_ar">أدخل النقدية الافتتاحية في الدرج واضغط مرة واحدة لبدء الوردية.</string>
+    <string name="pos_w15_cash_quick_open_cta_en">Open Shift</string>
+    <string name="pos_w15_cash_quick_open_cta_ar">فتح الوردية</string>
+    <string name="pos_w15_cash_quick_setup_cta_en">Set Up Counter Drawer</string>
+    <string name="pos_w15_cash_quick_setup_cta_ar">إعداد درج الكاونتر</string>
+    <string name="pos_w15_cash_quick_setup_and_open_cta_en">Set Up Counter Drawer &amp; Open Shift</string>
+    <string name="pos_w15_cash_quick_setup_and_open_cta_ar">إعداد درج الكاونتر وفتح الوردية</string>
+    <string name="pos_w15_cash_quick_setup_sub_en">Set up cash handling and a Main Counter drawer in one tap so you can open shifts immediately.</string>
+    <string name="pos_w15_cash_quick_setup_sub_ar">أعدّ التعامل النقدي ودرج الكاونتر الرئيسي بضغطة واحدة لبدء فتح الورديات فورًا.</string>
+    <string name="pos_w15_cash_quick_opened_success_en">Cash shift opened and ready for sales.</string>
+    <string name="pos_w15_cash_quick_opened_success_ar">تم فتح الوردية النقدية وهي جاهزة للبيع.</string>
+    <string name="pos_w15_cash_quick_setup_success_en">Counter drawer and cash handling are ready.</string>
+    <string name="pos_w15_cash_quick_setup_success_ar">درج الكاونتر والتعامل النقدي جاهزان الآن.</string>
 </resources>

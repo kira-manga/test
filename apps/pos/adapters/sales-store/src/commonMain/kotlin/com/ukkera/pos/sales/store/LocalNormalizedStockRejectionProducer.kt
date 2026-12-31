@@ -37,17 +37,45 @@ internal suspend fun joinNormalizedStockRejectionHistory(command: RuntimeHistori
         command.requireRequirement(salesAuthorizationRequirement(SecurityAction.ORDER_CREATE, command.scope,
             request.orderId, Revision(0), command.operationId, command.semanticDigest, "order.create", command.actorId, null))
         if (!sources.requireFreshStockActivation()) return false
-        sources.work(command.actorId)
-        val rule = when {
-            !sources.acceptsNewWork(command.actorId) -> SalesRule.CLOSING_BLOCKED
-            command.aggregateSource(LocalSalesStoreProfile.key(LocalSalesStoreProfile.ORDER_KIND, request.orderId)) != null ||
-                command.aggregateSource(LocalSalesStoreProfile.key(LocalSalesStoreProfile.ORDER_CONTEXT_KIND, request.orderId)) != null ||
-                command.claim(LocalSalesStoreProfile.unique("order", request.orderId)) != null -> SalesRule.DUPLICATE_SOURCE_ALLOCATION
-            else -> return false
+        val expected = if (!historicalCustodianPresent(command, command.actorId)) {
+            ProposedOutcome.Reject("sales.stock.unavailable",
+                LocalSalesResultCodec.encode(LocalSalesResultV1.Unavailable(LocalSalesUnavailable.SOURCE_REQUIRED)))
+        } else {
+            sources.work(command.actorId)
+            val rule = when {
+                !sources.acceptsNewWork(command.actorId) -> SalesRule.CLOSING_BLOCKED
+                command.aggregateSource(LocalSalesStoreProfile.key(LocalSalesStoreProfile.ORDER_KIND, request.orderId)) != null ||
+                    command.aggregateSource(LocalSalesStoreProfile.key(LocalSalesStoreProfile.ORDER_CONTEXT_KIND, request.orderId)) != null ||
+                    command.claim(LocalSalesStoreProfile.unique("order", request.orderId)) != null -> SalesRule.DUPLICATE_SOURCE_ALLOCATION
+                else -> return false
+            }
+            ProposedOutcome.Reject("sales.stock.rule_rejected",
+                LocalSalesResultCodec.encode(LocalSalesResultV1.Rejected(rule)))
         }
-        val expected = ProposedOutcome.Reject("sales.stock.rule_rejected",
-            LocalSalesResultCodec.encode(LocalSalesResultV1.Rejected(rule)))
         command.requireNormalizedStockRejection(expected, setOf(orderResource(request.orderId), orderResource(command.actorId),
+            RecoveryResourceKey(RecoveryResourceKind.AUTHORIZATION, command.actorId)))
+        return true
+    }
+    if (request is LocalCollectionStockRequestV2.Finalize) {
+        check(LocalCollectionStockCodecV2.encode(request) == command.normalized && retained.scope == command.scope &&
+            retained.operationId == command.operationId && retained.command == command.command &&
+            retained.originalActorId == command.actorId && retained.semanticDigest == command.semanticDigest &&
+            retained.authenticationId == command.authenticationId && retained.policyRevision == command.policyRevision &&
+            retained.normalized == command.normalized && retained.recordedAt == command.recordedAt &&
+            retained.aggregateWrites.isEmpty() && retained.claimChanges.isEmpty() && retained.jobs.isEmpty() &&
+            semanticDigest(command.scope, command.actorId, command.command, command.normalized) == command.semanticDigest)
+        val sources = OrderReassignmentRejectionSources(command)
+        val selected = sources.source(LocalSalesStoreProfile.key(LocalSalesStoreProfile.ORDER_KIND, request.orderId))
+        val order = selected?.let { sources.orderValue(it.row) }
+        val action = if (order?.quote?.payable?.minor == 0L) SecurityAction.COLLECTION_FINALIZE_ZERO else SecurityAction.COLLECTION_FINALIZE
+        val owner = order?.ownerId ?: command.actorId
+        command.requireRequirement(salesAuthorizationRequirement(action, command.scope, request.orderId,
+            request.expectedOrderRevision, command.operationId, command.semanticDigest, "collection.finalize", owner, order?.quote?.payable))
+        if (!sources.requireFreshStockActivation()) return false
+        if (historicalCollectionPresent(command, request.collectionId)) return false
+        val expected = ProposedOutcome.Reject("sales.stock.unavailable",
+            LocalSalesResultCodec.encode(LocalSalesResultV1.Unavailable(LocalSalesUnavailable.SOURCE_REQUIRED)))
+        command.requireNormalizedStockRejection(expected, setOf(orderResource(request.orderId), orderResource(owner),
             RecoveryResourceKey(RecoveryResourceKind.AUTHORIZATION, command.actorId)))
         return true
     }
@@ -69,7 +97,28 @@ internal suspend fun joinNormalizedStockRejectionHistory(command: RuntimeHistori
         retained.aggregateWrites.isEmpty() && retained.claimChanges.isEmpty() && retained.jobs.isEmpty() &&
         semanticDigest(command.scope, command.actorId, command.command, command.normalized) == command.semanticDigest)
     val sources = OrderReassignmentRejectionSources(command)
-    val selected = sources.source(LocalSalesStoreProfile.key(LocalSalesStoreProfile.ORDER_KIND, id)) ?: return false
+    val selected = sources.source(LocalSalesStoreProfile.key(LocalSalesStoreProfile.ORDER_KIND, id))
+    if (selected == null) {
+        if (historicalOrderPresent(command, id)) return false
+        val (action, revision, reason) = when (request) {
+            is LocalCollectionStockRequestV2.ReplaceUnlockedOrder -> Triple(SecurityAction.ORDER_EDIT, request.expectedOrderRevision, "order.replace")
+            is LocalCollectionStockRequestV2.CancelOrder -> Triple(SecurityAction.ORDER_EDIT, request.expectedOrderRevision, "order.cancel")
+            is LocalCollectionStockRequestV2.OfferHandoff -> Triple(SecurityAction.ORDER_HANDOFF, request.expectedOrderRevision, "order.handoff.offer")
+            is LocalCollectionStockRequestV2.CancelHandoff -> Triple(SecurityAction.ORDER_HANDOFF, request.expectedOrderRevision, "order.handoff.cancel")
+            is LocalCollectionStockRequestV2.AcceptHandoff -> Triple(SecurityAction.ORDER_HANDOFF, request.expectedOrderRevision, "order.handoff.accept")
+            is LocalCollectionStockRequestV2.Begin -> Triple(SecurityAction.COLLECTION_BEGIN, request.expectedOrderRevision, "collection.begin")
+            is LocalCollectionStockRequestV2.AtomicCounterCheckout -> Triple(SecurityAction.COLLECTION_FINALIZE, request.expectedOrderRevision, "collection.atomic_checkout")
+            else -> return false
+        }
+        command.requireRequirement(salesAuthorizationRequirement(action, command.scope, id, revision,
+            command.operationId, command.semanticDigest, reason, command.actorId, null))
+        if (!sources.requireFreshStockActivation()) return false
+        val expected = ProposedOutcome.Reject("sales.stock.unavailable",
+            LocalSalesResultCodec.encode(LocalSalesResultV1.Unavailable(LocalSalesUnavailable.SOURCE_REQUIRED)))
+        command.requireNormalizedStockRejection(expected, setOf(orderResource(id), orderResource(command.actorId),
+            RecoveryResourceKey(RecoveryResourceKind.AUTHORIZATION, command.actorId)))
+        return true
+    }
     val order = sources.orderValue(selected.row)
     val (action, revision, reason) = when (request) {
         is LocalCollectionStockRequestV2.ReplaceUnlockedOrder -> Triple(SecurityAction.ORDER_EDIT, request.expectedOrderRevision, "order.replace")
@@ -134,23 +183,28 @@ internal suspend fun joinNormalizedStockRejectionHistory(command: RuntimeHistori
                 LocalSalesResultCodec.encode(LocalSalesResultV1.Rejected(rule)))
         }
         is LocalCollectionStockRequestV2.OfferHandoff -> {
-            sources.custodian(request.recipientId)
-            sources.work(request.recipientId)
-            val rule = if (command.claim(LocalSalesStoreProfile.unique("handoff_offer", request.handoffId)) != null) {
-                SalesRule.DUPLICATE_SOURCE_ALLOCATION
+            if (!historicalCustodianPresent(command, request.recipientId)) {
+                ProposedOutcome.Reject("sales.stock.unavailable",
+                    LocalSalesResultCodec.encode(LocalSalesResultV1.Unavailable(LocalSalesUnavailable.SOURCE_REQUIRED)))
             } else {
-                try {
-                    Orders.offeredHandoffOrder(
-                        command.actorId, cut.order.value, request.expectedOrderRevision,
-                        request.handoffId, request.recipientId, request.evidence.domain(command.actorId),
-                    )
-                    return false
-                } catch (violation: SalesRuleViolation) {
-                    violation.rule
+                sources.custodian(request.recipientId)
+                sources.work(request.recipientId)
+                val rule = if (command.claim(LocalSalesStoreProfile.unique("handoff_offer", request.handoffId)) != null) {
+                    SalesRule.DUPLICATE_SOURCE_ALLOCATION
+                } else {
+                    try {
+                        Orders.offeredHandoffOrder(
+                            command.actorId, cut.order.value, request.expectedOrderRevision,
+                            request.handoffId, request.recipientId, request.evidence.domain(command.actorId),
+                        )
+                        return false
+                    } catch (violation: SalesRuleViolation) {
+                        violation.rule
+                    }
                 }
+                ProposedOutcome.Reject("sales.stock.rule_rejected",
+                    LocalSalesResultCodec.encode(LocalSalesResultV1.Rejected(rule)))
             }
-            ProposedOutcome.Reject("sales.stock.rule_rejected",
-                LocalSalesResultCodec.encode(LocalSalesResultV1.Rejected(rule)))
         }
         is LocalCollectionStockRequestV2.CancelHandoff -> {
             val rule = if (command.claim(LocalSalesStoreProfile.unique("handoff_offer", request.handoffId)) != request.orderId) {
@@ -167,62 +221,72 @@ internal suspend fun joinNormalizedStockRejectionHistory(command: RuntimeHistori
                 LocalSalesResultCodec.encode(LocalSalesResultV1.Rejected(rule)))
         }
         is LocalCollectionStockRequestV2.AcceptHandoff -> {
-            val recipient = sources.work(command.actorId)
-            when {
-                !sources.acceptsNewWork(command.actorId) ->
-                    ProposedOutcome.Reject("sales.stock.rule_rejected",
-                        LocalSalesResultCodec.encode(LocalSalesResultV1.Rejected(SalesRule.CLOSING_BLOCKED)))
-                command.claim(LocalSalesStoreProfile.unique("handoff_offer", request.handoffId)) != request.orderId ->
-                    ProposedOutcome.Reject("sales.stock.rule_rejected",
-                        LocalSalesResultCodec.encode(LocalSalesResultV1.Rejected(SalesRule.HANDOFF_CONFLICT)))
-                command.claim(LocalSalesStoreProfile.unique("handoff_acceptance", request.handoffId)) != null ->
-                    ProposedOutcome.Reject("sales.stock.rule_rejected",
-                        LocalSalesResultCodec.encode(LocalSalesResultV1.Rejected(SalesRule.DUPLICATE_SOURCE_ALLOCATION)))
-                recipient.value.orderIds.size >= LocalSalesStoreProfile.MAX_OPEN_WORK ->
-                    ProposedOutcome.Reject("sales.stock.capacity_required",
-                        LocalSalesResultCodec.encode(LocalSalesResultV1.Unavailable(LocalSalesUnavailable.CAPACITY_REQUIRED)))
-                else -> {
-                    val rule = try {
-                        Orders.acceptedHandoffOrder(
-                            command.actorId, cut.order.value, request.expectedOrderRevision,
-                            request.handoffId, request.evidence.domain(command.actorId),
-                        )
-                        return false
-                    } catch (violation: SalesRuleViolation) {
-                        violation.rule
+            if (!historicalCustodianPresent(command, command.actorId)) {
+                ProposedOutcome.Reject("sales.stock.unavailable",
+                    LocalSalesResultCodec.encode(LocalSalesResultV1.Unavailable(LocalSalesUnavailable.SOURCE_REQUIRED)))
+            } else {
+                val recipient = sources.work(command.actorId)
+                when {
+                    !sources.acceptsNewWork(command.actorId) ->
+                        ProposedOutcome.Reject("sales.stock.rule_rejected",
+                            LocalSalesResultCodec.encode(LocalSalesResultV1.Rejected(SalesRule.CLOSING_BLOCKED)))
+                    command.claim(LocalSalesStoreProfile.unique("handoff_offer", request.handoffId)) != request.orderId ->
+                        ProposedOutcome.Reject("sales.stock.rule_rejected",
+                            LocalSalesResultCodec.encode(LocalSalesResultV1.Rejected(SalesRule.HANDOFF_CONFLICT)))
+                    command.claim(LocalSalesStoreProfile.unique("handoff_acceptance", request.handoffId)) != null ->
+                        ProposedOutcome.Reject("sales.stock.rule_rejected",
+                            LocalSalesResultCodec.encode(LocalSalesResultV1.Rejected(SalesRule.DUPLICATE_SOURCE_ALLOCATION)))
+                    recipient.value.orderIds.size >= LocalSalesStoreProfile.MAX_OPEN_WORK ->
+                        ProposedOutcome.Reject("sales.stock.capacity_required",
+                            LocalSalesResultCodec.encode(LocalSalesResultV1.Unavailable(LocalSalesUnavailable.CAPACITY_REQUIRED)))
+                    else -> {
+                        val rule = try {
+                            Orders.acceptedHandoffOrder(
+                                command.actorId, cut.order.value, request.expectedOrderRevision,
+                                request.handoffId, request.evidence.domain(command.actorId),
+                            )
+                            return false
+                        } catch (violation: SalesRuleViolation) {
+                            violation.rule
+                        }
+                        ProposedOutcome.Reject("sales.stock.rule_rejected",
+                            LocalSalesResultCodec.encode(LocalSalesResultV1.Rejected(rule)))
                     }
-                    ProposedOutcome.Reject("sales.stock.rule_rejected",
-                        LocalSalesResultCodec.encode(LocalSalesResultV1.Rejected(rule)))
                 }
             }
         }
         is LocalCollectionStockRequestV2.Begin -> {
-            val session = sources.cashSession(request.sessionId)
-            if (command.aggregateSource(LocalSalesStoreProfile.key(LocalSalesStoreProfile.COLLECTION_KIND, request.collectionId)) != null ||
-                command.claim(LocalSalesStoreProfile.unique("collection", request.collectionId)) != null) return false
-            val lines = checkNotNull(order.stockRequirements.normalizedLines).map {
-                LocalStockAllocationRequest(it.portionId, it.skuId, it.warehouseId, it.quantity, it.serialId)
-            }
-            val definitions = quotes.reservationBefore(command, lines)
-            val demand = LocalStockReservationDemand(request.reservationId, CollectionBinding(order.id, order.quote.revision,
-                request.collectionId, command.actorId, CollectionExposure.UNKNOWN), order.id, order.quote.revision.next(),
-                lines, request.reservationExpiresAt)
-            if (requireNativeRetailInsufficiency(command, demand, definitions, stock)) {
+            if (!historicalCashSessionPresent(command, request.sessionId)) {
                 ProposedOutcome.Reject("sales.stock.unavailable",
-                    LocalSalesResultCodec.encode(LocalSalesResultV1.Unavailable(LocalSalesUnavailable.STOCK_REQUIRED)))
+                    LocalSalesResultCodec.encode(LocalSalesResultV1.Unavailable(LocalSalesUnavailable.SOURCE_REQUIRED)))
             } else {
-                val rule = when {
-                    order.revision != request.expectedOrderRevision -> SalesRule.REVISION_CONFLICT
-                    order.ownerId != command.actorId -> SalesRule.OWNER_REQUIRED
-                    session.revision != request.expectedSessionRevision -> SalesRule.REVISION_CONFLICT
-                    session.custodianId != command.actorId -> SalesRule.OWNER_REQUIRED
-                    session.status != CashSessionStatus.OPEN -> SalesRule.INVALID_STATE
-                    order.collectionId != null || order.paidSaleId != null -> SalesRule.PAYABLE_LOCKED
-                    order.handoff != null -> SalesRule.HANDOFF_CONFLICT
-                    else -> return false
+                val session = sources.cashSession(request.sessionId)
+                if (command.aggregateSource(LocalSalesStoreProfile.key(LocalSalesStoreProfile.COLLECTION_KIND, request.collectionId)) != null ||
+                    command.claim(LocalSalesStoreProfile.unique("collection", request.collectionId)) != null) return false
+                val lines = checkNotNull(order.stockRequirements.normalizedLines).map {
+                    LocalStockAllocationRequest(it.portionId, it.skuId, it.warehouseId, it.quantity, it.serialId)
                 }
-                ProposedOutcome.Reject("sales.stock.rule_rejected",
-                    LocalSalesResultCodec.encode(LocalSalesResultV1.Rejected(rule)))
+                val definitions = quotes.reservationBefore(command, lines)
+                val demand = LocalStockReservationDemand(request.reservationId, CollectionBinding(order.id, order.quote.revision,
+                    request.collectionId, command.actorId, CollectionExposure.UNKNOWN), order.id, order.quote.revision.next(),
+                    lines, request.reservationExpiresAt)
+                if (requireNativeRetailInsufficiency(command, demand, definitions, stock)) {
+                    ProposedOutcome.Reject("sales.stock.unavailable",
+                        LocalSalesResultCodec.encode(LocalSalesResultV1.Unavailable(LocalSalesUnavailable.STOCK_REQUIRED)))
+                } else {
+                    val rule = when {
+                        order.revision != request.expectedOrderRevision -> SalesRule.REVISION_CONFLICT
+                        order.ownerId != command.actorId -> SalesRule.OWNER_REQUIRED
+                        session.revision != request.expectedSessionRevision -> SalesRule.REVISION_CONFLICT
+                        session.custodianId != command.actorId -> SalesRule.OWNER_REQUIRED
+                        session.status != CashSessionStatus.OPEN -> SalesRule.INVALID_STATE
+                        order.collectionId != null || order.paidSaleId != null -> SalesRule.PAYABLE_LOCKED
+                        order.handoff != null -> SalesRule.HANDOFF_CONFLICT
+                        else -> return false
+                    }
+                    ProposedOutcome.Reject("sales.stock.rule_rejected",
+                        LocalSalesResultCodec.encode(LocalSalesResultV1.Rejected(rule)))
+                }
             }
         }
         is LocalCollectionStockRequestV2.CancelOrder -> {
@@ -236,6 +300,10 @@ internal suspend fun joinNormalizedStockRejectionHistory(command: RuntimeHistori
                 LocalSalesResultCodec.encode(LocalSalesResultV1.Rejected(rule)))
         }
         is LocalCollectionStockRequestV2.AtomicCounterCheckout -> {
+            if (!historicalCashSessionPresent(command, request.sessionId)) {
+                ProposedOutcome.Reject("sales.stock.unavailable",
+                    LocalSalesResultCodec.encode(LocalSalesResultV1.Unavailable(LocalSalesUnavailable.SOURCE_REQUIRED)))
+            } else {
             val session = sources.cashSession(request.sessionId)
             val preRule = when {
                 order.revision != request.expectedOrderRevision || session.revision != request.expectedSessionRevision -> SalesRule.REVISION_CONFLICT
@@ -342,6 +410,7 @@ internal suspend fun joinNormalizedStockRejectionHistory(command: RuntimeHistori
                     return false
                 }
             }
+            }
         }
         else -> return false
     }
@@ -349,3 +418,37 @@ internal suspend fun joinNormalizedStockRejectionHistory(command: RuntimeHistori
         RecoveryResourceKey(RecoveryResourceKind.AUTHORIZATION, command.actorId)))
     return true
 }
+
+private suspend fun historicalSourcePresent(command: RuntimeHistoricalCommand, key: AggregateKey,
+    sourceClaims: List<ClaimKey>, companionKeys: List<AggregateKey> = emptyList()): Boolean {
+    if (command.aggregateSource(key) != null) return true
+    check(sourceClaims.all { command.claim(it) == null } && companionKeys.all { command.aggregateSource(it) == null }) {
+        "sales.source.incomplete"
+    }
+    return false
+}
+
+private suspend fun historicalCustodianPresent(command: RuntimeHistoricalCommand, id: com.ukkera.pos.types.DomainId): Boolean =
+    historicalSourcePresent(command, LocalSalesStoreProfile.key(LocalSalesStoreProfile.CUSTODIAN_KIND, id),
+        listOf(configuredClaim(LocalSalesStoreProfile.CUSTODIAN_KIND, id), LocalSalesStoreProfile.activeCustodian(id)),
+        listOf(LocalSalesStoreProfile.key(LocalSalesStoreProfile.WORK_KIND, id)))
+
+private suspend fun historicalOrderPresent(command: RuntimeHistoricalCommand, id: com.ukkera.pos.types.DomainId): Boolean {
+    val key = LocalSalesStoreProfile.key(LocalSalesStoreProfile.ORDER_KIND, id)
+    return historicalSourcePresent(command, key,
+        listOf(LocalSalesStoreProfile.unique("order", id), LocalSalesStoreProfile.unique("sale_order", id)),
+        listOf(LocalSalesStoreProfile.key(LocalSalesStoreProfile.ORDER_CONTEXT_KIND, id), commerceLinkKey(key)))
+}
+
+private suspend fun historicalCollectionPresent(command: RuntimeHistoricalCommand, id: com.ukkera.pos.types.DomainId): Boolean {
+    val key = LocalSalesStoreProfile.key(LocalSalesStoreProfile.COLLECTION_KIND, id)
+    return historicalSourcePresent(command, key,
+        listOf(LocalSalesStoreProfile.unique("collection", id)),
+        listOf(commerceLinkKey(key)))
+}
+
+private suspend fun historicalCashSessionPresent(command: RuntimeHistoricalCommand, id: com.ukkera.pos.types.DomainId): Boolean =
+    historicalSourcePresent(command, CashNonSaleStoreProfile.sessionKey(id),
+        listOf(LocalSalesStoreProfile.unique("cash_session", id), cashCountHistoryClaim(id)),
+        listOf(LocalSalesStoreProfile.key(LocalSalesStoreProfile.CLOSING_COUNT_INDEX_KIND, id),
+            LocalSalesStoreProfile.key(LocalSafeFloatCodec.SESSION_INDEX_KIND, id)))

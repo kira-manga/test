@@ -126,6 +126,13 @@ private suspend fun configureSafe(request: LocalCashRequestV1.ConfigureSafe, vie
     val claim = configuredClaim(kind, request.custodyId)
     val exists = view.aggregate(LocalSalesStoreProfile.key(kind, request.custodyId)) != null || view.claim(claim) != null
     // A named operational custodian must already be explicitly provisioned.
+    if (!localCustodianSourcePresent(view, request.custodianId)) {
+        return LocalSalesPrepared(context, SecurityAction.CASH_CONFIGURE, request.custodyId, Revision(0),
+            context.originalActorId, "cash.configure.safe",
+            resources = setOf(cashResource(request.custodyId), cashResource(request.custodianId))) { _, _ ->
+            salesUnavailable(LocalSalesUnavailable.SOURCE_REQUIRED)
+        }
+    }
     LocalSalesStorage.custodian(view, request.custodianId)
     return LocalSalesPrepared(context, SecurityAction.CASH_CONFIGURE, request.custodyId, Revision(0), context.originalActorId,
         "cash.configure.safe", resources = setOf(cashResource(request.custodyId), cashResource(request.custodianId))) { _, _ ->
@@ -143,7 +150,8 @@ private suspend fun open(request: LocalCashRequestV1.Open, view: CommandReadView
     // miss (including the custodian's claims/work companion), then let the SAME bound current
     // CASH_OPEN authorization run before publishing a refusal. Never seed a default custodian,
     // grant cash rights, or turn a surviving orphan/invalid protected row into this outcome.
-    if (!localCustodianSourcePresent(view, context.originalActorId)) {
+    if (!localCustodianSourcePresent(view, context.originalActorId) ||
+        !localDrawerSourcePresent(view, request.drawerId)) {
         return LocalSalesPrepared(context, SecurityAction.CASH_OPEN, request.drawerId, request.expectedDrawerRevision,
             context.originalActorId, "cash.open", request.opening,
             setOf(cashResource(request.drawerId), cashResource(context.originalActorId),
@@ -190,6 +198,13 @@ private suspend fun open(request: LocalCashRequestV1.Open, view: CommandReadView
 }
 
 private suspend fun nonSale(request: LocalCashRequestV1.NonSale, view: CommandReadView, context: CommandContext): PreparedMutation {
+    if (!localCashSessionSourcePresent(view, request.sessionId)) {
+        return LocalSalesPrepared(context, SecurityAction.CASH_MOVE, request.sessionId, request.expectedRevision,
+            context.originalActorId, request.kind.reasonCode, request.amount,
+            setOf(cashResource(request.sessionId), cashResource(request.sourceId))) { _, _ ->
+            salesUnavailable(LocalSalesUnavailable.SOURCE_REQUIRED)
+        }
+    }
     val cut = LocalSalesStorage.cash(view, request.sessionId)
     val source = CashNonSaleStoreProfile.cashSourceClaim(request.sourceId)
     val exists = financialSourceAllocated(view, request.sourceId)
@@ -215,6 +230,12 @@ private suspend fun nonSale(request: LocalCashRequestV1.NonSale, view: CommandRe
 }
 
 private suspend fun beginClosing(request: LocalCashRequestV1.BeginClosing, view: CommandReadView, context: CommandContext): PreparedMutation {
+    if (!localCashSessionSourcePresent(view, request.sessionId)) {
+        return LocalSalesPrepared(context, SecurityAction.CASH_CLOSE, request.sessionId, request.expectedRevision,
+            context.originalActorId, "cash.close.begin", resources = setOf(cashResource(request.sessionId))) { _, _ ->
+            salesUnavailable(LocalSalesUnavailable.SOURCE_REQUIRED)
+        }
+    }
     val cut = LocalSalesStorage.cash(view, request.sessionId)
     val foodWork = foodClosingWork(view, cut.session.value.custodianId)
     val foodIds = (foodWork as? FoodClosingWork.Observed)?.blockingWorkIds.orEmpty()
@@ -231,6 +252,12 @@ private suspend fun beginClosing(request: LocalCashRequestV1.BeginClosing, view:
 }
 
 private suspend fun cancelClosing(request: LocalCashRequestV1.CancelClosing, view: CommandReadView, context: CommandContext): PreparedMutation {
+    if (!localCashSessionSourcePresent(view, request.sessionId)) {
+        return LocalSalesPrepared(context, SecurityAction.CASH_CLOSE, request.sessionId, request.expectedRevision,
+            context.originalActorId, "cash.close.cancel", resources = setOf(cashResource(request.sessionId))) { _, _ ->
+            salesUnavailable(LocalSalesUnavailable.SOURCE_REQUIRED)
+        }
+    }
     val cut = LocalSalesStorage.cash(view, request.sessionId)
     val count = LocalCashCountStorage.head(view, cut.session.value)
     return LocalSalesPrepared(context, SecurityAction.CASH_CLOSE, request.sessionId, request.expectedRevision,
@@ -241,6 +268,14 @@ private suspend fun cancelClosing(request: LocalCashRequestV1.CancelClosing, vie
 }
 
 private suspend fun submitClose(request: LocalCashRequestV1.SubmitClose, view: CommandReadView, context: CommandContext): PreparedMutation {
+    if (!localCashSessionSourcePresent(view, request.sessionId) ||
+        (request.receivingCustodyId != null && !localSafeSourcePresent(view, request.receivingCustodyId))) {
+        return LocalSalesPrepared(context, SecurityAction.CASH_CLOSE, request.sessionId, request.expectedRevision,
+            context.originalActorId, "cash.close.submit", request.counted,
+            setOf(cashResource(request.sessionId)) + listOfNotNull(request.receivingCustodyId?.let(::cashResource))) { _, _ ->
+            salesUnavailable(LocalSalesUnavailable.SOURCE_REQUIRED)
+        }
+    }
     val cut = LocalSalesStorage.cash(view, request.sessionId)
     val count = LocalCashCountStorage.head(view, cut.session.value)
     val foodWork = foodClosingWork(view, cut.session.value.custodianId)
@@ -295,6 +330,12 @@ private suspend fun submitClose(request: LocalCashRequestV1.SubmitClose, view: C
 }
 
 private suspend fun review(request: LocalCashRequestV1.Review, view: CommandReadView, context: CommandContext): PreparedMutation {
+    if (!localCashSessionSourcePresent(view, request.sessionId)) {
+        return LocalSalesPrepared(context, SecurityAction.CASH_REVIEW, request.sessionId, request.expectedRevision,
+            context.originalActorId, "cash.close.review", resources = setOf(cashResource(request.sessionId))) { _, _ ->
+            salesUnavailable(LocalSalesUnavailable.SOURCE_REQUIRED)
+        }
+    }
     val cut = LocalSalesStorage.cash(view, request.sessionId)
     return LocalSalesPrepared(context, SecurityAction.CASH_REVIEW, request.sessionId, request.expectedRevision,
         cut.session.value.custodianId, "cash.close.review", resources = cashResources(cut)) { command, _ ->
@@ -304,6 +345,13 @@ private suspend fun review(request: LocalCashRequestV1.Review, view: CommandRead
 }
 
 private suspend fun dropToSafe(request: LocalCashRequestV1.DropToSafe, view: CommandReadView, context: CommandContext): PreparedMutation {
+    if (!localCashSessionSourcePresent(view, request.sessionId) || !localSafeSourcePresent(view, request.receivingCustodyId)) {
+        return LocalSalesPrepared(context, SecurityAction.CASH_TRANSFER, request.sessionId, request.expectedRevision,
+            context.originalActorId, "cash.safe.send", request.amount,
+            setOf(cashResource(request.sessionId), cashResource(request.receivingCustodyId), cashResource(request.transferId))) { _, _ ->
+            salesUnavailable(LocalSalesUnavailable.SOURCE_REQUIRED)
+        }
+    }
     val cut = LocalSalesStorage.cash(view, request.sessionId)
     val safe = LocalSalesStorage.safe(view, request.receivingCustodyId)
     val transferClaim = LocalSalesStoreProfile.unique("safe_transfer", request.transferId)
@@ -338,6 +386,12 @@ private suspend fun dropToSafe(request: LocalCashRequestV1.DropToSafe, view: Com
 }
 
 private suspend fun receiveSafe(request: LocalCashRequestV1.ReceiveSafe, view: CommandReadView, context: CommandContext): PreparedMutation {
+    if (!localTransferSourcePresent(view, request.transferId)) {
+        return LocalSalesPrepared(context, SecurityAction.CASH_RECEIVE, request.transferId, request.expectedTransferRevision,
+            context.originalActorId, "cash.safe.receive", resources = setOf(cashResource(request.transferId))) { _, _ ->
+            salesUnavailable(LocalSalesUnavailable.SOURCE_REQUIRED)
+        }
+    }
     val transfer = LocalSalesStorage.transfer(view, request.transferId)
     val cut = LocalSalesStorage.cash(view, transfer.value.senderSessionId)
     val safe = LocalSalesStorage.safe(view, transfer.value.receivingCustodyId)

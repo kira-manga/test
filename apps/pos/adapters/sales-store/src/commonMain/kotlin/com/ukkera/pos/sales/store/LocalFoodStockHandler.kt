@@ -290,6 +290,10 @@ public class LocalFoodStockHandler(private val stock: LocalStockRepository, priv
         foodFinancialRule(foodRead(view, LocalFoodProfileV1.ORDER, request.orderId) == null, SalesRule.DUPLICATE_SOURCE_ALLOCATION)
         val owner = foodOpenOwnerIndex(view, context.originalActorId)
         val admission = foodWorkAdmission(view, context.originalActorId)
+        if (!admission.sourcePresent) {
+            return StreamedMutationDecision.Reject("food.stock.unavailable",
+                localSalesEncode(LocalFoodResultV1("food.stock.unavailable", null, null), LocalFoodResultV1.serializer()))
+        }
         foodFinancialRule(admission.accepting, SalesRule.CLOSING_BLOCKED)
         val priorIds = foodOpenOrderIds(owner)
         foodFinancialRule(request.orderId !in priorIds, SalesRule.DUPLICATE_SOURCE_ALLOCATION)
@@ -334,6 +338,7 @@ public class LocalFoodStockHandler(private val stock: LocalStockRepository, priv
         foodFinancialOwner(context, order, request.expectedOrderRevision)
         foodFinancialRule(order.value.financialCollectionId == null, SalesRule.PAYABLE_LOCKED)
         val admission = foodWorkAdmission(view, context.originalActorId)
+        if (!admission.sourcePresent) return null
         foodFinancialRule(admission.accepting, SalesRule.CLOSING_BLOCKED)
         foodCapacity(order.value.portionIds.size + request.portions.size <= LocalFoodProfileV1.MAX_ORDER_PORTIONS)
         val prior = quotedCurrentOrder(view, order, source)
@@ -422,6 +427,10 @@ public class LocalFoodStockHandler(private val stock: LocalStockRepository, priv
         } else foodFinancialRule(foodRead(view, LocalFoodProfileV1.ORDER, orderId) == null, SalesRule.DUPLICATE_SOURCE_ALLOCATION)
         val owner = order?.ownerIndex ?: foodOpenOwnerIndex(view, context.originalActorId)
         val admission = foodWorkAdmission(view, context.originalActorId)
+        if (!admission.sourcePresent) {
+            return StreamedMutationDecision.Reject("food.stock.unavailable",
+                localSalesEncode(LocalFoodResultV1("food.stock.unavailable", null, null), LocalFoodResultV1.serializer()))
+        }
         foodFinancialRule(admission.accepting, SalesRule.CLOSING_BLOCKED)
         val selections = when (request) { is LocalFoodRequestV1.Create -> request.portions; is LocalFoodRequestV1.Add -> request.portions; else -> error("food.stock.create_or_add") }
         foodCapacity((order?.value?.portionIds?.size ?: 0) + selections.size <= LocalFoodProfileV1.MAX_ORDER_PORTIONS)
@@ -470,6 +479,10 @@ public class LocalFoodStockHandler(private val stock: LocalStockRepository, priv
         val quote = foodFinancialQuote(request.orderId, batches.map { it.envelope })
         check(quote.portionIds == order.value.portionIds && quote.payable == order.value.originalQuotedTotal)
         foodFinancialRule(portions.none { it.requireRouted().preparation.status in foodChargeDecisionStates }, SalesRule.INVALID_STATE)
+        if (!localCashSessionSourcePresent(view, request.sessionId)) {
+            return StreamedMutationDecision.Reject("food.stock.unavailable",
+                localSalesEncode(LocalFoodFinancialResultV1("food.stock.unavailable", null), LocalFoodFinancialResultV1.serializer(), 16_384))
+        }
         val cash = LocalSalesStorage.cash(view, request.sessionId)
         foodFinancialRule(foodFinancialRead(view, LocalFoodFinancialProfileV1.COLLECTION, request.collectionId) == null, SalesRule.DUPLICATE_SOURCE_ALLOCATION)
         // Only literal routed before rows can carry prior stock. A quoted before is never replaced

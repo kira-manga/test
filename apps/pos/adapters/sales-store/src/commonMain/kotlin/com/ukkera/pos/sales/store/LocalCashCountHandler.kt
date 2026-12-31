@@ -20,6 +20,13 @@ import com.ukkera.pos.types.Revision
 
 internal suspend fun recordClosingCount(request: LocalCashRequestV1.RecordClosingCount,
     view: CommandReadView, context: CommandContext): PreparedMutation {
+    if (!localCashSessionSourcePresent(view, request.sessionId)) {
+        return LocalSalesPrepared(context, SecurityAction.CASH_CLOSE, request.sessionId, request.expectedRevision,
+            context.originalActorId, "cash.close.count", request.counted,
+            setOf(cashResource(request.sessionId), cashResource(request.evidence.evidenceId))) { _, _ ->
+            salesUnavailable(LocalSalesUnavailable.SOURCE_REQUIRED)
+        }
+    }
     val cut = LocalSalesStorage.cash(view, request.sessionId)
     val head = LocalCashCountStorage.head(view, cut.session.value)
     val id = request.evidence.evidenceId
@@ -56,6 +63,14 @@ internal suspend fun recordClosingCount(request: LocalCashRequestV1.RecordClosin
 
 internal suspend fun deliverCountedClose(request: LocalCashRequestV1.DeliverCountedClose,
     view: CommandReadView, context: CommandContext): PreparedMutation {
+    if (!localCashSessionSourcePresent(view, request.sessionId) || !localSafeSourcePresent(view, request.receivingCustodyId)) {
+        return LocalSalesPrepared(context, SecurityAction.CASH_TRANSFER, request.sessionId, request.expectedRevision,
+            context.originalActorId, "cash.close.deliver", request.counted - request.retainedFloat,
+            setOf(cashResource(request.sessionId), cashResource(request.countId), cashResource(request.transferId),
+                cashResource(request.receivingCustodyId))) { _, _ ->
+            salesUnavailable(LocalSalesUnavailable.SOURCE_REQUIRED)
+        }
+    }
     val cut = LocalSalesStorage.cash(view, request.sessionId)
     val head = LocalCashCountStorage.head(view, cut.session.value)
     val safe = LocalSalesStorage.safe(view, request.receivingCustodyId)
@@ -95,6 +110,13 @@ internal suspend fun deliverCountedClose(request: LocalCashRequestV1.DeliverCoun
 
 internal suspend fun submitCountedClose(request: LocalCashRequestV1.SubmitCountedClose,
     view: CommandReadView, context: CommandContext): PreparedMutation {
+    if (!localCashSessionSourcePresent(view, request.sessionId)) {
+        return LocalSalesPrepared(context, SecurityAction.CASH_CLOSE, request.sessionId, request.expectedRevision,
+            context.originalActorId, "cash.close.submit-counted", request.counted,
+            setOf(cashResource(request.sessionId), cashResource(request.countId))) { _, _ ->
+            salesUnavailable(LocalSalesUnavailable.SOURCE_REQUIRED)
+        }
+    }
     val cut = LocalSalesStorage.cash(view, request.sessionId)
     val head = LocalCashCountStorage.head(view, cut.session.value)
     val foodWork = foodClosingWork(view, cut.session.value.custodianId)

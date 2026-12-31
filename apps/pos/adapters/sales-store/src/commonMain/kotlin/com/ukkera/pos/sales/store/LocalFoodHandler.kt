@@ -112,6 +112,7 @@ public class LocalFoodHandler(private val stock: LocalStockRepository, private v
             setOf(orderResource(request.orderId), orderResource(context.originalActorId), orderResource(batchId)) +
                 request.portions.map { orderResource(it.portionId) } + admission.resources + source?.recoveryResources.orEmpty()) { at ->
             if (exists || portionExists) return@FoodPrepared foodReject("food.identity.used")
+            if (!admission.sourcePresent) return@FoodPrepared foodReject("food.custodian.source_required")
             if (!admission.accepting) return@FoodPrepared foodReject("food.owner.closing")
             if (foodOpenOrderIds(owner).size >= LocalFoodProfileV1.MAX_ACTIVE_INDEX) return@FoodPrepared foodReject("food.capacity.required")
             if (source == null) return@FoodPrepared foodReject("food.recipe.current_source_required")
@@ -147,6 +148,7 @@ public class LocalFoodHandler(private val stock: LocalStockRepository, private v
             foodResources(order) + request.portions.map { orderResource(it.portionId) } +
                 orderResource(DomainId(context.operationId.value)) + admission.resources + source?.recoveryResources.orEmpty()) { at ->
             ownerOrder(context, order, request.expectedOrderRevision)
+            if (!admission.sourcePresent) return@FoodPrepared foodReject("food.custodian.source_required")
             if (!admission.accepting) return@FoodPrepared foodReject("food.owner.closing")
             if (exists) return@FoodPrepared foodReject("food.identity.used")
             if (order.value.portionIds.size + request.portions.size > LocalFoodProfileV1.MAX_ORDER_PORTIONS) return@FoodPrepared foodReject("food.capacity.required")
@@ -363,10 +365,11 @@ private fun ownerOrder(context: CommandContext, order: FoodOrderCut, expected: R
     foodRule(order.value.handoff == null, SalesRule.HANDOFF_CONFLICT)
 }
 
-internal class FoodWorkAdmission(val accepting: Boolean, val resources: Set<RecoveryResourceKey>)
+internal class FoodWorkAdmission(val accepting: Boolean, val resources: Set<RecoveryResourceKey>, val sourcePresent: Boolean = true)
 internal suspend fun foodWorkAdmission(view: CommandReadView, ownerId: DomainId): FoodWorkAdmission {
-    val assignment = LocalSalesStorage.custodian(view, ownerId)
     val resources = setOf(cashResource(ownerId), orderResource(ownerId), RecoveryResourceKey(RecoveryResourceKind.AUTHORIZATION, ownerId))
+    if (!localCustodianSourcePresent(view, ownerId)) return FoodWorkAdmission(false, resources, sourcePresent = false)
+    val assignment = LocalSalesStorage.custodian(view, ownerId)
     val sessionId = assignment.value.activeSessionId ?: return FoodWorkAdmission(true, resources)
     val cash = LocalSalesStorage.cash(view, sessionId)
     return FoodWorkAdmission(cash.session.value.status == CashSessionStatus.OPEN, resources + cashResources(cash))

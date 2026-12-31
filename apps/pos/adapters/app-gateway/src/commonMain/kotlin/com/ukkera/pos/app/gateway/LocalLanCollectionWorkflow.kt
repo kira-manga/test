@@ -78,7 +78,10 @@ private fun requireLanCollectionOutcome(request: LocalCollectionStockRequestV2, 
     val valid = when (result) {
         is LocalSalesResultV1.Rejected -> !committed && code == "sales.stock.rule_rejected"
         is LocalSalesResultV1.Unavailable -> !committed && when (code) {
-            "sales.stock.quote_unavailable", "sales.stock.unavailable" -> result.reason == LocalSalesUnavailable.STOCK_REQUIRED
+            "sales.stock.quote_unavailable" -> result.reason == LocalSalesUnavailable.STOCK_REQUIRED
+            "sales.stock.unavailable" -> result.reason == LocalSalesUnavailable.STOCK_REQUIRED ||
+                result.reason == LocalSalesUnavailable.SOURCE_REQUIRED
+            "sales.stock.source_required" -> result.reason == LocalSalesUnavailable.SOURCE_REQUIRED
             "sales.stock.capacity_required" -> result.reason == LocalSalesUnavailable.CAPACITY_REQUIRED
             else -> false
         }

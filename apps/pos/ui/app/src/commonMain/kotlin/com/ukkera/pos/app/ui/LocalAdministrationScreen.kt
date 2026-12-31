@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import com.ukkera.pos.app.CashHandlingEnableNotice
 import com.ukkera.pos.app.EntryViewModel
 import com.ukkera.pos.app.LocalAdministrationBusy
 import com.ukkera.pos.app.LocalEmployeeCreationObservation
@@ -752,6 +753,60 @@ internal fun LocalAdministrationScreen(
                                         modifier = Modifier.touchTarget(),
                                     ) {
                                         Text(posText(Res.string.pos_admin_disable_account_en, Res.string.pos_admin_disable_account_ar))
+                                    }
+                                    if (area == AppArea.PEOPLE && controller.canConfigureCashHandling) {
+                                        OutlinedButton(
+                                            onClick = { controller.enableCashHandling(view, token) },
+                                            enabled = state.canPrepare && detail.account.enabled,
+                                            shape = RoundedCornerShape(10.dp),
+                                            modifier = Modifier.touchTarget().testTag("admin-enable-cash-handling-button"),
+                                        ) {
+                                            Text(
+                                                posText(
+                                                    Res.string.pos_w15_admin_enable_cash_handling_en,
+                                                    Res.string.pos_w15_admin_enable_cash_handling_ar,
+                                                ),
+                                            )
+                                        }
+                                    }
+                                }
+                                state.cashHandlingNotice?.let { cashNotice ->
+                                    when (cashNotice) {
+                                        CashHandlingEnableNotice.ENABLED -> Notice(
+                                            posText(
+                                                Res.string.pos_w15_admin_cash_handling_enabled_en,
+                                                Res.string.pos_w15_admin_cash_handling_enabled_ar,
+                                            ),
+                                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                                        )
+                                        CashHandlingEnableNotice.ALREADY_ENABLED -> Notice(
+                                            posText(
+                                                Res.string.pos_w15_admin_cash_handling_already_enabled_en,
+                                                Res.string.pos_w15_admin_cash_handling_already_enabled_ar,
+                                            ),
+                                            info = true,
+                                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                                        )
+                                        CashHandlingEnableNotice.UNAUTHORIZED -> Notice(
+                                            posText(
+                                                Res.string.pos_w15_admin_cash_handling_unauthorized_en,
+                                                Res.string.pos_w15_admin_cash_handling_unauthorized_ar,
+                                            ),
+                                            caution = true,
+                                            code = "POS-ADM-030",
+                                            screen = "administration.screen",
+                                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                                        )
+                                        CashHandlingEnableNotice.FAILED -> Notice(
+                                            posText(
+                                                Res.string.pos_w15_admin_cash_handling_failed_en,
+                                                Res.string.pos_w15_admin_cash_handling_failed_ar,
+                                            ),
+                                            caution = true,
+                                            code = "POS-ADM-031",
+                                            screen = "administration.screen",
+                                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                                        )
                                     }
                                 }
                                 if (area == AppArea.PEOPLE && onEmployeePolicyRequest != null) {

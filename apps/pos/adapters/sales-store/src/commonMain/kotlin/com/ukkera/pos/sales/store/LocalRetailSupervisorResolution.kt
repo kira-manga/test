@@ -77,6 +77,11 @@ public class LocalRetailSupervisorHandler(private val stock: LocalStockRepositor
             is LocalRetailSupervisorRequestV1.Apply -> prepareRetailApplication(request.kind, request.recordingOperationId,
                 request.phase, view, context, supervised = true)
             is LocalRetailSupervisorRequestV1.Review -> {
+                val factKey = retailJournalFactKeyV3(LocalJournalFactPhaseV3.ORIGINAL, request.originalRecordingOperationId)
+                val appKey = retailJournalApplicationKeyV3(request.originalRecordingOperationId)
+                if (!localSalesSourcePresent(view, factKey, emptyList(), listOf(appKey))) {
+                    return unavailableRetailFact(context)
+                }
                 val original = readRetailFact(view, request.originalRecordingOperationId, LocalJournalFactPhaseV3.ORIGINAL)
                 val slot = original.slot.value
                 val target = slot.target

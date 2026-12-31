@@ -1,4 +1,6 @@
+import org.gradle.jvm.tasks.Jar
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
@@ -32,5 +34,13 @@ kotlin {
         }
         jvmTest.dependencies { implementation(kotlin("test-junit")) }
     }
+}
+// JVM tests may construct database DATA, never native authority.
+evaluationDependsOn(":core:database")
+val databaseJvmMain = project(":core:database").tasks.named<KotlinCompile>("compileKotlinJvm")
+val databaseJvmJar = project(":core:database").tasks.named<Jar>("jvmJar")
+tasks.named<KotlinCompile>("compileTestKotlinJvm") {
+    friendPaths.from(databaseJvmMain.flatMap { it.destinationDirectory })
+    friendPaths.from(databaseJvmJar.flatMap { it.archiveFile })
 }
 tasks.withType<Test>().configureEach { maxHeapSize = "256m" }

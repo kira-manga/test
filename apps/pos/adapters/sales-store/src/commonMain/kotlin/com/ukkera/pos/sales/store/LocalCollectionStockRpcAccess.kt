@@ -50,8 +50,11 @@ internal suspend fun localCollectionStockRpcOriginalRequirements(stock: LocalSto
                 val result = LocalSalesResultCodec.decode(rejected.result)
                 LocalSalesResultCodec.encode(result) == rejected.result && when (rejected.code) {
                     "sales.stock.rule_rejected" -> result is LocalSalesResultV1.Rejected
-                    "sales.stock.quote_unavailable", "sales.stock.unavailable" ->
+                    "sales.stock.quote_unavailable" ->
                         result == LocalSalesResultV1.Unavailable(LocalSalesUnavailable.STOCK_REQUIRED)
+                    "sales.stock.unavailable" ->
+                        result == LocalSalesResultV1.Unavailable(LocalSalesUnavailable.STOCK_REQUIRED) ||
+                            result == LocalSalesResultV1.Unavailable(LocalSalesUnavailable.SOURCE_REQUIRED)
                     "sales.stock.capacity_required" ->
                         result == LocalSalesResultV1.Unavailable(LocalSalesUnavailable.CAPACITY_REQUIRED)
                     else -> false

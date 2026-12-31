@@ -156,6 +156,13 @@ public class LocalCollectionStockHandler(private val stock: LocalStockRepository
                     }
                 }
             }
+            is LocalCollectionStockRequestV2.ReassignOrder -> {
+                if (!localOrderSourcePresent(view, request.orderId) ||
+                    !localCustodianSourcePresent(view, request.recipientId)) {
+                    admissionRestriction = PreparedMutationAdmissionRestriction.SOURCE_UNAVAILABLE
+                }
+                emptyList()
+            }
             else -> emptyList()
         }
         return CommercePrepared(context, admission, additionalResources,
@@ -192,6 +199,9 @@ public class LocalCollectionStockHandler(private val stock: LocalStockRepository
     private suspend fun create(request: LocalCollectionStockRequestV2.CreateOrder, view: CommandReadView,
         context: CommandContext, command: SalesCommand, at: UtcInstant, sink: StreamedCommandSink,
         inventory: LocalStockRelationalTransaction): StreamedMutationDecision {
+        if (!localCustodianSourcePresent(view, context.originalActorId)) {
+            return commerceSourceUnavailable(SecurityAction.ORDER_CREATE, "custodian_missing")
+        }
         val work = LocalSalesStorage.work(view, context.originalActorId)
         requireCommerceRule(acceptsNewWork(view, context.originalActorId), SalesRule.CLOSING_BLOCKED)
         requireCommerceRule(view.aggregate(LocalSalesStoreProfile.key(LocalSalesStoreProfile.ORDER_KIND, request.orderId)) == null &&
@@ -230,6 +240,9 @@ public class LocalCollectionStockHandler(private val stock: LocalStockRepository
     private suspend fun replace(request: LocalCollectionStockRequestV2.ReplaceUnlockedOrder, view: CommandReadView,
         context: CommandContext, command: SalesCommand, at: UtcInstant, sink: StreamedCommandSink,
         inventory: LocalStockRelationalTransaction): StreamedMutationDecision {
+        if (!localOrderSourcePresent(view, request.orderId)) {
+            return commerceSourceUnavailable(SecurityAction.ORDER_EDIT, "order_missing")
+        }
         val cut = readOrder(view, request.orderId)
         val before = cut.order.value
         requireCommerceRule(before.stockRequirements.normalized, SalesRule.UNSUPPORTED_STOCK_TIMING)
@@ -265,6 +278,9 @@ public class LocalCollectionStockHandler(private val stock: LocalStockRepository
     private suspend fun cancelOrder(request: LocalCollectionStockRequestV2.CancelOrder, view: CommandReadView,
         context: CommandContext, command: SalesCommand, sink: StreamedCommandSink,
         inventory: LocalStockRelationalTransaction): StreamedMutationDecision {
+        if (!localOrderSourcePresent(view, request.orderId)) {
+            return commerceSourceUnavailable(SecurityAction.ORDER_EDIT, "order_missing")
+        }
         val cut = readOrder(view, request.orderId)
         val before = cut.order.value
         requireCommerceRule(before.stockRequirements.normalized, SalesRule.UNSUPPORTED_STOCK_TIMING)
@@ -287,6 +303,12 @@ public class LocalCollectionStockHandler(private val stock: LocalStockRepository
     private suspend fun offer(request: LocalCollectionStockRequestV2.OfferHandoff, view: CommandReadView,
         context: CommandContext, command: SalesCommand, sink: StreamedCommandSink,
         inventory: LocalStockRelationalTransaction): StreamedMutationDecision {
+        if (!localOrderSourcePresent(view, request.orderId)) {
+            return commerceSourceUnavailable(SecurityAction.ORDER_HANDOFF, "order_missing")
+        }
+        if (!localCustodianSourcePresent(view, request.recipientId)) {
+            return commerceSourceUnavailable(SecurityAction.ORDER_HANDOFF, "recipient_custodian_missing")
+        }
         val cut = readOrder(view, request.orderId)
         requireCommerceRule(cut.order.value.stockRequirements.normalized, SalesRule.UNSUPPORTED_STOCK_TIMING)
         LocalSalesStorage.custodian(view, request.recipientId)
@@ -313,6 +335,9 @@ public class LocalCollectionStockHandler(private val stock: LocalStockRepository
     private suspend fun cancel(request: LocalCollectionStockRequestV2.CancelHandoff, view: CommandReadView,
         context: CommandContext, command: SalesCommand, sink: StreamedCommandSink,
         inventory: LocalStockRelationalTransaction): StreamedMutationDecision {
+        if (!localOrderSourcePresent(view, request.orderId)) {
+            return commerceSourceUnavailable(SecurityAction.ORDER_HANDOFF, "order_missing")
+        }
         val cut = readOrder(view, request.orderId)
         requireCommerceRule(cut.order.value.stockRequirements.normalized, SalesRule.UNSUPPORTED_STOCK_TIMING)
         requireCommerceRule(view.claim(LocalSalesStoreProfile.unique("handoff_offer", request.handoffId)) == request.orderId, SalesRule.HANDOFF_CONFLICT)
@@ -332,6 +357,12 @@ public class LocalCollectionStockHandler(private val stock: LocalStockRepository
     private suspend fun accept(request: LocalCollectionStockRequestV2.AcceptHandoff, view: CommandReadView,
         context: CommandContext, command: SalesCommand, sink: StreamedCommandSink,
         inventory: LocalStockRelationalTransaction): StreamedMutationDecision {
+        if (!localOrderSourcePresent(view, request.orderId)) {
+            return commerceSourceUnavailable(SecurityAction.ORDER_HANDOFF, "order_missing")
+        }
+        if (!localCustodianSourcePresent(view, context.originalActorId)) {
+            return commerceSourceUnavailable(SecurityAction.ORDER_HANDOFF, "custodian_missing")
+        }
         val cut = readOrder(view, request.orderId)
         requireCommerceRule(cut.order.value.stockRequirements.normalized, SalesRule.UNSUPPORTED_STOCK_TIMING)
         val recipient = LocalSalesStorage.work(view, context.originalActorId)
@@ -367,6 +398,12 @@ public class LocalCollectionStockHandler(private val stock: LocalStockRepository
     private suspend fun reassign(request: LocalCollectionStockRequestV2.ReassignOrder, view: CommerceLoan,
         context: CommandContext, command: SalesCommand, sink: StreamedCommandSink,
         inventory: LocalStockRelationalTransaction): StreamedMutationDecision {
+        if (!localOrderSourcePresent(view, request.orderId)) {
+            return commerceSourceUnavailable(SecurityAction.ORDER_REASSIGN, "order_missing")
+        }
+        if (!localCustodianSourcePresent(view, request.recipientId)) {
+            return commerceSourceUnavailable(SecurityAction.ORDER_REASSIGN, "recipient_custodian_missing")
+        }
         val cut = readOrder(view, request.orderId)
         val before = cut.order.value
         if (cut.context.value.selection.activity !in setOf(LocalSalesActivity.CLOTHING, LocalSalesActivity.SUPERMARKET))
@@ -418,6 +455,12 @@ public class LocalCollectionStockHandler(private val stock: LocalStockRepository
     private suspend fun begin(request: LocalCollectionStockRequestV2.Begin, view: CommandReadView,
         context: CommandContext, command: SalesCommand, at: UtcInstant, sink: StreamedCommandSink,
         inventory: LocalStockRelationalTransaction): StreamedMutationDecision {
+        if (!localOrderSourcePresent(view, request.orderId)) {
+            return commerceSourceUnavailable(SecurityAction.COLLECTION_BEGIN, "order_missing")
+        }
+        if (!localCashSessionSourcePresent(view, request.sessionId)) {
+            return commerceSourceUnavailable(SecurityAction.COLLECTION_BEGIN, "cash_session_missing")
+        }
         val order = readOrder(view, request.orderId)
         val cash = LocalSalesStorage.cash(view, request.sessionId)
         requireCommerceRule(order.order.value.stockRequirements.normalized, SalesRule.UNSUPPORTED_STOCK_TIMING)
@@ -456,6 +499,9 @@ public class LocalCollectionStockHandler(private val stock: LocalStockRepository
     private suspend fun finalize(request: LocalCollectionStockRequestV2.Finalize, view: CommandReadView,
         context: CommandContext, command: SalesCommand, at: UtcInstant, sink: StreamedCommandSink,
         inventory: LocalStockRelationalTransaction): StreamedMutationDecision {
+        if (!localCollectionSourcePresent(view, request.collectionId)) {
+            return commerceSourceUnavailable(SecurityAction.COLLECTION_FINALIZE, "collection_missing")
+        }
         val cut = readCollection(view, request.collectionId)
         val value = cut.collection.value
         requireCommerceRule(value.orderId == request.orderId && value.stockRequirements.normalized, SalesRule.PAYABLE_LOCKED)
@@ -506,6 +552,12 @@ public class LocalCollectionStockHandler(private val stock: LocalStockRepository
     private suspend fun atomicCounterCheckout(request: LocalCollectionStockRequestV2.AtomicCounterCheckout, view: CommandReadView,
         context: CommandContext, command: SalesCommand, at: UtcInstant, sink: StreamedCommandSink,
         inventory: LocalStockRelationalTransaction): StreamedMutationDecision {
+        if (!localOrderSourcePresent(view, request.orderId)) {
+            return commerceSourceUnavailable(SecurityAction.COLLECTION_FINALIZE, "order_missing")
+        }
+        if (!localCashSessionSourcePresent(view, request.sessionId)) {
+            return commerceSourceUnavailable(SecurityAction.COLLECTION_FINALIZE, "cash_session_missing")
+        }
         val order = readOrder(view, request.orderId)
         val cash = LocalSalesStorage.cash(view, request.sessionId)
         val value = order.order.value
@@ -759,5 +811,20 @@ internal class CommercePrepared(private val context: CommandContext, admission: 
 }
 internal fun requireCommerceRule(value: Boolean, rule: SalesRule) { if (!value) throw SalesRuleViolation(rule) }
 internal fun commerceReject(code: String, bytes: StoredBytes): StreamedMutationDecision.Reject = StreamedMutationDecision.Reject(code, bytes)
+private fun commerceSourceUnavailable(action: SecurityAction, reason: String): StreamedMutationDecision.Reject {
+    PosDiag.warn(
+        component = "sales.collection",
+        event = "commerce_command_rejected",
+        fields = mapOf(
+            "action" to action.name,
+            "code" to "sales.stock.unavailable",
+            "reason" to reason,
+        ),
+    )
+    return commerceReject(
+        "sales.stock.unavailable",
+        LocalSalesResultCodec.encode(LocalSalesResultV1.Unavailable(LocalSalesUnavailable.SOURCE_REQUIRED)),
+    )
+}
 private fun commerceCapacity(): StreamedMutationDecision.Reject = commerceReject("sales.stock.capacity_required",
     LocalSalesResultCodec.encode(LocalSalesResultV1.Unavailable(LocalSalesUnavailable.CAPACITY_REQUIRED)))

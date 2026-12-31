@@ -133,7 +133,7 @@ public class LocalNonphysicalHistoryProducer(private val stock: LocalStockReposi
             is LocalCollectionStockRequestV2.CancelOrder,
             is LocalCollectionStockRequestV2.OfferHandoff, is LocalCollectionStockRequestV2.CancelHandoff,
             is LocalCollectionStockRequestV2.AcceptHandoff, is LocalCollectionStockRequestV2.Begin,
-            is LocalCollectionStockRequestV2.AtomicCounterCheckout ->
+            is LocalCollectionStockRequestV2.Finalize, is LocalCollectionStockRequestV2.AtomicCounterCheckout ->
                 joinNormalizedStockRejectionHistory(command, stock, originalQuotes, tenderPolicies)
             else -> false
         }

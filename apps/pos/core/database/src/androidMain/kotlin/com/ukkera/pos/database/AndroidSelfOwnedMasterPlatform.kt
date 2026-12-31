@@ -38,9 +38,16 @@ internal object AndroidSelfOwnedMasterNativeOwner : SelfOwnedMasterNativeOwner {
     override fun toString(): String = "AndroidSelfOwnedMasterNativeOwner([REDACTED])"
 }
 
-/** Unchanged Android log tag/levels and elapsed-realtime clock. */
+/** Unchanged Android log tag/levels and elapsed-realtime clock, also forwarding warnings/fatals to PosDiag. */
 internal object AndroidSelfOwnedMasterDiagnostics : SelfOwnedMasterDiagnostics {
     override fun elapsedRealtimeMillis(): Long = android.os.SystemClock.elapsedRealtime()
     override fun info(message: String) { android.util.Log.i("UkkeraNativeOwner", message) }
-    override fun warn(message: String) { android.util.Log.w("UkkeraNativeOwner", message) }
+    override fun warn(message: String) {
+        runCatching { android.util.Log.w("UkkeraNativeOwner", message) }
+        runCatching { com.ukkera.pos.diagnostics.PosDiag.warn("native.database", "warning", message = message) }
+    }
+    override fun fatalSync(message: String) {
+        runCatching { android.util.Log.e("UkkeraNativeOwner", message) }
+        runCatching { com.ukkera.pos.diagnostics.PosDiag.fatal("native.database", "fatal", message = message) }
+    }
 }

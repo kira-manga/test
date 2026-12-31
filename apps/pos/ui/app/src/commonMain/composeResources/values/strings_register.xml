@@ -433,4 +433,22 @@
     <string name="pos_w12_b2_percent_chip_ar">%1$s٪</string>
     <string name="pos_w12_b2_two_item_preview_en">%1$s, %2$s</string>
     <string name="pos_w12_b2_two_item_preview_ar">%1$s، %2$s</string>
+    <string name="pos_w15_reg_open_shift_continue_cta_en">Open Shift &amp; Continue to Payment</string>
+    <string name="pos_w15_reg_open_shift_continue_cta_ar">فتح الوردية والمتابعة للدفع</string>
+    <string name="pos_w15_reg_setup_drawer_open_shift_cta_en">Set Up Counter Drawer &amp; Open Shift</string>
+    <string name="pos_w15_reg_setup_drawer_open_shift_cta_ar">إعداد درج الكاونتر وفتح الوردية</string>
+    <string name="pos_w15_reg_drawer_label_en">Cash drawer</string>
+    <string name="pos_w15_reg_drawer_label_ar">درج النقدية</string>
+    <string name="pos_w15_reg_opening_float_label_en">Opening cash float (%1$s)</string>
+    <string name="pos_w15_reg_opening_float_label_ar">النقدية الافتتاحية (%1$s)</string>
+    <string name="pos_w15_reg_invalid_opening_float_en">Enter a valid opening cash amount (0 or more).</string>
+    <string name="pos_w15_reg_invalid_opening_float_ar">أدخل مبلغ نقدية افتتاحية صحيح (0 أو أكثر).</string>
+    <string name="pos_w15_reg_needs_manager_cash_setup_en">Cash handling is not set up for your account yet. Ask a Manager or Owner to enable Cash Handling for your account in Staff &amp; Devices.</string>
+    <string name="pos_w15_reg_needs_manager_cash_setup_ar">لم يتم تفعيل التعامل النقدي لحسابك بعد. اطلب من المدير أو المالك تفعيل التعامل النقدي لحسابك من الموظفين والأجهزة.</string>
+    <string name="pos_w15_reg_needs_manager_drawer_setup_en">No cash drawer is available to open right now. Ask a Manager or Owner to set up a Counter Drawer in Cash Drawer.</string>
+    <string name="pos_w15_reg_needs_manager_drawer_setup_ar">لا يوجد درج نقدية متاح للفتح حاليًا. اطلب من المدير أو المالك إعداد درج كاونتر من شاشة درج النقدية.</string>
+    <string name="pos_w15_reg_admin_setup_drawer_hint_en">No cash drawer or cash handling setup is ready yet. Tap below to set up your Main Counter drawer and open your shift in one step.</string>
+    <string name="pos_w15_reg_admin_setup_drawer_hint_ar">لم يتم إعداد درج النقدية أو التعامل النقدي بعد. اضغط أدناه لإعداد درج الكاونتر الرئيسي وفتح الوردية في خطوة واحدة.</string>
+    <string name="pos_w15_reg_cash_setup_failed_en">Could not complete cash drawer setup right now. Try again or check pending operations.</string>
+    <string name="pos_w15_reg_cash_setup_failed_ar">تعذّر إكمال إعداد درج النقدية الآن. أعد المحاولة أو تحقق من العمليات المعلّقة.</string>
 </resources>

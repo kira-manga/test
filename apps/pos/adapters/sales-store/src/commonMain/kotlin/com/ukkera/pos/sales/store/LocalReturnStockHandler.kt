@@ -92,6 +92,12 @@ private suspend fun postReturnStock(stock: LocalStockRepository, authority: Loca
     request: LocalReturnStockRequestV1, expectedOwner: DomainId, at: UtcInstant, sink: StreamedCommandSink): StreamedMutationDecision {
     sink.requireContext(borrowed.requireStockRelational(), context)
     val qualified = commerceLoan(borrowed, stock, tenderPolicies)
+    if (!localReturnCaseSourcePresent(qualified, request.caseId) ||
+        !localAcceptedReturnSourcePresent(qualified, request.returnId) ||
+        !returnSaleSourcePresent(qualified, request.saleId)) {
+        return commerceReject("sales.return.stock.rejected",
+            LocalReturnStockResultCodecV1.encode(LocalReturnStockResultV1.Rejected("ACCEPTED_SOURCE_CHANGED")))
+    }
     val acceptance = if (qualified is CommerceLoan) {
         qualified.withReturnStockOriginals { readReturnStockAcceptance(qualified, request.saleId, request.caseId, request.returnId) }
     } else readReturnStockAcceptance(qualified, request.saleId, request.caseId, request.returnId)

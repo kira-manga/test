@@ -48,6 +48,7 @@ internal actual fun posDiagPlatformName(): String = "IOS"
 internal actual fun posDiagEmitLocal(level: PosDiagLevel, event: PosDiagEvent) {
     if (level == PosDiagLevel.TRACE || level == PosDiagLevel.DEBUG) return
     val formatted = posDiagFormatLocalLine(event)
+    // Unconditionally emits synchronously via NSLog (including FATAL).
     // Pass zero C varargs to NSLog (bridged directly as NSString*) and escape '%' to avoid
     // Kotlin/Native ARM64 C-vararg char*-vs-NSString* mismatch under "%@" and format injection.
     NSLog(formatted.replace("%", "%%"))

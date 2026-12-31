@@ -134,16 +134,23 @@ internal class AndroidOwnedInstallationWork(
     /** An actual close failed/has unknown completion. Never retry a potentially reused descriptor. */
     fun nativeClosureUnknown() {
         // Capture static originating callers before exclusion; never retain the Throwable,
-        // native resource, exception message or inputs in the asynchronous observation.
-        val origin = try { Throwable().stackTrace.filter {
-            it.className.startsWith("com.ukkera.pos.")
-        }.take(6).joinToString(" <- ") { "${it.className}.${it.methodName}:${it.lineNumber}" } }
-        catch (_: Throwable) { "unavailable" }
-        requestProcessExclusion(ExclusionReason.NATIVE_CLOSURE_UNKNOWN, origin)
+        // native resource, exception message or inputs in the observation.
+        requestProcessExclusion(ExclusionReason.NATIVE_CLOSURE_UNKNOWN, captureStaticOrigin())
     }
 
     /** Permanent local denial. Only actual close can release the process lease. */
     fun retire() { retired.set(true) }
+
+    private fun captureStaticOrigin(): String = try {
+        Throwable().stackTrace.filter {
+            it.className.startsWith("com.ukkera.pos.") &&
+                it.methodName != "captureStaticOrigin" &&
+                it.methodName != "requestProcessExclusion"
+        }.take(6).joinToString(" <- ") { "${it.className}.${it.methodName}:${it.lineNumber}" }
+            .ifEmpty { "unavailable" }
+    } catch (_: Throwable) {
+        "unavailable"
+    }
 
     private fun requestProcessExclusion(reason: ExclusionReason, origin: String? = null) {
         val request = synchronized(gate) {
@@ -152,7 +159,8 @@ internal class AndroidOwnedInstallationWork(
             exclusionRequested.compareAndSet(false, true)
         }
         if (!request) return
-        logProcessExclusionAsync(reason, origin)
+        val resolvedOrigin = origin ?: captureStaticOrigin()
+        logProcessExclusionAsync(reason, resolvedOrigin)
         // Never guess another PID/session or pretend this call is proof of actual death.
         if (platform.pid() == pid && platform.principal() == principal) {
             try { platform.terminate(pid) } catch (_: Throwable) { /* lease remains held; no replacement is admitted */ }
@@ -444,8 +452,9 @@ internal class AndroidOwnedInstallationWork(
                     bodyResult = try { requireActive(); Result.success(body()) }
                         catch (failure: Throwable) {
                             // Open failure cleanup can retire this owner before runRoom's
-                            // delivery guard. Retain the originating static location too.
-                            logUnavailableNativeAction(failure)
+                            // delivery guard. Retain the originating static location synchronously
+                            // before any unknown-closure halt(70) / SIGKILL.
+                            logUnavailableNativeAction(failure, fatalSync = true)
                             Result.failure(failure)
                         }
                 }
@@ -499,6 +508,7 @@ internal class AndroidOwnedInstallationWork(
         }
 
         fun failUnknown(failure: Throwable) {
+            logUnavailableNativeAction(failure, fatalSync = true)
             roomCoroutines.fault(failure)
             result.complete(Result.failure(failure))
             finished.completeExceptionally(failure)
@@ -654,8 +664,9 @@ internal class AndroidOwnedInstallationWork(
             val message = "Native process exclusion requested: reason=${reason.name}; " +
                 "phase=${phase ?: "none"}; elapsedMillis=${elapsedMillis ?: "unavailable"}; " +
                 "deadlineMillis=${deadlineMillis ?: "none"}; origin=${origin ?: "unobserved"}"
-            // Desktop terminate() calls Runtime.getRuntime().halt(70) immediately, so flush the
-            // fixed-text scalar diagnostic synchronously when supported; Android retains async warn.
+            // Desktop (halt(70)) and Android (SIGKILL) both flush the fixed-text scalar diagnostic
+            // synchronously before termination via recordExclusionBeforeTerminate; fall back to
+            // async warn only for platforms/test doubles that do not implement synchronous flush.
             if (try { platform.recordExclusionBeforeTerminate(message) } catch (_: Throwable) { false }) return
             // Capture scalars only, never the budget/token or native inputs. This is best
             // effort: asynchronous logging can lose the race with SIG9 and proves no closure.
@@ -676,7 +687,7 @@ internal class AndroidOwnedInstallationWork(
     }
 
     /** Diagnostics are never authority: retain the same refusal and unknown-outcome rules. */
-    private fun logUnavailableNativeAction(failure: Throwable) {
+    private fun logUnavailableNativeAction(failure: Throwable, fatalSync: Boolean = false) {
         try {
             // Never log exception messages/causes, file paths, inputs, identities or key data.
             // Provider exceptions can fill the first frames with framework internals.
@@ -696,7 +707,11 @@ internal class AndroidOwnedInstallationWork(
             val message = "Native action refused: ${failure.javaClass.simpleName}$errno$sqliteCode$reason; $locations"
             val plannedRetirement = reasonEnum == SelfOwnedInstallationFailureV1.NATIVE_RETIRED &&
                 !exclusionRequested.get() && (retired.get() || synchronized(gate) { closing })
-            if (plannedRetirement) platform.info(message) else platform.warn(message)
+            when {
+                plannedRetirement -> platform.info(message)
+                fatalSync -> platform.fatalSync(message)
+                else -> platform.warn(message)
+            }
         } catch (_: Throwable) {
             // Diagnostic failure cannot change retirement, closure or the original result.
         }

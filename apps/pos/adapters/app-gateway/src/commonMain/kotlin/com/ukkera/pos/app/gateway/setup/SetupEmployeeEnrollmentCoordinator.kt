@@ -569,6 +569,17 @@ internal class SetupEmployeeEnrollmentCoordinator(private val host: SetupCoordin
         val identity = requireNotNull(target.employeeIdentity)
         val record = host.employeeSetupIntents.readOriginal(identity)
         val review = requireNotNull(host.view.employeeEnrollment)
+        if (result == LocalEnrollmentResult.Created) {
+            val grantedActions = review.requested?.definition?.policy?.grants
+                ?.map { it.permission.action }
+                .orEmpty()
+            host.onEmployeeAccountCreated(
+                scope = identity.scope,
+                actorId = identity.actorId,
+                needsCashCustody = com.ukkera.pos.app.gateway.actionsNeedCashCustody(grantedActions),
+                tryImmediateActiveSession = false,
+            )
+        }
         host.change {
             it.copy(
                 employeeEnrollment = when (result) {

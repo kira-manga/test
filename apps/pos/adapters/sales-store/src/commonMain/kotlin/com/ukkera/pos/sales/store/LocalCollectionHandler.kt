@@ -91,6 +91,14 @@ public class LocalCollectionHandler(
     }
 
     private suspend fun begin(request: LocalCollectionRequestV1.Begin, view: CommandReadView, context: CommandContext): PreparedMutation {
+        if (!localOrderSourcePresent(view, request.orderId) || !localCashSessionSourcePresent(view, request.sessionId)) {
+            return LocalSalesPrepared(context, SecurityAction.COLLECTION_BEGIN, request.orderId, request.expectedOrderRevision,
+                context.originalActorId, "collection.begin",
+                resources = setOf(orderResource(request.orderId), cashResource(request.sessionId), orderResource(request.collectionId)),
+                recoveryHoldBarrierKinds = setOf(RecoveryResourceKind.STOCK)) { _, _ ->
+                salesUnavailable(LocalSalesUnavailable.SOURCE_REQUIRED)
+            }
+        }
         val order = readOrder(view, request.orderId)
         val cash = LocalSalesStorage.cash(view, request.sessionId)
         val skuIds = order.order.value.stockRequirements.allocations.map { it.position.pool.skuId }.toSet()
@@ -136,6 +144,13 @@ public class LocalCollectionHandler(
 
     /** Fresh legacy starts are retired; positive replay is recovered by the kernel before prepare. */
     private suspend fun start(request: LocalCollectionRequestV1.StartAttempt, view: CommandReadView, context: CommandContext): PreparedMutation {
+        if (!localCollectionSourcePresent(view, request.collectionId)) {
+            return LocalSalesPrepared(context, SecurityAction.COLLECTION_ATTEST, request.collectionId,
+                request.expectedCollectionRevision, context.originalActorId, "collection.start", request.amount,
+                setOf(orderResource(request.collectionId))) { _, _ ->
+                salesUnavailable(LocalSalesUnavailable.SOURCE_REQUIRED)
+            }
+        }
         val cut = readCollection(view, request.collectionId)
         return legacyJournalRequired(context, SecurityAction.COLLECTION_ATTEST, request.collectionId,
             request.expectedCollectionRevision, cut.collection.value.collectorId, request.amount, collectionResources(cut))
@@ -149,6 +164,13 @@ public class LocalCollectionHandler(
 
     /** Do not give a legacy UNKNOWN a fresh allocation or relabel its bytes as journal-first. */
     private suspend fun reserveRecording(request: LocalCollectionRequestV1.ReserveRecording, view: CommandReadView, context: CommandContext): PreparedMutation {
+        if (!localCollectionSourcePresent(view, request.collectionId)) {
+            return LocalSalesPrepared(context, SecurityAction.COLLECTION_ATTEST, request.collectionId,
+                request.expectedCollectionRevision, context.originalActorId, "collection.reserve",
+                resources = setOf(orderResource(request.collectionId), cashResource(request.sessionId))) { _, _ ->
+                salesUnavailable(LocalSalesUnavailable.SOURCE_REQUIRED)
+            }
+        }
         val cut = readCollection(view, request.collectionId)
         check(cut.cash.session.value.id == request.sessionId) { "sales.collection.session" }
         val attempt = cut.collection.value.attempts.singleOrNull { it.id == request.attemptId } ?: error("sales.payment.attempt")
@@ -158,6 +180,13 @@ public class LocalCollectionHandler(
     }
 
     private suspend fun observeOutcome(request: LocalCollectionRequestV1.RecordOutcome, view: CommandReadView, context: CommandContext): PreparedMutation {
+        if (!localCollectionSourcePresent(view, request.collectionId)) {
+            return LocalSalesPrepared(context, SecurityAction.COLLECTION_ATTEST, request.collectionId,
+                request.expectedCollectionRevision, context.originalActorId, "collection.observe",
+                resources = setOf(orderResource(request.collectionId), cashResource(request.sessionId))) { _, _ ->
+                salesUnavailable(LocalSalesUnavailable.SOURCE_REQUIRED)
+            }
+        }
         val cut = readCollection(view, request.collectionId) // Deliberately no inventory read or stock recovery barrier.
         check(cut.cash.session.value.id == request.sessionId) { "sales.collection.session" }
         val attempt = cut.collection.value.attempts.singleOrNull { it.id == request.attemptId } ?: error("sales.payment.attempt")
@@ -205,6 +234,14 @@ public class LocalCollectionHandler(
     }
 
     private suspend fun finalize(request: LocalCollectionRequestV1.Finalize, view: CommandReadView, context: CommandContext): PreparedMutation {
+        if (!localCollectionSourcePresent(view, request.collectionId)) {
+            return LocalSalesPrepared(context, SecurityAction.COLLECTION_FINALIZE, request.collectionId, request.expectedOrderRevision,
+                context.originalActorId, "collection.finalize",
+                resources = setOf(orderResource(request.collectionId), entitlementResource(request.saleId)),
+                recoveryHoldBarrierKinds = setOf(RecoveryResourceKind.STOCK)) { _, _ ->
+                salesUnavailable(LocalSalesUnavailable.SOURCE_REQUIRED)
+            }
+        }
         val cut = readCollection(view, request.collectionId)
         val collection = cut.collection.value
         val order = cut.order.order.value

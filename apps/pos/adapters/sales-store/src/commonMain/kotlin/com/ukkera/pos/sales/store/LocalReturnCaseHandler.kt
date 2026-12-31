@@ -108,12 +108,20 @@ public class LocalReturnCaseHandler(
     }
 
     private suspend fun append(request: LocalReturnCaseRequestV1.AppendReceiptEvidence, view: CommandReadView, context: CommandContext): PreparedMutation {
+        if (!localReturnCaseSourcePresent(view, request.caseId)) {
+            return ReturnCasePrepared(context, returnCaseUnavailableProduction(returnCaseIdentity(context),
+                SecurityAction.RETURN_CLAIM, request.caseId, request.expectedCaseRevision, "return.case.receipt_evidence"))
+        }
         val cut = readReturnCase(view, request.caseId)
         requireNewCaseEvent(view, context)
         return ReturnCasePrepared(context, returnCaseAppendProduction(returnCaseIdentity(context), request, cut))
     }
 
     private suspend fun reassign(request: LocalReturnCaseRequestV1.Reassign, view: CommandReadView, context: CommandContext): PreparedMutation {
+        if (!localReturnCaseSourcePresent(view, request.caseId)) {
+            return ReturnCasePrepared(context, returnCaseUnavailableProduction(returnCaseIdentity(context),
+                SecurityAction.ORDER_REASSIGN, request.caseId, request.expectedCaseRevision, request.reasonCode))
+        }
         val cut = readReturnCase(view, request.caseId)
         val recipientDependencies = LocalReturnCaseDependencies()
         val recipientWork = findReturnCaseWork(view, request.recipientId, recipientDependencies)
@@ -141,6 +149,10 @@ public class LocalReturnCaseHandler(
     }
 
     private suspend fun qualify(request: LocalReturnCaseRequestV1.Qualify, view: CommandReadView, context: CommandContext): PreparedMutation {
+        if (!localReturnCaseSourcePresent(view, request.caseId)) {
+            return ReturnCasePrepared(context, returnCaseUnavailableProduction(returnCaseIdentity(context),
+                SecurityAction.RETURN_CLAIM, request.caseId, request.expectedCaseRevision, "return.case.qualify"))
+        }
         val cut = readReturnCase(view, request.caseId)
         val binding = cut.binding?.value?.binding
         val original = binding?.let { findEntitlement(view, it.saleId) }
@@ -176,10 +188,18 @@ public class LocalReturnCaseHandler(
     }
 
     private suspend fun accept(request: LocalReturnCaseRequestV1.Accept, view: CommandReadView, context: CommandContext): PreparedMutation {
+        if (!localReturnCaseSourcePresent(view, request.caseId)) {
+            return ReturnCasePrepared(context, returnCaseUnavailableProduction(returnCaseIdentity(context),
+                SecurityAction.RETURN_ACCEPT, request.caseId, request.expectedCaseRevision, "return.case.accept"))
+        }
         val cut = readReturnCase(view, request.caseId)
         val binding = cut.binding?.value?.binding
         if (cut.row.value.stage != LocalReturnCaseStageV1.BOUND_UNACCEPTED || binding == null) {
             return ReturnCasePrepared(context, returnCaseUnavailableAcceptanceProduction(returnCaseIdentity(context), request, cut))
+        }
+        if (!localCustodianSourcePresent(view, context.originalActorId)) {
+            return ReturnCasePrepared(context, returnCaseUnavailableProduction(returnCaseIdentity(context),
+                SecurityAction.RETURN_ACCEPT, request.caseId, request.expectedCaseRevision, "return.case.accept"))
         }
         val original = readEntitlement(view, binding.saleId)
         val qualified = readReturnCaseClaim(view, original, request.caseId)
@@ -199,6 +219,19 @@ public class LocalReturnCaseHandler(
 
 private fun returnCaseIdentity(context: CommandContext): LocalReturnCaseProductionIdentity =
     LocalReturnCaseProductionIdentity(context.scope, context.originalActorId, context.operationId, context.semanticDigest)
+
+private fun returnCaseUnavailableProduction(
+    identity: LocalReturnCaseProductionIdentity,
+    action: SecurityAction,
+    caseId: DomainId,
+    revision: Revision,
+    reason: String,
+): LocalReturnCaseIntakeProduction = LocalReturnCaseIntakeProduction(
+    requirement = salesAuthorizationRequirement(action, identity.scope, caseId, revision,
+        identity.operationId, identity.semanticDigest, reason, identity.actorId),
+    reason = reason,
+    affectedResources = returnCaseResources(identity.actorId, caseId),
+) { caseRefused("SOURCE_REQUIRED") }
 
 private class ReturnCasePrepared private constructor(private val context: CommandContext,
     override val requirement: AuthorizationRequirement,

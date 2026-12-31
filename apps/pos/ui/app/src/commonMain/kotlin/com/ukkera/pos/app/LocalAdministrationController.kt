@@ -40,6 +40,8 @@ import kotlinx.coroutines.launch
 
 internal enum class LocalAdministrationBusy { NONE, READING, RECOVERING, PREPARING, SUBMITTING, CANCELLING, ACKNOWLEDGING }
 
+internal enum class CashHandlingEnableNotice { ENABLED, ALREADY_ENABLED, UNAUTHORIZED, FAILED }
+
 internal data class LocalAdministrationWorkspace(
     val query: LocalAdministrationQuery = LocalAdministrationQuery(LocalAdministrationDirectory.ACCOUNTS),
     val view: LocalAdministrationView? = null,
@@ -63,6 +65,7 @@ internal data class LocalAdministrationWorkspace(
     val creation: LocalEmployeeCreationWorkspace = LocalEmployeeCreationWorkspace(),
     val roleTemplates: LocalRoleTemplatesWorkspace = LocalRoleTemplatesWorkspace(),
     val lastDirectSuccess: LocalAdministrationAction? = null,
+    val cashHandlingNotice: CashHandlingEnableNotice? = null,
 ) {
     val displayedOriginal: LocalAdministrationCommand? get() = original.takeUnless { originalDetailsRestricted }
     val working: Boolean get() = busy != LocalAdministrationBusy.NONE
@@ -93,6 +96,9 @@ internal class LocalAdministrationController(
     private val roleTemplatesGateway = gateway.roleTemplatesAndPolicies
     val employeeCreationConfigured: Boolean get() = creationGateway.configured
     val roleTemplatesConfigured: Boolean get() = roleTemplatesGateway.configured
+    val canConfigureCashHandling: Boolean
+        get() = com.ukkera.pos.app.navigation.AppArea.DRAWER in session.display.allowedAreas &&
+            session.workflows !== UnavailableLocalWorkflows
     val operatorId: DomainId get() = session.display.actorId
     val branchCurrency: Currency get() = session.display.branchCurrency
     private val mutableState = MutableStateFlow(continuation ?: LocalAdministrationWorkspace())
@@ -183,7 +189,8 @@ internal class LocalAdministrationController(
             operationProblem = before.original?.let { LocalServiceProblem.STORAGE_UNCERTAIN },
             creation = before.creation.retire(),
             roleTemplates = before.roleTemplates.retire(),
-            lastDirectSuccess = null)
+            lastDirectSuccess = null,
+            cashHandlingNotice = null)
         close()
         return retained
     }
@@ -350,8 +357,20 @@ internal class LocalAdministrationController(
                             val acked = creationGateway.acknowledge(original)
                             if (current(ticket)) {
                                 adoptCreationControl(acked, original)
-                                val refreshed = gateway.read(state.value.query)
-                                if (current(ticket)) adoptRead(refreshed)
+                                if (acked is LocalEmployeeCreationControlResult.AcknowledgedTerminal &&
+                                    grantsNeedCashCustody(definition.policy.grants) &&
+                                    canConfigureCashHandling
+                                ) {
+                                    ensureCashCustodianConfiguredUi(
+                                        workflows = session.workflows,
+                                        actorId = original.actorId,
+                                        ensureDefaultDrawer = true,
+                                    )
+                                }
+                                if (current(ticket)) {
+                                    val refreshed = gateway.read(state.value.query)
+                                    if (current(ticket)) adoptRead(refreshed)
+                                }
                             }
                         }
                         runtime.notifyPendingChanged()
@@ -470,6 +489,11 @@ internal class LocalAdministrationController(
     fun acknowledgeCreation(token: NavigationToken) {
         if (!creationActionAvailable(token)) return
         val selected = state.value.creation.displayed?.takeIf { it.terminal } ?: return
+        val wasApplied = selected.phase == LocalEmployeeCreationPhase.APPLIED
+        val targetActorId = selected.original.actorId
+        val needsCashCustody = wasApplied && runCatching {
+            grantsNeedCashCustody(selected.original.copyRequestedDefinition().definition.policy.grants)
+        }.getOrDefault(false)
         mutableState.update {
             it.copy(
                 creation = it.creation.copy(
@@ -482,6 +506,16 @@ internal class LocalAdministrationController(
             val result = creationGateway.acknowledge(selected.original)
             if (current(ticket)) {
                 adoptCreationControl(result, selected.original)
+                if (result is LocalEmployeeCreationControlResult.AcknowledgedTerminal &&
+                    needsCashCustody &&
+                    canConfigureCashHandling
+                ) {
+                    ensureCashCustodianConfiguredUi(
+                        workflows = session.workflows,
+                        actorId = targetActorId,
+                        ensureDefaultDrawer = true,
+                    )
+                }
                 runtime.notifyPendingChanged()
             }
         }
@@ -686,6 +720,7 @@ internal class LocalAdministrationController(
                 targetInput = query.targetId?.value.orEmpty(),
                 invalidTarget = false,
                 lastDirectSuccess = if (preserveView) it.lastDirectSuccess else null,
+                cashHandlingNotice = if (preserveView) it.cashHandlingNotice else null,
             )
         }
         launchWork(LocalAdministrationBusy.READING) { ticket ->
@@ -1048,6 +1083,7 @@ internal class LocalAdministrationController(
                 ),
                 roleTemplates = LocalRoleTemplatesWorkspace(problem = problem),
                 lastDirectSuccess = null,
+                cashHandlingNotice = null,
             )
         }
         if (problem == LocalServiceProblem.SESSION_ENDED) endSession(problem)
@@ -1330,6 +1366,37 @@ internal class LocalAdministrationController(
         }
         mutableState.update {
             it.copy(roleTemplates = it.roleTemplates.copy(problem = problem))
+        }
+    }
+
+    /**
+     * Best-effort 1-click cash handling setup for an existing employee (e.g. pre-Wave-15 accounts).
+     * Strictly kernel-authorized via caller's `BranchUiSession` and never leaves a pending operation.
+     */
+    fun enableCashHandling(displayed: LocalAdministrationView, token: NavigationToken) {
+        if (!accepts(token) || !state.value.canPrepare || state.value.view !== displayed ||
+            displayed.directory != LocalAdministrationDirectory.ACCOUNTS || !canConfigureCashHandling
+        ) return
+        val detail = displayed.accountDetail ?: return
+        if (!detail.account.enabled) return
+        val targetActorId = detail.account.actorId
+        mutableState.update { it.copy(cashHandlingNotice = null) }
+        launchWork(LocalAdministrationBusy.SUBMITTING) { ticket ->
+            val outcome = ensureCashCustodianConfiguredUi(
+                workflows = session.workflows,
+                actorId = targetActorId,
+                ensureDefaultDrawer = true,
+            )
+            if (current(ticket)) {
+                val notice = when (outcome.custodianStatus) {
+                    UiCashCustodianStatus.CONFIGURED -> CashHandlingEnableNotice.ENABLED
+                    UiCashCustodianStatus.ALREADY_CONFIGURED -> CashHandlingEnableNotice.ALREADY_ENABLED
+                    UiCashCustodianStatus.UNAUTHORIZED -> CashHandlingEnableNotice.UNAUTHORIZED
+                    UiCashCustodianStatus.SKIPPED, UiCashCustodianStatus.FAILED -> CashHandlingEnableNotice.FAILED
+                }
+                mutableState.update { it.copy(cashHandlingNotice = notice) }
+                runtime.notifyPendingChanged()
+            }
         }
     }
 
