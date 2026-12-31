@@ -339,14 +339,20 @@ public class AtomicMasterStore internal constructor(
     public suspend fun execute(principal: AuthenticatedPrincipal?, request: MutationRequest): MutationReply =
         executeInternal(principal, request, null)
 
-    internal suspend fun executeFromOwnedIngress(principal: AuthenticatedPrincipal?, request: MutationRequest, ingress: PhysicalRecordingOwnedIngress): MutationReply =
-        executeInternal(principal, request, ingress)
+    internal suspend fun executeFromOwnedIngress(
+        principal: AuthenticatedPrincipal?,
+        request: MutationRequest,
+        ingress: PhysicalRecordingOwnedIngress,
+        allowForeignSupervisorAudit: Boolean = true,
+    ): MutationReply =
+        executeInternal(principal, request, ingress, allowForeignSupervisorAudit = allowForeignSupervisorAudit)
 
     internal suspend fun executeOrdinaryCollectionAtWriter(
         credentials: LocalGatewayCredentials,
         request: MutationRequest,
         verifier: RoomLocalAccessPrincipalVerifier,
         stagedIdentity: OperationIdentity? = null,
+        allowForeignSupervisorAudit: Boolean = true,
     ): MutationReply? {
         if (request.actionApprovalId != null || !permitsBorrowedLocalLookup(verifier)) return null
         val requiresRootedSelector = stagedIdentity != null || retailCashierPreview
@@ -360,7 +366,13 @@ public class AtomicMasterStore internal constructor(
         catch (cancelled: CancellationException) { throw cancelled }
         catch (_: Exception) { return null }
         val caller = CommandExecutionCaller.AtWriter(credentials, verifier, stagedIdentity = stagedIdentity)
-        return publish(executeTransaction(caller, request, handler, normalized, null, false, null), request.operationId)
+        return publish(
+            executeTransaction(
+                caller, request, handler, normalized, null, false, null,
+                allowForeignSupervisorAudit = allowForeignSupervisorAudit,
+            ),
+            request.operationId,
+        )
     }
 
     internal suspend fun startPhysicalFromOwnedIngress(principal: AuthenticatedPrincipal?, request: MutationRequest, lifetime: PhysicalInteractiveRequestLifetime, ingress: PhysicalRecordingOwnedIngress): PhysicalFreshStartReply =
@@ -398,6 +410,7 @@ public class AtomicMasterStore internal constructor(
         interactiveLifetime: PhysicalInteractiveRequestLifetime? = null,
         rpcAudience: RoomLocalDisplayRpcAudience? = null,
         writerCaller: CommandExecutionCaller.AtWriter? = null,
+        allowForeignSupervisorAudit: Boolean = true,
     ): MutationReply {
         fun deferred(reason: DeferredReason): MutationReply {
             if (reason == DeferredReason.PHYSICAL_RECORDING_HELD)
@@ -434,7 +447,7 @@ public class AtomicMasterStore internal constructor(
         }
         check(writerCaller == null || (physicalAction?.isStart() == true && writerCaller.interactiveStart === interactiveLifetime))
         if (physicalAction == null) return publish(executeTransaction(caller, request, handler, normalized,
-            null, false, null, rpcAudience), request.operationId)
+            null, false, null, rpcAudience, allowForeignSupervisorAudit = allowForeignSupervisorAudit), request.operationId)
         if (rpcAudience != null) return deferred(DeferredReason.AUTHORIZATION_DENIED)
         // Native-free, real domain preflight. Positive operation+journal recovery occurs first
         // and remains available even when no endpoint/native owner exists or capacity is full.
@@ -488,6 +501,7 @@ public class AtomicMasterStore internal constructor(
         preflight: Boolean,
         ticket: PhysicalRecordingTicket?,
         rpcAudience: RoomLocalDisplayRpcAudience? = null,
+        allowForeignSupervisorAudit: Boolean = true,
     ): KernelReply {
         // Captured only inside the transaction; converted to a public result AFTER
         // useWriterConnection returns, including outer COMMIT/invalidation failures.
@@ -572,6 +586,7 @@ public class AtomicMasterStore internal constructor(
                                 return@transactionBody readAndLookupExecutor.recoverRetainedResult(
                                     existing, settledOriginal, request, handler, normalized, digest, identity,
                                     principal, provider, actionPolicy, view, rpcAudience,
+                                    allowForeignSupervisorAudit = allowForeignSupervisorAudit,
                                 )
                             }
                             if (stagedSubmission) {

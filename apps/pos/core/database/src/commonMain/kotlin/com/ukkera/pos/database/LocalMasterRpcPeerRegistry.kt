@@ -742,6 +742,10 @@ internal class LocalMasterRpcPeerRegistry(
     internal suspend fun executeBusiness(token: LocalMasterRpcPeerRegistration,
         credentials: LocalGatewayCredentials, request: MutationRequest, profile: LocalMasterRpcWorkflowProfile,
         peer: LocalMasterRpcRegisteredPeer, session: RpcApplicationSession): MutationReply {
+        if (profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS) {
+            val endpoint = token.client as? LocalMasterEndpoint
+            if (endpoint != null) return endpoint.executeLanBusiness(credentials, request)
+        }
         if (profile != LocalMasterRpcWorkflowProfile.KITCHEN) return token.client.execute(credentials, request)
         val audience = kitchenAudience(token, peer, session, LocalMasterRpcBusinessAccess.Execute(request, profile))
             ?: return MutationReply.Deferred(request.operationId, DeferredReason.AUTHORIZATION_DENIED)

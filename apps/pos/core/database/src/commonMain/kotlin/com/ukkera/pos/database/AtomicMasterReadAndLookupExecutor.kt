@@ -435,7 +435,18 @@ internal class AtomicMasterReadAndLookupExecutor(
         actionPolicy: AuthorizationPolicy,
         view: TransactionView,
         rpcAudience: RoomLocalDisplayRpcAudience?,
+        allowForeignSupervisorAudit: Boolean = true,
     ): KernelReply {
+        if (existing.actorId != principal.actorId.value) {
+            if (!allowForeignSupervisorAudit) {
+                return KernelReply.Deferred(DeferredReason.AUTHORIZATION_DENIED)
+            }
+            // Cross-actor supervisor recovery inserts an audit_event row; finish
+            // preparation/business-point checkpoints while capture count is still 0
+            // so TransactionView.prepareNormalReturn never trips requireSettledSourceRead.
+            // (permitsRetainedResult is unreachable here because !matches returns Conflict.)
+            view.finishPreparationCheckpoints()
+        }
         // Result recovery has different rights/purpose rules from a
         // NEW typed action. Do not use it as generic authentication.
         if (recoveryPolicy(provider).authorize(principal, scope, DomainId(existing.actorId), request.operationId) !is ResultRecoveryDecision.Allowed) {

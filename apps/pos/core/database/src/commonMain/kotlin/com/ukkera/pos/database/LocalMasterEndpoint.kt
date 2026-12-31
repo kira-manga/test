@@ -729,6 +729,12 @@ public class LocalMasterEndpoint internal constructor(
     internal suspend fun executeRpcBusiness(credentials: LocalGatewayCredentials, request: MutationRequest,
         audience: RoomLocalDisplayRpcAudience): MutationReply = submit(MutationWork(credentials.copyOwned(), request, audience))
 
+    internal suspend fun executeLanBusiness(credentials: LocalGatewayCredentials, request: MutationRequest): MutationReply =
+        observeLocalWorkflowCall(RuntimeHistoryDiagnosticStage.LOCAL_MUTATION_ENTERED,
+            RuntimeHistoryDiagnosticStage.LOCAL_MUTATION_RETURNED) {
+            submit(MutationWork(credentials.copyOwned(), request, allowForeignSupervisorAudit = false))
+        }
+
     internal suspend fun lookupRpcBusiness(credentials: LocalGatewayCredentials, identity: OperationIdentity,
         audience: RoomLocalDisplayRpcAudience): LookupReply = submit(LookupWork(credentials.copyOwned(), identity, audience))
 
@@ -1337,7 +1343,8 @@ public class LocalMasterEndpoint internal constructor(
     }
 
     private inner class MutationWork(val credentials: LocalGatewayCredentials, val request: MutationRequest,
-        val audience: RoomLocalDisplayRpcAudience? = null, val stagedIdentity: OperationIdentity? = null) : Work<MutationReply>() {
+        val audience: RoomLocalDisplayRpcAudience? = null, val stagedIdentity: OperationIdentity? = null,
+        val allowForeignSupervisorAudit: Boolean = true) : Work<MutationReply>() {
         override fun unavailable(): MutationReply = MutationReply.Deferred(request.operationId, DeferredReason.STORAGE_UNCERTAIN)
         override fun busy(): MutationReply = MutationReply.Deferred(request.operationId, DeferredReason.SERVICE_BUSY)
         override fun denied(): MutationReply = MutationReply.Deferred(request.operationId, DeferredReason.AUTHORIZATION_DENIED)
@@ -1345,8 +1352,14 @@ public class LocalMasterEndpoint internal constructor(
             MutationReply.Deferred(request.operationId, DeferredReason.WRITER_NOT_QUALIFIED)
             else if (audience == null) {
                 originalReadAccess?.let { verifier ->
-                    store.executeOrdinaryCollectionAtWriter(credentials, request, verifier, null)
-                } ?: store.execute(principals.authenticateLocal(credentials), request)
+                    store.executeOrdinaryCollectionAtWriter(
+                        credentials, request, verifier, null,
+                        allowForeignSupervisorAudit = allowForeignSupervisorAudit,
+                    )
+                } ?: store.executeInternal(
+                    principals.authenticateLocal(credentials), request, null,
+                    allowForeignSupervisorAudit = allowForeignSupervisorAudit,
+                )
             }
             else store.executeRpcBusiness(principals.authenticateLocal(credentials), request, audience)
         override suspend fun performOwned(physicalIngress: PhysicalRecordingOwnedIngress): MutationReply {
@@ -1354,11 +1367,17 @@ public class LocalMasterEndpoint internal constructor(
                 return store.executeRpcBusiness(principals.authenticateLocal(credentials), request, audience, physicalIngress)
             val verifier = originalReadAccess
             if (verifier != null) {
-                val selected = store.executeOrdinaryCollectionAtWriter(credentials, request, verifier, stagedIdentity)
+                val selected = store.executeOrdinaryCollectionAtWriter(
+                    credentials, request, verifier, stagedIdentity,
+                    allowForeignSupervisorAudit = allowForeignSupervisorAudit,
+                )
                 if (selected != null) return selected
             }
             if (stagedIdentity != null) return MutationReply.Deferred(request.operationId, DeferredReason.WRITER_NOT_QUALIFIED)
-            return store.executeFromOwnedIngress(principals.authenticateLocal(credentials), request, physicalIngress)
+            return store.executeFromOwnedIngress(
+                principals.authenticateLocal(credentials), request, physicalIngress,
+                allowForeignSupervisorAudit = allowForeignSupervisorAudit,
+            )
         }
         override fun clearInput() { credentials.bearer.destroy() }
         override fun discard(value: MutationReply) {
