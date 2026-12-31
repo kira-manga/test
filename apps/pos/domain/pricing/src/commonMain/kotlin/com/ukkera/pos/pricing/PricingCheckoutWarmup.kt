@@ -9,13 +9,14 @@ import com.ukkera.pos.types.UnitPrice
 import kotlin.concurrent.Volatile
 
 @Volatile
-private var pricingCheckoutCodecsWarmed: Boolean = false
+private var cachedWarmupEncoded: String? = null
 
 /**
  * Pure in-memory JVM warmup running real pricing calculation and StoredPricingSnapshotCodec
  * encode/decode round-trips once per process. Zero DB/file IO, zero retained state or authority.
  */
 public fun warmPricingCheckoutCodecs(): String {
+    cachedWarmupEncoded?.let { return it }
     val id1 = DomainId("019ad62c-d830-7000-8000-000000000201")
     val id2 = DomainId("019ad62c-d830-7000-8000-000000000202")
     val id3 = DomainId("019ad62c-d830-7000-8000-000000000203")
@@ -35,11 +36,10 @@ public fun warmPricingCheckoutCodecs(): String {
     val request = PricingRequest(id5, Revision(0), Currency.EGP, listOf(line), emptyList())
     val snapshot = OperationalPricingEngine.calculate(request)
     val encoded = StoredPricingSnapshotCodec.encode(snapshot)
-    if (pricingCheckoutCodecsWarmed) return encoded
-    pricingCheckoutCodecsWarmed = true
     repeat(128) {
         val calc = OperationalPricingEngine.calculate(request)
         StoredPricingSnapshotCodec.decode(StoredPricingSnapshotCodec.encode(calc))
     }
+    cachedWarmupEncoded = encoded
     return encoded
 }

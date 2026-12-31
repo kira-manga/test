@@ -258,6 +258,19 @@ internal fun LocalWorkflowScreen(
         state.workflow == LocalWorkflow.SETUP
     var setupHubTab by remember(controller) { mutableStateOf(SetupHubTab.STORE_WAREHOUSES) }
     var setupConfigKind by remember(controller) { mutableStateOf(SetupConfigDirectoryKind.WAREHOUSES) }
+    LaunchedEffect(isDedicatedSetupHub, state.page) {
+        if (!isDedicatedSetupHub) return@LaunchedEffect
+        val firstKind = state.page?.records?.firstOrNull()?.reference?.kind ?: return@LaunchedEffect
+        val inferred = when (firstKind) {
+            LocalRecordKind.WAREHOUSE -> SetupConfigDirectoryKind.WAREHOUSES
+            LocalRecordKind.TENDER -> SetupConfigDirectoryKind.PAYMENT_METHODS
+            LocalRecordKind.SALES_ROUTE -> SetupConfigDirectoryKind.SALES_ROUTES
+            else -> null
+        }
+        if (inferred != null && inferred != setupConfigKind) {
+            setupConfigKind = inferred
+        }
+    }
     var showSetupAdvancedSupport by remember(controller) { mutableStateOf(false) }
     val setupShowStoreDirectory = !isDedicatedSetupHub || setupHubTab == SetupHubTab.STORE_WAREHOUSES || state.form != null
 

@@ -166,7 +166,7 @@ private class DurableWalSqliteDriver(
                     }
                 }
             } finally {
-                try { raw.close() } catch (_: Throwable) { }
+                raw.close()
             }
         }
 

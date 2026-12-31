@@ -14,7 +14,6 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -22,11 +21,8 @@ import androidx.compose.runtime.setValue
 import com.ukkera.pos.diagnostics.PosDiag
 import com.ukkera.pos.diagnostics.PosDiagAndroidBootstrap
 import com.ukkera.pos.app.AppDependencies
-import com.ukkera.pos.app.LocalLanConnectionBannerState
-import com.ukkera.pos.app.LocalLanConnectionBannerStatus
 import com.ukkera.pos.app.PlatformCapabilities
 import com.ukkera.pos.app.PlatformFamily
-import com.ukkera.pos.app.UkkeraApp
 import com.ukkera.pos.app.UkkeraRuntime
 import com.ukkera.pos.app.navigation.AppArea
 import com.ukkera.pos.app.files.AndroidLocalBranchReportFiles
@@ -40,14 +36,12 @@ import com.ukkera.pos.app.gateway.peripherals.AndroidPeripheralStationConfigStor
 import com.ukkera.pos.app.gateway.peripherals.createAndroidPeripheralHardwareGateway
 import com.ukkera.pos.app.peripherals.LocalPeripheralHardwareGateway
 import com.ukkera.pos.app.peripherals.UnavailableLocalPeripheralHardware
-import com.ukkera.pos.app.setup.LocalEntryScreen
-import com.ukkera.pos.app.setup.LocalMasterOperatingNotice
-import com.ukkera.pos.app.setup.LocalSetupConnectionScreen
 import com.ukkera.pos.app.setup.LocalSetupConnectionPhase
 import com.ukkera.pos.app.setup.LocalSetupEmployeePolicyTarget
-import com.ukkera.pos.app.setup.LocalSetupScreen
-import com.ukkera.pos.app.setup.LocalSetupLanRole
-import com.ukkera.pos.app.setup.LocalSetupLanStatus
+import com.ukkera.pos.app.setup.LocalStationEntryContent
+import com.ukkera.pos.app.setup.LocalStationEntryRoute
+import com.ukkera.pos.app.setup.defaultAppLanguageForTag
+import com.ukkera.pos.app.setup.isHostingLocalMaster
 import com.ukkera.pos.app.ui.AppLanguage
 import com.ukkera.pos.security.LocalSetupCompositionMode
 import com.ukkera.pos.security.LocalTrainingCompositionSlot
@@ -254,18 +248,11 @@ class MainActivity : ComponentActivity() {
     private var trainingReportFileHost: AutoCloseable? = null
     private var documentFileHost: AndroidLocalPurchasingDocumentFiles.Binding? = null
     private var trainingDocumentFileHost: AndroidLocalPurchasingDocumentFiles.Binding? = null
-    private val documentPicker = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        val app = application as PosApplication
-        when (activeCompositionMode()) {
-            LocalSetupCompositionMode.LIVE ->
-                app.documentFiles.onActivityResult(this, result.resultCode, result.data)
-            LocalSetupCompositionMode.TRAINING ->
-                app.trainingDocumentFiles.onActivityResult(this, result.resultCode, result.data)
-        }
+    private val liveDocumentPicker = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        (application as PosApplication).documentFiles.onActivityResult(this, result.resultCode, result.data)
     }
-    private fun activeCompositionMode(): LocalSetupCompositionMode = when (route) {
-        EntryRoute.TRAINING_SETUP, EntryRoute.TRAINING_EMPLOYEE -> LocalSetupCompositionMode.TRAINING
-        EntryRoute.CHOICE, EntryRoute.SETUP, EntryRoute.EMPLOYEE -> LocalSetupCompositionMode.LIVE
+    private val trainingDocumentPicker = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        (application as PosApplication).trainingDocumentFiles.onActivityResult(this, result.resultCode, result.data)
     }
     private var pairingDocumentHost: AndroidLocalSetupPairingDocuments.Binding? = null
     private val pairingDocumentPicker = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -288,7 +275,7 @@ class MainActivity : ComponentActivity() {
         if (!lanPermissionGranted) lanPermissionRequest.launch(AndroidLocalNetworkPermission.NAME)
     }
     private var visible = false
-    private var route by mutableStateOf(EntryRoute.CHOICE)
+    private var route by mutableStateOf(LocalStationEntryRoute.CHOICE)
     private var language by mutableStateOf(AppLanguage.ENGLISH)
     // Explicit selection DATA only; never saved in Bundle, journal, Intent or logs.
     private var liveEmployeePolicyTarget by mutableStateOf<LocalSetupEmployeePolicyTarget?>(null)
@@ -298,8 +285,6 @@ class MainActivity : ComponentActivity() {
     private var trainingSlot by mutableStateOf<LocalTrainingCompositionSlot?>(null)
     private var trainingSwitching = false
 
-    private enum class EntryRoute { CHOICE, SETUP, TRAINING_SETUP, EMPLOYEE, TRAINING_EMPLOYEE }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         AndroidColdStartPrewarmer.scheduleOnce()
@@ -307,13 +292,13 @@ class MainActivity : ComponentActivity() {
         lanPermissionGranted = AndroidLocalNetworkPermission.isGranted(this)
         // Only non-sensitive route/language are restored. No controller, native action,
         // credential, readiness flag or private review enters Android saved state.
-        route = EntryRoute.entries.firstOrNull { it.name == savedInstanceState?.getString("local.entry.route") }
-            ?: EntryRoute.CHOICE
+        route = LocalStationEntryRoute.entries.firstOrNull { it.name == savedInstanceState?.getString("local.entry.route") }
+            ?: LocalStationEntryRoute.CHOICE
         trainingSlot = LocalTrainingCompositionSlot.entries.firstOrNull {
             it.name == savedInstanceState?.getString("local.entry.training.slot")
         }
         language = AppLanguage.entries.firstOrNull { it.name == savedInstanceState?.getString("local.entry.language") }
-            ?: if (resources.configuration.locales[0]?.language == "ar") AppLanguage.ARABIC else AppLanguage.ENGLISH
+            ?: defaultAppLanguageForTag(resources.configuration.locales[0]?.toLanguageTag())
         syncLanguageForRoute(route, language)
         // Preserve FLAG_SECURE for all production builds; only the isolated `.testing` variant
         // allows automated UI screenshot capture on Android emulators for visual verification.
@@ -334,18 +319,25 @@ class MainActivity : ComponentActivity() {
             window.isNavigationBarContrastEnforced = false
         }
         setContent {
-            val localRole by (application as PosApplication).localClient.role.collectAsState(initial = null)
-            val trainingRole by (application as PosApplication).trainingLocalClient.role.collectAsState(initial = null)
+            val app = application as PosApplication
+            val localRole by app.localClient.role.collectAsState(initial = null)
+            val trainingRole by app.trainingLocalClient.role.collectAsState(initial = null)
             val setupController by setup.controller.collectAsState()
+            val setupPhase by setup.phase.collectAsState()
             val lanFlow = remember(setupController) {
                 setupController?.state?.map { it.lan }?.distinctUntilChanged()
             }
             val lan = lanFlow?.collectAsState(initial = setupController?.state?.value?.lan)?.value
             val activeTrainingOwner = remember(trainingSlot, route) {
                 trainingSlot?.let { slot ->
-                    val app = application as PosApplication
-                    if (route == EntryRoute.TRAINING_SETUP) app.trainingSetup(slot)
+                    if (route == LocalStationEntryRoute.TRAINING_SETUP) app.trainingSetup(slot)
                     else app.existingTrainingSetup(slot)
+                }
+            }
+            if (route == LocalStationEntryRoute.TRAINING_SETUP && activeTrainingOwner != null) {
+                DisposableEffect(activeTrainingOwner) {
+                    activeTrainingOwner.reopenRetainedMaster()
+                    onDispose { activeTrainingOwner.lockPresentation() }
                 }
             }
             val trainingLanFlow = remember(activeTrainingOwner) {
@@ -353,118 +345,61 @@ class MainActivity : ComponentActivity() {
             }
             val trainingLan = trainingLanFlow?.collectAsState(initial = activeTrainingOwner?.controller?.state?.value?.lan)?.value
             androidx.compose.runtime.SideEffect { com.ukkera.pos.app.ui.installPosNoticeTelemetry() }
-            val hosting = localRole == LocalClientRole.MASTER || trainingRole == LocalClientRole.MASTER ||
-                (lan?.role == LocalSetupLanRole.HOST && lan.status == LocalSetupLanStatus.LISTENING) ||
-                (trainingLan?.role == LocalSetupLanRole.HOST && trainingLan.status == LocalSetupLanStatus.LISTENING)
+            val hosting = isHostingLocalMaster(
+                localRoleIsMaster = localRole == LocalClientRole.MASTER,
+                trainingRoleIsMaster = trainingRole == LocalClientRole.MASTER,
+                liveLan = lan,
+                trainingLan = trainingLan,
+            )
             DisposableEffect(hosting) {
                 if (hosting) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                 else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                 onDispose { window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
             }
-            when (route) {
-                EntryRoute.CHOICE -> LocalEntryScreen(language, ::updateLanguage,
-                    onSetup = { choose(EntryRoute.SETUP) }, onEmployee = { choose(EntryRoute.EMPLOYEE) },
-                    onDemo = { selectTraining(LocalTrainingCompositionSlot.entries.first()) },
-                    onTrainingEmployee = trainingRole?.let { { choose(EntryRoute.TRAINING_EMPLOYEE) } })
-                EntryRoute.TRAINING_SETUP -> {
-                    val slot = trainingSlot
-                    if (slot == null) {
-                        LocalSetupConnectionScreen(LocalSetupConnectionPhase.UNAVAILABLE, language, ::updateLanguage,
-                            onRetry = { selectTraining(LocalTrainingCompositionSlot.entries.first()) },
-                            onBack = { choose(EntryRoute.CHOICE) })
-                    } else {
-                        val owner = remember(slot) { (application as PosApplication).trainingSetup(slot) }
-                        DisposableEffect(owner) {
-                            owner.reopenRetainedMaster()
-                            onDispose { owner.lockPresentation() }
-                        }
-                        LocalSetupScreen(owner.controller, language, ::updateLanguage,
-                            onBack = { owner.lockPresentation(); choose(EntryRoute.CHOICE) },
-                            compositionMode = LocalSetupCompositionMode.TRAINING,
-                            onOpenRegister = {
-                                preferredTrainingArea = null
-                                choose(EntryRoute.TRAINING_EMPLOYEE)
-                            },
-                            onOpenPeoplePermissions = {
-                                preferredTrainingArea = AppArea.PEOPLE
-                                choose(EntryRoute.TRAINING_EMPLOYEE)
-                            },
-                            employeePolicyTarget = trainingEmployeePolicyTarget,
-                            onEmployeePolicyTargetCleared = { trainingEmployeePolicyTarget = null },
-                            lanPermissionGranted = lanPermissionGranted, onRequestLanPermission = ::requestLanPermission)
-                    }
-                }
-                EntryRoute.SETUP -> {
-                    val phase by setup.phase.collectAsState()
-                    val actual = setupController
-                    // System Back is owned by the shared setup screens (PosBackHandler), exactly as
-                    // their visible Back control. A second handler here would compete with it.
-                    if (actual == null) LocalSetupConnectionScreen(phase, language, ::updateLanguage,
-                        onRetry = { if (visible) { setup.disconnect(); setup.connect() } },
-                        onBack = { choose(EntryRoute.CHOICE) })
-                    else LocalSetupScreen(actual, language, ::updateLanguage,
-                        onBack = { choose(EntryRoute.CHOICE) },
-                        onOpenRegister = {
-                            preferredLiveArea = null
-                            choose(EntryRoute.EMPLOYEE)
-                        },
-                        onOpenPeoplePermissions = {
-                            preferredLiveArea = AppArea.PEOPLE
-                            choose(EntryRoute.EMPLOYEE)
-                        },
-                        employeePolicyTarget = liveEmployeePolicyTarget,
-                        onEmployeePolicyTargetCleared = { liveEmployeePolicyTarget = null },
-                        lanPermissionGranted = lanPermissionGranted, onRequestLanPermission = ::requestLanPermission)
-                }
-                EntryRoute.EMPLOYEE -> {
-                    val activePresentation by runtime.presentation.collectAsState()
-                    LaunchedEffect(activePresentation.language) {
-                        if (activePresentation.language != language) updateLanguage(activePresentation.language)
-                    }
-                    val clientBanner = when {
-                        lan?.role != LocalSetupLanRole.CLIENT -> LocalLanConnectionBannerState()
-                        lan.status == LocalSetupLanStatus.CONNECTING -> LocalLanConnectionBannerState(
-                            LocalLanConnectionBannerStatus.RECONNECTING, lan.endpoint?.address, lan.endpoint?.port)
-                        lan.status == LocalSetupLanStatus.UNAVAILABLE -> LocalLanConnectionBannerState(
-                            LocalLanConnectionBannerStatus.OFFLINE, lan.endpoint?.address, lan.endpoint?.port)
-                        else -> LocalLanConnectionBannerState()
-                    }
-                    UkkeraApp(runtime, onExitRequest = { choose(EntryRoute.CHOICE) },
-                        onLocalSetupRequest = { choose(EntryRoute.SETUP) },
-                        onEmployeePolicyRequest = if (localRole == LocalClientRole.MASTER) ({ target ->
-                            choose(EntryRoute.SETUP)
-                            liveEmployeePolicyTarget = target
-                        }) else null,
-                        preferredInitialArea = preferredLiveArea,
-                        onPreferredInitialAreaConsumed = { preferredLiveArea = null },
-                        lanConnectionBanner = clientBanner,
-                        onRetryLanReconnect = setupController?.let { ctrl -> { ctrl.recoverLanClient() } })
-                }
-                EntryRoute.TRAINING_EMPLOYEE -> {
-                    val trainingRuntime = (application as PosApplication).trainingRuntime
-                    val activePresentation by trainingRuntime.presentation.collectAsState()
-                    LaunchedEffect(activePresentation.language) {
-                        if (activePresentation.language != language) updateLanguage(activePresentation.language)
-                    }
-                    UkkeraApp(trainingRuntime,
-                        onExitRequest = { choose(EntryRoute.CHOICE) },
-                        onLocalSetupRequest = { choose(EntryRoute.TRAINING_SETUP) },
-                        onEmployeePolicyRequest = if (trainingRole == LocalClientRole.MASTER && trainingSlot != null) ({ target ->
-                            choose(EntryRoute.TRAINING_SETUP)
-                            trainingEmployeePolicyTarget = target
-                        }) else null,
-                        preferredInitialArea = preferredTrainingArea,
-                        onPreferredInitialAreaConsumed = { preferredTrainingArea = null })
-                }
-            }
-            LocalMasterOperatingNotice(hosting, language)
+            // System Back is owned by the shared setup screens (PosBackHandler), exactly as
+            // their visible Back control. A second handler here would compete with it.
+            LocalStationEntryContent(
+                route = route,
+                language = language,
+                onLanguageChange = ::updateLanguage,
+                onChooseRoute = ::choose,
+                onStartTraining = { selectTraining(LocalTrainingCompositionSlot.entries.first()) },
+                liveRuntime = runtime,
+                trainingRuntime = app.trainingRuntime,
+                liveSetupController = setupController,
+                liveSetupPhase = setupPhase,
+                onRetryLiveSetup = { if (visible) { setup.disconnect(); setup.connect() } },
+                trainingSetupController = activeTrainingOwner?.controller,
+                trainingSetupPhase = LocalSetupConnectionPhase.UNAVAILABLE,
+                onRetryTrainingSetup = { selectTraining(LocalTrainingCompositionSlot.entries.first()) },
+                onTrainingSetupBack = {
+                    activeTrainingOwner?.lockPresentation()
+                    choose(LocalStationEntryRoute.CHOICE)
+                },
+                liveLan = lan,
+                canManageLivePolicies = localRole == LocalClientRole.MASTER,
+                canManageTrainingPolicies = trainingRole == LocalClientRole.MASTER && trainingSlot != null,
+                hasTrainingEmployeeRole = trainingRole != null,
+                liveEmployeePolicyTarget = liveEmployeePolicyTarget,
+                onLiveEmployeePolicyTargetChange = { liveEmployeePolicyTarget = it },
+                trainingEmployeePolicyTarget = trainingEmployeePolicyTarget,
+                onTrainingEmployeePolicyTargetChange = { trainingEmployeePolicyTarget = it },
+                preferredLiveArea = preferredLiveArea,
+                onPreferredLiveAreaChange = { preferredLiveArea = it },
+                preferredTrainingArea = preferredTrainingArea,
+                onPreferredTrainingAreaChange = { preferredTrainingArea = it },
+                lanPermissionGranted = lanPermissionGranted,
+                onRequestLanPermission = ::requestLanPermission,
+                hosting = hosting,
+                iosForegroundOnly = false,
+            )
         }
     }
 
     override fun onStart() {
         super.onStart()
         visible = true
-        if (route != EntryRoute.TRAINING_SETUP && route != EntryRoute.TRAINING_EMPLOYEE) {
+        if (route != LocalStationEntryRoute.TRAINING_SETUP && route != LocalStationEntryRoute.TRAINING_EMPLOYEE) {
             setup.connect() // Existing-only shared startup for the live path.
         }
         reportFileHost = (application as PosApplication).reportFiles.bind(this)
@@ -492,16 +427,16 @@ class MainActivity : ComponentActivity() {
         )
         if (documentFileHost == null) {
             documentFileHost = (application as PosApplication).documentFiles.bind(this,
-                launch = { documentPicker.launch(it) }, onInvalidated = {
+                launch = { liveDocumentPicker.launch(it) }, onInvalidated = {
                     documentFileHost = null
-                    if (route == EntryRoute.EMPLOYEE) runtime.lock(runtime.navigator.token())
+                    if (route == LocalStationEntryRoute.EMPLOYEE) runtime.lock(runtime.navigator.token())
                 })
         }
         if (trainingDocumentFileHost == null) {
             trainingDocumentFileHost = (application as PosApplication).trainingDocumentFiles.bind(this,
-                launch = { documentPicker.launch(it) }, onInvalidated = {
+                launch = { trainingDocumentPicker.launch(it) }, onInvalidated = {
                     trainingDocumentFileHost = null
-                    if (route == EntryRoute.TRAINING_EMPLOYEE) {
+                    if (route == LocalStationEntryRoute.TRAINING_EMPLOYEE) {
                         val training = (application as PosApplication).trainingRuntime
                         training.lock(training.navigator.token())
                     }
@@ -582,11 +517,11 @@ class MainActivity : ComponentActivity() {
         // Retained credentials are revocation-only after detach; backgrounding is not a claimed
         // master logout and never deletes the separate durable pending business journal.
         if (!changingConfigurations) {
-            if (route == EntryRoute.EMPLOYEE && !returningFromDocumentPicker) runtime.lock(runtime.navigator.token())
-            if (route == EntryRoute.TRAINING_SETUP) {
+            if (route == LocalStationEntryRoute.EMPLOYEE && !returningFromDocumentPicker) runtime.lock(runtime.navigator.token())
+            if (route == LocalStationEntryRoute.TRAINING_SETUP) {
                 trainingSlot?.let { (application as PosApplication).lockTrainingPresentation(it) }
             }
-            if (route == EntryRoute.TRAINING_EMPLOYEE && !returningFromTrainingDocumentPicker) {
+            if (route == LocalStationEntryRoute.TRAINING_EMPLOYEE && !returningFromTrainingDocumentPicker) {
                 val training = (application as PosApplication).trainingRuntime
                 training.lock(training.navigator.token())
             }
@@ -621,9 +556,9 @@ class MainActivity : ComponentActivity() {
                     if (error is CancellationException) throw error
                     if (error != null) confirmed = false
                 }
-                if (!confirmed) { choose(EntryRoute.CHOICE); return@launch }
+                if (!confirmed) { choose(LocalStationEntryRoute.CHOICE); return@launch }
                 trainingSlot = slot
-                choose(EntryRoute.TRAINING_SETUP)
+                choose(LocalStationEntryRoute.TRAINING_SETUP)
             } finally {
                 trainingSwitching = false
             }
@@ -635,31 +570,31 @@ class MainActivity : ComponentActivity() {
         (application as PosApplication).syncLanguageIfInitialized(next)
     }
 
-    private fun syncLanguageForRoute(targetRoute: EntryRoute, targetLanguage: AppLanguage) {
+    private fun syncLanguageForRoute(targetRoute: LocalStationEntryRoute, targetLanguage: AppLanguage) {
         val app = application as PosApplication
         app.syncLanguageIfInitialized(targetLanguage)
         when (targetRoute) {
-            EntryRoute.EMPLOYEE -> app.runtime.changeLanguage(targetLanguage)
-            EntryRoute.TRAINING_EMPLOYEE -> app.trainingRuntime.changeLanguage(targetLanguage)
+            LocalStationEntryRoute.EMPLOYEE -> app.runtime.changeLanguage(targetLanguage)
+            LocalStationEntryRoute.TRAINING_EMPLOYEE -> app.trainingRuntime.changeLanguage(targetLanguage)
             else -> Unit
         }
     }
 
-    private fun choose(next: EntryRoute) {
+    private fun choose(next: LocalStationEntryRoute) {
         liveEmployeePolicyTarget = null
         trainingEmployeePolicyTarget = null
-        if (next != EntryRoute.EMPLOYEE) preferredLiveArea = null
-        if (next != EntryRoute.TRAINING_EMPLOYEE) preferredTrainingArea = null
-        if (route == EntryRoute.SETUP && next != EntryRoute.SETUP) setup.controller.value?.lockPresentation()
-        if (route == EntryRoute.TRAINING_SETUP && next != EntryRoute.TRAINING_SETUP) {
+        if (next != LocalStationEntryRoute.EMPLOYEE) preferredLiveArea = null
+        if (next != LocalStationEntryRoute.TRAINING_EMPLOYEE) preferredTrainingArea = null
+        if (route == LocalStationEntryRoute.SETUP && next != LocalStationEntryRoute.SETUP) setup.controller.value?.lockPresentation()
+        if (route == LocalStationEntryRoute.TRAINING_SETUP && next != LocalStationEntryRoute.TRAINING_SETUP) {
             trainingSlot?.let { (application as PosApplication).lockTrainingPresentation(it) }
         }
-        if (route == EntryRoute.EMPLOYEE && next != EntryRoute.EMPLOYEE) {
+        if (route == LocalStationEntryRoute.EMPLOYEE && next != LocalStationEntryRoute.EMPLOYEE) {
             val runtimeLanguage = runtime.presentation.value.language
             if (runtimeLanguage != language) updateLanguage(runtimeLanguage)
             runtime.lock(runtime.navigator.token())
         }
-        if (route == EntryRoute.TRAINING_EMPLOYEE && next != EntryRoute.TRAINING_EMPLOYEE) {
+        if (route == LocalStationEntryRoute.TRAINING_EMPLOYEE && next != LocalStationEntryRoute.TRAINING_EMPLOYEE) {
             val trainingRuntime = (application as PosApplication).trainingRuntime
             val runtimeLanguage = trainingRuntime.presentation.value.language
             if (runtimeLanguage != language) updateLanguage(runtimeLanguage)
@@ -673,7 +608,7 @@ class MainActivity : ComponentActivity() {
         )
         route = next
         if (visible) {
-            if (next == EntryRoute.TRAINING_SETUP || next == EntryRoute.TRAINING_EMPLOYEE) setup.disconnect()
+            if (next == LocalStationEntryRoute.TRAINING_SETUP || next == LocalStationEntryRoute.TRAINING_EMPLOYEE) setup.disconnect()
             else setup.connect()
         }
     }

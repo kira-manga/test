@@ -36,7 +36,7 @@ internal fun productionBatchSendForm(access: GatewayAccess, batchId: DomainId? =
         idField(LocalField.UNIT, readOnly = false),
         scalar(LocalField.QUANTITY_SCALE, LocalInputKind.INTEGER, LocalScalarValue.Integer(0), maximum = 1),
         scalar(LocalField.QUANTITY, LocalInputKind.DECIMAL, maximum = 24),
-        moneyField(LocalField.AMOUNT),
+        moneyField(LocalField.AMOUNT, currency = access.branchCurrency),
     )
     return form(
         LocalAction.PRODUCTION_SEND,
@@ -215,7 +215,7 @@ internal suspend fun prepareProductionBatch(access: GatewayAccess, intent: Local
     if (!access.installed.has(LocalProductionBatchCodec.COMMAND)) {
         throw GatewayFailure(LocalServiceProblem.NOT_IMPLEMENTED)
     }
-    val input = InputValues(intent.values)
+    val input = InputValues(intent.values, access.branchCurrency)
     val request: LocalProductionBatchRequestV1 = when (intent.action) {
         LocalAction.PRODUCTION_SEND -> {
             if (intent.lineField != LocalField.LINES || intent.lines.size !in 1..16) invalid(LocalField.LINES)
@@ -229,7 +229,7 @@ internal suspend fun prepareProductionBatch(access: GatewayAccess, intent: Local
             val estimatedYield = parseProductionQuantity(input.decimal(LocalField.QUANTITY), unitId, scale, LocalField.QUANTITY)
             input.finish()
             val ingredients = intent.lines.map { line ->
-                val li = InputValues(line.values)
+                val li = InputValues(line.values, access.branchCurrency)
                 val ingredientSkuId = li.id(LocalField.SKU_ID)
                 val ingredientUnitId = li.id(LocalField.UNIT)
                 val ingredientScale = li.integer(LocalField.QUANTITY_SCALE)

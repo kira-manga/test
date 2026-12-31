@@ -65,7 +65,7 @@ private const val PAYMENT_MODE_SPLIT = "SPLIT"
 internal fun RegisterPaymentConfirmationDialog(
     confirm: RegisterPhase.ConfirmPayment,
     errorBanner: RegisterErrorBanner? = null,
-    onOpenAdvanced: (() -> Unit)? = null,
+    onOpenAdvanced: ((splitCashMinor: Long?) -> Unit)? = null,
     onDismiss: () -> Unit,
     onCommit: (methodCode: String, tenderedMinor: Long, tenderId: String?, terminal: String, extRef: String) -> Unit,
 ) {
@@ -98,7 +98,7 @@ internal fun RegisterPaymentConfirmationDialog(
     val requiresReference = (selectedTenderChoice?.requiresReference == true) || (referenceField?.required == true)
 
     var selectedTerminalPreset by remember(confirm.orderId, confirm.payableMinor, confirm.initialMethod, requiresTerminal) {
-        mutableStateOf(if (requiresTerminal) TERMINAL_PRESET_MAIN else TERMINAL_PRESET_MAIN)
+        mutableStateOf(if (requiresTerminal) TERMINAL_PRESET_MAIN else TERMINAL_PRESET_NONE)
     }
     var customTerminal by remember(confirm.orderId, confirm.payableMinor, confirm.initialMethod) { mutableStateOf("") }
     var externalRef by remember(confirm.orderId, confirm.payableMinor, confirm.initialMethod) { mutableStateOf("") }
@@ -127,39 +127,28 @@ internal fun RegisterPaymentConfirmationDialog(
         tenderedMinor - confirm.payableMinor
     } else 0L
 
-    val terminalOptions = buildList {
-        if (!requiresTerminal) {
-            add(
-                PosDropdownOption(
-                    value = TERMINAL_PRESET_NONE,
-                    label = posText(Res.string.pos_w12_b2_terminal_none_en, Res.string.pos_w12_b2_terminal_none_ar),
-                ),
-            )
+    val terminalNoneLabel = posText(Res.string.pos_w12_b2_terminal_none_en, Res.string.pos_w12_b2_terminal_none_ar)
+    val terminalMainLabel = posText(Res.string.pos_w12_b2_terminal_main_en, Res.string.pos_w12_b2_terminal_main_ar)
+    val terminalCounter2Label = posText(Res.string.pos_w12_b2_terminal_counter_2_en, Res.string.pos_w12_b2_terminal_counter_2_ar)
+    val terminalMobileLabel = posText(Res.string.pos_w12_b2_terminal_mobile_en, Res.string.pos_w12_b2_terminal_mobile_ar)
+    val terminalCustomLabel = posText(Res.string.pos_w12_b2_terminal_custom_en, Res.string.pos_w12_b2_terminal_custom_ar)
+    val terminalOptions = remember(
+        requiresTerminal,
+        terminalNoneLabel,
+        terminalMainLabel,
+        terminalCounter2Label,
+        terminalMobileLabel,
+        terminalCustomLabel,
+    ) {
+        buildList {
+            if (!requiresTerminal) {
+                add(PosDropdownOption(value = TERMINAL_PRESET_NONE, label = terminalNoneLabel))
+            }
+            add(PosDropdownOption(value = TERMINAL_PRESET_MAIN, label = terminalMainLabel))
+            add(PosDropdownOption(value = TERMINAL_PRESET_COUNTER_2, label = terminalCounter2Label))
+            add(PosDropdownOption(value = TERMINAL_PRESET_MOBILE, label = terminalMobileLabel))
+            add(PosDropdownOption(value = TERMINAL_PRESET_CUSTOM, label = terminalCustomLabel))
         }
-        add(
-            PosDropdownOption(
-                value = TERMINAL_PRESET_MAIN,
-                label = posText(Res.string.pos_w12_b2_terminal_main_en, Res.string.pos_w12_b2_terminal_main_ar),
-            ),
-        )
-        add(
-            PosDropdownOption(
-                value = TERMINAL_PRESET_COUNTER_2,
-                label = posText(Res.string.pos_w12_b2_terminal_counter_2_en, Res.string.pos_w12_b2_terminal_counter_2_ar),
-            ),
-        )
-        add(
-            PosDropdownOption(
-                value = TERMINAL_PRESET_MOBILE,
-                label = posText(Res.string.pos_w12_b2_terminal_mobile_en, Res.string.pos_w12_b2_terminal_mobile_ar),
-            ),
-        )
-        add(
-            PosDropdownOption(
-                value = TERMINAL_PRESET_CUSTOM,
-                label = posText(Res.string.pos_w12_b2_terminal_custom_en, Res.string.pos_w12_b2_terminal_custom_ar),
-            ),
-        )
     }
 
     AlertDialog(
@@ -496,7 +485,7 @@ internal fun RegisterPaymentConfirmationDialog(
             if (isSplitMode) {
                 PosSuccessButton(
                     text = posText(Res.string.pos_w12_b2_continue_split_payment_en, Res.string.pos_w12_b2_continue_split_payment_ar),
-                    onClick = { onOpenAdvanced.invoke() },
+                    onClick = { onOpenAdvanced.invoke(splitCashMinor) },
                     enabled = splitCashValid,
                     glyph = Glyph.CHECK,
                     modifier = Modifier.heightIn(min = 52.dp).testTag(PosTestTags.REGISTER_CONFIRM_PAYMENT_BUTTON),

@@ -294,21 +294,60 @@ internal fun hasRecipeOrKitCycle(kitSkuId: DomainId, components: List<LocalKitCo
     return nodes.any { (state[it] ?: 0) == 0 && dfs(it) }
 }
 
+/** Exact 128-bit overflow-free floor((a * b) / c) for 0 <= a, 0 <= b <= c <= Long.MAX_VALUE. */
+private fun mulDivFloorNonNegative(a: Long, b: Long, c: Long): Long {
+    check(a >= 0L && b >= 0L && c > 0L && b <= c)
+    if (a == 0L || b == 0L) return 0L
+    val au = a.toULong()
+    val bu = b.toULong()
+    val cu = c.toULong()
+    val aHi = au shr 32
+    val aLo = au and 0xffff_ffffuL
+    val bHi = bu shr 32
+    val bLo = bu and 0xffff_ffffuL
+    val p0 = aLo * bLo
+    val p1 = aLo * bHi
+    val p2 = aHi * bLo
+    val p3 = aHi * bHi
+    val mid = (p0 shr 32) + (p1 and 0xffff_ffffuL) + (p2 and 0xffff_ffffuL)
+    var hi = p3 + (p1 shr 32) + (p2 shr 32) + (mid shr 32)
+    val lo = (mid shl 32) or (p0 and 0xffff_ffffuL)
+    // Guaranteed hi < cu because b <= c => a * b <= a * c < 2^64 * c.
+    var rem = hi
+    var quotient = 0uL
+    for (bit in 63 downTo 0) {
+        val nextBit = (lo shr bit) and 1uL
+        val overflowBit = rem shr 63
+        rem = (rem shl 1) or nextBit
+        if (overflowBit != 0uL || rem >= cu) {
+            rem -= cu
+            quotient = quotient or (1uL shl bit)
+        }
+    }
+    return quotient.toLong()
+}
+
 /** Exact deterministic minor-unit parent charge allocation across kit children (`sum == parentCharge`). */
 internal fun allocateParentChargeExact(parentCharge: Money, slots: List<LocalKitComponentSlotV1>): List<Money> {
-    val totalWeight = slots.sumOf { it.allocationWeightBasisPoints.toLong() }
+    check(parentCharge.minor >= 0L && slots.isNotEmpty())
+    var totalWeight = 0L
+    for (slot in slots) {
+        totalWeight = checkedAddNonNegative(totalWeight, slot.allocationWeightBasisPoints.toLong())
+            ?: error("Kit allocation weight sum overflow")
+    }
     check(totalWeight > 0L)
     val shares = LongArray(slots.size)
     var assigned = 0L
     for (i in slots.indices) {
-        val share = (parentCharge.minor * slots[i].allocationWeightBasisPoints.toLong()) / totalWeight
+        val share = mulDivFloorNonNegative(parentCharge.minor, slots[i].allocationWeightBasisPoints.toLong(), totalWeight)
         shares[i] = share
-        assigned += share
+        assigned = checkedAddNonNegative(assigned, share) ?: error("Kit allocation share sum overflow")
     }
-    var remainder = parentCharge.minor - assigned
+    var remainder = checkedSubNonNegative(parentCharge.minor, assigned) ?: error("Kit allocation remainder underflow")
     var idx = 0
     while (remainder > 0L) {
-        shares[idx % shares.size] += 1L
+        shares[idx % shares.size] = checkedAddNonNegative(shares[idx % shares.size], 1L)
+            ?: error("Kit allocation remainder overflow")
         remainder -= 1L
         idx += 1
     }
@@ -550,13 +589,15 @@ public class LocalConfigurableKitReadHandler : MasterReadHandler {
     override public suspend fun prepare(normalized: StoredBytes, view: CommandReadView, context: ReadContext): PreparedRead {
         check(view.scope == context.scope && context.key == key)
         val query = localSalesDecode(normalized, LocalConfigurableKitQueryV1.serializer(), 512)
-        val result: LocalConfigurableKitReadResultV1 = when (val found = readConfigurableKitRecord(view, query.recordId)?.value) {
+        val found = readConfigurableKitRecord(view, query.recordId)?.value
+        val result: LocalConfigurableKitReadResultV1 = when (found) {
             null -> LocalConfigurableKitReadResultV1.NotFound
             is ConfigurableKitStoredBodyV1.Definition -> LocalConfigurableKitReadResultV1.Definition(found.view)
             is ConfigurableKitStoredBodyV1.Order -> LocalConfigurableKitReadResultV1.Order(found.view)
         }
         val binding = ActionBinding(query.recordId, Revision(0), context.semanticDigest, null, "kit.record.read")
-        val required = listOf(AuthorizationRequirement(Permission(SecurityAction.CATALOG_READ, PermissionVerb.PERFORM), context.scope, binding))
+        val action = if (found is ConfigurableKitStoredBodyV1.Order) SecurityAction.ORDER_READ else SecurityAction.CATALOG_READ
+        val required = listOf(AuthorizationRequirement(Permission(action, PermissionVerb.PERFORM), context.scope, binding))
         return object : PreparedRead() {
             override val requirements: List<AuthorizationRequirement> = required
             override fun project(authorizations: List<AuthorizedAction>, observedAt: UtcInstant): StoredBytes {

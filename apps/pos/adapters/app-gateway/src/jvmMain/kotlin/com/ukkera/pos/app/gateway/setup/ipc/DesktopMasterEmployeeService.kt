@@ -190,6 +190,10 @@ internal class DesktopMasterEmployeeService(private val gateway: BranchUiGateway
             val oldest = reviews.entries.first()
             reviews.remove(oldest.key)
             reviewIds.remove(oldest.value)
+            val evicted = oldest.value
+            if (evicted is RetainedRetailPhysicalInstruction) {
+                runCatching { evicted.deny() }
+            }
         }
         DomainId.random().also { reviews[it] = value; reviewIds[value] = it }
     }
@@ -490,7 +494,6 @@ internal class DesktopMasterEmployeeService(private val gateway: BranchUiGateway
     suspend fun retireConnection(): Unit = requests.withLock {
         close()
         withContext(NonCancellable) { withTimeoutOrNull(25_000L) { revokeRetired() } }
-        Unit
         // An unknown result/timeout never closes native journals or Master custody. The root's
         // durable cleanupStatus/retryCleanup and next sign-in retain that original revocation.
     }

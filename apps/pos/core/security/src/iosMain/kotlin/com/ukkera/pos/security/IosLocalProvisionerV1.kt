@@ -9,6 +9,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import platform.Foundation.NSRecursiveLock
+import kotlin.coroutines.cancellation.CancellationException
 
 @OptIn(ExperimentalForeignApi::class)
 internal class IosLocalProvisionerV1(
@@ -181,6 +182,8 @@ internal class IosLocalProvisionerV1(
                 originalAction = toBranchPendingAction(state),
                 originalGrantRetained = state.preparationDocumentHex != null,
             )
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (_: Throwable) {
             LocalProvisionerInspection.Unavailable(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
         }
@@ -202,6 +205,8 @@ internal class IosLocalProvisionerV1(
                 return@withLock LocalCompanyAuthorityResult.Unavailable(LocalCompanyAuthorityFailure.HEAD_ENROLLMENT_REQUIRED)
             }
             LocalCompanyAuthorityResult.Value(toAuthorityView(state))
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (_: Throwable) {
             LocalCompanyAuthorityResult.Unavailable(LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE)
         }
@@ -212,6 +217,8 @@ internal class IosLocalProvisionerV1(
             val state = readStateLocked()
                 ?: return@withLock LocalCompanyAuthorityResult.Unavailable(LocalCompanyAuthorityFailure.ORIGINAL_KEY_PREPARATION_REQUIRED)
             LocalCompanyAuthorityResult.Value(toFoundingAction(state))
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (_: Throwable) {
             LocalCompanyAuthorityResult.Unavailable(LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE)
         }
@@ -240,6 +247,8 @@ internal class IosLocalProvisionerV1(
                     headInstallationPublicKey = IosP256LowS.hexToBytes(state.headPublicPointHex),
                 ),
             )
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (_: Throwable) {
             LocalCompanyAuthorityResult.Unavailable(LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE)
         }
@@ -344,6 +353,8 @@ internal class IosLocalProvisionerV1(
             throw entitlement
         } catch (refusal: IosSelfOwnedSigningKeyRefusalException) {
             LocalCompanyAuthorityResult.Unavailable(LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE, refusal.reason)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (_: Throwable) {
             LocalCompanyAuthorityResult.Unavailable(LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE)
         }
@@ -443,6 +454,8 @@ internal class IosLocalProvisionerV1(
                 }
                 }
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (_: Throwable) {
             return LocalCompanyAuthorityResult.Unavailable(LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE)
         } finally {
@@ -484,6 +497,8 @@ internal class IosLocalProvisionerV1(
             )
             writeStateLocked(updated)
             LocalProvisionerPreparation.Prepared(requireNotNull(toBranchPendingAction(updated)))
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (_: Throwable) {
             LocalProvisionerPreparation.Unavailable(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
         }
@@ -568,6 +583,8 @@ internal class IosLocalProvisionerV1(
                 decodePacketLocked(updated)
                 }
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (_: Throwable) {
             return SelfOwnedIosPreparationResultV1.Unavailable(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
         } finally {
@@ -580,6 +597,8 @@ internal class IosLocalProvisionerV1(
             val state = readStateLocked()
                 ?: return@withLock SelfOwnedIosPreparationResultV1.Unavailable(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
             decodePacketLocked(state)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (_: Throwable) {
             SelfOwnedIosPreparationResultV1.Unavailable(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
         }
@@ -621,6 +640,8 @@ internal class IosLocalProvisionerV1(
                 val state = readStateLocked() ?: return@withRecursiveLock LocalProvisionerWithdrawal.Retained
                 writeStateLocked(state.copy(issuanceEnabled = false))
                 LocalProvisionerWithdrawal.Retained
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (_: Throwable) {
                 LocalProvisionerWithdrawal.Unavailable(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
             }
@@ -641,6 +662,8 @@ internal class IosLocalProvisionerV1(
                 }
                 writeStateLocked(next)
                 LocalCompanyAuthorityResult.Value(Unit)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (_: Throwable) {
                 LocalCompanyAuthorityResult.Unavailable(LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE)
             }

@@ -4,6 +4,7 @@ import androidx.room3.Room
 import androidx.room3.useWriterConnection
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteDriver
+import androidx.sqlite.SQLiteStatement
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.driver.bundled.SQLITE_OPEN_CREATE
 import androidx.sqlite.driver.bundled.SQLITE_OPEN_NOFOLLOW
@@ -36,16 +37,15 @@ import kotlinx.coroutines.runBlocking
 import platform.Foundation.NSLock
 import platform.posix.EINTR
 import platform.posix.ENOENT
-import platform.posix.F_OK
 import platform.posix.O_NOFOLLOW
 import platform.posix.O_RDONLY
 import platform.posix.S_IFMT
 import platform.posix.S_IFREG
-import platform.posix.access
 import platform.posix.close
 import platform.posix.errno
 import platform.posix.fstat
 import platform.posix.geteuid
+import platform.posix.lstat
 import platform.posix.open
 import platform.posix.pread
 import platform.posix.stat
@@ -684,7 +684,7 @@ public class IosSelfOwnedMasterRoom private constructor(
             return try {
                 // 1. Pre-open file identity, non-empty SQLite header, and file protection check
                 // BEFORE Room or any read-write SQLite open can initialize or modify master.db (#441).
-                val existingStamp = statExistingNonEmptySqliteFile(dbPath)
+                val existingStamp = statRegularDatabaseFile(dbPath, verifySqliteHeader = true)
                 verifyDatabaseProtection(dbPath)
                 if (expectedBinding != null) {
                     check(expectedBinding.databasePath == dbPath) {
@@ -813,12 +813,26 @@ public class IosSelfOwnedMasterRoom private constructor(
             }
         }
 
+        private fun sidecarExistsNoFollow(path: String): Boolean = memScoped {
+            val st = alloc<stat>()
+            if (lstat(path, st.ptr) == 0) {
+                check((st.st_mode.toInt() and S_IFMT) == S_IFREG) {
+                    "iOS master.db WAL sidecar is not a regular file"
+                }
+                true
+            } else {
+                check(errno == ENOENT) { "iOS master.db WAL sidecar lstat failed: errno=$errno" }
+                false
+            }
+        }
+
         private fun recoverWalSidecarsIfPresent(dbPath: String) {
             val walPath = "$dbPath-wal"
             val shmPath = "$dbPath-shm"
-            if (access(walPath, F_OK) != 0 && access(shmPath, F_OK) != 0) return
+            if (!sidecarExistsNoFollow(walPath) && !sidecarExistsNoFollow(shmPath)) return
             val recoveryConn = BundledSQLiteDriver().open(dbPath, SQLITE_OPEN_READWRITE or SQLITE_OPEN_NOFOLLOW)
             try {
+                recoveryConn.prepare("PRAGMA trusted_schema=OFF").use { it.step() }
                 checkpointMasterWalRaw(recoveryConn)
                 // Transition to DELETE journal mode before closing so SQLite guarantees unlink of
                 // 0-byte -wal/-shm sidecars prior to immutable read-only inspection.
@@ -826,7 +840,7 @@ public class IosSelfOwnedMasterRoom private constructor(
             } finally {
                 recoveryConn.close()
             }
-            check(access(walPath, F_OK) != 0 && access(shmPath, F_OK) != 0) {
+            check(!sidecarExistsNoFollow(walPath) && !sidecarExistsNoFollow(shmPath)) {
                 "iOS master.db WAL sidecars persisted after recovery checkpoint"
             }
         }
@@ -850,6 +864,7 @@ public class IosSelfOwnedMasterRoom private constructor(
             }
             val connection = BundledSQLiteDriver().open(uri, SQLITE_OPEN_READONLY or SQLITE_OPEN_NOFOLLOW or 0x00000040)
             return try {
+                connection.prepare("PRAGMA trusted_schema=OFF").use { it.step() }
                 val userVersion = connection.prepare("PRAGMA main.user_version").use { stmt ->
                     check(stmt.step()) { "Existing iOS master.db missing PRAGMA user_version" }
                     stmt.getLong(0).toInt()
@@ -891,16 +906,20 @@ public class IosSelfOwnedMasterRoom private constructor(
             }
         }
 
-        private fun readHistoryAnchorFromSqliteConnection(
-            connection: SQLiteConnection,
+        private const val BRANCH_AUTHORITY_ANCHOR_SQL =
+            "SELECT scope, assignmentId, deviceId, epoch, revision, sequence, journalHash " +
+                "FROM branch_authority ORDER BY scope ASC"
+        private const val JOURNAL_COUNT_SQL = "SELECT COUNT(*) FROM journal_envelope"
+        private const val LATEST_JOURNAL_HASH_SQL =
+            "SELECT hash FROM journal_envelope ORDER BY scope DESC, epoch DESC, sequence DESC LIMIT 1"
+
+        private inline fun readHistoryAnchorWith(
             schemaVersion: Int,
             roomIdentityHash: String,
+            query: (String, (SQLiteStatement) -> Unit) -> Unit,
         ): IosMasterHistoryAnchorV1 {
             val authorities = mutableListOf<IosMasterBranchAuthorityAnchorV1>()
-            connection.prepare(
-                "SELECT scope, assignmentId, deviceId, epoch, revision, sequence, journalHash " +
-                    "FROM branch_authority ORDER BY scope ASC",
-            ).use { stmt ->
+            query(BRANCH_AUTHORITY_ANCHOR_SQL) { stmt ->
                 while (stmt.step()) {
                     authorities += IosMasterBranchAuthorityAnchorV1(
                         scope = stmt.getText(0),
@@ -913,14 +932,14 @@ public class IosSelfOwnedMasterRoom private constructor(
                     )
                 }
             }
-            val envelopeCount = connection.prepare("SELECT COUNT(*) FROM journal_envelope").use { stmt ->
+            var envelopeCount = 0L
+            query(JOURNAL_COUNT_SQL) { stmt ->
                 check(stmt.step()) { "Failed to read iOS master.db journal_envelope count" }
-                stmt.getLong(0)
+                envelopeCount = stmt.getLong(0)
             }
-            val latestHash = connection.prepare(
-                "SELECT hash FROM journal_envelope ORDER BY scope DESC, epoch DESC, sequence DESC LIMIT 1",
-            ).use { stmt ->
-                if (stmt.step()) stmt.getText(0) else null
+            var latestHash: String? = null
+            query(LATEST_JOURNAL_HASH_SQL) { stmt ->
+                if (stmt.step()) latestHash = stmt.getText(0)
             }
             return IosMasterHistoryAnchorV1(
                 schemaVersion = schemaVersion,
@@ -929,6 +948,14 @@ public class IosSelfOwnedMasterRoom private constructor(
                 journalEnvelopeCount = envelopeCount,
                 latestEnvelopeHash = latestHash,
             )
+        }
+
+        private fun readHistoryAnchorFromSqliteConnection(
+            connection: SQLiteConnection,
+            schemaVersion: Int,
+            roomIdentityHash: String,
+        ): IosMasterHistoryAnchorV1 = readHistoryAnchorWith(schemaVersion, roomIdentityHash) { sql, block ->
+            connection.prepare(sql).use(block)
         }
 
         private suspend fun readHistoryAnchorFromTransactor(
@@ -942,42 +969,9 @@ public class IosSelfOwnedMasterRoom private constructor(
                 check(stmt.step() && stmt.getColumnType(0) == 3)
                 stmt.getText(0)
             }
-            val authorities = connection.usePrepared(
-                "SELECT scope, assignmentId, deviceId, epoch, revision, sequence, journalHash " +
-                    "FROM branch_authority ORDER BY scope ASC",
-            ) { stmt ->
-                buildList {
-                    while (stmt.step()) {
-                        add(
-                            IosMasterBranchAuthorityAnchorV1(
-                                scope = stmt.getText(0),
-                                assignmentId = stmt.getText(1),
-                                deviceId = stmt.getText(2),
-                                epoch = stmt.getLong(3),
-                                revision = stmt.getLong(4),
-                                sequence = stmt.getLong(5),
-                                journalHash = stmt.getText(6),
-                            ),
-                        )
-                    }
-                }
+            return readHistoryAnchorWith(schemaVersion, identityHash) { sql, block ->
+                connection.usePrepared(sql, block)
             }
-            val envelopeCount = connection.usePrepared("SELECT COUNT(*) FROM journal_envelope") { stmt ->
-                check(stmt.step())
-                stmt.getLong(0)
-            }
-            val latestHash = connection.usePrepared(
-                "SELECT hash FROM journal_envelope ORDER BY scope DESC, epoch DESC, sequence DESC LIMIT 1",
-            ) { stmt ->
-                if (stmt.step()) stmt.getText(0) else null
-            }
-            return IosMasterHistoryAnchorV1(
-                schemaVersion = schemaVersion,
-                roomIdentityHash = identityHash,
-                branchAuthorities = authorities,
-                journalEnvelopeCount = envelopeCount,
-                latestEnvelopeHash = latestHash,
-            )
         }
 
         private data class FileStamp(
@@ -989,9 +983,12 @@ public class IosSelfOwnedMasterRoom private constructor(
             val links: Long,
         )
 
-        private fun statRegularDatabaseFile(path: String): FileStamp = memScoped {
+        private fun statRegularDatabaseFile(path: String, verifySqliteHeader: Boolean = false): FileStamp = memScoped {
             val fd = openNoFollowReadOnly(path)
-            check(fd >= 0) { "iOS master.db is unavailable: errno=$errno" }
+            check(fd >= 0) {
+                if (verifySqliteHeader) "Existing iOS master.db is unavailable; refusing empty creation"
+                else "iOS master.db is unavailable: errno=$errno"
+            }
             try {
                 val st = alloc<stat>()
                 check(fstat(fd, st.ptr) == 0) { "iOS master.db fstat failed: errno=$errno" }
@@ -999,47 +996,26 @@ public class IosSelfOwnedMasterRoom private constructor(
                 check((mode and S_IFMT) == S_IFREG) { "iOS master.db is not a regular file" }
                 check(st.st_uid.toInt() == geteuid().toInt()) { "iOS master.db owner mismatch" }
                 check(st.st_nlink.toLong() == 1L) { "iOS master.db must not have hard links" }
-                FileStamp(
-                    device = st.st_dev.toLong(),
-                    inode = st.st_ino.toLong(),
-                    size = st.st_size,
-                    uid = st.st_uid.toInt(),
-                    mode = mode,
-                    links = st.st_nlink.toLong(),
-                )
-            } finally {
-                close(fd)
-            }
-        }
-
-        private fun statExistingNonEmptySqliteFile(path: String): FileStamp = memScoped {
-            val fd = openNoFollowReadOnly(path)
-            check(fd >= 0) { "Existing iOS master.db is unavailable; refusing empty creation" }
-            try {
-                val st = alloc<stat>()
-                check(fstat(fd, st.ptr) == 0) { "Existing iOS master.db fstat failed: errno=$errno" }
-                val mode = st.st_mode.toInt()
-                check((mode and S_IFMT) == S_IFREG) { "Existing iOS master.db is not a regular file" }
-                check(st.st_uid.toInt() == geteuid().toInt()) { "Existing iOS master.db owner mismatch" }
-                check(st.st_nlink.toLong() == 1L) { "Existing iOS master.db must not have hard links" }
-                check(st.st_size >= SQLITE_HEADER_MIN_BYTES) {
-                    "Existing iOS master.db is empty or truncated (${st.st_size} bytes); refusing initialization"
-                }
-                val header = ByteArray(SQLITE_MAGIC_BYTES.size)
-                var offset = 0
-                header.usePinned { pinned ->
-                    while (offset < header.size) {
-                        val n = pread(fd, pinned.addressOf(offset), (header.size - offset).convert(), offset.toLong())
-                        if (n < 0) {
-                            if (errno == EINTR) continue
-                            error("Failed reading existing iOS master.db header: errno=$errno")
-                        }
-                        check(n > 0L) { "Unexpected EOF reading existing iOS master.db header" }
-                        offset += n.toInt()
+                if (verifySqliteHeader) {
+                    check(st.st_size >= SQLITE_HEADER_MIN_BYTES) {
+                        "Existing iOS master.db is empty or truncated (${st.st_size} bytes); refusing initialization"
                     }
-                }
-                check(header.contentEquals(SQLITE_MAGIC_BYTES)) {
-                    "Existing iOS master.db does not contain a valid SQLite 3 header; refusing initialization"
+                    val header = ByteArray(SQLITE_MAGIC_BYTES.size)
+                    var offset = 0
+                    header.usePinned { pinned ->
+                        while (offset < header.size) {
+                            val n = pread(fd, pinned.addressOf(offset), (header.size - offset).convert(), offset.toLong())
+                            if (n < 0) {
+                                if (errno == EINTR) continue
+                                error("Failed reading existing iOS master.db header: errno=$errno")
+                            }
+                            check(n > 0L) { "Unexpected EOF reading existing iOS master.db header" }
+                            offset += n.toInt()
+                        }
+                    }
+                    check(header.contentEquals(SQLITE_MAGIC_BYTES)) {
+                        "Existing iOS master.db does not contain a valid SQLite 3 header; refusing initialization"
+                    }
                 }
                 FileStamp(
                     device = st.st_dev.toLong(),

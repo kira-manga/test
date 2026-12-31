@@ -332,15 +332,31 @@ public class LocalSetupCoordinator(
                     ownerPassword.fill('\u0000')
                 }
             }
-            override fun approveEmployeeEnrollment(reviewId: DomainId, headSecret: CharArray) = host.employeeEnrollment.approveEmployeeEnrollment(reviewId, headSecret)
-            override fun approveEmployeePolicy(reviewId: DomainId, headSecret: CharArray) = host.employeePolicy.approveEmployeePolicy(reviewId, headSecret)
-            override fun approveDeviceAdmission(reviewId: DomainId, headSecret: CharArray) = host.deviceAdmission.approveDeviceAdmission(reviewId, headSecret)
+            override fun approveEmployeeEnrollment(
+                reviewId: DomainId,
+                headSecret: CharArray,
+                managerAuthGate: SetupManagerAuthGate?,
+            ) = host.employeeEnrollment.approveEmployeeEnrollment(reviewId, headSecret, managerAuthGate)
+            override fun approveEmployeePolicy(
+                reviewId: DomainId,
+                headSecret: CharArray,
+                managerAuthGate: SetupManagerAuthGate?,
+            ) = host.employeePolicy.approveEmployeePolicy(reviewId, headSecret, managerAuthGate)
+            override fun approveDeviceAdmission(
+                reviewId: DomainId,
+                headSecret: CharArray,
+                managerAuthGate: SetupManagerAuthGate?,
+            ) = host.deviceAdmission.approveDeviceAdmission(reviewId, headSecret, managerAuthGate)
             override fun canOrchestrateLanDeviceAcceptLocked(): Boolean {
                 val t = host.native as? Target; val orig = t?.deviceAdmissionOriginal; val fresh = t?.freshPairingOriginal
                 return host.view.phase == LocalSetupPhase.DEVICE_ADMISSION && lanPairingCoordinator.currentCourierStateLocked() != null &&
                     orig != null && fresh != null && fresh.action?.originalActionId == orig.actionId
             }
-            override fun runOrchestratedLanDeviceAccept(reviewId: DomainId, secret: CharArray) = host.deviceAdmission.runOrchestratedLanDeviceAccept(reviewId, secret)
+            override fun runOrchestratedLanDeviceAccept(
+                reviewId: DomainId,
+                secret: CharArray,
+                managerAuthGate: SetupManagerAuthGate?,
+            ) = host.deviceAdmission.runOrchestratedLanDeviceAccept(reviewId, secret, managerAuthGate)
         },
         managerAuthVerifier = managerAuthVerifier,
     ).also { host.quickStore = it }
@@ -744,6 +760,9 @@ public class LocalSetupCoordinator(
                 fail(LocalSetupProblem.ORIGINAL_ACTION_REQUIRED)
             }
             catch (failure: Throwable) {
+                if (failure is CancellationException && !currentCoroutineContext().isActive) {
+                    throw failure
+                }
                 PosDiag.warn("setup.coordinator", "work_execute_failed",
                     latencyMs = startedAt?.let { s -> elapsedOrNull()?.let { e -> (e - s).coerceAtLeast(0L) } },
                     fields = mapOf("work" to kind.name, "phase" to host.view.phase.name), error = failure)

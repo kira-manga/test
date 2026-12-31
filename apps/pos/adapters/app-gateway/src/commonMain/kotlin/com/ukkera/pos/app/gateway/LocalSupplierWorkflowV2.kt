@@ -92,14 +92,10 @@ internal suspend fun prepareSupplierConfigurationV2(access: GatewayAccess, inten
 private suspend fun supplierReadV2(access: GatewayAccess, query: LocalSupplierQueryV2): Pair<LocalSupplierPageV2, ReadReply.Data> {
     val reply = access.read(ReadRequest(LocalSupplierProfileV2.QUERY, LocalSupplierCodecV2.query(query)))
     val page = LocalSupplierCodecV2.decodePage(reply.payload)
-    if (page.items.size > query.limit || page.items.map { it.id }.distinct().size != page.items.size ||
-        page.items.any { it.revision.value == Long.MAX_VALUE || it.storageRevision != it.revision.next() } ||
-        page.items.zipWithNext().any { (a, b) -> a.id.value >= b.id.value } ||
-        query.after?.let { after -> page.items.any { it.id.value <= after.value } } == true ||
-        // A byte-bounded V2 page can be shorter than the requested row limit. The
-        // continuation must still name its final complete row, never an omitted one.
-        page.nextAfter != null && (query.id != null || page.items.isEmpty() || page.nextAfter != page.items.lastOrNull()?.id))
-        unavailable()
+    // A byte-bounded V2 page can be shorter than the requested row limit. The
+    // continuation must still name its final complete row, never an omitted one.
+    requireSortedPageCoordinates(page.items.map { it.id }, query.after, page.nextAfter, query.limit, query.id)
+    if (page.items.any { it.revision.value == Long.MAX_VALUE || it.storageRevision != it.revision.next() }) unavailable()
     val id = query.id
     if (id == null) {
         if (page.detail != null) unavailable()

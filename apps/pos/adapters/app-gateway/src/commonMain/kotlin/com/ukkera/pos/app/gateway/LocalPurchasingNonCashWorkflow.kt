@@ -30,11 +30,7 @@ internal suspend fun supplierNonCashWorkflow(access: GatewayAccess, query: Local
     if (page.unavailableCode == "purchasing.capacity_unavailable") throw GatewayFailure(LocalServiceProblem.PURCHASING_CAPACITY_REQUIRED)
     if (page.unavailableCode != null) unavailable()
     val values = page.settlements ?: unavailable()
-    if (values.size > requested.limit || values.map { it.id }.distinct().size != values.size ||
-        values.zipWithNext().any { (a, b) -> a.id.value >= b.id.value } ||
-        after != null && values.any { it.id.value <= after.value } ||
-        reference != null && (values.any { it.id != reference.id } || page.nextAfter != null)) unavailable()
-    page.nextAfter?.let { next -> if (after != null && next.value <= after.value || values.any { it.id.value > next.value }) unavailable() }
+    requireSortedPageCoordinates(values.map { it.id }, after, page.nextAfter, requested.limit, reference?.id, allowFilteredNextAfter = true)
     values.forEach(::requireSupplierNonCashView)
     val records = values.filter {
         query.search.isBlank() || it.id.value == query.search || it.invoiceId.value == query.search ||

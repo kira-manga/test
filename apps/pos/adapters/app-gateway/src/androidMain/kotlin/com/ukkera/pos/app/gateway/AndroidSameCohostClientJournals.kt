@@ -60,7 +60,8 @@ internal class AndroidSameCohostClientJournals(
         var native: AndroidLocalClientJournalOwner? = null
         var delivered = false
         try {
-            val acquired = AndroidLocalClientJournalOwner.acquireEmployee(application, custody, allocation)
+            val trainingSlot = (originalClient.physicalRecordingGate() as? AndroidOriginalPhysicalJournalExecutionGate)?.composition?.slot
+            val acquired = AndroidLocalClientJournalOwner.acquireEmployee(application, custody, allocation, trainingSlot)
             if (acquired !is ClientJournalOutcome.Value) return@withLock false
             native = acquired.value
             currentCoroutineContext().ensureActive()

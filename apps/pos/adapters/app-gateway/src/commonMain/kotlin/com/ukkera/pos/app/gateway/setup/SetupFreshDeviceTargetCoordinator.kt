@@ -437,6 +437,7 @@ internal class SetupFreshDeviceTargetCoordinator(private val host: SetupCoordina
                         host.retainedReadmissionOriginal = null
                         host.lanAttachment = null
                         host.selfRegistration.clearClientStateLocked()
+                        host.quickStore.clearCachedStateLocked()
                     }
                     if (openClientAfter && host.services.compositionProfile != null) {
                         val fresh = LocalSetupFreshDeviceTargetOriginal()

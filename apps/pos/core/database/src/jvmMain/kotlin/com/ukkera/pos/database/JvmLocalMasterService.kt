@@ -66,12 +66,14 @@ public class JvmLocalMasterService internal constructor(
     private val closed = CompletableDeferred<LocalMasterCloseResult>()
     // Actual independent scheduling, not a watchdog queued behind a blocked Room/hasher call.
     // These daemon threads do not themselves qualify OS suspension clocks or process fencing.
-    private val watchdogDispatcher = Executors.newSingleThreadExecutor { task ->
+    private val watchdogExecutor = Executors.newSingleThreadExecutor { task ->
         Thread(task, "ukkera-master-watchdog").apply { isDaemon = true }
-    }.asCoroutineDispatcher()
-    private val closeDispatcher = Executors.newSingleThreadExecutor { task ->
+    }
+    private val closeExecutor = Executors.newSingleThreadExecutor { task ->
         Thread(task, "ukkera-master-close").apply { isDaemon = true }
-    }.asCoroutineDispatcher()
+    }
+    private val watchdogDispatcher = watchdogExecutor.asCoroutineDispatcher()
+    private val closeDispatcher = closeExecutor.asCoroutineDispatcher()
     private val closeScope = CoroutineScope(SupervisorJob() + closeDispatcher)
     private val watchdogScope = CoroutineScope(SupervisorJob() + watchdogDispatcher)
     private val composition = RoomLocalMasterComposition(
@@ -110,9 +112,9 @@ public class JvmLocalMasterService internal constructor(
                         closed.complete(LocalMasterCloseResult.CLOSED)
                         watchdog.cancel()
                         watchdogScope.cancel()
-                        watchdogDispatcher.close()
+                        watchdogExecutor.shutdown()
                         closeScope.cancel()
-                        closeDispatcher.close()
+                        closeExecutor.shutdown()
                     }
                 } catch (_: Throwable) {
                     retire(LocalMasterRetirementReason.STORAGE_UNCERTAIN)
@@ -144,8 +146,13 @@ public class JvmLocalMasterService internal constructor(
             // but synchronous queue/coroutine cancellation callbacks run only afterward.
             closed.complete(LocalMasterCloseResult.PROCESS_RETIREMENT_REQUIRED)
         }
-        // No Room.close(), executor join, custody unlock or replacement here. Even if a later
-        // close happens to finish, the retired composition cannot become ACTIVE/CLOSED again.
+        // Cancel pending watchdog/close coroutines and shut down their executors cleanly
+        // (shutdown(), not shutdownNow(), so an active retirement callback on either thread
+        // finishes without interruption). No Room.close(), executor join, or custody unlock here.
+        watchdogScope.cancel()
+        watchdogExecutor.shutdown()
+        closeScope.cancel()
+        closeExecutor.shutdown()
     }
 }
 

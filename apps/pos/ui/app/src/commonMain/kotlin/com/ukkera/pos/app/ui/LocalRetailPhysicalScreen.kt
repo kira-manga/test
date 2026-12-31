@@ -676,9 +676,14 @@ internal fun RetailObservationEditor(display: LocalRetailInstructionDisplay, dra
 @Composable
 internal fun RetailInput(value: String, label: String, enabled: Boolean, decimal: Boolean = false,
     ltr: Boolean = true, change: (String) -> Unit) {
-    OutlinedTextField(value = value, onValueChange = change, label = { Text(label) }, enabled = enabled, singleLine = true,
-        textStyle = MaterialTheme.typography.bodyLarge.let { if (ltr) it.copy(textDirection = TextDirection.Ltr) else it },
-        keyboardOptions = KeyboardOptions(keyboardType = if (decimal) KeyboardType.Decimal else KeyboardType.Text), modifier = Modifier.fillMaxWidth())
+    PosTextField(
+        value = value,
+        label = label,
+        onChange = change,
+        keyboard = if (decimal) KeyboardType.Decimal else KeyboardType.Text,
+        enabled = enabled,
+        ltr = ltr,
+    )
 }
 
 @Composable

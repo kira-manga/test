@@ -44,6 +44,7 @@ internal object DesktopMasterDiagnostics {
         serviceName: String,
         serviceState: WindowsServiceState,
         publicNetworkDetected: Boolean,
+        isTestIdentity: Boolean = serviceName == DesktopWindowsServiceIdentity.TEST.serviceName,
     ): LocalMasterStartupDiagnostics {
         val checks = mutableListOf<MasterDiagnosticCheck>()
         val fixKind: MasterDiagnosticFixKind
@@ -54,9 +55,13 @@ internal object DesktopMasterDiagnostics {
                 // Service is listed as running but its console pipe is unreachable: offer 1-click restart.
                 fixKind = MasterDiagnosticFixKind.START_SERVICE
             }
-            WindowsServiceState.STOPPED, WindowsServiceState.UNKNOWN -> {
+            WindowsServiceState.STOPPED -> {
                 checks += MasterDiagnosticCheck(MasterDiagnosticCategory.SERVICE_STOPPED, MasterDiagnosticSeverity.BLOCKING)
                 fixKind = MasterDiagnosticFixKind.START_SERVICE
+            }
+            WindowsServiceState.UNKNOWN -> {
+                checks += MasterDiagnosticCheck(MasterDiagnosticCategory.SERVICE_STOPPED, MasterDiagnosticSeverity.BLOCKING)
+                fixKind = if (serviceName.isNotBlank()) MasterDiagnosticFixKind.START_SERVICE else MasterDiagnosticFixKind.NONE
             }
             WindowsServiceState.NOT_INSTALLED -> {
                 checks += MasterDiagnosticCheck(MasterDiagnosticCategory.SERVICE_NOT_INSTALLED, MasterDiagnosticSeverity.BLOCKING)
@@ -68,10 +73,11 @@ internal object DesktopMasterDiagnostics {
         } else {
             checks += MasterDiagnosticCheck(MasterDiagnosticCategory.FIREWALL_OK, MasterDiagnosticSeverity.OK)
         }
-        val cmd = if (serviceState == WindowsServiceState.NOT_INSTALLED) {
-            "Install-UkkeraPOS-Test.cmd"
-        } else {
-            "Start-Service -Name $serviceName; Get-NetConnectionProfile | Where-Object NetworkCategory -eq 'Public' | Set-NetConnectionProfile -NetworkCategory Private"
+        val cmd = when {
+            serviceState == WindowsServiceState.NOT_INSTALLED && isTestIdentity -> "Install-UkkeraPOS-Test.cmd"
+            serviceState == WindowsServiceState.NOT_INSTALLED -> null
+            serviceName.isBlank() -> null
+            else -> "Start-Service -Name $serviceName; Get-NetConnectionProfile | Where-Object NetworkCategory -eq 'Public' | Set-NetConnectionProfile -NetworkCategory Private"
         }
         return LocalMasterStartupDiagnostics(
             platformName = "Windows",
@@ -162,12 +168,18 @@ internal object DesktopMasterDiagnostics {
         Base64.getEncoder().encodeToString(script.toByteArray(Charsets.UTF_16LE))
 
     private fun probeWindows(): LocalMasterStartupDiagnostics {
-        val serviceName = runCatching { DesktopWindowsServiceIdentity.current().serviceName }
-            .getOrDefault(DesktopWindowsServiceIdentity.TEST.serviceName)
+        val identity = runCatching { DesktopWindowsServiceIdentity.current() }.getOrNull()
+            ?: return buildWindowsDiagnostics(
+                serviceName = "",
+                serviceState = WindowsServiceState.UNKNOWN,
+                publicNetworkDetected = false,
+                isTestIdentity = false,
+            )
+        val serviceName = identity.serviceName
         val scExe = windowsSystemExecutable("System32\\sc.exe")
         val psExe = windowsSystemExecutable("System32\\WindowsPowerShell\\v1.0\\powershell.exe")
         val scResult = runCatching {
-            DesktopMacServiceAgent.runBoundedProcess(
+            DesktopProcessRunner.runBoundedProcess(
                 listOf(scExe, "query", serviceName),
                 timeoutMillis = 5_000L,
                 maxOutputChars = 1024,
@@ -175,7 +187,7 @@ internal object DesktopMasterDiagnostics {
         }.getOrElse { -1 to "" }
         val state = parseWindowsScQuery(scResult.first, scResult.second)
         val netProfileOut = runCatching {
-            DesktopMacServiceAgent.runBoundedProcess(
+            DesktopProcessRunner.runBoundedProcess(
                 listOf(
                     psExe,
                     "-NoProfile",
@@ -191,6 +203,7 @@ internal object DesktopMasterDiagnostics {
             serviceName = serviceName,
             serviceState = state,
             publicNetworkDetected = hasPublicWindowsNetworkProfile(netProfileOut),
+            isTestIdentity = identity.isTestIdentity,
         )
     }
 
@@ -218,7 +231,7 @@ internal object DesktopMasterDiagnostics {
             append("exit \$p.ExitCode")
         }
         val encodedLauncher = encodePowerShellUtf16LeBase64(launcherScript)
-        val (code, output) = DesktopMacServiceAgent.runBoundedProcess(
+        val (code, output) = DesktopProcessRunner.runBoundedProcess(
             listOf(psExe, "-NoProfile", "-NonInteractive", "-EncodedCommand", encodedLauncher),
             timeoutMillis = 30_000L,
             maxOutputChars = 512,

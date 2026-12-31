@@ -1,23 +1,19 @@
 package com.ukkera.pos.android
 
 import android.app.Application
-import com.ukkera.pos.app.gateway.setup.LocalEmployeeSetupIntents
 import com.ukkera.pos.app.gateway.setup.LocalDeviceAdmissionIntents
+import com.ukkera.pos.app.gateway.setup.LocalEmployeeSetupIntents
 import com.ukkera.pos.app.gateway.setup.LocalFreshDevicePairingIntents
-import com.ukkera.pos.app.gateway.setup.LocalMasterLaunchRecord
 import com.ukkera.pos.app.gateway.setup.LocalLanLaunchRecord
+import com.ukkera.pos.app.gateway.setup.LocalMasterLaunchRecord
 import com.ukkera.pos.app.gateway.setup.LocalMasterLifecycleIntentStore
+import com.ukkera.pos.app.gateway.setup.LocalMasterMaintenanceScheduler
 import com.ukkera.pos.app.gateway.setup.LocalSetupCoordinator
-import com.ukkera.pos.diagnostics.PosDiag
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
 
 /** Android composition only. Setup, original-ID recovery and lifetime transitions are shared. */
 internal class AndroidLocalSetupOwner(
@@ -26,57 +22,67 @@ internal class AndroidLocalSetupOwner(
     beforeClientHosting: () -> Unit,
 ) {
     private val headCustody = AndroidMasterHeadCustody(application)
+    val launchRecord: LocalMasterLaunchRecord = LocalMasterLaunchRecord(AndroidLocalMasterLaunchStorage(application))
+    private val schedulerScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var maintenanceScheduler: LocalMasterMaintenanceScheduler? = null
 
-    val controller = LocalSetupCoordinator(
+    val controller: LocalSetupCoordinator = LocalSetupCoordinator(
         services = AndroidLocalSetupNativeServices(
             application = application,
             publication = (application as PosApplication).localClient,
             headCustody = headCustody,
         ),
         employeeSetupIntents = LocalEmployeeSetupIntents(AndroidSetupIntentStorage(application)),
-        launchRecord = LocalMasterLaunchRecord(AndroidLocalMasterLaunchStorage(application)),
-        lanLaunchRecord = LocalLanLaunchRecord(AndroidLocalMasterLaunchStorage(application,
-            "ukkera.local-lan-launch.v1", LocalLanLaunchRecord.MAXIMUM_BYTES)),
+        launchRecord = launchRecord,
+        lanLaunchRecord = LocalLanLaunchRecord(
+            AndroidLocalMasterLaunchStorage(
+                application,
+                "ukkera.local-lan-launch.v1",
+                LocalLanLaunchRecord.MAXIMUM_BYTES,
+            ),
+        ),
         execution = AndroidLocalSetupExecution(),
-        beforeRetirement = { _, completion -> beforeRetirement(this, completion) },
+        beforeRetirement = { _, completion ->
+            stopMaintenanceScheduler()
+            beforeRetirement(this, completion)
+        },
         beforeClientHosting = beforeClientHosting,
-        deviceAdmissionIntents = LocalDeviceAdmissionIntents(AndroidSetupIntentStorage(application, AndroidSetupIntentRole.DEVICE_ADMISSION)),
+        deviceAdmissionIntents = LocalDeviceAdmissionIntents(
+            AndroidSetupIntentStorage(application, AndroidSetupIntentRole.DEVICE_ADMISSION),
+        ),
         freshDevicePairingIntents = LocalFreshDevicePairingIntents(
             AndroidSetupIntentStorage(application, AndroidSetupIntentRole.FRESH_DEVICE_TARGET),
-            AndroidSetupIntentStorage(application, AndroidSetupIntentRole.FRESH_DEVICE_MASTER)),
+            AndroidSetupIntentStorage(application, AndroidSetupIntentRole.FRESH_DEVICE_MASTER),
+        ),
         pairingDocuments = (application as PosApplication).pairingDocuments,
         lifecycleIntents = LocalMasterLifecycleIntentStore(
-            AndroidLocalMasterLifecycleIntentStorage(application)),
+            AndroidLocalMasterLifecycleIntentStorage(application),
+        ),
         stopBindingIntents = LocalMasterLifecycleIntentStore(
-            AndroidLocalMasterLifecycleIntentStorage(application, AndroidLifecyclePrivateNamespace.STOP_BINDING)),
+            AndroidLocalMasterLifecycleIntentStorage(application, AndroidLifecyclePrivateNamespace.STOP_BINDING),
+        ),
         headCustody = headCustody,
     )
 
-    /** Scheduled-backup & idle 90-day storage maintenance due checks via the operational Master. */
-    private val scheduler = CoroutineScope(SupervisorJob() + Dispatchers.IO).apply {
-        launch {
-            while (isActive) {
-                delay(SCHEDULE_CHECK_MILLIS)
-                try { controller.runScheduledMasterBackup() }
-                catch (cancelled: CancellationException) { throw cancelled }
-                catch (failure: Exception) {
-                    PosDiag.warn("android.setup.scheduler", "scheduled_backup_failed", error = failure)
-                }
-                try { controller.runScheduledStorageMaintenance() }
-                catch (cancelled: CancellationException) { throw cancelled }
-                catch (failure: Exception) {
-                    PosDiag.warn("android.setup.scheduler", "scheduled_maintenance_failed", error = failure)
-                }
-            }
-        }
+    init {
+        /** Scheduled-backup & idle 90-day storage maintenance due checks via the operational Master. */
+        maintenanceScheduler = LocalMasterMaintenanceScheduler(
+            scope = schedulerScope,
+            diagComponent = "android.setup.scheduler",
+            runBackup = { controller.runScheduledMasterBackup() },
+            runMaintenance = { controller.runScheduledStorageMaintenance() },
+        ).also { it.start() }
+    }
+
+    private fun stopMaintenanceScheduler() {
+        maintenanceScheduler?.stop()
+        schedulerScope.cancel()
     }
 
     fun lockPresentation(): Unit = controller.lockPresentation()
     fun reopenRetainedMaster(): Unit = controller.reopenRetainedMaster()
     fun requestRetirement(intentional: Boolean = false): Deferred<Unit> {
-        scheduler.cancel()
+        stopMaintenanceScheduler()
         return controller.requestRetirement(intentional)
     }
-
-    private companion object { const val SCHEDULE_CHECK_MILLIS = 15L * 60 * 1000 }
 }

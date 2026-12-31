@@ -14,7 +14,7 @@ import com.ukkera.pos.types.Revision
 internal object LocalCompanyPolicyPublicationCore {
     fun digest(value: SelfOwnedOctetsV1): PayloadDigest {
         val bytes = value.copyBytes()
-        return try { PayloadDigest(AndroidP256Primitives.hashHex(bytes)) } finally { bytes.fill(0) }
+        return try { sha256(bytes) } finally { bytes.fill(0) }
     }
 
     fun reference(id: DomainId, revision: Revision, body: SelfOwnedOctetsV1): PurchasingPublicationReferenceV1 =
@@ -39,7 +39,7 @@ internal object LocalCompanyPolicyPublicationCore {
         return try {
             val policy = PurchasingPolicyPublicationV1(branch, root, policyId, publicationId, revision, proposal.expectedPredecessor,
                 PurchasingDelegatedIssuerV1(subject.authorityId, subject.accountRevision, subject.keyId, delegationId,
-                    PurchasingPublicationReferenceV1(delegationPublicationId, revision, PayloadDigest(AndroidP256Primitives.hashHex(delegationBytes)))),
+                    PurchasingPublicationReferenceV1(delegationPublicationId, revision, sha256(delegationBytes))),
                 proposal.validity, proposal.retentionClasses, proposal.rules)
             val policyBytes = LocalCompanyPolicyWireV1.encodePolicyBody(policy)
             try { LocalCompanyPolicyRecordV1(actionId, subject.accountRevision.value, headCredentialRevision,

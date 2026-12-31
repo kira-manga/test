@@ -210,4 +210,43 @@ class PosDiagTest {
         assertEquals(1, PosDiag.flushBlockingForTest())
         assertEquals(0, PosDiag.bufferedCount())
     }
+
+    @Test
+    fun errorBurstWhileShippingInFlightDoesNotFloodAsyncFlushTriggers() {
+        var postCalls = 0
+        var injectedBurst = false
+        PosDiag.resetForTest(
+            testConfig = PosDiagConfig(
+                endpoint = "https://example.invalid/pos-logs/v1/ingest",
+                ingestToken = "test-token",
+                deviceId = "test-dev",
+                sessionId = "test-burst",
+                appVersion = "test-1.0",
+                platform = "JVM",
+                maxBatchSize = 50,
+                maxBufferSize = 500,
+                localConsoleEnabled = false,
+                remoteShippingEnabled = true,
+            ),
+            testTransport = PosDiagTransport { _, _, _ ->
+                postCalls++
+                if (!injectedBurst) {
+                    injectedBurst = true
+                    repeat(80) { idx ->
+                        PosDiag.error("BurstComp", "err_$idx", "burst failure #$idx")
+                    }
+                }
+                202
+            },
+        )
+        // Seed one non-error event so no background flush runs before flushBlockingForTest().
+        PosDiag.info("BurstComp", "seed", "seed event")
+        assertEquals(1, PosDiag.flushBlockingForTest())
+        // All 80 ERROR events recorded while shippingInFlight == true stayed coalesced in the ring.
+        assertEquals(80, PosDiag.bufferedCount())
+        assertEquals(50, PosDiag.flushBlockingForTest())
+        assertEquals(30, PosDiag.flushBlockingForTest())
+        assertEquals(0, PosDiag.bufferedCount())
+        assertEquals(3, postCalls)
+    }
 }

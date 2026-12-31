@@ -13,19 +13,9 @@ import com.ukkera.pos.app.gateway.setup.LocalFreshDevicePairingIntents
 import com.ukkera.pos.app.gateway.setup.LocalMasterLaunchRecord
 import com.ukkera.pos.app.gateway.setup.LocalLanLaunchRecord
 import com.ukkera.pos.app.gateway.setup.LocalMasterLifecycleIntentStore
+import com.ukkera.pos.app.gateway.setup.LocalMasterMaintenanceScheduler
 import com.ukkera.pos.app.gateway.setup.LocalSetupCoordinator
-import com.ukkera.pos.app.setup.LocalEmployeeRolePreset
-import com.ukkera.pos.app.setup.LocalLanPairingBeaconV1
-import com.ukkera.pos.app.setup.LocalSetupController
-import com.ukkera.pos.app.setup.LocalSetupEmployeePolicyTarget
-import com.ukkera.pos.app.setup.LocalSetupFirstAccountInput
-import com.ukkera.pos.app.setup.LocalSetupFreshDeviceTargetInput
-import com.ukkera.pos.app.setup.LocalSetupLanEndpoint
-import com.ukkera.pos.app.setup.LocalSetupLanInput
-import com.ukkera.pos.app.setup.LocalSetupNewCompanyInput
-import com.ukkera.pos.app.setup.LocalSetupPairingDocumentKind
-import com.ukkera.pos.app.setup.LocalSetupQuickBranchInput
-import com.ukkera.pos.app.setup.LocalSetupView
+import com.ukkera.pos.app.gateway.setup.SwappableLocalSetupController
 import com.ukkera.pos.app.gateway.setup.ipc.DesktopSetupIpcDocuments
 import com.ukkera.pos.app.gateway.setup.ipc.DesktopSetupIpcEndpoint
 import com.ukkera.pos.app.gateway.setup.ipc.DesktopSetupIpcServer
@@ -34,7 +24,6 @@ import com.ukkera.pos.database.DesktopSelfOwnedMasterDiagnostics
 import com.ukkera.pos.database.DesktopSelfOwnedMasterNativeOwner
 import com.ukkera.pos.database.DesktopSelfOwnedMasterServiceFactory
 import com.ukkera.pos.diagnostics.PosDiag
-import com.ukkera.pos.security.ActivatedLocalPolicy
 import com.ukkera.pos.security.DesktopMasterBackupCustody
 import com.ukkera.pos.security.DesktopMasterClientJournalCustody
 import com.ukkera.pos.security.DesktopMasterServiceDirectories
@@ -42,29 +31,17 @@ import com.ukkera.pos.security.DesktopSelfOwnedEnrollmentSource
 import com.ukkera.pos.security.DesktopSelfOwnedInstallationOwner
 import com.ukkera.pos.security.LinuxDesktopFiles
 import com.ukkera.pos.security.LinuxSecureIdentityStore
-import com.ukkera.pos.security.LocalAccountProvisioning
-import com.ukkera.pos.security.LocalCompositionSdkProfileV1
-import com.ukkera.pos.security.LocalDeviceReadmissionModeV1
 import com.ukkera.pos.security.LocalTrainingCompositionSlot
-import com.ukkera.pos.security.MacDesktopFiles
 import com.ukkera.pos.security.MacMasterKeychainSelection
-import com.ukkera.pos.security.SecurityAction
 import com.ukkera.pos.security.SelfOwnedInstalledIdentityTargetV2
 import com.ukkera.pos.security.WindowsDpapiSecureIdentityStore
-import com.ukkera.pos.types.DomainId
 import dev.p2pkit.core.security.JvmSecureIdentityStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
@@ -187,217 +164,11 @@ internal class DesktopMasterServiceHost private constructor(
     private val endpoint: (LocalTrainingCompositionSlot?) -> DesktopSetupIpcEndpoint,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-
-    /**
-     * Stable [LocalSetupController] facade bound to one IPC endpoint so authenticated Master STOP
-     * can cleanly retire the operational [LocalSetupCoordinator] and hot-swap a fresh stopped-state
-     * coordinator on the same live IPC connection without stranding the Desktop UI in UNAVAILABLE (#858).
-     */
-    private class SwappableSetupController(
-        initial: LocalSetupCoordinator,
-        private val scope: CoroutineScope,
-    ) : LocalSetupController {
-        private val active = AtomicReference(initial)
-        private val mergedState = MutableStateFlow(initial.state.value)
-        private val forwardLock = Any()
-        private var forwardJob: Job? = null
-
-        init {
-            attachForwarder(initial)
-        }
-
-        val current: LocalSetupCoordinator
-            get() = active.get()
-
-        override val compositionProfile: LocalCompositionSdkProfileV1?
-            get() = active.get().compositionProfile
-
-        override val state: StateFlow<LocalSetupView> = mergedState.asStateFlow()
-
-        fun swap(expected: LocalSetupCoordinator, replacement: LocalSetupCoordinator): Boolean {
-            if (!active.compareAndSet(expected, replacement)) return false
-            attachForwarder(replacement)
-            return true
-        }
-
-        fun stopForwarding() {
-            synchronized(forwardLock) {
-                forwardJob?.cancel()
-                forwardJob = null
-            }
-        }
-
-        private fun attachForwarder(coordinator: LocalSetupCoordinator) {
-            synchronized(forwardLock) {
-                forwardJob?.cancel()
-                mergedState.value = coordinator.state.value
-                forwardJob = scope.launch {
-                    coordinator.state.collect { view ->
-                        if (active.get() === coordinator) {
-                            mergedState.value = view
-                        }
-                    }
-                }
-            }
-        }
-
-        override fun chooseNewLocalCompany() = active.get().chooseNewLocalCompany()
-        override fun inspectOriginalCompany() = active.get().inspectOriginalCompany()
-        override fun resumeOriginalCompany() = active.get().resumeOriginalCompany()
-        override fun inspectOriginalInstallation() = active.get().inspectOriginalInstallation()
-        override fun prepareNewLocalCompany(input: LocalSetupNewCompanyInput) = active.get().prepareNewLocalCompany(input)
-        override fun completeNewLocalCompany(reviewId: DomainId, installerSecret: CharArray, headSecret: CharArray) =
-            active.get().completeNewLocalCompany(reviewId, installerSecret, headSecret)
-        override fun createStoreWithSingleOwner(input: LocalSetupQuickBranchInput, ownerPassword: CharArray) =
-            active.get().createStoreWithSingleOwner(input, ownerPassword)
-        override fun approveDeviceAdmissionWithCustody(reviewId: DomainId) = active.get().approveDeviceAdmissionWithCustody(reviewId)
-        override fun startLanPairingDiscovery() = active.get().startLanPairingDiscovery()
-        override fun stopLanPairingDiscovery() = active.get().stopLanPairingDiscovery()
-        override fun probeManualLanMaster(hostAddress: String, port: Int) = active.get().probeManualLanMaster(hostAddress, port)
-        override fun selectDiscoveredLanMaster(beacon: LocalLanPairingBeaconV1) = active.get().selectDiscoveredLanMaster(beacon)
-        override fun submitClientEmployeeRegistration(
-            displayName: String,
-            login: String,
-            password: CharArray,
-            requestedRole: LocalEmployeeRolePreset,
-            requestedActions: Set<SecurityAction>,
-            sourceDeviceName: String,
-        ) = active.get().submitClientEmployeeRegistration(displayName, login, password, requestedRole, requestedActions, sourceDeviceName)
-        override fun refreshPendingEmployeeRegistrations() = active.get().refreshPendingEmployeeRegistrations()
-        override fun approvePendingEmployeeRegistration(requestId: DomainId, approvedActions: Set<SecurityAction>) =
-            active.get().approvePendingEmployeeRegistration(requestId, approvedActions)
-        override fun rejectPendingEmployeeRegistration(requestId: DomainId) = active.get().rejectPendingEmployeeRegistration(requestId)
-        override fun prepareOriginalBranch(branchName: String) = active.get().prepareOriginalBranch(branchName)
-        override fun issueOriginalBranch(reviewId: DomainId, installerSecret: CharArray) =
-            active.get().issueOriginalBranch(reviewId, installerSecret)
-        override fun prepareOriginalNativeTarget() = active.get().prepareOriginalNativeTarget()
-        override fun openOriginalFirstAccount() = active.get().openOriginalFirstAccount()
-        override fun prepareFirstAccount(input: LocalSetupFirstAccountInput) = active.get().prepareFirstAccount(input)
-        override fun installFirstAccount(reviewId: DomainId, headSecret: CharArray, employeePassword: CharArray) =
-            active.get().installFirstAccount(reviewId, headSecret, employeePassword)
-        override fun resumeOriginalInstallationAcknowledgement() = active.get().resumeOriginalInstallationAcknowledgement()
-        override fun enrollOriginalLocalClient() = active.get().enrollOriginalLocalClient()
-        override fun continueOriginalLocalClientEnrollment() = active.get().continueOriginalLocalClientEnrollment()
-        override fun reconnectOriginalLocalClient() = active.get().reconnectOriginalLocalClient()
-        override fun recoverOriginalLocalClientWrites() = active.get().recoverOriginalLocalClientWrites()
-        override fun openEmployeeEnrollment() = active.get().openEmployeeEnrollment()
-        override fun closeEmployeeEnrollment() = active.get().closeEmployeeEnrollment()
-        override fun beginEmployeeEnrollment() = active.get().beginEmployeeEnrollment()
-        override fun inspectEmployeeEnrollment(originalRequestId: DomainId) = active.get().inspectEmployeeEnrollment(originalRequestId)
-        override fun prepareEmployeeEnrollment(account: LocalAccountProvisioning) = active.get().prepareEmployeeEnrollment(account)
-        override fun approveEmployeeEnrollment(reviewId: DomainId, headSecret: CharArray) =
-            active.get().approveEmployeeEnrollment(reviewId, headSecret)
-        override fun approveEmployeeEnrollmentWithCustody(reviewId: DomainId) = active.get().approveEmployeeEnrollmentWithCustody(reviewId)
-        override fun enrollApprovedEmployee(reviewId: DomainId, employeePassword: CharArray) =
-            active.get().enrollApprovedEmployee(reviewId, employeePassword)
-        override fun enrollEmployeeIntentJournal(reviewId: DomainId) = active.get().enrollEmployeeIntentJournal(reviewId)
-        override fun reopenEmployeeIntentJournal(reviewId: DomainId) = active.get().reopenEmployeeIntentJournal(reviewId)
-        override fun recoverEmployeeIntentJournalWrites(reviewId: DomainId) = active.get().recoverEmployeeIntentJournalWrites(reviewId)
-        override fun finishEmployeeEnrollment(reviewId: DomainId) = active.get().finishEmployeeEnrollment(reviewId)
-        override fun openEmployeePolicies() = active.get().openEmployeePolicies()
-        override fun openEmployeePolicies(target: LocalSetupEmployeePolicyTarget) = active.get().openEmployeePolicies(target)
-        override fun closeEmployeePolicies() = active.get().closeEmployeePolicies()
-        override fun beginEmployeePolicy() = active.get().beginEmployeePolicy()
-        override fun inspectEmployeePolicy(originalRequestId: DomainId) = active.get().inspectEmployeePolicy(originalRequestId)
-        override fun prepareEmployeePolicy(reviewId: DomainId, nextPolicy: ActivatedLocalPolicy) =
-            active.get().prepareEmployeePolicy(reviewId, nextPolicy)
-        override fun approveEmployeePolicy(reviewId: DomainId, headSecret: CharArray) =
-            active.get().approveEmployeePolicy(reviewId, headSecret)
-        override fun approveEmployeePolicyWithCustody(reviewId: DomainId) = active.get().approveEmployeePolicyWithCustody(reviewId)
-        override fun activateApprovedEmployeePolicy(reviewId: DomainId) = active.get().activateApprovedEmployeePolicy(reviewId)
-        override fun lookupEmployeePolicy(reviewId: DomainId) = active.get().lookupEmployeePolicy(reviewId)
-        override fun finishEmployeePolicy(reviewId: DomainId) = active.get().finishEmployeePolicy(reviewId)
-        override fun openDeviceAdmissions() = active.get().openDeviceAdmissions()
-        override fun inspectDeviceAdmission(originalActionId: DomainId) = active.get().inspectDeviceAdmission(originalActionId)
-        override fun approveDeviceAdmission(reviewId: DomainId, headSecret: CharArray) =
-            active.get().approveDeviceAdmission(reviewId, headSecret)
-        override fun admitApprovedDevice(reviewId: DomainId) = active.get().admitApprovedDevice(reviewId)
-        override fun lookupDeviceAdmission(reviewId: DomainId) = active.get().lookupDeviceAdmission(reviewId)
-        override fun closeDeviceAdmissions() = active.get().closeDeviceAdmissions()
-        override fun openRetainedClientReadmission() = active.get().openRetainedClientReadmission()
-        override fun importRetainedReadmissionDocument(reviewId: DomainId, kind: LocalSetupPairingDocumentKind) =
-            active.get().importRetainedReadmissionDocument(reviewId, kind)
-        override fun respondRetainedReadmission(reviewId: DomainId) = active.get().respondRetainedReadmission(reviewId)
-        override fun verifyRetainedReadmission(reviewId: DomainId) = active.get().verifyRetainedReadmission(reviewId)
-        override fun recoverRetainedReadmission(reviewId: DomainId) = active.get().recoverRetainedReadmission(reviewId)
-        override fun exportRetainedReadmissionPossession(reviewId: DomainId) = active.get().exportRetainedReadmissionPossession(reviewId)
-        override fun finishRetainedReadmission(reviewId: DomainId) = active.get().finishRetainedReadmission(reviewId)
-        override fun beginDeviceReadmission(deviceId: DomainId, mode: LocalDeviceReadmissionModeV1) =
-            active.get().beginDeviceReadmission(deviceId, mode)
-        override fun chooseFreshDeviceTarget() = active.get().chooseFreshDeviceTarget()
-        override fun reviewFreshDeviceTarget(input: LocalSetupFreshDeviceTargetInput) = active.get().reviewFreshDeviceTarget(input)
-        override fun prepareFreshDeviceTarget(reviewId: DomainId) = active.get().prepareFreshDeviceTarget(reviewId)
-        override fun acquireFreshDeviceSdkIdentity(reviewId: DomainId) = active.get().acquireFreshDeviceSdkIdentity(reviewId)
-        override fun inspectOriginalFreshDeviceTarget() = active.get().inspectOriginalFreshDeviceTarget()
-        override fun openFreshDevicePairing() = active.get().openFreshDevicePairing()
-        override fun beginFreshDevicePairing() = active.get().beginFreshDevicePairing()
-        override fun inspectFreshDevicePairing(originalRequestId: DomainId) = active.get().inspectFreshDevicePairing(originalRequestId)
-        override fun importFreshDeviceIdentity(reviewId: DomainId) = active.get().importFreshDeviceIdentity(reviewId)
-        override fun prepareFreshDeviceChallenge(reviewId: DomainId) = active.get().prepareFreshDeviceChallenge(reviewId)
-        override fun importFreshDeviceChallenge(reviewId: DomainId) = active.get().importFreshDeviceChallenge(reviewId)
-        override fun respondFreshDeviceChallenge(reviewId: DomainId) = active.get().respondFreshDeviceChallenge(reviewId)
-        override fun importFreshDevicePossession(reviewId: DomainId) = active.get().importFreshDevicePossession(reviewId)
-        override fun importApprovedPairingMaster(reviewId: DomainId) = active.get().importApprovedPairingMaster(reviewId)
-        override fun verifyApprovedPairingMaster(reviewId: DomainId) = active.get().verifyApprovedPairingMaster(reviewId)
-        override fun recoverApprovedPairingMaster(reviewId: DomainId) = active.get().recoverApprovedPairingMaster(reviewId)
-        override fun proveFreshDeviceTarget(reviewId: DomainId) = active.get().proveFreshDeviceTarget(reviewId)
-        override fun reviewUnsignedDevicePairingRetirement(reviewId: DomainId) = active.get().reviewUnsignedDevicePairingRetirement(reviewId)
-        override fun retireUnsignedDevicePairing(reviewId: DomainId) = active.get().retireUnsignedDevicePairing(reviewId)
-        override fun importUnsignedDevicePairingRetirement(reviewId: DomainId) = active.get().importUnsignedDevicePairingRetirement(reviewId)
-        override fun continueUnsignedDevicePairing(reviewId: DomainId) = active.get().continueUnsignedDevicePairing(reviewId)
-        override fun exportFreshDeviceDocument(reviewId: DomainId, kind: LocalSetupPairingDocumentKind) =
-            active.get().exportFreshDeviceDocument(reviewId, kind)
-        override fun recoverFreshDevicePairing(reviewId: DomainId) = active.get().recoverFreshDevicePairing(reviewId)
-        override fun handoffFreshDeviceAdmission(reviewId: DomainId) = active.get().handoffFreshDeviceAdmission(reviewId)
-        override fun closeFreshDevicePairing() = active.get().closeFreshDevicePairing()
-        override fun resetUnlinkedFreshDeviceTarget() = active.get().resetUnlinkedFreshDeviceTarget()
-        override fun refreshExistingLocalRoleState() = active.get().refreshExistingLocalRoleState()
-        override fun resetLocalDeviceRole(allowActiveReset: Boolean, openClientAfter: Boolean) =
-            active.get().resetLocalDeviceRole(allowActiveReset, openClientAfter)
-        override fun startLanPairingCourier(bindAddress: String) = active.get().startLanPairingCourier(bindAddress)
-        override fun stopLanPairingCourier() = active.get().stopLanPairingCourier()
-        override fun acceptLanPairingInvite(rawCode: String) = active.get().acceptLanPairingInvite(rawCode)
-        override fun receiveFreshDeviceIdentityFromLan(reviewId: DomainId) = active.get().receiveFreshDeviceIdentityFromLan(reviewId)
-        override fun publishFreshDeviceChallengeToLan(reviewId: DomainId) = active.get().publishFreshDeviceChallengeToLan(reviewId)
-        override fun receiveFreshDevicePossessionFromLan(reviewId: DomainId) = active.get().receiveFreshDevicePossessionFromLan(reviewId)
-        override fun publishApprovedPairingMasterToLan(reviewId: DomainId) = active.get().publishApprovedPairingMasterToLan(reviewId)
-        override fun sendFreshDeviceIdentityOverLan(reviewId: DomainId) = active.get().sendFreshDeviceIdentityOverLan(reviewId)
-        override fun fetchFreshDeviceChallengeFromLan(reviewId: DomainId) = active.get().fetchFreshDeviceChallengeFromLan(reviewId)
-        override fun sendFreshDevicePossessionOverLan(reviewId: DomainId) = active.get().sendFreshDevicePossessionOverLan(reviewId)
-        override fun fetchApprovedPairingMasterFromLan(reviewId: DomainId) = active.get().fetchApprovedPairingMasterFromLan(reviewId)
-        override fun startLanHost(input: LocalSetupLanInput) = active.get().startLanHost(input)
-        override fun reopenOperationalMasterForLanHost() = active.get().reopenOperationalMasterForLanHost()
-        override fun refreshLanNetworks() = active.get().refreshLanNetworks()
-        override fun startLanDiscovery(input: LocalSetupLanInput) = active.get().startLanDiscovery(input)
-        override fun connectDiscoveredLanClient(candidateId: DomainId) = active.get().connectDiscoveredLanClient(candidateId)
-        override fun connectLanClient(input: LocalSetupLanInput, endpoint: LocalSetupLanEndpoint) =
-            active.get().connectLanClient(input, endpoint)
-        override fun refreshLanAttachment() = active.get().refreshLanAttachment()
-        override fun recoverLanClient() = active.get().recoverLanClient()
-        override fun recoverLanClientWithNetwork(input: LocalSetupLanInput) = active.get().recoverLanClientWithNetwork(input)
-        override fun recoverLanClientWithEndpoint(endpoint: LocalSetupLanEndpoint) = active.get().recoverLanClientWithEndpoint(endpoint)
-        override fun probeLanClientLiveness() = active.get().probeLanClientLiveness()
-        override fun closeLanAttachment() = active.get().closeLanAttachment()
-        override fun refreshOriginalStatus() = active.get().refreshOriginalStatus()
-        override fun authenticateAndStopLocalMaster(login: String, password: CharArray) =
-            active.get().authenticateAndStopLocalMaster(login, password)
-        override fun authenticateAndResumeLocalMaster(login: String, password: CharArray) =
-            active.get().authenticateAndResumeLocalMaster(login, password)
-        override fun refreshMasterBackups() = active.get().refreshMasterBackups()
-        override fun createMasterBackup() = active.get().createMasterBackup()
-        override fun verifyMasterBackup(backupId: DomainId) = active.get().verifyMasterBackup(backupId)
-        override fun restoreMasterBackup(backupId: DomainId) = active.get().restoreMasterBackup(backupId)
-        override fun refreshStorageMaintenance() = active.get().refreshStorageMaintenance()
-        override fun runStorageCompactionNow() = active.get().runStorageCompactionNow()
-        override fun pruneClientArchiveNow() = active.get().pruneClientArchiveNow()
-        override fun clearClientEmployeeRegistration() = active.get().clearClientEmployeeRegistration()
-        override fun lockPresentation() = active.get().lockPresentation()
-        override fun resumePresentation() = active.get().resumePresentation()
-    }
+    private var maintenanceScheduler: LocalMasterMaintenanceScheduler? = null
 
     private class Console(
         val slot: LocalTrainingCompositionSlot?,
-        val controller: SwappableSetupController,
+        val controller: SwappableLocalSetupController<LocalSetupCoordinator>,
         val server: DesktopSetupIpcServer,
     )
     private val consolesLock = Any()
@@ -409,7 +180,7 @@ internal class DesktopMasterServiceHost private constructor(
         slot: LocalTrainingCompositionSlot?,
         coordinator: LocalSetupCoordinator,
         launchRecord: LocalMasterLaunchRecord,
-        controllerRef: AtomicReference<SwappableSetupController?>,
+        controllerRef: AtomicReference<SwappableLocalSetupController<LocalSetupCoordinator>?>,
         createReplacement: () -> LocalSetupCoordinator,
         serverRef: AtomicReference<DesktopSetupIpcServer?>,
         completion: Deferred<Unit>,
@@ -560,7 +331,7 @@ internal class DesktopMasterServiceHost private constructor(
         ), slot, headCustody)
         val launchRecord = LocalMasterLaunchRecord(storages.launch)
         val serverRef = AtomicReference<DesktopSetupIpcServer?>(null)
-        val controllerRef = AtomicReference<SwappableSetupController?>(null)
+        val controllerRef = AtomicReference<SwappableLocalSetupController<LocalSetupCoordinator>?>(null)
         fun createCoordinator(): LocalSetupCoordinator = LocalSetupCoordinator(
             services = services,
             employeeSetupIntents = LocalEmployeeSetupIntents(storages.employee),
@@ -586,7 +357,7 @@ internal class DesktopMasterServiceHost private constructor(
             stopBindingIntents = LocalMasterLifecycleIntentStore(storages.stopBinding),
             headCustody = headCustody,
         )
-        val controllerProxy = SwappableSetupController(createCoordinator(), scope)
+        val controllerProxy = SwappableLocalSetupController(createCoordinator(), scope)
         controllerRef.set(controllerProxy)
         val server = DesktopSetupIpcServer(
             controller = controllerProxy,
@@ -623,26 +394,27 @@ internal class DesktopMasterServiceHost private constructor(
             }
         }
         // Scheduled backups & idle 90-day storage maintenance: due checks only via operational Master.
-        scope.launch {
-            while (isActive) {
-                delay(SCHEDULE_CHECK_MILLIS)
-                val currentLive = synchronized(consolesLock) { consoles.firstOrNull { it.slot == null } } ?: break
-                runCatching { currentLive.controller.current.runScheduledMasterBackup() }
-                    .onFailure { failure ->
-                        if (failure is CancellationException) throw failure
-                        PosDiag.warn("desktop.master.scheduler", "scheduled_backup_failed", error = failure)
-                    }
-                runCatching { currentLive.controller.current.runScheduledStorageMaintenance() }
-                    .onFailure { failure ->
-                        if (failure is CancellationException) throw failure
-                        PosDiag.warn("desktop.master.scheduler", "scheduled_maintenance_failed", error = failure)
-                    }
-            }
-        }
+        maintenanceScheduler = LocalMasterMaintenanceScheduler(
+            scope = scope,
+            diagComponent = "desktop.master.scheduler",
+            shouldRun = {
+                !stopping && synchronized(consolesLock) { consoles.any { it.slot == null } }
+            },
+            runBackup = {
+                synchronized(consolesLock) { consoles.firstOrNull { it.slot == null } }
+                    ?.controller?.current?.runScheduledMasterBackup()
+            },
+            runMaintenance = {
+                synchronized(consolesLock) { consoles.firstOrNull { it.slot == null } }
+                    ?.controller?.current?.runScheduledStorageMaintenance()
+            },
+        ).also { it.start() }
     }
 
     /** Ordinary service stop: unintentional retirement (never an authenticated product STOP). */
     @Synchronized fun stop(timeoutMillis: Long = 25_000L): DesktopMasterStopOutcome {
+        maintenanceScheduler?.stop()
+        maintenanceScheduler = null
         val activeConsoles = synchronized(consolesLock) {
             stopping = true
             consoles.toList()
@@ -669,8 +441,6 @@ internal class DesktopMasterServiceHost private constructor(
     }
 
     companion object {
-        private const val SCHEDULE_CHECK_MILLIS = 15L * 60 * 1000
-
         /** Fails closed (throws) unless this process is the packaged service with observed identity. */
         fun windows(): DesktopMasterServiceHost {
             val identity = DesktopWindowsServiceIdentity.current().target()
@@ -738,6 +508,7 @@ internal class DesktopMasterServiceHost private constructor(
                 val stopOutcome = runCatching { host.stop() }.getOrElse {
                     DesktopMasterStopOutcome.Failed(it::class.simpleName ?: "StopException")
                 }
+                DesktopLinuxServiceAgent.clearCurrentServicePidIfMatching()
                 outcome.set(stopOutcome)
                 stopped.countDown()
                 if (stopOutcome !is DesktopMasterStopOutcome.Confirmed) {
@@ -747,6 +518,7 @@ internal class DesktopMasterServiceHost private constructor(
                 }
             })
             host.start()
+            DesktopLinuxServiceAgent.recordCurrentServicePidIfDirectFallback()
             stopped.await()
             return outcome.get()?.serviceExitCode ?: 0
         }

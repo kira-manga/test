@@ -115,7 +115,10 @@ internal class LanPairingCourierState(
     fun publishChallenge(bytes: ByteArray) {
         require(bytes.size in 1..LocalSetupPairingDocumentKind.CHALLENGE.maximumBytes)
         withSetupLock(lock) {
-            if (!isExpiredLocked()) challengeBytes = bytes.copyOf()
+            if (!isExpiredLocked()) {
+                challengeBytes?.fill(0)
+                challengeBytes = bytes.copyOf()
+            }
         }
         challengeReady.complete(Unit)
         onChanged()
@@ -124,7 +127,10 @@ internal class LanPairingCourierState(
     fun publishApprovedMaster(bytes: ByteArray) {
         require(bytes.size in 1..LocalSetupPairingDocumentKind.APPROVED_MASTER.maximumBytes)
         withSetupLock(lock) {
-            if (!isExpiredLocked()) approvedMasterBytes = bytes.copyOf()
+            if (!isExpiredLocked()) {
+                approvedMasterBytes?.fill(0)
+                approvedMasterBytes = bytes.copyOf()
+            }
         }
         approvedReady.complete(Unit)
         onChanged()
@@ -196,9 +202,13 @@ internal class LanPairingCourierState(
             }
             LanPairingVerb.GET_CHALLENGE -> {
                 val data = withSetupLock(lock) { if (isExpiredLocked()) null else challengeBytes?.copyOf() }
-                if (isExpired()) encodeLanPairingResponse("EXPIRED", ByteArray(0))
-                else if (data == null) encodeLanPairingResponse("PENDING", ByteArray(0))
-                else encodeLanPairingResponse("OK", data)
+                try {
+                    if (isExpired()) encodeLanPairingResponse("EXPIRED", ByteArray(0))
+                    else if (data == null) encodeLanPairingResponse("PENDING", ByteArray(0))
+                    else encodeLanPairingResponse("OK", data)
+                } finally {
+                    data?.fill(0)
+                }
             }
             LanPairingVerb.PUT_POSSESSION -> {
                 if (payload.isEmpty()) return encodeLanPairingResponse("INVALID", ByteArray(0))
@@ -223,9 +233,13 @@ internal class LanPairingCourierState(
                         if (approvedServedMark == null) approvedServedMark = TimeSource.Monotonic.markNow()
                     }
                 }
-                if (isExpired()) encodeLanPairingResponse("EXPIRED", ByteArray(0))
-                else if (data == null) encodeLanPairingResponse("PENDING", ByteArray(0))
-                else encodeLanPairingResponse("OK", data)
+                try {
+                    if (isExpired()) encodeLanPairingResponse("EXPIRED", ByteArray(0))
+                    else if (data == null) encodeLanPairingResponse("PENDING", ByteArray(0))
+                    else encodeLanPairingResponse("OK", data)
+                } finally {
+                    data?.fill(0)
+                }
             }
         }
     }

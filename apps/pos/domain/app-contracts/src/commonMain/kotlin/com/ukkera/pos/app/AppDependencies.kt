@@ -300,8 +300,10 @@ interface LocalEnrollmentUiGateway {
 
 object UnavailableLocalEnrollment : LocalEnrollmentUiGateway {
     override suspend fun status() = LocalEnrollmentStatus(LocalEnrollmentMode.DISABLED, available = false)
-    override suspend fun enroll(requestId: DomainId, account: String, displayName: String, password: CharArray) =
-        LocalEnrollmentResult.Rejected(LocalServiceProblem.NOT_CONFIGURED)
+    override suspend fun enroll(requestId: DomainId, account: String, displayName: String, password: CharArray): LocalEnrollmentResult {
+        password.fill('\u0000')
+        return LocalEnrollmentResult.Rejected(LocalServiceProblem.NOT_CONFIGURED)
+    }
     override suspend fun lookup(requestId: DomainId) = LocalEnrollmentResult.Unresolved
 }
 
@@ -314,12 +316,16 @@ interface CentralUiSession {
 
 private object UnavailableBranchGateway : BranchUiGateway {
     override val configured = false
-    override suspend fun signIn(account: String, secret: CharArray): SignInResult<BranchUiSession> =
-        SignInResult.Rejected(SignInFailure.NOT_CONFIGURED)
+    override suspend fun signIn(account: String, secret: CharArray): SignInResult<BranchUiSession> {
+        secret.fill('\u0000')
+        return SignInResult.Rejected(SignInFailure.NOT_CONFIGURED)
+    }
 }
 
 private object UnavailableCentralGateway : CentralUiGateway {
     override val configured = false
-    override suspend fun signIn(account: String, secret: CharArray): SignInResult<CentralUiSession> =
-        SignInResult.Rejected(SignInFailure.NOT_CONFIGURED)
+    override suspend fun signIn(account: String, secret: CharArray): SignInResult<CentralUiSession> {
+        secret.fill('\u0000')
+        return SignInResult.Rejected(SignInFailure.NOT_CONFIGURED)
+    }
 }

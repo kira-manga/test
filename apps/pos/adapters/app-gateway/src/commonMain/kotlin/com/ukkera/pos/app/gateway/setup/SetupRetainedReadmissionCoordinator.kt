@@ -33,12 +33,12 @@ internal class SetupRetainedReadmissionCoordinator(private val host: SetupCoordi
                 if (lan != null) {
                     requireOriginal(lan is LanClient && old != null && lan.owner === old)
                     host.lanLaunchRecord?.retainStop()
-                    host.lanAttachmentCoordinator.closeLanOwned(lan) // Withdraws authentication and awaits every actual journal/RPC close.
-                    old!!.value.close() // Release the outer target slot only after that confirmed close.
+                    // Close LAN + outer target through closeNativeOwner so token denial, handle
+                    // denial, single-close serialization, and CLOSE_UNCONFIRMED retirement run.
+                    host.ownership.closeNativeOwner(old!!)
                     withSetupLock(host.gate) {
-                        requireOriginal(host.lanAttachment === lan && host.native === old && lan.status == LocalSetupLanStatus.CLOSED)
+                        requireOriginal(host.lanAttachment === lan && host.native == null && lan.status == LocalSetupLanStatus.CLOSED)
                         host.lanAttachment = null
-                        host.native = null
                     }
                 }
                 host.freshDeviceTarget.presentFreshTarget(original, LocalSetupFreshDevicePairingStage.ORIGINAL_UNAVAILABLE)

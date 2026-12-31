@@ -207,6 +207,7 @@ internal class LanClient(
     var discoveredMasters: List<LocalSetupLanDiscoveredMaster> = emptyList()
     var discoveryObserver: Job? = null
     var connectionMonitor: Job? = null
+    var livenessProbeJob: Job? = null
     var connectedOnce: Boolean = false
     var preparedOnce: Boolean = false
     var automaticResumeRequested: Boolean = false

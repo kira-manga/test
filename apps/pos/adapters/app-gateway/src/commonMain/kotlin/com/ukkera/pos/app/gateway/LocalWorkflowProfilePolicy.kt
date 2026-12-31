@@ -22,6 +22,7 @@ import com.ukkera.pos.sales.store.LocalBranchReportExportCodecV1
 import com.ukkera.pos.sales.store.LocalBranchReportReadCodec
 import com.ukkera.pos.sales.store.LocalBranchSummaryCodec
 import com.ukkera.pos.sales.store.LocalPaymentCorrectionCodec
+import com.ukkera.pos.sales.store.LocalPaymentCorrectionCodecV2
 import com.ukkera.pos.sales.store.LocalRetailCustomerReceiptCodec
 import com.ukkera.pos.sales.store.LocalRetailCustomerReceiptReadCodec
 
@@ -278,8 +279,11 @@ internal class LocalWorkflowProfilePolicy(
                 validateIntent = { _, intent -> requirePaymentCorrectionIntent(intent) },
                 validateRead = { _, request -> requirePaymentCorrectionRead(request) },
                 validateMutation = { _, action, request -> requirePaymentCorrectionMutation(action, request) },
-                validateOriginal = { _, entry -> savedPaymentCorrectionRequest(entry) },
-                directoryOnlyKeys = { setOf(LocalPaymentCorrectionCodec.COMMAND) to setOf(LocalPaymentCorrectionCodec.QUERY) },
+                validateOriginal = { _, entry -> savedPaymentCorrectionRequestAny(entry) },
+                directoryOnlyKeys = {
+                    setOf(LocalPaymentCorrectionCodec.COMMAND, LocalPaymentCorrectionCodecV2.COMMAND) to
+                        setOf(LocalPaymentCorrectionCodec.QUERY)
+                },
             ),
             LocalWorkflowProfilePolicy(
                 profile = LocalMasterRpcWorkflowProfile.CUSTOMER_RECEIPTS,

@@ -91,6 +91,8 @@ public data class LocalLanPairingBeaconV1(
     public fun encodeWire(): ByteArray {
         val safeBranch = sanitizeField(branchName)
         val safeCompany = sanitizeField(companyName)
+        require(safeBranch.isNotBlank()) { "Branch name cannot be blank after wire sanitization" }
+        require(safeCompany.isNotBlank()) { "Company name cannot be blank after wire sanitization" }
         val safeFp = sanitizeField(masterFingerprintShort)
         val raw = buildString {
             append(WIRE_MAGIC).append('|')
@@ -118,7 +120,7 @@ public data class LocalLanPairingBeaconV1(
         public const val MAX_WIRE_BYTES: Int = 768
 
         private fun sanitizeField(value: String): String =
-            value.trim().replace('|', ' ').replace('\n', ' ').replace('\r', ' ').take(160)
+            value.replace('|', ' ').replace('\n', ' ').replace('\r', ' ').trim().take(160)
 
         public fun decodeWire(bytes: ByteArray): LocalLanPairingBeaconV1? {
             if (bytes.isEmpty() || bytes.size > MAX_WIRE_BYTES) return null
@@ -126,7 +128,7 @@ public data class LocalLanPairingBeaconV1(
             val parts = text.trim().split('|')
             if ((parts.size != 11 && parts.size != 12) || parts[0] != WIRE_MAGIC) return null
             return runCatching {
-                val type = LocalBusinessType.entries.firstOrNull { it.name == parts[3] } ?: LocalBusinessType.RETAIL
+                val type = LocalBusinessType.entries.firstOrNull { it.name == parts[3] } ?: return null
                 val scope = BranchScope(DomainId(parts[4]), DomainId(parts[5]), DomainId(parts[6]))
                 val port = parts[8].toInt()
                 val rpcPort = if (parts.size == 12) parts[11].toInt() else 0

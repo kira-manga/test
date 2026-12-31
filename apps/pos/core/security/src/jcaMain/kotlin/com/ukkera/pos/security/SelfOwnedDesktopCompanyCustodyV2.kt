@@ -53,8 +53,13 @@ internal class SelfOwnedDesktopCompanyCustodyV2(
     // Exact same-owner authenticated envelope identity for actual history read-close/reobserve.
     private var businessIdentity: VerifiedBusinessIdentity? = null
 
-    override fun readBusinessPublications(): NativeCompanyBusinessPublicationStateV1? {
-        val company = head.readState() ?: localCompanyRefuse(LocalCompanyAuthorityFailure.ORIGINAL_RESULT_REQUIRED)
+    override fun readBusinessPublications(): NativeCompanyBusinessPublicationStateV1? =
+        readBusinessPublicationsInternal()
+
+    private fun readBusinessPublicationsInternal(
+        preReadCompany: LocalCompanyAuthorityStateV2? = null,
+    ): NativeCompanyBusinessPublicationStateV1? {
+        val company = preReadCompany ?: head.readState() ?: localCompanyRefuse(LocalCompanyAuthorityFailure.ORIGINAL_RESULT_REQUIRED)
         val source = readBusinessPublicationsSource(company)
         val custody = company.serialCustody
         if (custody == null) known(source?.records.orEmpty().none { it.kind.isOriginalSerialKindV1() })
@@ -91,7 +96,13 @@ internal class SelfOwnedDesktopCompanyCustodyV2(
             if (prior != null && prior.envelope.same(bytes)) {
                 known(prior.state == value)
                 prior.state.also { businessIdentity = VerifiedBusinessIdentity(prior.envelope, companyKey, it) }
-            } else value.also { businessIdentity = VerifiedBusinessIdentity(SelfOwnedOctetsV1(bytes), companyKey, it) }
+            } else value.also {
+                businessIdentity = VerifiedBusinessIdentity(
+                    SelfOwnedOctetsV1(bytes, SelfOwnedNativeCompanyLedgerProfileV2.MAXIMUM_LEDGER_ENVELOPE_BYTES),
+                    companyKey,
+                    it,
+                )
+            }
         }
         if (state == null) businessIdentity = null
         return state
@@ -107,6 +118,7 @@ internal class SelfOwnedDesktopCompanyCustodyV2(
         requireNoNewPairingIdentityCollisions(newIds)
         requireNoNewPolicyIdentityCollisions(newIds)
         requireNoNewDeviceAdmissionIdentityCollisions(newIds)
+        requireNoNewCatalogBatchIdentityCollisions(newIds)
         val employees = readEmployeeEnrollments()?.records.orEmpty().flatMap { it.nativeIds() }.toSet()
         if (newIds.any { it in employees }) selfOwnedFail(SelfOwnedInstallationFailureV1.CONFLICT)
         // Reserve all completion bytes BEFORE retaining the permanent mandatory marker.
@@ -121,6 +133,8 @@ internal class SelfOwnedDesktopCompanyCustodyV2(
                 head.retainSerialCustody(company, pending).serialCustody ?: uncertain()
             }
             replaceLedger(SelfOwnedBusinessPublicationLedgerV2, plaintext)
+            employeeEnrollmentsIdentity = null; employeePolicyActivationsIdentity = null
+            devicePairingsIdentity = null; deviceAdmissionsIdentity = null
             if (intent != null) {
                 val actual = readBusinessPublicationsSource() ?: uncertain()
                 val current = head.readState() ?: uncertain()
@@ -458,10 +472,16 @@ internal class SelfOwnedDesktopCompanyCustodyV2(
         }
     }
 
-    private fun readLedgerDependencies(dependencyKinds: List<SelfOwnedCompanyLedgerKindV2>): List<SelfOwnedOctetsV1?> {
+    private fun ledgerEnvelopeBytes(kind: SelfOwnedCompanyLedgerDefinitionV2): ByteArray? = when (kind) {
+        is SelfOwnedCompanyLedgerKindV2 -> registry.companyLedgerEnvelopeBytes(kind)
+        SelfOwnedBusinessPublicationLedgerV2 -> registry.businessPublicationEnvelopeBytes()
+        SelfOwnedCatalogBatchLedgerV2 -> registry.catalogBatchEnvelopeBytes()
+    }
+
+    private fun readLedgerDependencies(dependencyKinds: List<SelfOwnedCompanyLedgerDefinitionV2>): List<SelfOwnedOctetsV1?> {
         val depOctets = ArrayList<SelfOwnedOctetsV1?>(dependencyKinds.size)
         for (dep in dependencyKinds) {
-            val raw = registry.companyLedgerEnvelopeBytes(dep)
+            val raw = ledgerEnvelopeBytes(dep)
             depOctets += if (raw == null) null else try {
                 SelfOwnedOctetsV1(raw, SelfOwnedNativeCompanyLedgerProfileV2.MAXIMUM_LEDGER_ENVELOPE_BYTES)
             } finally { raw.fill(0) }
@@ -476,7 +496,7 @@ internal class SelfOwnedDesktopCompanyCustodyV2(
 
     private fun <T> readVerifiedCompanyLedger(
         kind: SelfOwnedCompanyLedgerKindV2,
-        dependencyKinds: List<SelfOwnedCompanyLedgerKindV2>,
+        dependencyKinds: List<SelfOwnedCompanyLedgerDefinitionV2>,
         getCached: () -> VerifiedLedgerIdentity<T>?,
         setCached: (VerifiedLedgerIdentity<T>?) -> Unit,
         decode: (ByteArray) -> T,
@@ -498,7 +518,7 @@ internal class SelfOwnedDesktopCompanyCustodyV2(
             }
             val depBytes = ArrayList<ByteArray?>(dependencyKinds.size)
             val matched = try {
-                for (dep in dependencyKinds) depBytes += registry.companyLedgerEnvelopeBytes(dep)
+                for (dep in dependencyKinds) depBytes += ledgerEnvelopeBytes(dep)
                 previous.matches(stored, depBytes, ledgerValidationKey(bootstrap, actualCompany))
             } finally {
                 stored.fill(0)
@@ -530,7 +550,7 @@ internal class SelfOwnedDesktopCompanyCustodyV2(
     private fun readEmployeeEnrollmentsInternal(preReadCompany: LocalCompanyAuthorityStateV2? = null): NativeEmployeeEnrollmentStateV1? =
         readVerifiedCompanyLedger(
             kind = SelfOwnedCompanyLedgerKindV2.EMPLOYEE_ENROLLMENTS,
-            dependencyKinds = emptyList(),
+            dependencyKinds = listOf(SelfOwnedBusinessPublicationLedgerV2),
             getCached = { employeeEnrollmentsIdentity },
             setCached = { employeeEnrollmentsIdentity = it },
             decode = NativeEmployeeEnrollmentWireV1::decode,
@@ -548,9 +568,11 @@ internal class SelfOwnedDesktopCompanyCustodyV2(
             val existingActions = previous?.records.orEmpty().map { it.originalActionId }.toSet()
             requireNoNewPairingIdentityCollisions(next.records.filter { it.originalActionId !in existingActions }.flatMap { it.nativeIds() })
             val previousIds = previous?.records.orEmpty().flatMap { it.nativeIds() }.toSet()
-            requireNoNewBusinessIdentityCollisions(next.records.flatMap { it.nativeIds() }.filterNot { it in previousIds })
-            requireNoNewPolicyIdentityCollisions(next.records.flatMap { it.nativeIds() }.filterNot { it in previousIds })
-            requireNoNewDeviceAdmissionIdentityCollisions(next.records.flatMap { it.nativeIds() }.filterNot { it in previousIds })
+            val newIds = next.records.flatMap { it.nativeIds() }.filterNot { it in previousIds }
+            requireNoNewBusinessIdentityCollisions(newIds)
+            requireNoNewCatalogBatchIdentityCollisions(newIds)
+            requireNoNewPolicyIdentityCollisions(newIds)
+            requireNoNewDeviceAdmissionIdentityCollisions(newIds)
             replaceLedger(SelfOwnedCompanyLedgerKindV2.EMPLOYEE_ENROLLMENTS, NativeEmployeeEnrollmentWireV1.encodeWithCompletionCapacity(next))
             employeeEnrollmentsIdentity = null; employeePolicyActivationsIdentity = null; devicePairingsIdentity = null; deviceAdmissionsIdentity = null
             requireNotNull(readEmployeeEnrollments()).also { known(it == next) }
@@ -566,6 +588,7 @@ internal class SelfOwnedDesktopCompanyCustodyV2(
         dependencyKinds = listOf(
             SelfOwnedCompanyLedgerKindV2.EMPLOYEE_ENROLLMENTS,
             SelfOwnedCompanyLedgerKindV2.DEVICE_PAIRINGS,
+            SelfOwnedBusinessPublicationLedgerV2,
         ),
         getCached = { employeePolicyActivationsIdentity },
         setCached = { employeePolicyActivationsIdentity = it },
@@ -584,8 +607,10 @@ internal class SelfOwnedDesktopCompanyCustodyV2(
             val existingActions = previous?.records.orEmpty().map { it.originalActionId }.toSet()
             requireNoNewPairingIdentityCollisions(next.records.filter { it.originalActionId !in existingActions }.flatMap { it.nativeIds() })
             val previousIds = previous?.records.orEmpty().flatMap { it.nativeIds() }.toSet()
-            requireNoNewBusinessIdentityCollisions(next.records.flatMap { it.nativeIds() }.filterNot { it in previousIds })
-            requireNoNewDeviceAdmissionIdentityCollisions(next.records.flatMap { it.nativeIds() }.filterNot { it in previousIds })
+            val newIds = next.records.flatMap { it.nativeIds() }.filterNot { it in previousIds }
+            requireNoNewBusinessIdentityCollisions(newIds)
+            requireNoNewCatalogBatchIdentityCollisions(newIds)
+            requireNoNewDeviceAdmissionIdentityCollisions(newIds)
             replaceLedger(SelfOwnedCompanyLedgerKindV2.EMPLOYEE_POLICY_ACTIVATIONS,
                 NativeEmployeePolicyActivationWireV1.encodeWithCompletionCapacity(next))
             employeePolicyActivationsIdentity = null; deviceAdmissionsIdentity = null
@@ -597,7 +622,10 @@ internal class SelfOwnedDesktopCompanyCustodyV2(
     private fun readDevicePairingsInternal(preReadCompany: LocalCompanyAuthorityStateV2? = null): NativeDevicePairingStateV1? =
         readVerifiedCompanyLedger(
             kind = SelfOwnedCompanyLedgerKindV2.DEVICE_PAIRINGS,
-            dependencyKinds = listOf(SelfOwnedCompanyLedgerKindV2.EMPLOYEE_ENROLLMENTS),
+            dependencyKinds = listOf(
+                SelfOwnedCompanyLedgerKindV2.EMPLOYEE_ENROLLMENTS,
+                SelfOwnedBusinessPublicationLedgerV2,
+            ),
             getCached = { devicePairingsIdentity },
             setCached = { devicePairingsIdentity = it },
             decode = NativeDevicePairingWireV1::decode,
@@ -615,9 +643,11 @@ internal class SelfOwnedDesktopCompanyCustodyV2(
             NativeDevicePairingWireV1.validateTransition(previous, next)
             validateDevicePairings(next, company, actualCompany, alreadyVerifiedPrevious = previous)
             val previousIds = previous?.records.orEmpty().flatMap { it.nativeIds() }.toSet()
-            requireNoNewBusinessIdentityCollisions(next.records.flatMap { it.nativeIds() }.filterNot { it in previousIds })
-            requireNoNewPolicyIdentityCollisions(next.records.flatMap { it.nativeIds() }.filterNot { it in previousIds })
-            requireNoNewDeviceAdmissionIdentityCollisions(next.records.flatMap { it.nativeIds() }.filterNot { it in previousIds })
+            val newIds = next.records.flatMap { it.nativeIds() }.filterNot { it in previousIds }
+            requireNoNewBusinessIdentityCollisions(newIds)
+            requireNoNewCatalogBatchIdentityCollisions(newIds)
+            requireNoNewPolicyIdentityCollisions(newIds)
+            requireNoNewDeviceAdmissionIdentityCollisions(newIds)
             val encoded = NativeDevicePairingWireV1.encodeWithCompletionCapacity(next)
             try {
                 known(NativeDevicePairingWireV1.decode(encoded) == next)
@@ -625,7 +655,10 @@ internal class SelfOwnedDesktopCompanyCustodyV2(
                 // Always invalidate dependent ledger caches when pairings change.
                 employeePolicyActivationsIdentity = null
                 deviceAdmissionsIdentity = null
-                val depOctets = readLedgerDependencies(listOf(SelfOwnedCompanyLedgerKindV2.EMPLOYEE_ENROLLMENTS))
+                val depOctets = readLedgerDependencies(listOf(
+                    SelfOwnedCompanyLedgerKindV2.EMPLOYEE_ENROLLMENTS,
+                    SelfOwnedBusinessPublicationLedgerV2,
+                ))
                 val postBootstrap = requireCompany()
                 known(companyBootstrapDigest(postBootstrap) == companyBootstrapDigest(company))
                 devicePairingsIdentity = VerifiedLedgerIdentity(
@@ -662,6 +695,7 @@ internal class SelfOwnedDesktopCompanyCustodyV2(
             SelfOwnedCompanyLedgerKindV2.DEVICE_PAIRINGS,
             SelfOwnedCompanyLedgerKindV2.EMPLOYEE_ENROLLMENTS,
             SelfOwnedCompanyLedgerKindV2.EMPLOYEE_POLICY_ACTIVATIONS,
+            SelfOwnedBusinessPublicationLedgerV2,
         ),
         getCached = { deviceAdmissionsIdentity },
         setCached = { deviceAdmissionsIdentity = it },
@@ -682,7 +716,9 @@ internal class SelfOwnedDesktopCompanyCustodyV2(
             NativeDeviceAdmissionStorageWireV2.validateTransition(previous, next)
             validateDeviceAdmissions(next, company, actualCompany)
             val previousDispatchIds = previous?.records.orEmpty().map { it.dispatchId }.toSet()
-            requireNoNewBusinessIdentityCollisions(next.records.map { it.dispatchId }.filterNot { it in previousDispatchIds })
+            val newDispatchIds = next.records.map { it.dispatchId }.filterNot { it in previousDispatchIds }
+            requireNoNewBusinessIdentityCollisions(newDispatchIds)
+            requireNoNewCatalogBatchIdentityCollisions(newDispatchIds)
             NativeDeviceAdmissionStorageWireV2.requireCompletionCapacity(next, 4096,
                 next.records.maxOf { it.pairing.body.requested().retainedAdmissions.size })
             val encoded = NativeDeviceAdmissionStorageWireV2.encode(next)
@@ -693,6 +729,7 @@ internal class SelfOwnedDesktopCompanyCustodyV2(
                     SelfOwnedCompanyLedgerKindV2.DEVICE_PAIRINGS,
                     SelfOwnedCompanyLedgerKindV2.EMPLOYEE_ENROLLMENTS,
                     SelfOwnedCompanyLedgerKindV2.EMPLOYEE_POLICY_ACTIVATIONS,
+                    SelfOwnedBusinessPublicationLedgerV2,
                 ))
                 val postBootstrap = requireCompany()
                 known(companyBootstrapDigest(postBootstrap) == companyBootstrapDigest(company))
@@ -711,7 +748,17 @@ internal class SelfOwnedDesktopCompanyCustodyV2(
         readDeviceAdmissions()?.records.orEmpty().map { it.dispatchId }.toSet()
 
     private fun requireNoNewBusinessIdentityCollisions(ids: List<DomainId>) {
+        if (ids.isEmpty()) return
         val reserved = readBusinessPublications()?.records.orEmpty().flatMap { it.reservedIdentityIdsV1() }.toSet()
+        if (ids.any { it in reserved }) selfOwnedFail(SelfOwnedInstallationFailureV1.CONFLICT)
+    }
+
+    private fun requireNoNewCatalogBatchIdentityCollisions(ids: List<DomainId>) {
+        if (ids.isEmpty()) return
+        if (registry.catalogBatchEnvelopeBytes()?.also { it.fill(0) } == null) return
+        val reserved = readCatalogBatches()?.records.orEmpty()
+            .flatMap { listOf(it.originalActionId, it.batchId, it.keyId) }
+            .toSet()
         if (ids.any { it in reserved }) selfOwnedFail(SelfOwnedInstallationFailureV1.CONFLICT)
     }
 
@@ -750,7 +797,8 @@ internal class SelfOwnedDesktopCompanyCustodyV2(
         val pairings = preReadPairings ?: readDevicePairingsInternal(actualCompany) ?: uncertain()
         val reserved = company.allIds().toSet() + pairings.records.flatMap { it.nativeIds() + it.body.origin.reservedOriginalIds() } +
             readEmployeeEnrollmentsInternal(actualCompany)?.records.orEmpty().flatMap { it.nativeIds() } +
-            readEmployeePolicyActivationsInternal(actualCompany)?.records.orEmpty().flatMap { it.nativeIds() }
+            readEmployeePolicyActivationsInternal(actualCompany)?.records.orEmpty().flatMap { it.nativeIds() } +
+            readBusinessPublicationsInternal(actualCompany)?.records.orEmpty().flatMap { it.reservedIdentityIdsV1() }
         val pairingsByActionId = HashMap<DomainId, NativeDevicePairingRecordV1>(pairings.records.size * 2)
         for (pairing in pairings.records) {
             known(pairingsByActionId.put(pairing.body.originalActionId, pairing) == null)
@@ -773,7 +821,8 @@ internal class SelfOwnedDesktopCompanyCustodyV2(
         val rootDigest = rootDocumentDigest(actualCompany)
         val fingerprint = rootFingerprint()
         val reserved = original.allIds().toSet()
-        val otherIds = readEmployeeEnrollmentsInternal(actualCompany)?.records.orEmpty().flatMap { it.nativeIds() }.toSet()
+        val otherIds = readEmployeeEnrollmentsInternal(actualCompany)?.records.orEmpty().flatMap { it.nativeIds() }.toSet() +
+            readBusinessPublicationsInternal(actualCompany)?.records.orEmpty().flatMap { it.reservedIdentityIdsV1() }
         val verifiedPreviousByActionId = alreadyVerifiedPrevious?.records
             ?.associateBy { it.body.originalActionId }
             .orEmpty()
@@ -813,8 +862,9 @@ internal class SelfOwnedDesktopCompanyCustodyV2(
         company: LocalCompanyAuthorityBootstrapV2,
         preReadCompany: LocalCompanyAuthorityStateV2? = null,
     ) {
+        val actualCompany = preReadCompany ?: head.readState() ?: uncertain()
         val original = SelfOwnedCompanyBootstrapView.of(company)
-        val rootDigest = rootDocumentDigest(preReadCompany)
+        val rootDigest = rootDocumentDigest(actualCompany)
         val fingerprint = rootFingerprint()
         val reserved = original.allIds().toSet()
         for (record in value.records) {
@@ -829,6 +879,9 @@ internal class SelfOwnedDesktopCompanyCustodyV2(
                 requested.definition.actorId != target.coordinates.firstActorId)
             if (record.rootEndorsement.size != 0) verifyEmployeeEnrollment(record)
         }
+        val businessIds = readBusinessPublicationsInternal(actualCompany)?.records.orEmpty()
+            .flatMap { it.reservedIdentityIdsV1() }.toSet()
+        known(value.records.flatMap { it.nativeIds() }.none { it in businessIds })
     }
 
     private fun validateEmployeePolicyActivations(
@@ -853,9 +906,11 @@ internal class SelfOwnedDesktopCompanyCustodyV2(
                 requested.request.action == LocalProvisioningAction.ACTIVATE_POLICY)
             if (record.rootEndorsement.size != 0) verifyEmployeePolicyActivation(record)
         }
+        val businessIds = readBusinessPublicationsInternal(actualCompany)?.records.orEmpty()
+            .flatMap { it.reservedIdentityIdsV1() }.toSet()
         val employeeIds = readEmployeeEnrollmentsInternal(actualCompany)?.records.orEmpty().flatMap { it.nativeIds() }.toSet()
         val pairingIds = readDevicePairingsInternal(actualCompany)?.records.orEmpty().flatMap { it.nativeIds() }.toSet()
-        known(value.records.flatMap { it.nativeIds() }.none { it in employeeIds || it in pairingIds })
+        known(value.records.flatMap { it.nativeIds() }.none { it in businessIds || it in employeeIds || it in pairingIds })
     }
 
     // ---- Head ceremonies -------------------------------------------------------------------------
@@ -908,66 +963,29 @@ internal class SelfOwnedDesktopCompanyCustodyV2(
 
     /** Independent registry/root/head/proof join (mirror of the Android V1 consent join). */
     private fun requireDevicePairingConsent(record: NativeDevicePairingRecordV1, state: SelfOwnedCompanyStateView) {
-        environment.requireCurrent(); work.requireActive(); issuance.requireIssuance(null)
-        if (record.phase !in setOf(LocalDevicePairingPhase.HEAD_CONSENT_INTENT,
-                LocalDevicePairingPhase.SIGNING_INTENT, LocalDevicePairingPhase.APPROVED))
-            selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
-        val retained = readDevicePairings()?.records?.singleOrNull { it.body.originalActionId == record.body.originalActionId }
-            ?: selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
-        if (retained != record) uncertain()
-        val original = companyOriginal() ?: uncertain()
-        val origin = record.body.origin; val prepared = record.body.preparedHead; val consent = record.consent ?: refused()
-        val account = state.head
-        val rootBytes = state.original.root.copyWireBytes()
-        val rootDigest = try { sha256(rootBytes) } finally { rootBytes.fill(0) }
-        val action = NativeDevicePairingWireV1.actionMessage(record)
-        val digest = try { sha256(action) } finally { action.fill(0) }
-        if (origin.rootId != original.original.rootId || origin.rootKeyId != original.original.key(SelfOwnedNativeKeyRoleV1.ROOT).keyId ||
-            origin.rootDocumentDigest != rootDigest || origin.foundingActionId != original.original.actionId ||
-            origin.headAuthorityId != original.headAuthorityId || origin.headEnrollmentId != original.headEnrollmentId ||
-            origin.rootFingerprint != rootFingerprint() || consent.actionDigest != digest ||
-            !account.enabled || account.headAuthorityId != origin.headAuthorityId || account.headEnrollmentId != origin.headEnrollmentId ||
-            account.accountRevision != prepared.accountRevision || account.credentialRevision != prepared.credentialRevision ||
-            account.name != prepared.headName || account.login != prepared.headLogin ||
-            account.accountRevision != consent.accountRevision || account.credentialRevision != consent.credentialRevision ||
-            state.original.revision < consent.retainedRevision || environment.bootCount != prepared.osBootCount ||
-            environment.bootCount != consent.osBootCount || work.clock() < consent.observation.moment.elapsedMillis ||
-            work.clock() >= consent.deadlineElapsedMillis) refused()
-        val proofBytes = (record.possession ?: refused()).copyBytes()
-        val proof = try { LocalDevicePairingPossession.decode(proofBytes) } finally { proofBytes.fill(0) }
-        val challenge = LocalDevicePairingChallenge.fromNative(record.body)
-        val message = NativeDevicePairingWireV1.possessionMessage(challenge)
-        val point = record.body.requested().target.copyPublicPoint(); val signature = proof.copySignature()
-        try { if (!JvmP256Primitives.verify(point, message, signature)) refused() }
-        finally { message.fill(0); point.fill(0); signature.fill(0) }
+        verifyDevicePairingConsentCore(
+            record = record,
+            state = state,
+            environment = environment,
+            work = work,
+            requireIssuance = { issuance.requireIssuance(null) },
+            readDevicePairings = ::readDevicePairings,
+            companyOriginal = ::companyOriginal,
+            rootFingerprint = ::rootFingerprint,
+        )
     }
 
-    override fun requireDevicePairingKnownUnsigned(record: NativeDevicePairingRecordV1): SelfOwnedCompanyStateView {
-        environment.requireCurrent(); work.requireActive(); issuance.requireIssuance(null)
-        if (record.phase !in setOf(LocalDevicePairingPhase.PREPARED, LocalDevicePairingPhase.TARGET_PROVED,
-                LocalDevicePairingPhase.HEAD_CONSENT_INTENT, LocalDevicePairingPhase.UNSIGNED_RETIREMENT_SIGNING_INTENT) ||
-            record.approvedHead != null || record.rootEndorsement.size != 0 || record.retirementEndorsement.size != 0)
-            selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
-        val retained = readDevicePairings()?.records?.singleOrNull { it.body.originalActionId == record.body.originalActionId }
-            ?: selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
-        if (retained != record) uncertain()
-        val original = companyOriginal() ?: uncertain()
-        val state = companyState() ?: uncertain()
-        val account = state.head; val origin = record.body.origin
-        if (account.reservationId != null || state.original.installers.any { it.reservationId != null }) uncertain()
-        val root = state.original.root.copyWireBytes()
-        val digest = try { sha256(root) } finally { root.fill(0) }
-        if (origin.rootId != original.original.rootId || origin.rootKeyId != original.original.key(SelfOwnedNativeKeyRoleV1.ROOT).keyId ||
-            origin.rootDocumentDigest != digest || origin.foundingActionId != original.original.actionId ||
-            origin.headAuthorityId != original.headAuthorityId || origin.headEnrollmentId != original.headEnrollmentId ||
-            account.headAuthorityId != origin.headAuthorityId || account.headEnrollmentId != origin.headEnrollmentId ||
-            origin.rootFingerprint != rootFingerprint()) selfOwnedFail(SelfOwnedInstallationFailureV1.CONFLICT)
-        record.unsignedDisposition?.let {
-            if (it.retainedRevision > state.original.revision || it.accountRevision != account.accountRevision ||
-                it.credentialRevision != account.credentialRevision || it.osBootCount != environment.bootCount) uncertain()
-        }
-        return state
-    }
+    override fun requireDevicePairingKnownUnsigned(record: NativeDevicePairingRecordV1): SelfOwnedCompanyStateView =
+        verifyDevicePairingKnownUnsignedCore(
+            record = record,
+            environment = environment,
+            work = work,
+            requireIssuance = { issuance.requireIssuance(null) },
+            readDevicePairings = ::readDevicePairings,
+            companyOriginal = ::companyOriginal,
+            companyState = ::companyState,
+            rootFingerprint = ::rootFingerprint,
+        )
 
     // ---- Original-root endorsements --------------------------------------------------------------
 

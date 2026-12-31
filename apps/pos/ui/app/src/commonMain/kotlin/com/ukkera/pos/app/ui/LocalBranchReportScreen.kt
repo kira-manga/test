@@ -91,6 +91,22 @@ private enum class ReportBusinessGroup(
     ),
 }
 
+private val FOOD_REPORT_SECTIONS: Set<LocalBranchReportSection> = setOf(
+    LocalBranchReportSection.FOOD_PAID_SALES,
+    LocalBranchReportSection.FOOD_COLLECTIONS,
+    LocalBranchReportSection.TIPS,
+    LocalBranchReportSection.FOOD_REFUND_OBLIGATIONS,
+    LocalBranchReportSection.CONTAINER_DEPOSITS,
+)
+
+internal fun visibleReportSectionsForGroup(
+    sections: List<LocalBranchReportSection>,
+    showFoodSections: Boolean,
+    currentSection: LocalBranchReportSection? = null,
+): List<LocalBranchReportSection> =
+    if (showFoodSections) sections
+    else sections.filter { it !in FOOD_REPORT_SECTIONS || it == currentSection }
+
 private fun reportGroupFor(section: LocalBranchReportSection): ReportBusinessGroup =
     ReportBusinessGroup.entries.firstOrNull { section in it.sections } ?: ReportBusinessGroup.OVERVIEW
 
@@ -107,7 +123,11 @@ private fun posDateRangeToUtcBounds(range: PosDateRange): Pair<UtcInstant?, UtcI
     return if (from < through) from to through else null to null
 }
 
-private fun utcBoundsToPosDateRange(from: UtcInstant?, through: UtcInstant?): PosDateRange {
+internal fun utcBoundsToPosDateRange(
+    from: UtcInstant?,
+    through: UtcInstant?,
+    nowEpochMillis: Long = currentPosEpochMillis(),
+): PosDateRange {
     if (from == null && through == null) {
         return PosDateRange(preset = PosDateRangePreset.ALL_TIME)
     }
@@ -116,10 +136,18 @@ private fun utcBoundsToPosDateRange(from: UtcInstant?, through: UtcInstant?): Po
         val dayMillis = isoDateToEpochMillis(inst.canonicalString().take(10))
         if (dayMillis != null) epochMillisToIsoDate(dayMillis - MILLIS_PER_DAY_UTC) else inst.canonicalString().take(10)
     } ?: startIso
+    val matchedPreset = listOf(
+        PosDateRangePreset.TODAY,
+        PosDateRangePreset.LAST_7_DAYS,
+        PosDateRangePreset.LAST_30_DAYS,
+    ).firstOrNull { candidate ->
+        val resolved = resolveDateRangePreset(candidate, nowEpochMillis)
+        resolved.startDateIso == startIso && resolved.endDateIso == endIso
+    } ?: PosDateRangePreset.CUSTOM
     return PosDateRange(
         startDateIso = startIso,
         endDateIso = endIso,
-        preset = PosDateRangePreset.CUSTOM,
+        preset = matchedPreset,
     )
 }
 
@@ -145,6 +173,7 @@ internal fun LocalBranchReportScreen(
     remoteMasterClient: Boolean = false,
     sessionProblem: LocalServiceProblem? = null,
     showSections: Boolean = true,
+    showFoodSections: Boolean = true,
 ) {
     val language = LocalAppLanguage.current
     val selectedReport = state.branchReportQuery.section == LocalBranchReportSection.RETAIL_TENDER_BREAKDOWNS
@@ -307,23 +336,25 @@ internal fun LocalBranchReportScreen(
                         selectedIndex = ReportBusinessGroup.entries.indexOf(activeGroup),
                         onSelect = { idx ->
                             val targetGroup = ReportBusinessGroup.entries[idx]
-                            if (canRead && currentSection !in targetGroup.sections) {
-                                selectSection(targetGroup.sections.first())
+                            val groupSections = visibleReportSectionsForGroup(targetGroup.sections, showFoodSections, currentSection)
+                            if (canRead && currentSection !in groupSections && groupSections.isNotEmpty()) {
+                                selectSection(groupSections.first())
                             }
                         },
                         scrollable = compact,
                     )
                 }
 
-                if ((showSections && activeGroup.sections.size > 1) || wholePeriodReport || selectedReport) item {
+                val visibleGroupSections = visibleReportSectionsForGroup(activeGroup.sections, showFoodSections, currentSection)
+                if ((showSections && visibleGroupSections.size > 1) || wholePeriodReport || selectedReport) item {
                     PosCard(padding = PaddingValues(14.dp)) {
-                        if (showSections && activeGroup.sections.size > 1) {
+                        if (showSections && visibleGroupSections.size > 1) {
                             FlowRow(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
-                                activeGroup.sections.forEach { section ->
+                                visibleGroupSections.forEach { section ->
                                     PosChip(
                                         selected = currentSection == section,
                                         enabled = canRead,
@@ -335,7 +366,7 @@ internal fun LocalBranchReportScreen(
                         }
 
                         if (wholePeriodReport) {
-                            if (showSections && activeGroup.sections.size > 1) HorizontalDivider(color = Outline)
+                            if (showSections && visibleGroupSections.size > 1) HorizontalDivider(color = Outline)
                             PosDateRangePickerField(
                                 value = dateRange,
                                 onValueChange = { nextRange ->
@@ -359,7 +390,7 @@ internal fun LocalBranchReportScreen(
                         }
 
                         if (selectedReport) {
-                            if (showSections && activeGroup.sections.size > 1) HorizontalDivider(color = Outline)
+                            if (showSections && visibleGroupSections.size > 1) HorizontalDivider(color = Outline)
                             val saleOptions = remember(knownPaidSales, language) {
                                 knownPaidSales.map { doc ->
                                     val primaryAmount = doc.amounts.firstOrNull()?.let { formatMoneyGrouped(it.amount, language) }

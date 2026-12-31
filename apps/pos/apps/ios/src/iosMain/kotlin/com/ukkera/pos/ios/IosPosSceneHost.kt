@@ -1,17 +1,13 @@
 package com.ukkera.pos.ios
 
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.ukkera.pos.app.AppDependencies
 import com.ukkera.pos.app.IosAppHost
-import com.ukkera.pos.app.LocalLanConnectionBannerState
-import com.ukkera.pos.app.LocalLanConnectionBannerStatus
 import com.ukkera.pos.app.PlatformCapabilities
 import com.ukkera.pos.app.PlatformFamily
-import com.ukkera.pos.app.UkkeraApp
 import com.ukkera.pos.app.UkkeraRuntime
 import com.ukkera.pos.app.navigation.AppArea
 import com.ukkera.pos.app.gateway.LocalClientPublication
@@ -22,17 +18,17 @@ import com.ukkera.pos.app.gateway.setup.IosForegroundHostingState
 import com.ukkera.pos.app.peripherals.UnavailableLocalPeripheralHardware
 import com.ukkera.pos.app.gateway.setup.IosLocalSetupNativeServices
 import com.ukkera.pos.app.gateway.setup.IosPairedClientInstallation
+import com.ukkera.pos.app.gateway.setup.LocalMasterMaintenanceScheduler
 import com.ukkera.pos.app.gateway.setup.LocalSetupCoordinator
-import com.ukkera.pos.app.setup.LocalEntryScreen
-import com.ukkera.pos.app.setup.LocalMasterOperatingNotice
+import com.ukkera.pos.app.gateway.setup.SwappableLocalSetupController
 import com.ukkera.pos.app.setup.LocalSetupConnectionPhase
-import com.ukkera.pos.app.setup.LocalSetupConnectionScreen
 import com.ukkera.pos.app.setup.LocalSetupEmployeePolicyTarget
-import com.ukkera.pos.app.setup.LocalSetupLanRole
-import com.ukkera.pos.app.setup.LocalSetupLanStatus
 import com.ukkera.pos.app.setup.LocalSetupPhase
 import com.ukkera.pos.app.setup.LocalSetupProblem
-import com.ukkera.pos.app.setup.LocalSetupScreen
+import com.ukkera.pos.app.setup.LocalStationEntryContent
+import com.ukkera.pos.app.setup.LocalStationEntryRoute
+import com.ukkera.pos.app.setup.defaultAppLanguageForTag
+import com.ukkera.pos.app.setup.isHostingLocalMaster
 import com.ukkera.pos.app.ui.AppLanguage
 import com.ukkera.pos.diagnostics.PosDiag
 import com.ukkera.pos.security.LocalSetupCompositionMode
@@ -48,14 +44,10 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -92,8 +84,6 @@ public class IosPosSceneHost private constructor(
     private val trainingAppHost: IosAppHost,
     private val trainingServicesFactory: ((LocalTrainingCompositionSlot) -> IosLocalSetupNativeServices)?,
 ) {
-    private enum class SceneRoute { CHOICE, SETUP, TRAINING_SETUP, EMPLOYEE, TRAINING_EMPLOYEE }
-
     private class TrainingOwner(
         val slot: LocalTrainingCompositionSlot,
         val services: IosLocalSetupNativeServices,
@@ -102,16 +92,17 @@ public class IosPosSceneHost private constructor(
     )
 
     private val coordinatorLock = NSRecursiveLock()
-    private val setupCoordinatorFlow = MutableStateFlow<LocalSetupCoordinator?>(null)
+    private val observerScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val maintenanceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val setupControllerProxyFlow = MutableStateFlow<SwappableLocalSetupController<LocalSetupCoordinator>?>(null)
     public val setupCoordinator: LocalSetupCoordinator?
-        get() = setupCoordinatorFlow.value
+        get() = setupControllerProxyFlow.value?.current
     private var initialReopenAttempted: Boolean = false
     private var inactiveRetryCompleted: Boolean = false
     private var pendingInactiveRetryCoordinator: LocalSetupCoordinator? = null
 
-    private val observerScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var hostingObserverJob: Job? = null
-    private var maintenanceObserverJob: Job? = null
+    private var maintenanceScheduler: LocalMasterMaintenanceScheduler? = null
     private val hostingStateFlow = MutableStateFlow(IosForegroundHostingState.INACTIVE)
     public val hostingState: StateFlow<IosForegroundHostingState> = hostingStateFlow.asStateFlow()
 
@@ -141,7 +132,7 @@ public class IosPosSceneHost private constructor(
     private val isClosedOrClosing: Boolean
         get() = closeState.value != 0
 
-    private var route by mutableStateOf(SceneRoute.CHOICE)
+    private var route by mutableStateOf(LocalStationEntryRoute.CHOICE)
     private var language by mutableStateOf(defaultDeviceLanguage())
     private var employeePolicyTarget by mutableStateOf<LocalSetupEmployeePolicyTarget?>(null)
     private var trainingEmployeePolicyTarget by mutableStateOf<LocalSetupEmployeePolicyTarget?>(null)
@@ -187,7 +178,10 @@ public class IosPosSceneHost private constructor(
     init {
         PosDiag.configure(role = "ios-app")
         setupServices?.let { services ->
-            setupCoordinatorFlow.value = createLiveCoordinator(services)
+            setupControllerProxyFlow.value = SwappableLocalSetupController(
+                initial = createLiveCoordinator(services),
+                scope = observerScope,
+            )
         }
         PosDiag.info("ios.scene", "scene_host_init", fields = mapOf("hasCoordinator" to (setupCoordinator != null).toString()))
         startHostingObserver()
@@ -224,153 +218,59 @@ public class IosPosSceneHost private constructor(
     /** Creates the Compose UIViewController bound to this scene host and real local routes. */
     public fun makeViewController(): UIViewController {
         check(NSThread.isMainThread && !isClosedOrClosing) { "IosPosSceneHost must create view controller on Main while open" }
-        sceneForeground = true
-        setupServices?.setSceneForeground(true)
-        withTrainingLock { trainingOwners.values.toList() }.forEach { it.services.setSceneForeground(true) }
+        val activeNow = isApplicationActive()
+        sceneForeground = activeNow
+        setupServices?.setSceneForeground(activeNow)
+        withTrainingLock { trainingOwners.values.toList() }.forEach { it.services.setSceneForeground(activeNow) }
         refreshHostingProjection()
         return appHost.makeViewController { activeRuntime ->
             val localRole by localClient.role.collectAsState(initial = null)
             val trainingRole by trainingLocalClient.role.collectAsState(initial = null)
-            val coordinator by setupCoordinatorFlow.collectAsState()
+            val liveController by setupControllerProxyFlow.collectAsState()
             androidx.compose.runtime.SideEffect { com.ukkera.pos.app.ui.installPosNoticeTelemetry() }
-            val setupView = coordinator?.state?.collectAsState()?.value
-            val lan = setupView?.lan
+            val lan = liveController?.state?.collectAsState()?.value?.lan
             val trainingLan = activeTrainingOwner?.coordinator?.state?.collectAsState()?.value?.lan
-            val hosting = hostingState.collectAsState().value == IosForegroundHostingState.HOSTING_FOREGROUND ||
-                localRole == LocalClientRole.MASTER ||
-                trainingRole == LocalClientRole.MASTER ||
-                (lan?.role == LocalSetupLanRole.HOST && lan.status == LocalSetupLanStatus.LISTENING) ||
-                (trainingLan?.role == LocalSetupLanRole.HOST && trainingLan.status == LocalSetupLanStatus.LISTENING)
-            when (route) {
-                SceneRoute.CHOICE -> LocalEntryScreen(
-                    language = language,
-                    onLanguageChange = ::updateLanguage,
-                    onSetup = { choose(SceneRoute.SETUP) },
-                    onEmployee = { choose(SceneRoute.EMPLOYEE) },
-                    onDemo = { selectTraining(LocalTrainingCompositionSlot.entries.first()) },
-                    onTrainingEmployee = trainingRole?.let { { choose(SceneRoute.TRAINING_EMPLOYEE) } },
-                )
-                SceneRoute.SETUP -> {
-                    val activeCoordinator = coordinator
-                    if (activeCoordinator == null) {
-                        LocalSetupConnectionScreen(
-                            phase = LocalSetupConnectionPhase.UNAVAILABLE,
-                            language = language,
-                            onLanguageChange = ::updateLanguage,
-                            onRetry = null,
-                            onBack = { choose(SceneRoute.CHOICE) },
-                        )
-                    } else {
-                        LocalSetupScreen(
-                            controller = activeCoordinator,
-                            language = language,
-                            onLanguageChange = ::updateLanguage,
-                            onBack = { choose(SceneRoute.CHOICE) },
-                            onOpenRegister = {
-                                preferredLiveArea = null
-                                choose(SceneRoute.EMPLOYEE)
-                            },
-                            onOpenPeoplePermissions = {
-                                preferredLiveArea = AppArea.PEOPLE
-                                choose(SceneRoute.EMPLOYEE)
-                            },
-                            employeePolicyTarget = employeePolicyTarget,
-                            onEmployeePolicyTargetCleared = { employeePolicyTarget = null },
-                        )
-                    }
-                }
-                SceneRoute.TRAINING_SETUP -> {
-                    val trainingOwner = activeTrainingOwner
-                    if (trainingSwitching) {
-                        LocalSetupConnectionScreen(
-                            phase = LocalSetupConnectionPhase.CONNECTING,
-                            language = language,
-                            onLanguageChange = ::updateLanguage,
-                            onRetry = null,
-                            onBack = { choose(SceneRoute.CHOICE) },
-                        )
-                    } else if (trainingOwner == null) {
-                        LocalSetupConnectionScreen(
-                            phase = LocalSetupConnectionPhase.UNAVAILABLE,
-                            language = language,
-                            onLanguageChange = ::updateLanguage,
-                            onRetry = null,
-                            onBack = { choose(SceneRoute.CHOICE) },
-                        )
-                    } else {
-                        LocalSetupScreen(
-                            controller = trainingOwner.coordinator,
-                            language = language,
-                            onLanguageChange = ::updateLanguage,
-                            onBack = {
-                                trainingOwner.coordinator.lockPresentation()
-                                choose(SceneRoute.CHOICE)
-                            },
-                            compositionMode = LocalSetupCompositionMode.TRAINING,
-                            onOpenRegister = {
-                                preferredTrainingArea = null
-                                choose(SceneRoute.TRAINING_EMPLOYEE)
-                            },
-                            onOpenPeoplePermissions = {
-                                preferredTrainingArea = AppArea.PEOPLE
-                                choose(SceneRoute.TRAINING_EMPLOYEE)
-                            },
-                            employeePolicyTarget = trainingEmployeePolicyTarget,
-                            onEmployeePolicyTargetCleared = { trainingEmployeePolicyTarget = null },
-                        )
-                    }
-                }
-                SceneRoute.EMPLOYEE -> {
-                    val activePresentation by activeRuntime.presentation.collectAsState()
-                    LaunchedEffect(activePresentation.language) {
-                        if (activePresentation.language != language) {
-                            updateLanguage(activePresentation.language)
-                        }
-                    }
-                    val clientBanner = when {
-                        lan?.role != LocalSetupLanRole.CLIENT -> LocalLanConnectionBannerState()
-                        lan.status == LocalSetupLanStatus.CONNECTING -> LocalLanConnectionBannerState(
-                            LocalLanConnectionBannerStatus.RECONNECTING, lan.endpoint?.address, lan.endpoint?.port)
-                        lan.status == LocalSetupLanStatus.UNAVAILABLE -> LocalLanConnectionBannerState(
-                            LocalLanConnectionBannerStatus.OFFLINE, lan.endpoint?.address, lan.endpoint?.port)
-                        else -> LocalLanConnectionBannerState()
-                    }
-                    UkkeraApp(
-                        runtime = activeRuntime,
-                        onExitRequest = { choose(SceneRoute.CHOICE) },
-                        onLocalSetupRequest = { choose(SceneRoute.SETUP) },
-                        onEmployeePolicyRequest = if (localRole == LocalClientRole.MASTER && coordinator != null) ({ target ->
-                            choose(SceneRoute.SETUP)
-                            employeePolicyTarget = target
-                        }) else null,
-                        preferredInitialArea = preferredLiveArea,
-                        onPreferredInitialAreaConsumed = { preferredLiveArea = null },
-                        lanConnectionBanner = clientBanner,
-                        onRetryLanReconnect = coordinator?.let { ctrl -> { ctrl.recoverLanClient() } },
-                    )
-                }
-                SceneRoute.TRAINING_EMPLOYEE -> {
-                    val activeTrainingRuntime = trainingAppHost.sharedRuntime
-                    val activePresentation by activeTrainingRuntime.presentation.collectAsState()
-                    LaunchedEffect(activePresentation.language) {
-                        if (activePresentation.language != language) {
-                            updateLanguage(activePresentation.language)
-                        }
-                    }
-                    UkkeraApp(
-                        runtime = activeTrainingRuntime,
-                        onExitRequest = { choose(SceneRoute.CHOICE) },
-                        onLocalSetupRequest = { choose(SceneRoute.TRAINING_SETUP) },
-                        onEmployeePolicyRequest = if (trainingRole == LocalClientRole.MASTER && activeTrainingOwner != null) ({ target ->
-                            choose(SceneRoute.TRAINING_SETUP)
-                            trainingEmployeePolicyTarget = target
-                        }) else null,
-                        preferredInitialArea = preferredTrainingArea,
-                        onPreferredInitialAreaConsumed = { preferredTrainingArea = null },
-                    )
-                }
-            }
-            LocalMasterOperatingNotice(hosting, language, iosForegroundOnly = true)
+            val hosting = isHostingLocalMaster(
+                localRoleIsMaster = localRole == LocalClientRole.MASTER,
+                trainingRoleIsMaster = trainingRole == LocalClientRole.MASTER,
+                liveLan = lan,
+                trainingLan = trainingLan,
+                extraForegroundHosting = hostingState.collectAsState().value == IosForegroundHostingState.HOSTING_FOREGROUND,
+            )
+            LocalStationEntryContent(
+                route = route,
+                language = language,
+                onLanguageChange = ::updateLanguage,
+                onChooseRoute = ::choose,
+                onStartTraining = { selectTraining(LocalTrainingCompositionSlot.entries.first()) },
+                liveRuntime = activeRuntime,
+                trainingRuntime = trainingAppHost.sharedRuntime,
+                liveSetupController = liveController,
+                liveSetupPhase = LocalSetupConnectionPhase.UNAVAILABLE,
+                onRetryLiveSetup = null,
+                trainingSetupController = if (trainingSwitching) null else activeTrainingOwner?.coordinator,
+                trainingSetupPhase = if (trainingSwitching) LocalSetupConnectionPhase.CONNECTING
+                else LocalSetupConnectionPhase.UNAVAILABLE,
+                onRetryTrainingSetup = null,
+                onTrainingSetupBack = {
+                    activeTrainingOwner?.coordinator?.lockPresentation()
+                    choose(LocalStationEntryRoute.CHOICE)
+                },
+                liveLan = lan,
+                canManageLivePolicies = localRole == LocalClientRole.MASTER && liveController != null,
+                canManageTrainingPolicies = trainingRole == LocalClientRole.MASTER && activeTrainingOwner != null,
+                hasTrainingEmployeeRole = trainingRole != null,
+                liveEmployeePolicyTarget = employeePolicyTarget,
+                onLiveEmployeePolicyTargetChange = { employeePolicyTarget = it },
+                trainingEmployeePolicyTarget = trainingEmployeePolicyTarget,
+                onTrainingEmployeePolicyTargetChange = { trainingEmployeePolicyTarget = it },
+                preferredLiveArea = preferredLiveArea,
+                onPreferredLiveAreaChange = { preferredLiveArea = it },
+                preferredTrainingArea = preferredTrainingArea,
+                onPreferredTrainingAreaChange = { preferredTrainingArea = it },
+                hosting = hosting,
+                iosForegroundOnly = true,
+            )
         }.also { controller ->
             activeViewController = controller
             trainingAppHost.bindViewController(controller)
@@ -404,7 +304,7 @@ public class IosPosSceneHost private constructor(
         var coordinatorToReopen: LocalSetupCoordinator? = null
         var coordinatorToRetireForRetry: LocalSetupCoordinator? = null
         withCoordinatorLock {
-            val current = setupCoordinatorFlow.value
+            val current = setupControllerProxyFlow.value?.current
             if (current == null) {
                 coordinatorToReopen = null
                 coordinatorToRetireForRetry = null
@@ -523,14 +423,16 @@ public class IosPosSceneHost private constructor(
         setupServices?.setSceneForeground(false)
         hostingObserverJob?.cancel()
         hostingObserverJob = null
-        val maintenanceJob = withCoordinatorLock {
-            maintenanceObserverJob.also { maintenanceObserverJob = null }
+        val scheduler = withCoordinatorLock {
+            maintenanceScheduler.also { maintenanceScheduler = null }
         }
-        maintenanceJob?.cancelAndJoin()
+        scheduler?.stop()
+        maintenanceScope.cancel()
         val clientToClose = pairedClient
         pairedClient = null
         setupServices?.setPairedClientArchivePruner(null)
-        val coordinatorToClose = withCoordinatorLock { setupCoordinatorFlow.value }
+        val proxyToStop = withCoordinatorLock { setupControllerProxyFlow.value }
+        val coordinatorToClose = proxyToStop?.current
         val trainingToClose = withTrainingLock {
             trainingOwners.values.toList().also { owners ->
                 owners.forEach { owner ->
@@ -564,6 +466,7 @@ public class IosPosSceneHost private constructor(
             activeTrainingOwner = null
             activeTrainingSlot = null
             trainingSwitching = false
+            proxyToStop?.stopForwarding()
             try { trainingAppHost.close() } catch (t: Throwable) { record(t) }
             try { appHost.close() } catch (t: Throwable) { record(t) }
             hostingStateFlow.value = IosForegroundHostingState.INACTIVE
@@ -591,14 +494,16 @@ public class IosPosSceneHost private constructor(
         setupServices?.setSceneForeground(false)
         hostingObserverJob?.cancel()
         hostingObserverJob = null
-        val maintenanceJob = withCoordinatorLock {
-            maintenanceObserverJob.also { maintenanceObserverJob = null }
+        val scheduler = withCoordinatorLock {
+            maintenanceScheduler.also { maintenanceScheduler = null }
         }
-        maintenanceJob?.cancel()
+        scheduler?.stop()
+        maintenanceScope.cancel()
         val clientToClose = pairedClient
         pairedClient = null
         setupServices?.setPairedClientArchivePruner(null)
-        val coordinator = withCoordinatorLock { setupCoordinatorFlow.value }
+        val proxyToStop = withCoordinatorLock { setupControllerProxyFlow.value }
+        val coordinator = proxyToStop?.current
         val trainingToClose = withTrainingLock {
             trainingOwners.values.toList().also { owners ->
                 owners.forEach { owner ->
@@ -611,7 +516,6 @@ public class IosPosSceneHost private constructor(
         teardownScope.launch {
             try {
                 withContext(NonCancellable) {
-                    runCatching { maintenanceJob?.cancelAndJoin() }
                     runCatching { clientToClose?.close() }
                     runCatching { coordinator?.requestRetirement()?.await() }
                     trainingToClose.forEach { owner ->
@@ -625,6 +529,7 @@ public class IosPosSceneHost private constructor(
                         activeTrainingOwner = null
                         activeTrainingSlot = null
                         trainingSwitching = false
+                        proxyToStop?.stopForwarding()
                         runCatching { trainingAppHost.close() }
                         runCatching { appHost.close() }
                         hostingStateFlow.value = IosForegroundHostingState.INACTIVE
@@ -685,28 +590,24 @@ public class IosPosSceneHost private constructor(
     }
 
     private fun startScheduledMaintenanceObserver() {
-        if (isClosedOrClosing || setupCoordinatorFlow.value == null) return
+        if (isClosedOrClosing || setupControllerProxyFlow.value == null) return
         withCoordinatorLock {
-            maintenanceObserverJob?.cancel()
-            maintenanceObserverJob = observerScope.launch(Dispatchers.IO) {
-                while (isActive && !isClosedOrClosing) {
-                    delay(SCHEDULE_CHECK_MILLIS)
-                    if (!sceneForeground || isClosedOrClosing) continue
-                    val backupCoordinator = setupCoordinatorFlow.value ?: continue
-                    try { backupCoordinator.runScheduledMasterBackup() }
-                    catch (cancelled: CancellationException) { throw cancelled }
-                    catch (failure: Exception) {
-                        PosDiag.warn("ios.scene.scheduler", "scheduled_backup_failed", error = failure)
+            maintenanceScheduler?.stop()
+            maintenanceScheduler = LocalMasterMaintenanceScheduler(
+                scope = maintenanceScope,
+                diagComponent = "ios.scene.scheduler",
+                shouldRun = { sceneForeground && !isClosedOrClosing },
+                runBackup = {
+                    if (sceneForeground && !isClosedOrClosing) {
+                        setupCoordinator?.runScheduledMasterBackup()
                     }
-                    if (!sceneForeground || isClosedOrClosing) continue
-                    val maintenanceCoordinator = setupCoordinatorFlow.value ?: continue
-                    try { maintenanceCoordinator.runScheduledStorageMaintenance() }
-                    catch (cancelled: CancellationException) { throw cancelled }
-                    catch (failure: Exception) {
-                        PosDiag.warn("ios.scene.scheduler", "scheduled_maintenance_failed", error = failure)
+                },
+                runMaintenance = {
+                    if (sceneForeground && !isClosedOrClosing) {
+                        setupCoordinator?.runScheduledStorageMaintenance()
                     }
-                }
-            }
+                },
+            ).also { it.start() }
         }
     }
 
@@ -715,11 +616,11 @@ public class IosPosSceneHost private constructor(
         completion: kotlinx.coroutines.Deferred<Unit>,
     ) {
         val matchesCurrent = withCoordinatorLock {
-            if (setupCoordinatorFlow.value !== coordinator) {
+            if (setupControllerProxyFlow.value?.current !== coordinator) {
                 false
             } else {
-                maintenanceObserverJob?.cancel()
-                maintenanceObserverJob = null
+                maintenanceScheduler?.stop()
+                maintenanceScheduler = null
                 true
             }
         }
@@ -741,7 +642,7 @@ public class IosPosSceneHost private constructor(
                     if (wasInactiveRetry) pendingInactiveRetryCoordinator = null
                     !isClosedOrClosing &&
                         services != null &&
-                        setupCoordinatorFlow.value === coordinator &&
+                        setupControllerProxyFlow.value?.current === coordinator &&
                         (wasInactiveRetry ||
                             services.launchRecord.read() == com.ukkera.pos.app.gateway.setup.LocalMasterLaunchRecord.Read.Stopped)
                 }
@@ -751,8 +652,8 @@ public class IosPosSceneHost private constructor(
                     }.getOrNull()
                     if (replacement != null) {
                         val installed = withCoordinatorLock {
-                            if (!isClosedOrClosing && setupCoordinatorFlow.value === coordinator) {
-                                setupCoordinatorFlow.value = replacement
+                            val proxy = setupControllerProxyFlow.value
+                            if (!isClosedOrClosing && proxy != null && proxy.swap(expected = coordinator, replacement = replacement)) {
                                 initialReopenAttempted = true
                                 true
                             } else {
@@ -846,7 +747,7 @@ public class IosPosSceneHost private constructor(
             activeTrainingSlot = slot
             activeTrainingOwner = null
             trainingSwitching = false
-            choose(SceneRoute.TRAINING_SETUP)
+            choose(LocalStationEntryRoute.TRAINING_SETUP)
             return
         }
         val otherOwners = withTrainingLock { trainingOwners.filterKeys { it != slot }.values.toList() }
@@ -855,6 +756,13 @@ public class IosPosSceneHost private constructor(
                 withTrainingLock {
                     trainingOwners.getOrPut(slot) { createTrainingOwner(slot, factory) }
                 }
+            }.onFailure { err ->
+                PosDiag.warn(
+                    component = "ios.scene",
+                    event = "training_owner_create_failed",
+                    fields = mapOf("slot" to slot.name),
+                    error = err,
+                )
             }.getOrNull()
             activeTrainingSlot = slot
             activeTrainingOwner = owner
@@ -864,7 +772,7 @@ public class IosPosSceneHost private constructor(
                 owner.coordinator.reopenRetainedMaster()
                 refreshHostingProjection()
             }
-            choose(SceneRoute.TRAINING_SETUP)
+            choose(LocalStationEntryRoute.TRAINING_SETUP)
             return
         }
         otherOwners.forEach { it.coordinator.lockPresentation() }
@@ -872,7 +780,7 @@ public class IosPosSceneHost private constructor(
         activeTrainingSlot = slot
         activeTrainingOwner = null
         trainingSwitching = true
-        choose(SceneRoute.TRAINING_SETUP)
+        choose(LocalStationEntryRoute.TRAINING_SETUP)
         observerScope.launch {
             val retired = mutableListOf<TrainingOwner>()
             var failed = false
@@ -906,6 +814,13 @@ public class IosPosSceneHost private constructor(
                                 withTrainingLock {
                                     trainingOwners.getOrPut(slot) { createTrainingOwner(slot, factory) }
                                 }
+                            }.onFailure { err ->
+                                PosDiag.warn(
+                                    component = "ios.scene",
+                                    event = "training_owner_create_failed",
+                                    fields = mapOf("slot" to slot.name),
+                                    error = err,
+                                )
                             }.getOrNull()
                             activeTrainingOwner = owner
                             if (owner != null) {
@@ -924,31 +839,31 @@ public class IosPosSceneHost private constructor(
         }
     }
 
-    private fun choose(next: SceneRoute) {
+    private fun choose(next: LocalStationEntryRoute) {
         employeePolicyTarget = null
         trainingEmployeePolicyTarget = null
-        if (next != SceneRoute.EMPLOYEE) preferredLiveArea = null
-        if (next != SceneRoute.TRAINING_EMPLOYEE) preferredTrainingArea = null
-        if (route == SceneRoute.SETUP && next != SceneRoute.SETUP) {
+        if (next != LocalStationEntryRoute.EMPLOYEE) preferredLiveArea = null
+        if (next != LocalStationEntryRoute.TRAINING_EMPLOYEE) preferredTrainingArea = null
+        if (route == LocalStationEntryRoute.SETUP && next != LocalStationEntryRoute.SETUP) {
             setupCoordinator?.lockPresentation()
         }
-        if (route == SceneRoute.TRAINING_SETUP && next != SceneRoute.TRAINING_SETUP) {
+        if (route == LocalStationEntryRoute.TRAINING_SETUP && next != LocalStationEntryRoute.TRAINING_SETUP) {
             activeTrainingOwner?.coordinator?.lockPresentation()
         }
-        if (route == SceneRoute.EMPLOYEE && next != SceneRoute.EMPLOYEE) {
+        if (route == LocalStationEntryRoute.EMPLOYEE && next != LocalStationEntryRoute.EMPLOYEE) {
             val runtimeLanguage = runtime.presentation.value.language
             if (runtimeLanguage != language) updateLanguage(runtimeLanguage)
             runtime.lock(runtime.navigator.token())
         }
-        if (route == SceneRoute.TRAINING_EMPLOYEE && next != SceneRoute.TRAINING_EMPLOYEE) {
+        if (route == LocalStationEntryRoute.TRAINING_EMPLOYEE && next != LocalStationEntryRoute.TRAINING_EMPLOYEE) {
             val trainingLanguage = trainingAppHost.sharedRuntime.presentation.value.language
             if (trainingLanguage != language) updateLanguage(trainingLanguage)
             trainingAppHost.sharedRuntime.lock(trainingAppHost.sharedRuntime.navigator.token())
         }
-        if (next == SceneRoute.EMPLOYEE) {
+        if (next == LocalStationEntryRoute.EMPLOYEE) {
             runtime.changeLanguage(language)
         }
-        if (next == SceneRoute.TRAINING_EMPLOYEE) {
+        if (next == LocalStationEntryRoute.TRAINING_EMPLOYEE) {
             trainingAppHost.sharedRuntime.changeLanguage(language)
         }
         route = next
@@ -964,7 +879,6 @@ public class IosPosSceneHost private constructor(
     )
 
     public companion object {
-        private const val SCHEDULE_CHECK_MILLIS = 15L * 60 * 1000L
         private const val SIMULATOR_QUALIFICATION_BUNDLE_ID = "com.ukkera.pos.local"
         private const val SIMULATOR_QUALIFICATION_APP_ID_GROUP = "TEAM123456.com.ukkera.pos.local"
         private val sharedHostLock = NSRecursiveLock()
@@ -1010,22 +924,28 @@ public class IosPosSceneHost private constructor(
          * Process-wide shared simulator-qualification [IosPosSceneHost] owner matching
          * [sharedProduction] single-owner semantics for iPadOS multi-scene runs.
          */
-        public fun sharedSimulatorQualification(containerBase: String): IosPosSceneHost = withSharedHostLock {
-            val existing = sharedSimulatorQualificationHost
-            if (existing != null && !existing.isClosedOrClosing && sharedSimulatorQualificationBase == containerBase) {
-                existing
-            } else {
-                forSimulatorQualification(containerBase).also {
-                    sharedSimulatorQualificationHost = it
-                    sharedSimulatorQualificationBase = containerBase
+        public fun sharedSimulatorQualification(containerBase: String): IosPosSceneHost {
+            var replacedHost: IosPosSceneHost? = null
+            val selected = withSharedHostLock {
+                val existing = sharedSimulatorQualificationHost
+                if (existing != null && !existing.isClosedOrClosing && sharedSimulatorQualificationBase == containerBase) {
+                    existing
+                } else {
+                    if (existing != null && !existing.isClosedOrClosing) {
+                        replacedHost = existing
+                    }
+                    forSimulatorQualification(containerBase).also {
+                        sharedSimulatorQualificationHost = it
+                        sharedSimulatorQualificationBase = containerBase
+                    }
                 }
             }
+            replacedHost?.closeAsync()
+            return selected
         }
 
-        private fun defaultDeviceLanguage(): AppLanguage {
-            val preferred = (NSLocale.preferredLanguages.firstOrNull() as? String).orEmpty()
-            return if (preferred.startsWith("ar", ignoreCase = true)) AppLanguage.ARABIC else AppLanguage.ENGLISH
-        }
+        private fun defaultDeviceLanguage(): AppLanguage =
+            defaultAppLanguageForTag(NSLocale.preferredLanguages.firstOrNull() as? String)
 
         private fun createTrainingAppHost(trainingLocalClient: LocalClientPublication): IosAppHost =
             IosAppHost(

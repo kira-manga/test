@@ -571,8 +571,6 @@ internal class LocalMasterRpcPeerRegistry(
         val endpoint = token.client as? LocalMasterEndpoint
             ?: return LocalMasterChangesReplyV1.Unavailable(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
         if (profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS || profile == LocalMasterRpcWorkflowProfile.WAREHOUSES) {
-            val retained = changesResource(token, credentials, peer, session)
-                ?: return LocalMasterChangesReplyV1.Unavailable(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
             val result = endpoint.snapshotRpcOriginal(credentials, profile, selection, expectedCut, retained)
             currentCoroutineContext().ensureActive()
             return if (ownsCurrent(token) && peer.isCurrent() && retained.current()) result
@@ -598,8 +596,6 @@ internal class LocalMasterRpcPeerRegistry(
         val endpoint = token.client as? LocalMasterEndpoint
             ?: return LocalMasterChangesReplyV1.Unavailable(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
         if (profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS || profile == LocalMasterRpcWorkflowProfile.WAREHOUSES) {
-            val retained = changesResource(token, credentials, peer, session)
-                ?: return LocalMasterChangesReplyV1.Unavailable(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
             val result = endpoint.pullRpcOriginal(credentials, profile, selection, cursor, retained)
             currentCoroutineContext().ensureActive()
             return if (ownsCurrent(token) && peer.isCurrent() && retained.current()) result

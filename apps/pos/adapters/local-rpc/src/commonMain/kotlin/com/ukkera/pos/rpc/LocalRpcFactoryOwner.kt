@@ -997,11 +997,16 @@ private sealed interface OwnedRole {
         }
         // Claim expiry/renewal need not change the public Peer descriptor. Read only the
         // SDK's current verified-claim snapshot; connect still performs its own fresh check.
+        // Transient non-active discoveryState (e.g. Wi-Fi multicast blip) emits emptyList()
+        // instead of crashing the advisory observer.
         val discoveryHosts: Flow<List<RpcDiscoveredHost>> get() = flow {
             while (true) {
                 currentCoroutineContext().ensureActive()
-                check(value.discoveryState.value == FeatureState.Active) { "Original Client discovery is unavailable" }
-                emit(value.discoveredHosts())
+                if (value.discoveryState.value == FeatureState.Active) {
+                    emit(value.discoveredHosts())
+                } else {
+                    emit(emptyList())
+                }
                 delay(1_000)
             }
         }.distinctUntilChanged()

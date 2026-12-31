@@ -39,12 +39,7 @@ internal suspend fun supplierReturnWorkflow(access: GatewayAccess, query: LocalW
     val page = LocalSupplierReturnCodec.decodePage(reply.payload)
     if (page.query != requested) unavailable()
     val items = page.items
-    if (items.size > requested.limit || items.map { it.supplierReturnId }.distinct().size != items.size ||
-        (reference != null && (items.any { it.supplierReturnId != reference.id } || page.nextAfter != null)) ||
-        items.zipWithNext().any { (a, b) -> a.supplierReturnId.value >= b.supplierReturnId.value } ||
-        (after != null && items.any { it.supplierReturnId.value <= after.value }) ||
-        (page.nextAfter != null && page.nextAfter != items.lastOrNull()?.supplierReturnId)
-    ) unavailable()
+    requireSortedPageCoordinates(items.map { it.supplierReturnId }, after, page.nextAfter, requested.limit, reference?.id)
     if (!controls.includeCosts && items.any(::supplierReturnHasCosts)) unavailable()
 
     val selected = if (reference == null) null else items.singleOrNull()

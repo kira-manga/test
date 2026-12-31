@@ -8,8 +8,6 @@ import com.ukkera.pos.database.ReadReply
 import com.ukkera.pos.security.*
 import com.ukkera.pos.types.*
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -23,6 +21,7 @@ public class LocalEndpointReturnRightsPublicationGateway(
 ) : LocalReturnRightsPublicationGateway {
     // Native signing/recovery never runs under the ordinary employee journal mutex.
     private val actions = Mutex()
+    private val accessRunner = LocalGatewayAccessRunner(endpoint, journal.owner, credentials, installed)
     override val configured: Boolean = true
 
     init { require(publications.trust.company == journal.owner.scope.company()) }
@@ -37,7 +36,7 @@ public class LocalEndpointReturnRightsPublicationGateway(
                     access.allow(LocalAction.RETURN_RIGHTS_ACTIVATE, access.view.scope.branchId), cut.reply.observedAt))
         } }
         catch (cancelled: CancellationException) { throw cancelled }
-        catch (failure: ReturnRightsPublicationFailure) {
+        catch (failure: LocalPublicationFailure) {
             LocalReturnRightsPublicationStatusResult.Unavailable(failure.problem, failure.nativeReason)
         }
         catch (failure: GatewayFailure) { LocalReturnRightsPublicationStatusResult.Unavailable(failure.problem) }
@@ -135,12 +134,13 @@ public class LocalEndpointReturnRightsPublicationGateway(
             }
         } }
         catch (cancelled: CancellationException) { throw cancelled }
+        catch (failure: LocalPublicationFailure) {
+            publicationStageFailureResult("gateway.return_rights", "stage_activation", operationId,
+                snapshotObservedAbsent && !enteredStageLock, failure.problem, failure.nativeReason)
+        }
         catch (failure: GatewayFailure) {
-            val definiteNotStaged = snapshotObservedAbsent && !enteredStageLock
-            com.ukkera.pos.diagnostics.PosDiag.warn("gateway.return_rights",
-                if (definiteNotStaged) "stage_activation_not_staged" else "stage_activation_uncertain",
-                fields = mapOf("problem" to failure.problem.name))
-            if (definiteNotStaged) LocalStageResult.NotStaged(failure.problem) else LocalStageResult.Uncertain(operationId)
+            publicationStageFailureResult("gateway.return_rights", "stage_activation", operationId,
+                snapshotObservedAbsent && !enteredStageLock, failure.problem)
         }
         // Without a final definite absence/no-write proof, preserve the original operation.
         catch (failure: Exception) { logGatewayException("gateway.return_rights", "stageActivation", failure); LocalStageResult.Uncertain(operationId) }
@@ -180,6 +180,9 @@ public class LocalEndpointReturnRightsPublicationGateway(
                 JournalWrite.IDENTITY_CONFLICT, JournalWrite.UNAVAILABLE -> LocalStageResult.Uncertain(operationId)
             }
         } catch (cancelled: CancellationException) { throw cancelled }
+        catch (failure: LocalPublicationFailure) {
+            return if (writeStarted) LocalStageResult.Uncertain(operationId) else LocalStageResult.NotStaged(failure.problem)
+        }
         catch (failure: GatewayFailure) {
             return if (writeStarted) LocalStageResult.Uncertain(operationId) else LocalStageResult.NotStaged(failure.problem)
         }
@@ -202,6 +205,7 @@ public class LocalEndpointReturnRightsPublicationGateway(
             if (revision.value == Long.MAX_VALUE) throw GatewayFailure(LocalServiceProblem.RETRY_LATER)
             return ActiveRevisionCapture.Captured(revision)
         } catch (cancelled: CancellationException) { throw cancelled }
+        catch (failure: LocalPublicationFailure) { return ActiveRevisionCapture.Blocked(failure.problem) }
         catch (failure: GatewayFailure) { return ActiveRevisionCapture.Blocked(failure.problem) }
         catch (failure: Exception) { logGatewayException("gateway.return_rights", "captureActiveRevision", failure); return ActiveRevisionCapture.Uncertain }
     }
@@ -221,13 +225,8 @@ public class LocalEndpointReturnRightsPublicationGateway(
         require(saved.signedPublication == output.envelope)
     }
 
-    private suspend fun retainedReferences(): List<CompanyBusinessPublicationReference> {
-        val references = native(publications.retained())
-        if (references.size > CompanyBusinessPublicationProfileV1.MAXIMUM_PUBLICATIONS ||
-            references.map { it.originalActionId }.distinct().size != references.size ||
-            references.map { it.publicationId }.distinct().size != references.size) unavailable()
-        return references
-    }
+    private suspend fun retainedReferences(): List<CompanyBusinessPublicationReference> =
+        retainedPublicationReferences(publications)
 
     private suspend fun retainedPublication(reference: CompanyBusinessPublicationReference): RetainedReturnRightsPublication {
         val original = when (reference.phase) {
@@ -236,7 +235,7 @@ public class LocalEndpointReturnRightsPublicationGateway(
                 val output = completedOutput(native(publications.recover(reference.originalActionId)), reference.originalActionId)
                 RetainedReturnRightsPublication(output.signed.definition, LocalReturnRightsPublicationResult.Completed(completedView(output)))
             }
-            CompanyBusinessPublicationPhase.SIGNING_INTENT -> throw ReturnRightsPublicationFailure(LocalServiceProblem.STORAGE_UNCERTAIN,
+            CompanyBusinessPublicationPhase.SIGNING_INTENT -> throw LocalPublicationFailure(LocalServiceProblem.STORAGE_UNCERTAIN,
                 SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
         }
         val id = when (val result = original.result) {
@@ -340,54 +339,21 @@ public class LocalEndpointReturnRightsPublicationGateway(
     private suspend fun publicationResult(body: suspend (GatewayAccess) -> LocalReturnRightsPublicationResult): LocalReturnRightsPublicationResult {
         try { return withAccess(body) }
         catch (cancelled: CancellationException) { throw cancelled }
-        catch (failure: ReturnRightsPublicationFailure) { return LocalReturnRightsPublicationResult.Unavailable(failure.problem, failure.nativeReason) }
+        catch (failure: LocalPublicationFailure) { return LocalReturnRightsPublicationResult.Unavailable(failure.problem, failure.nativeReason) }
         catch (failure: GatewayFailure) { return LocalReturnRightsPublicationResult.Unavailable(failure.problem) }
         catch (_: IllegalArgumentException) { return LocalReturnRightsPublicationResult.Unavailable(LocalServiceProblem.INVALID_INPUT) }
         catch (failure: Exception) { logGatewayException("gateway.return_rights", "publicationResult", failure); return LocalReturnRightsPublicationResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
     }
 
-    private suspend fun <T> withAccess(body: suspend (GatewayAccess) -> T): T {
-        currentCoroutineContext().ensureActive()
-        val lease = credentials.acquire() ?: throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
-        try {
-            val access = currentAccess(lease)
-            val result = body(access)
-            access.checkCurrent()
-            return result
-        } finally { lease.destroy() }
-    }
+    private suspend fun <T> withAccess(body: suspend (GatewayAccess) -> T): T = accessRunner.withAccess(body = body)
 
     /** Refresh identity/policy only; this lease's owner and lifetime never change. */
-    private suspend fun currentAccess(lease: LocalWorkflowCredentialLease): GatewayAccess {
-        if (!lease.isCurrent()) throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
-        val view = when (val current = lease.observeSession(endpoint)) {
-            is LocalSessionViewResult.Current -> current.view
-            LocalSessionViewResult.Denied -> throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
-            LocalSessionViewResult.Busy -> throw GatewayFailure(LocalServiceProblem.RETRY_LATER)
-            LocalSessionViewResult.Unavailable -> throw GatewayFailure(LocalServiceProblem.UNAVAILABLE)
-            LocalSessionViewResult.StorageUncertain -> throw GatewayFailure(LocalServiceProblem.STORAGE_UNCERTAIN)
-        }
-        if (!lease.isCurrent() || view.actorId != journal.owner.actorId || view.scope != journal.owner.scope ||
-            view.deviceId != journal.owner.deviceId) throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
-        return GatewayAccess(endpoint, lease, view, installed)
-    }
+    private suspend fun currentAccess(lease: LocalWorkflowCredentialLease): GatewayAccess = accessRunner.currentAccess(lease)
 
-    private fun <T> native(result: LocalCompanyAuthorityResult<T>): T = when (result) {
-        is LocalCompanyAuthorityResult.Value -> result.value
-        is LocalCompanyAuthorityResult.Unavailable -> throw ReturnRightsPublicationFailure(when (result.nativeReason) {
-            SelfOwnedInstallationFailureV1.AUTHENTICATION_REFUSED -> LocalServiceProblem.DENIED
-            SelfOwnedInstallationFailureV1.THROTTLED, SelfOwnedInstallationFailureV1.BUSY,
-            SelfOwnedInstallationFailureV1.CAPACITY_EXHAUSTED -> LocalServiceProblem.RETRY_LATER
-            SelfOwnedInstallationFailureV1.INVALID_INPUT -> LocalServiceProblem.INVALID_INPUT
-            SelfOwnedInstallationFailureV1.STATE_UNCERTAIN -> LocalServiceProblem.STORAGE_UNCERTAIN
-            else -> LocalServiceProblem.UNAVAILABLE
-        }, result.nativeReason)
-    }
+    private fun <T> native(result: LocalCompanyAuthorityResult<T>): T = unwrapNativePublication(result)
 
-    private fun pending(entry: StoredClientIntentV1, allowed: Boolean): LocalPendingOperation = LocalPendingOperation(
-        entry.operationId, entry.localAction, entry.label.ui(), entry.summary.map { it.ui() },
-        allowed && entry.recorded == null && !entry.acknowledged, entry.localPhase,
-        entry.recorded?.let { if (it.committed) LocalRecordedDecision.APPLIED else LocalRecordedDecision.REJECTED })
+    private fun pending(entry: StoredClientIntentV1, allowed: Boolean): LocalPendingOperation =
+        pendingPublicationOperation(entry, allowed)
 }
 
 private data class RetainedReturnRightsPublication(val definition: LocalPublishedReturnRightsPolicy, val result: LocalReturnRightsPublicationResult)
@@ -398,4 +364,3 @@ private sealed interface ActiveRevisionCapture {
     data class Blocked(val problem: LocalServiceProblem) : ActiveRevisionCapture
     data object Uncertain : ActiveRevisionCapture
 }
-private class ReturnRightsPublicationFailure(val problem: LocalServiceProblem, val nativeReason: SelfOwnedInstallationFailureV1?) : Exception()

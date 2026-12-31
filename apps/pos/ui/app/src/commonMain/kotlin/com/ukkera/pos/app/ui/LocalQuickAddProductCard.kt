@@ -297,6 +297,8 @@ internal fun LocalQuickAddProductCard(
     val session = runtime.localSessionFor(token) ?: return
     val presentation by runtime.presentation.collectAsState()
     val attachmentKey = presentation.localAttachment
+    val branchCurrency = presentation.display?.branchCurrency ?: Currency.EGP
+    val foodWorkflowEnabled = presentation.display?.uiHints?.allowedWorkflows?.contains(LocalWorkflow.FOOD) != false
     val gateway = remember(session, attachmentKey) { session.companyCatalog }
     val language = LocalAppLanguage.current
     if (!gateway.configured) {
@@ -618,7 +620,13 @@ internal fun LocalQuickAddProductCard(
                                     "ackConfirmed" to ackConfirmed.toString(),
                                 ),
                             )
-                            val requestedStockQty = normalizeQuickOpeningQty(initialStockQty, quantityScale)
+                            val openingStockEligible = stockTracking != LocalCompanyStockTracking.SERIAL &&
+                                productTemplate != CompanySkuTemplate.FOOD_OUTPUT
+                            val requestedStockQty = if (openingStockEligible) {
+                                normalizeQuickOpeningQty(initialStockQty, quantityScale)
+                            } else {
+                                null
+                            }
                             val targetWarehouse = selectedWarehouseRef
                             var stockOutcome = QuickOpeningStockOutcome.SKIPPED
                             var stockAttempted = false
@@ -1252,8 +1260,9 @@ internal fun LocalQuickAddProductCard(
                     label = {
                         Text(
                             posText(
-                                Res.string.pos_admin_selling_price_egp_en,
-                                Res.string.pos_admin_selling_price_egp_ar,
+                                Res.string.pos_r2_currency_selling_price_en,
+                                Res.string.pos_r2_currency_selling_price_ar,
+                                language.currencyLabel(branchCurrency),
                             ),
                         )
                     },
@@ -1507,56 +1516,62 @@ internal fun LocalQuickAddProductCard(
                     ),
                     initiallyExpanded = false,
                 ) {
-                    Text(
-                        posText(
-                            Res.string.pos_w12_b3_product_type_label_en,
-                            Res.string.pos_w12_b3_product_type_label_ar,
-                        ),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = Muted,
-                    )
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        PosChip(
-                            selected = productTemplate == CompanySkuTemplate.RETAIL,
-                            enabled = ready,
-                            onClick = { productTemplate = CompanySkuTemplate.RETAIL },
-                            label = posText(
-                                Res.string.pos_w12_b3_product_type_retail_en,
-                                Res.string.pos_w12_b3_product_type_retail_ar,
+                    if (foodWorkflowEnabled || productTemplate != CompanySkuTemplate.RETAIL) {
+                        Text(
+                            posText(
+                                Res.string.pos_w12_b3_product_type_label_en,
+                                Res.string.pos_w12_b3_product_type_label_ar,
                             ),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = Muted,
                         )
-                        PosChip(
-                            selected = productTemplate == CompanySkuTemplate.INGREDIENT,
-                            enabled = ready,
-                            onClick = {
-                                productTemplate = CompanySkuTemplate.INGREDIENT
-                                canPurchase = true
-                                if (stockTracking == LocalCompanyStockTracking.SERIAL) {
-                                    stockTracking = LocalCompanyStockTracking.QUANTITY
-                                }
-                            },
-                            label = posText(
-                                Res.string.pos_w12_b3_product_type_ingredient_en,
-                                Res.string.pos_w12_b3_product_type_ingredient_ar,
-                            ),
-                        )
-                        PosChip(
-                            selected = productTemplate == CompanySkuTemplate.FOOD_OUTPUT,
-                            enabled = ready,
-                            onClick = {
-                                productTemplate = CompanySkuTemplate.FOOD_OUTPUT
-                                canPurchase = false
-                                stockTracking = LocalCompanyStockTracking.QUANTITY
-                                requiresExpiry = false
-                            },
-                            label = posText(
-                                Res.string.pos_w12_b3_product_type_dish_en,
-                                Res.string.pos_w12_b3_product_type_dish_ar,
-                            ),
-                        )
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            PosChip(
+                                selected = productTemplate == CompanySkuTemplate.RETAIL,
+                                enabled = ready,
+                                onClick = { productTemplate = CompanySkuTemplate.RETAIL },
+                                label = posText(
+                                    Res.string.pos_w12_b3_product_type_retail_en,
+                                    Res.string.pos_w12_b3_product_type_retail_ar,
+                                ),
+                            )
+                            if (foodWorkflowEnabled || productTemplate == CompanySkuTemplate.INGREDIENT) {
+                                PosChip(
+                                    selected = productTemplate == CompanySkuTemplate.INGREDIENT,
+                                    enabled = ready,
+                                    onClick = {
+                                        productTemplate = CompanySkuTemplate.INGREDIENT
+                                        canPurchase = true
+                                        if (stockTracking == LocalCompanyStockTracking.SERIAL) {
+                                            stockTracking = LocalCompanyStockTracking.QUANTITY
+                                        }
+                                    },
+                                    label = posText(
+                                        Res.string.pos_w12_b3_product_type_ingredient_en,
+                                        Res.string.pos_w12_b3_product_type_ingredient_ar,
+                                    ),
+                                )
+                            }
+                            if (foodWorkflowEnabled || productTemplate == CompanySkuTemplate.FOOD_OUTPUT) {
+                                PosChip(
+                                    selected = productTemplate == CompanySkuTemplate.FOOD_OUTPUT,
+                                    enabled = ready,
+                                    onClick = {
+                                        productTemplate = CompanySkuTemplate.FOOD_OUTPUT
+                                        canPurchase = false
+                                        stockTracking = LocalCompanyStockTracking.QUANTITY
+                                        requiresExpiry = false
+                                    },
+                                    label = posText(
+                                        Res.string.pos_w12_b3_product_type_dish_en,
+                                        Res.string.pos_w12_b3_product_type_dish_ar,
+                                    ),
+                                )
+                            }
+                        }
                     }
 
                     Text(

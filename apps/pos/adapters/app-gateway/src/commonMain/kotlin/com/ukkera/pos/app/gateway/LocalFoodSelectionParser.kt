@@ -5,7 +5,6 @@ import com.ukkera.pos.catalog.store.LocalFoodMenuQueryV1
 import com.ukkera.pos.catalog.store.LocalFoodMenuRecipeV1
 import com.ukkera.pos.sales.store.*
 import com.ukkera.pos.types.DomainId
-import com.ukkera.pos.types.Quantity
 
 internal data class ParsedFoodSelection(val request: LocalFoodRequestV1, val originalDraft: Boolean)
 
@@ -47,8 +46,7 @@ internal suspend fun parseFoodSelection(access: GatewayAccess, action: LocalActi
         val choice = recipe.choices.singleOrNull { it.choiceId == choiceId } ?: invalid(LocalField.CHOICE_ID)
         if (fields.id(LocalField.UNIT) != recipe.portionQuantity.unitId ||
             fields.integer(LocalField.QUANTITY_SCALE) != recipe.portionQuantity.scale.toLong() ||
-            Quantity.parse(recipe.portionQuantity.unitId, fields.decimal(LocalField.QUANTITY),
-                recipe.portionQuantity.scale) != recipe.portionQuantity ||
+            fields.quantity(LocalField.QUANTITY, recipe.portionQuantity.unitId, recipe.portionQuantity.scale) != recipe.portionQuantity ||
             fields.optionalText(LocalField.MODIFIER_IDS).orEmpty() != choice.modifierIds.joinToString(",") { it.value } ||
             fields.optionalText(LocalField.NAME_ENGLISH).orEmpty() != choice.names.english ||
             fields.optionalText(LocalField.NAME_ARABIC).orEmpty() != choice.names.arabic) invalid(LocalField.CHOICE_ID)
@@ -67,7 +65,9 @@ internal suspend fun parseFoodSelection(access: GatewayAccess, action: LocalActi
         val ids = if (idsText == null && count == 1L) listOf(line.lineId) else {
             val entries = idsText?.split(',') ?: invalid(LocalField.FOOD_SERVING_COUNT)
             if (entries.size.toLong() != count) invalid(LocalField.FOOD_SERVING_COUNT)
-            entries.map { DomainId(it) }.also {
+            entries.map {
+                try { DomainId(it) } catch (_: IllegalArgumentException) { invalid(LocalField.FOOD_SERVING_COUNT) }
+            }.also {
                 if (it.first() != line.lineId || it.distinct().size != it.size) invalid(LocalField.FOOD_SERVING_COUNT)
             }
         }

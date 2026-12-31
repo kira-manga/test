@@ -613,6 +613,9 @@ internal object DesktopPeripheralByteTransport : LocalPeripheralByteTransport {
                 }
                 if (bytesRead.value > 0) {
                     val b = oneByte[0].toInt() and 0xFF
+                    if (collected.size() == 0 && (b == 0x0D || b == 0x0A)) {
+                        continue
+                    }
                     collected.write(b)
                     if (b == 0x0A) break
                     if (b == 0x0D) sawCr = true
@@ -736,17 +739,14 @@ internal object DesktopPeripheralByteTransport : LocalPeripheralByteTransport {
     }
 
     private fun configureOsSerialPort(cleanPath: String, baudRate: Int, osName: String) {
-        val cmd = when {
-            osName.contains("windows", ignoreCase = true) -> {
-                val comName = cleanPath.removePrefix("\\\\.\\").uppercase()
-                listOf("cmd.exe", "/c", "mode", "$comName:", "BAUD=$baudRate", "PARITY=n", "DATA=8", "STOP=1")
-            }
-            osName.contains("mac", ignoreCase = true) || osName.contains("darwin", ignoreCase = true) ->
-                listOf("stty", "-f", cleanPath, baudRate.toString(), "raw", "-echo", "-opost", "cs8", "-cstopb", "-parenb", "clocal", "min", "0", "time", "1")
-            else ->
-                listOf("stty", "-F", cleanPath, baudRate.toString(), "raw", "-echo", "-opost", "cs8", "-cstopb", "-parenb", "clocal", "min", "0", "time", "1")
+        val flag = if (osName.contains("mac", ignoreCase = true) || osName.contains("darwin", ignoreCase = true)) {
+            "-f"
+        } else {
+            "-F"
         }
-        runBoundedCommand(cmd)
+        runBoundedCommand(
+            listOf("stty", flag, cleanPath, baudRate.toString(), "raw", "-echo", "-opost", "cs8", "-cstopb", "-parenb", "clocal", "min", "0", "time", "1"),
+        )
     }
 
     private fun runBoundedCommand(cmd: List<String>) {
@@ -757,6 +757,22 @@ internal object DesktopPeripheralByteTransport : LocalPeripheralByteTransport {
         } catch (_: SecurityException) {
             return
         }
+        val drainer = Thread(
+            {
+                runCatching {
+                    proc.inputStream.use { input ->
+                        val sink = ByteArray(512)
+                        while (input.read(sink) != -1) {
+                            // Drain combined stdout/stderr so child never blocks on a full pipe.
+                        }
+                    }
+                }
+            },
+            "ukkera-serial-cmd-drain",
+        ).apply {
+            isDaemon = true
+            start()
+        }
         try {
             if (!proc.waitFor(1_500L, TimeUnit.MILLISECONDS)) {
                 proc.destroyForcibly()
@@ -765,6 +781,12 @@ internal object DesktopPeripheralByteTransport : LocalPeripheralByteTransport {
             proc.destroyForcibly()
             Thread.currentThread().interrupt()
             throw interrupted
+        } finally {
+            if (proc.isAlive) {
+                proc.destroyForcibly()
+            }
+            runCatching { proc.inputStream.close() }
+            runCatching { drainer.join(200L) }
         }
     }
 }

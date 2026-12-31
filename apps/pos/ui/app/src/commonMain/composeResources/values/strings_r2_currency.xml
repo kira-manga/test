@@ -14,8 +14,12 @@
     <string name="pos_r2_currency_no_ceiling_preset_ar">عدم وجود حد نقدي صراحة لهذه الإجراءات بعملة %1$s (يجب ترك المبلغ فارغًا)</string>
     <string name="pos_r2_currency_role_no_ceiling_en">Explicit no monetary ceiling (%1$s)</string>
     <string name="pos_r2_currency_role_no_ceiling_ar">بدون حد نقدي صراحة (%1$s)</string>
-    <string name="pos_r2_currency_role_max_minor_en">Max amount minor (%1$s)</string>
-    <string name="pos_r2_currency_role_max_minor_ar">أقصى مبلغ بالوحدة الصغرى (%1$s)</string>
     <string name="pos_r2_currency_closure_invalid_en">Choose a currency, then check the time zone, end of day, business name and tax choice.</string>
     <string name="pos_r2_currency_closure_invalid_ar">اختر عملة ثم راجع المنطقة الزمنية ونهاية اليوم واسم النشاط واختيار الضريبة.</string>
+    <string name="pos_r2_currency_cash_payout_en">Today's cash payout (%1$s)</string>
+    <string name="pos_r2_currency_cash_payout_ar">الدفعة النقدية اليوم (%1$s)</string>
+    <string name="pos_r2_currency_selling_price_en">Selling price (%1$s)</string>
+    <string name="pos_r2_currency_selling_price_ar">سعر البيع (%1$s)</string>
+    <string name="pos_r2_currency_unit_cost_en">Unit cost in %1$s (optional)</string>
+    <string name="pos_r2_currency_unit_cost_ar">تكلفة الوحدة بعملة %1$s (اختياري)</string>
 </resources>

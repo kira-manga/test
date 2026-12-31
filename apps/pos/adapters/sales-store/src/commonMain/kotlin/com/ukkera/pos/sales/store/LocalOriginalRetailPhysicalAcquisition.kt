@@ -1,20 +1,22 @@
 package com.ukkera.pos.sales.store
 
-import com.ukkera.pos.database.AndroidOriginalLocalClient
+import com.ukkera.pos.database.NativeOriginalSettledAncestryQuery
+import com.ukkera.pos.database.NativeOriginalSettledAncestryVerification
 import com.ukkera.pos.database.OriginalPhysicalEmployeeEnrollment
-import com.ukkera.pos.database.belongsTo
 import com.ukkera.pos.recovery.AuthorityIdentity
+import com.ukkera.pos.security.BranchScope
 import com.ukkera.pos.security.LocalCompanyAuthorityResult
 import com.ukkera.pos.security.LocalEmployeeEnrollmentProfileV1
 import com.ukkera.pos.security.PayloadDigest
+import com.ukkera.pos.security.sha256
 import com.ukkera.pos.types.DomainId
-import java.security.MessageDigest
+import com.ukkera.pos.types.Revision
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
-/** Original physical owner action of the actual same-device original cohost (Android and desktop Master). */
+/** Original physical owner action of the actual same-device original cohost (Android, desktop, and iOS Master). */
 public enum class AndroidOriginalRetailPhysicalAction {
     /** Explicit once-only admission on the actual acknowledged, untouched original C1. */
     ENROLL_ORIGINAL,
@@ -50,16 +52,37 @@ internal class OriginalPhysicalRecordingProfile(
     val storageProfile: LocalPhysicalSpoolStorageProfileV1,
 )
 
+/** Platform-neutral projection of the enrolled original local client for shared acquisition logic. */
+internal interface OriginalPhysicalLocalClientContext {
+    val ownerToken: Any
+    val scope: BranchScope
+    val peerScope: BranchScope
+    val installationId: DomainId
+    val deviceId: DomainId
+    val peerDeviceId: DomainId
+    val assignmentId: DomainId
+    val storageKeyId: DomainId
+    val firstActorId: DomainId
+    val originalRequestId: DomainId
+    val receiptDigest: PayloadDigest
+    val authorityEpoch: Revision
+    suspend fun originalConsumedPhysicalEmployees(): LocalCompanyAuthorityResult<List<OriginalPhysicalEmployeeEnrollment>>
+    fun permitsFirstEnrollment(): Boolean
+    suspend fun verifySettledOriginalAncestry(
+        query: NativeOriginalSettledAncestryQuery,
+    ): NativeOriginalSettledAncestryVerification
+}
+
 /**
- * Shared original cohost acquisition used by the Android application and the desktop Master
- * service. Platforms supply only their genuine native namespace and catalogue factory, the
- * catalogue key ID they actually hold, and the exact host-ownership predicate. The original
- * identity, consumed employee history, receipt-bound catalogue IDs, complete existing census,
- * per-journal reopen check and the master/client receipt pairing are identical on every platform.
+ * Shared original cohost acquisition used across Android, desktop, and iOS Master services.
+ * Platforms supply only their genuine native namespace and catalogue factory, the catalogue key ID
+ * they actually hold, and the exact host-ownership predicate. The original identity, consumed
+ * employee history, receipt-bound catalogue IDs, complete existing census, per-journal reopen check
+ * and the master/client receipt pairing are identical on every platform.
  */
-internal object LocalOriginalRetailPhysicalAcquisition {
+internal object LocalOriginalRetailPhysicalAcquisitionCommon {
     suspend fun acquire(
-        original: AndroidOriginalLocalClient,
+        original: OriginalPhysicalLocalClientContext,
         backend: LocalOriginalPhysicalJournalBackend,
         enroll: Boolean,
         profile: OriginalPhysicalRecordingProfile,
@@ -75,16 +98,15 @@ internal object LocalOriginalRetailPhysicalAcquisition {
         openCatalogueWithSealed: ((LocalPhysicalCatalogueBinding, Map<Int, PayloadDigest>, Int?) -> LocalPhysicalCatalogueOpen)? = null,
     ): Boolean {
         currentCoroutineContext().ensureActive()
-        val coordinates = original.material.coordinates
-        val master = LocalPhysicalCatalogueBinding(coordinates.scope, coordinates.installationId,
-            coordinates.deviceId, originalPhysicalCatalogueId(original, "master", profile.catalogueIdDomain),
+        val master = LocalPhysicalCatalogueBinding(original.scope, original.installationId,
+            original.deviceId, originalPhysicalCatalogueId(original, "master", profile.catalogueIdDomain),
             LocalPhysicalSpoolRole.MASTER, keyId)
-        val client = LocalPhysicalCatalogueBinding(coordinates.scope, coordinates.installationId,
-            coordinates.deviceId, originalPhysicalCatalogueId(original, "client", profile.catalogueIdDomain),
+        val client = LocalPhysicalCatalogueBinding(original.scope, original.installationId,
+            original.deviceId, originalPhysicalCatalogueId(original, "client", profile.catalogueIdDomain),
             LocalPhysicalSpoolRole.CLIENT, keyId)
         val identity = OriginalAndroidPhysicalOwnerIdentity(master, client,
-            AuthorityIdentity(coordinates.assignmentId, coordinates.deviceId, original.receipt.core.authorityEpoch),
-            coordinates.firstActorId, original.receipt.digest, original)
+            AuthorityIdentity(original.assignmentId, original.deviceId, original.authorityEpoch),
+            original.firstActorId, original.receiptDigest, original.ownerToken)
         val history = when (val consumed = original.originalConsumedPhysicalEmployees()) {
             is LocalCompanyAuthorityResult.Value -> consumed.value
             // Preserve the exact founding path. Missing actual history cannot census an
@@ -94,7 +116,7 @@ internal object LocalOriginalRetailPhysicalAcquisition {
         if (history.size > LocalEmployeeEnrollmentProfileV1.MAXIMUM_ACTIONS ||
             history.map { it.actorId }.distinct().size != history.size ||
             history.map { it.originalActionId }.distinct().size != history.size ||
-            !history.all { it.belongsTo(original) }) return false
+            !history.all { it.belongsToOriginalOwner(original.ownerToken) }) return false
 
         // Held internal opt-in ONLY: Phase-1 O(1) monotonic pin + A/B root preflight and live
         // settled-ancestry verification OUTSIDE backend mutex before opening/verifying catalogues.
@@ -132,7 +154,7 @@ internal object LocalOriginalRetailPhysicalAcquisition {
                         }
                     } else null
                     val applied = if (verification != null) {
-                        openedStore.applyAncestryVerification(verification, original)
+                        openedStore.applyAncestryVerification(verification, original.ownerToken)
                     } else null
                     if (applied is LocalPhysicalDiscoveryIndexLoad.Loaded && !openedStore.needsAncestryVerification && !openedStore.isUncertain) {
                         preflightStore = openedStore
@@ -312,36 +334,26 @@ internal object LocalOriginalRetailPhysicalAcquisition {
         if (enrolled && !preflightCloseUncertain && openShadowDiscoveryIndex != null && !preflightTransferred && stillOwned()) {
             // Outside backend mutex and nativePreparation: verify persisted settled entries
             // against the live native history owner's current settled checkpoint state tree.
-            backend.verifyShadowDiscoveryAncestry(original) { query ->
+            backend.verifyShadowDiscoveryAncestry(original.ownerToken) { query ->
                 original.verifySettledOriginalAncestry(query)
             }
         }
-        return enrolled && !preflightCloseUncertain && stillOwned() && history.all { it.belongsTo(original) }
+        return enrolled && !preflightCloseUncertain && stillOwned() &&
+            history.all { it.belongsToOriginalOwner(original.ownerToken) }
     }
 
     private fun closeDiscoveryStore(store: LocalPhysicalDiscoveryIndexStore): LocalPhysicalSpoolClose =
         try { store.close() } catch (_: Exception) { LocalPhysicalSpoolClose.HELD }
 
     /** Receipt-bound fixed identities, never fresh random IDs chosen after a failed open. */
-    fun originalPhysicalCatalogueId(original: AndroidOriginalLocalClient, role: String, domain: String): DomainId {
-        val coordinates = original.material.coordinates
+    fun originalPhysicalCatalogueId(original: OriginalPhysicalLocalClientContext, role: String, domain: String): DomainId {
         val body = listOf(domain,
-            coordinates.scope.organizationId.value, coordinates.scope.companyId.value, coordinates.scope.branchId.value,
-            coordinates.deviceId.value, coordinates.installationId.value, coordinates.storageKeyId.value,
-            coordinates.firstActorId.value, original.receipt.core.originalRequestId.value, original.receipt.digest.value, role)
+            original.scope.organizationId.value, original.scope.companyId.value, original.scope.branchId.value,
+            original.deviceId.value, original.installationId.value, original.storageKeyId.value,
+            original.firstActorId.value, original.originalRequestId.value, original.receiptDigest.value, role)
             .joinToString("\n").encodeToByteArray(throwOnInvalidSequence = true)
-        return try {
-            val hash = MessageDigest.getInstance("SHA-256").digest(body)
-            try {
-                val hex = buildString(32) {
-                    for (index in 0 until 16) {
-                        val value = hash[index].toInt() and 255
-                        append("0123456789abcdef"[value ushr 4]); append("0123456789abcdef"[value and 15])
-                    }
-                }
-                DomainId("${hex.take(8)}-${hex.substring(8, 12)}-${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20)}")
-            } finally { hash.fill(0) }
-        } finally { body.fill(0) }
+        val hex = try { sha256(body).value } finally { body.fill(0) }
+        return DomainId("${hex.take(8)}-${hex.substring(8, 12)}-${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20, 32)}")
     }
 
     private class ObservedPendingAppend(
@@ -473,7 +485,7 @@ internal object LocalOriginalRetailPhysicalAcquisition {
 
 /** Complete existing-only verification of one opened original catalogue. */
 private class OriginalPhysicalCatalogueVerifier(
-    private val original: AndroidOriginalLocalClient,
+    private val original: OriginalPhysicalLocalClientContext,
     private val owners: List<LocalPhysicalCatalogueBinding>,
     private val employees: List<OriginalPhysicalEmployeeEnrollment>,
     private val enroll: Boolean,
@@ -488,50 +500,7 @@ private class OriginalPhysicalCatalogueVerifier(
         val selectors = catalogue.retainedAllocationSelectors() ?: error("physical.original.catalogue")
         check(selectors.size <= LocalPhysicalJournalFormatV1.CATALOGUE_ENTRIES *
             catalogue.maxGenerations && selectors.distinct().size == selectors.size)
-        val authority = AuthorityIdentity(original.material.coordinates.assignmentId,
-            original.peer.deviceId, original.receipt.core.authorityEpoch)
-        val receipts = ArrayList<LocalPhysicalJournalReceipt>(selectors.size)
-        for (id in selectors) {
-            namespace.requireCurrent()
-            val receipt = catalogue.readExpectedReceipt(id) ?: error("physical.original.catalogue_receipt")
-            val requirement = receipt.binding.requirement
-            val foundingActor = requirement.originalActorId == original.material.coordinates.firstActorId
-            val employee = if (foundingActor) null else employees.singleOrNull { witness ->
-                witness.actorId == requirement.originalActorId && witness.belongsTo(original) &&
-                    witness.authority == authority &&
-                    witness.receiptDigest == original.receipt.digest && witness.firstActorId == original.material.coordinates.firstActorId &&
-                    witness.installationId == catalogue.binding.installationId && witness.scope == requirement.scope &&
-                    witness.deviceId == requirement.clientDeviceId
-            }
-            check(receipt.binding.owner == catalogue.binding && (foundingActor || employee != null) &&
-                requirement.scope == original.peer.scope && requirement.masterDeviceId == original.peer.deviceId &&
-                requirement.clientDeviceId == original.peer.deviceId &&
-                requirement.masterStorageProfile == catalogue.storageProfile && requirement.clientStorageProfile == catalogue.storageProfile)
-            val domain = localPhysicalDomainOwners(requirement)
-            check((domain.domain === LocalRetailPaymentJournalDomain || domain.domain === LocalRetailRefundJournalDomain ||
-                    domain.domain === LocalFoodCashJournalDomain || domain.domain === LocalFoodRefundCashJournalDomain ||
-                    domain.domain === LocalSupplierCashJournalDomain) &&
-                domain.authority == authority &&
-                domain.master == owners.single { it.role == LocalPhysicalSpoolRole.MASTER } &&
-                domain.client == owners.single { it.role == LocalPhysicalSpoolRole.CLIENT })
-            attempt.unreturnedNativeOwner = true
-            val opened = catalogue.openExisting(id, domain.domain)
-            if (opened !is LocalPhysicalJournalOpen.Opened) {
-                if (opened !== LocalPhysicalJournalOpen.Held) attempt.unreturnedNativeOwner = false
-                error("physical.original.journal")
-            }
-            attempt.journals.add(opened.journal)
-            attempt.unreturnedNativeOwner = false
-            val snapshot = (opened.journal.readOriginal() as? LocalPhysicalOriginalRead.Read)?.snapshot
-                ?: error("physical.original.journal_origin")
-            check(opened.journal.receipt.sourceCommitment == receipt.sourceCommitment && snapshot.receipt.sourceCommitment == receipt.sourceCommitment)
-            // A readable ALLOCATED/Started cell without an observation is still exactly that
-            // retained state. It never becomes NOT_PAID, unused return rights or another instruction.
-            check(opened.journal.close() == LocalPhysicalSpoolClose.CLOSED) { "physical.original.journal_close" }
-            check(attempt.journals.remove(opened.journal))
-            receipts.add(receipt)
-        }
-        check(receipts.size == selectors.size)
+        val receipts = verifySelectors(catalogue, selectors, attempt, allocatedOnly = null)
         namespace.requireCensus(catalogue.binding, catalogue.nativeFileCensus())
         if (enroll) check(receipts.isEmpty())
         namespace.requireCurrent()
@@ -569,32 +538,49 @@ private class OriginalPhysicalCatalogueVerifier(
             }
         }.toList()
         check(allocatedOnly == null || allocatedOnly in selectors)
-        val authority = AuthorityIdentity(original.material.coordinates.assignmentId,
-            original.peer.deviceId, original.receipt.core.authorityEpoch)
+        val receipts = verifySelectors(catalogue, selectors, attempt, allocatedOnly)
+        if (directTail) {
+            val (census, generations) = catalogue.selectedNativeFileCensus()
+            namespace.requireSelectedCensus(catalogue.binding, census, generations, catalogue.catalogueWatermark().first,
+                catalogue.maxGenerations)
+        } else namespace.requireCensus(catalogue.binding, catalogue.nativeFileCensus())
+        if (enroll) check(receipts.isEmpty())
+        namespace.requireCurrent()
+        return receipts
+    }
+
+    private fun verifySelectors(
+        catalogue: LocalPhysicalAllocationCatalogue,
+        selectors: List<DomainId>,
+        attempt: PhysicalJournalGateOwnerAttempt,
+        allocatedOnly: DomainId?,
+    ): List<LocalPhysicalJournalReceipt> {
+        val authority = AuthorityIdentity(original.assignmentId, original.peerDeviceId, original.authorityEpoch)
+        val masterOwner = owners.single { it.role == LocalPhysicalSpoolRole.MASTER }
+        val clientOwner = owners.single { it.role == LocalPhysicalSpoolRole.CLIENT }
         val receipts = ArrayList<LocalPhysicalJournalReceipt>(selectors.size)
         for (id in selectors) {
-            namespace.requireCurrent()
             val receipt = catalogue.readExpectedReceipt(id) ?: error("physical.original.catalogue_receipt")
             val requirement = receipt.binding.requirement
-            val foundingActor = requirement.originalActorId == original.material.coordinates.firstActorId
+            val foundingActor = requirement.originalActorId == original.firstActorId
             val employee = if (foundingActor) null else employees.singleOrNull { witness ->
-                witness.actorId == requirement.originalActorId && witness.belongsTo(original) &&
+                witness.actorId == requirement.originalActorId && witness.belongsToOriginalOwner(original.ownerToken) &&
                     witness.authority == authority &&
-                    witness.receiptDigest == original.receipt.digest && witness.firstActorId == original.material.coordinates.firstActorId &&
+                    witness.receiptDigest == original.receiptDigest && witness.firstActorId == original.firstActorId &&
                     witness.installationId == catalogue.binding.installationId && witness.scope == requirement.scope &&
                     witness.deviceId == requirement.clientDeviceId
             }
             check(receipt.binding.owner == catalogue.binding && (foundingActor || employee != null) &&
-                requirement.scope == original.peer.scope && requirement.masterDeviceId == original.peer.deviceId &&
-                requirement.clientDeviceId == original.peer.deviceId &&
+                requirement.scope == original.peerScope && requirement.masterDeviceId == original.peerDeviceId &&
+                requirement.clientDeviceId == original.peerDeviceId &&
                 requirement.masterStorageProfile == catalogue.storageProfile && requirement.clientStorageProfile == catalogue.storageProfile)
             val domain = localPhysicalDomainOwners(requirement)
             check((domain.domain === LocalRetailPaymentJournalDomain || domain.domain === LocalRetailRefundJournalDomain ||
                     domain.domain === LocalFoodCashJournalDomain || domain.domain === LocalFoodRefundCashJournalDomain ||
                     domain.domain === LocalSupplierCashJournalDomain) &&
                 domain.authority == authority &&
-                domain.master == owners.single { it.role == LocalPhysicalSpoolRole.MASTER } &&
-                domain.client == owners.single { it.role == LocalPhysicalSpoolRole.CLIENT })
+                domain.master == masterOwner &&
+                domain.client == clientOwner)
             attempt.unreturnedNativeOwner = true
             val opened = catalogue.openExisting(id, domain.domain)
             if (opened !is LocalPhysicalJournalOpen.Opened) {
@@ -606,6 +592,8 @@ private class OriginalPhysicalCatalogueVerifier(
             val snapshot = (opened.journal.readOriginal() as? LocalPhysicalOriginalRead.Read)?.snapshot
                 ?: error("physical.original.journal_origin")
             check(opened.journal.receipt.sourceCommitment == receipt.sourceCommitment && snapshot.receipt.sourceCommitment == receipt.sourceCommitment)
+            // A readable ALLOCATED/Started cell without an observation is still exactly that
+            // retained state. It never becomes NOT_PAID, unused return rights or another instruction.
             if (id == allocatedOnly) {
                 check(snapshot.state == LocalPhysicalJournalState.ALLOCATED)
                 val resolution = opened.journal.readResolution()
@@ -616,13 +604,6 @@ private class OriginalPhysicalCatalogueVerifier(
             receipts.add(receipt)
         }
         check(receipts.size == selectors.size)
-        if (directTail) {
-            val (census, generations) = catalogue.selectedNativeFileCensus()
-            namespace.requireSelectedCensus(catalogue.binding, census, generations, catalogue.catalogueWatermark().first,
-                catalogue.maxGenerations)
-        } else namespace.requireCensus(catalogue.binding, catalogue.nativeFileCensus())
-        if (enroll) check(receipts.isEmpty())
-        namespace.requireCurrent()
         return receipts
     }
 }

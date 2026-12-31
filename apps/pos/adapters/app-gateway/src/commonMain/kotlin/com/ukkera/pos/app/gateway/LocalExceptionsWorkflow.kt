@@ -3,7 +3,6 @@ package com.ukkera.pos.app.gateway
 import com.ukkera.pos.app.*
 import com.ukkera.pos.database.ReadReply
 import com.ukkera.pos.sales.store.*
-import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Money
 import com.ukkera.pos.types.Revision
@@ -76,14 +75,14 @@ internal suspend fun exceptionsWorkflow(access: GatewayAccess, query: LocalWorkf
             val reply = access.read(
                 LocalBranchSummaryCodec.read(
                     LocalBranchSummaryQueryV1(
-                        currency = Currency.EGP,
+                        currency = access.branchCurrency,
                         maxDocumentsPerSection = 500,
                         wholePeriod = true,
                     ),
                 ),
             )
             val summary = LocalBranchSummaryCodec.decode(reply.payload)
-            if (summary.branchId != access.view.scope.branchId || summary.currency != Currency.EGP ||
+            if (summary.branchId != access.view.scope.branchId || summary.currency != access.branchCurrency ||
                 !summary.wholePeriod || summary.periodFromInclusive != null || summary.periodThroughExclusive != null) unavailable()
             latestReply = reply
             if (summary.truncated) truncatedAny = true
@@ -470,7 +469,7 @@ private suspend fun readBoundedReportSection(
         val page = LocalBranchReportReadCodec.decode(reply.payload) as? LocalBranchReportResultV1.Page ?: unavailable()
         if (page.section != section || page.profile != profile || page.delivery != LocalBranchReportDeliveryV1.VIEW ||
             page.after != after || page.rows.size > 5) unavailable()
-        validateBranchReportRows(section, page.rows, reply.observedAt, profile)
+        validateBranchReportRows(section, page.rows, reply.observedAt, profile, access.branchCurrency)
         val ids = page.rows.map { it.id.value }
         if (ids != ids.distinct().sorted()) unavailable()
         if (after != null && ids.any { it <= after.value }) unavailable()

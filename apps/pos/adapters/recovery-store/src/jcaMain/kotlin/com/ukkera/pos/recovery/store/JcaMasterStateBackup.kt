@@ -1,8 +1,6 @@
 package com.ukkera.pos.recovery.store
 
 import androidx.sqlite.SQLiteConnection
-import androidx.sqlite.driver.bundled.BundledSQLiteDriver
-import androidx.sqlite.driver.bundled.SQLITE_OPEN_READONLY
 import com.ukkera.pos.types.DomainId
 import java.io.File
 import java.io.FileOutputStream
@@ -66,104 +64,105 @@ public class FileMasterBackupVault(
         return directory
     }
 
-    override suspend fun archiveIds(): List<DomainId> = io {
-        (ensure().list() ?: error("Backup directory unreadable")).filter { it.endsWith(SUFFIX) }
-            .mapNotNull { name -> runCatching { DomainId(name.removeSuffix(SUFFIX)) }.getOrNull() }.sortedBy { it.value }
-    }
+    private val delegate = CommonFileMasterBackupVault(
+        object : BackupVaultFileOps {
+            override suspend fun <T> runIo(block: () -> T): T = io(block)
 
-    override suspend fun create(backupId: DomainId): MasterBackupArchiveWriter = io {
-        val partial = File(ensure(), ".${backupId.value}.partial")
-        check(!partial.exists() && !File(directory, backupId.value + SUFFIX).exists())
-        val output = openPrivateOutputStream(partial)
-        object : MasterBackupArchiveWriter {
-            private var done = false
-            override suspend fun append(bytes: ByteArray) = io { check(!done); output.write(bytes) }
-            override suspend fun publish() = io {
-                check(!done); done = true
-                try {
-                    output.flush()
-                    output.fd.sync()
-                } finally {
-                    output.close()
+            override fun listEntryNames(): List<String> =
+                ensure().list()?.toList() ?: error("Backup directory unreadable")
+
+            override fun listRegularFileNames(): List<String> =
+                (ensure().listFiles() ?: error("Backup directory unreadable"))
+                    .filter { it.isFile }
+                    .map { it.name }
+
+            override fun regularFileSize(name: String): Long = File(ensure(), name).length()
+
+            override fun readRegularFileBytes(name: String, maxBytes: Int): ByteArray =
+                readFileBytesBounded(File(ensure(), name), maxBytes)
+
+            override fun createArchiveWriter(backupId: DomainId, suffix: String): MasterBackupArchiveWriter {
+                val partial = File(ensure(), ".${backupId.value}.partial")
+                check(!partial.exists() && !File(directory, backupId.value + suffix).exists())
+                val output = openPrivateOutputStream(partial)
+                return object : MasterBackupArchiveWriter {
+                    private var done = false
+                    override suspend fun append(bytes: ByteArray) = io { check(!done); output.write(bytes) }
+                    override suspend fun publish() = io {
+                        check(!done); done = true
+                        try {
+                            output.flush()
+                            output.fd.sync()
+                        } finally {
+                            output.close()
+                        }
+                        val target = File(directory, backupId.value + suffix)
+                        publishDurableRename(
+                            source = partial,
+                            target = target,
+                            replaceExisting = false,
+                            directorySync = directorySync,
+                            usingDefaultDirectorySync = usingDefaultDirectorySync,
+                        )
+                    }
+                    override suspend fun abort() = io {
+                        if (!done) { done = true; runCatching { output.close() } }
+                        if (partial.exists()) partial.delete()
+                        Unit
+                    }
                 }
-                val target = File(directory, backupId.value + SUFFIX)
+            }
+
+            override fun openArchiveReader(backupId: DomainId, suffix: String): MasterBackupArchiveReader {
+                val file = RandomAccessFile(File(ensure(), backupId.value + suffix), "r")
+                return object : MasterBackupArchiveReader {
+                    override suspend fun readExactly(count: Int): ByteArray = io {
+                        require(count >= 0)
+                        check(file.length() - file.filePointer >= count) { "Truncated archive" }
+                        ByteArray(count).also { file.readFully(it) }
+                    }
+                    override suspend fun atEnd(): Boolean = io { file.filePointer == file.length() }
+                    override suspend fun close() = io { file.close() }
+                }
+            }
+
+            override fun deleteArchive(backupId: DomainId, suffix: String) {
+                deleteDurableFile(
+                    target = File(ensure(), backupId.value + suffix),
+                    directorySync = directorySync,
+                    usingDefaultDirectorySync = usingDefaultDirectorySync,
+                )
+            }
+
+            override fun writeChainHeadAtomic(targetName: String, bytes: ByteArray) {
+                val partial = File(ensure(), ".head.partial")
+                if (partial.exists()) check(partial.delete())
+                openPrivateOutputStream(partial).use { it.write(bytes); it.flush(); it.fd.sync() }
                 publishDurableRename(
                     source = partial,
-                    target = target,
+                    target = File(directory, targetName),
                     replaceExisting = false,
                     directorySync = directorySync,
                     usingDefaultDirectorySync = usingDefaultDirectorySync,
                 )
             }
-            override suspend fun abort() = io {
-                if (!done) { done = true; runCatching { output.close() } }
-                if (partial.exists()) partial.delete()
-                Unit
+
+            override fun deleteSupersededChainHeads(names: List<String>) {
+                for (name in names) {
+                    File(directory, name).delete()
+                }
             }
-        }
-    }
+        },
+    )
 
-    override suspend fun open(backupId: DomainId): MasterBackupArchiveReader = io {
-        val file = RandomAccessFile(File(ensure(), backupId.value + SUFFIX), "r")
-        object : MasterBackupArchiveReader {
-            override suspend fun readExactly(count: Int): ByteArray = io {
-                require(count >= 0)
-                check(file.length() - file.filePointer >= count) { "Truncated archive" }
-                ByteArray(count).also { file.readFully(it) }
-            }
-            override suspend fun atEnd(): Boolean = io { file.filePointer == file.length() }
-            override suspend fun close() = io { file.close() }
-        }
-    }
-
-    override suspend fun delete(backupId: DomainId): Unit = io {
-        val file = File(ensure(), backupId.value + SUFFIX)
-        deleteDurableFile(
-            target = file,
-            directorySync = directorySync,
-            usingDefaultDirectorySync = usingDefaultDirectorySync,
-        )
-    }
-
-    override suspend fun readChainHead(): ByteArray? = io {
-        val heads = headFiles()
-        heads.lastOrNull()?.let { (_, file) ->
-            check(file.length() in 1..MAX_HEAD)
-            file.readBytes()
-        }
-    }
-
-    override suspend fun writeChainHead(bytes: ByteArray): Unit = io {
-        require(bytes.size in 1..MAX_HEAD)
-        val heads = headFiles()
-        val next = (heads.lastOrNull()?.first ?: 0L) + 1
-        val partial = File(directory, ".head.partial")
-        if (partial.exists()) check(partial.delete())
-        openPrivateOutputStream(partial).use { it.write(bytes); it.flush(); it.fd.sync() }
-        val target = File(directory, HEAD_PREFIX + next.toString().padStart(19, '0'))
-        publishDurableRename(
-            source = partial,
-            target = target,
-            replaceExisting = false,
-            directorySync = directorySync,
-            usingDefaultDirectorySync = usingDefaultDirectorySync,
-        )
-        // Older heads are superseded only after the new head is durable; keep one predecessor.
-        heads.dropLast(1).forEach { (_, file) -> file.delete() }
-    }
-
-    private fun headFiles(): List<Pair<Long, File>> = (ensure().listFiles() ?: error("Backup directory unreadable"))
-        .filter { it.isFile && it.name.startsWith(HEAD_PREFIX) }
-        .mapNotNull { file -> file.name.removePrefix(HEAD_PREFIX).toLongOrNull()?.let { it to file } }
-        .sortedBy { it.first }
+    override suspend fun archiveIds(): List<DomainId> = delegate.archiveIds()
+    override suspend fun create(backupId: DomainId): MasterBackupArchiveWriter = delegate.create(backupId)
+    override suspend fun open(backupId: DomainId): MasterBackupArchiveReader = delegate.open(backupId)
+    override suspend fun delete(backupId: DomainId): Unit = delegate.delete(backupId)
+    override suspend fun readChainHead(): ByteArray? = delegate.readChainHead()
+    override suspend fun writeChainHead(bytes: ByteArray): Unit = delegate.writeChainHead(bytes)
 
     override fun toString(): String = "FileMasterBackupVault([REDACTED])"
-
-    private companion object {
-        const val SUFFIX = ".ukmsb"
-        const val HEAD_PREFIX = "chain-head."
-        const val MAX_HEAD = 4096
-    }
 }
 
 /** A private consistent snapshot file produced by the Master's own serialized capture. */
@@ -199,12 +198,9 @@ public class FileMasterStateSnapshot(
 
         /** Room identity hash and user_version read from the captured snapshot itself. */
         public suspend fun readSchema(file: File): Pair<Int, String> = io {
-            BundledSQLiteDriver().open(
-                jcaImmutableReadOnlyUri(file.absolutePath),
-                SQLITE_OPEN_READONLY or 0x00000040,
-            ).use { connection ->
-                connection.scalarLong("PRAGMA main.user_version").toInt() to
-                    connection.scalarText("SELECT identity_hash FROM room_master_table WHERE id=42")
+            openSqliteImmutableReadOnly(file.absolutePath).use { connection ->
+                connection.queryLong("PRAGMA main.user_version").toInt() to
+                    connection.queryText("SELECT identity_hash FROM room_master_table WHERE id=42")
             }
         }
     }
@@ -222,219 +218,133 @@ public class FileMasterRestoreTarget(
     init { require(directory.isAbsolute) }
     private val usingDefaultDirectorySync: Boolean = directorySync === DEFAULT_PLATFORM_DIRECTORY_SYNC
 
-    override suspend fun condition(): MasterRestoreTargetCondition = io {
-        inspectCondition()
-    }
+    private fun resolve(vararg segments: String): File =
+        segments.fold(directory) { acc, seg -> File(acc, seg) }
 
-    override suspend fun readUnreceiptedHeldCandidateRecord(): ByteArray? = io {
-        if (!directory.isDirectory) return@io null
-        val topEntries = directory.listFiles() ?: return@io null
-        // Allow only the candidate directory (plus optional prior quarantine directory) at root.
-        val recognizedTop = topEntries.all { entry ->
-            entry.isDirectory && (entry.name == CANDIDATE || entry.name == QUARANTINE)
-        }
-        if (!recognizedTop) return@io null
-        val candidateDir = File(directory, CANDIDATE)
-        if (!candidateDir.isDirectory) return@io null
-        val dbFile = File(candidateDir, DATABASE)
-        val heldFile = File(candidateDir, HELD)
-        val receiptFile = File(candidateDir, JcaSqliteHeldCandidateMigrationRunner.MIGRATION_RECORD_FILE)
-        val commitFile = File(candidateDir, JcaSqliteHeldCandidateMigrationRunner.MIGRATION_COMMIT_FILE)
-        val cleanupPendingFile = File(candidateDir, JcaSqliteHeldCandidateMigrationRunner.MIGRATION_CLEANUP_PENDING_FILE)
-        val commitPositivelyAbsent = confirmFileAbsentNoFollow(commitFile)
-        val cleanupPendingPositivelyAbsent = confirmFileAbsentNoFollow(cleanupPendingFile)
-        // Eligible for recovery when receipt is not yet published OR commit-marker / cleanup-pending
-        // removal has not been positively confirmed absent (#206, #54).
-        if (!dbFile.isFile || !heldFile.isFile ||
-            (receiptFile.exists() && commitPositivelyAbsent && cleanupPendingPositivelyAbsent)
-        ) return@io null
-        if (heldFile.length() !in 1L..MAX_HELD_RECORD_BYTES) return@io null
-        heldFile.readBytes()
-    }
+    private fun resolveList(segments: List<String>): File =
+        segments.fold(directory) { acc, seg -> File(acc, seg) }
 
-    override suspend fun abandonedStageIds(): List<String> = io {
-        if (!directory.isDirectory) return@io emptyList()
-        (directory.listFiles() ?: return@io emptyList())
-            .filter { it.isDirectory && it.name.startsWith(STAGE_PREFIX) }
-            .map { it.name.removePrefix(STAGE_PREFIX) }
-            .sorted()
-    }
+    private val delegate = CommonFileMasterRestoreTarget(
+        ops = object : RestoreTargetFileOps {
+            override suspend fun <T> runIo(block: () -> T): T = io(block)
+            override fun rootExists(): Boolean = directory.exists()
+            override fun rootIsDirectory(): Boolean = directory.isDirectory
+            override fun listRootEntryNames(): List<String>? = directory.list()?.toList()
+            override fun childExists(vararg segments: String): Boolean = resolve(*segments).exists()
+            override fun childIsDirectory(vararg segments: String): Boolean = resolve(*segments).isDirectory
+            override fun childIsRegularFile(vararg segments: String): Boolean = resolve(*segments).isFile
+            override fun confirmChildAbsentNoFollow(vararg segments: String): Boolean =
+                confirmFileAbsentNoFollow(resolve(*segments))
+            override fun childFileSize(vararg segments: String): Long = resolve(*segments).length()
+            override fun readChildBytes(maxBytes: Int, vararg segments: String): ByteArray =
+                readFileBytesBounded(resolve(*segments), maxBytes)
 
-    override suspend fun quarantineAbandonedStages(): List<String> = io {
-        if (inspectCondition() != MasterRestoreTargetCondition.ABANDONED_STAGE) return@io emptyList()
-        val stages = (directory.listFiles() ?: return@io emptyList())
-            .filter { it.isDirectory && it.name.startsWith(STAGE_PREFIX) }
-            .sortedBy { it.name }
-        if (stages.isEmpty()) return@io emptyList()
-        val root = File(directory, QUARANTINE)
-        if (!root.isDirectory) {
-            check(root.mkdir())
-            restrictToOwner(root)
-        }
-        val moved = mutableListOf<String>()
-        for (stage in stages) {
-            val stageId = stage.name.removePrefix(STAGE_PREFIX).ifBlank { "unknown" }
-            val refusalFile = File(stage, "refusal.txt")
-            if (!refusalFile.exists()) {
-                val partialRefusal = File(stage, ".refusal.txt.partial")
-                if (partialRefusal.exists()) check(partialRefusal.delete())
-                openPrivateOutputStream(partialRefusal).use {
-                    it.write((INTERRUPTED_STAGE_MARKER + "\n").encodeToByteArray())
-                    it.flush()
-                    it.fd.sync()
+            override fun ensurePrivateDirectory(vararg segments: String) {
+                val target = resolve(*segments)
+                if (!target.isDirectory) {
+                    val created = if (segments.isEmpty()) target.mkdirs() || target.isDirectory else target.mkdir()
+                    check(created)
                 }
+                restrictToOwner(target)
+            }
+
+            override fun writeChildAtomic(bytes: ByteArray, replaceExisting: Boolean, vararg segments: String) {
+                val target = resolve(*segments)
+                val parent = target.parentFile ?: error("Missing parent directory")
+                val partial = File(parent, ".${target.name}.partial")
+                if (partial.exists()) check(partial.delete())
+                openPrivateOutputStream(partial).use { it.write(bytes); it.flush(); it.fd.sync() }
                 publishDurableRename(
-                    source = partialRefusal,
-                    target = refusalFile,
-                    replaceExisting = false,
+                    source = partial,
+                    target = target,
+                    replaceExisting = replaceExisting,
                     directorySync = directorySync,
                     usingDefaultDirectorySync = usingDefaultDirectorySync,
                 )
             }
-            var n = 0
-            var target: File
-            do { target = File(root, "$stageId-interrupted-${n++}") } while (target.exists())
-            publishDurableRename(
-                source = stage,
-                target = target,
-                replaceExisting = false,
-                directorySync = directorySync,
-                usingDefaultDirectorySync = usingDefaultDirectorySync,
-            )
-            moved += target.name
-        }
-        moved
-    }
 
-    private fun inspectCondition(): MasterRestoreTargetCondition {
-        if (!directory.exists()) return MasterRestoreTargetCondition.FRESH
-        val entries = directory.listFiles() ?: return MasterRestoreTargetCondition.OCCUPIED
-        if (entries.isEmpty()) return MasterRestoreTargetCondition.FRESH
-        val names = entries.map { it.name }.toSet()
-        if (names == setOf(QUARANTINE) && File(directory, QUARANTINE).isDirectory) {
-            return MasterRestoreTargetCondition.QUARANTINED
-        }
-        val hasCandidate = CANDIDATE in names
-        val onlyQuarantineAndStages = !hasCandidate && entries.all { entry ->
-            (entry.name == QUARANTINE && entry.isDirectory) ||
-                (entry.name.startsWith(STAGE_PREFIX) && entry.isDirectory)
-        }
-        val hasStage = entries.any { it.name.startsWith(STAGE_PREFIX) && it.isDirectory }
-        return if (onlyQuarantineAndStages && hasStage) {
-            MasterRestoreTargetCondition.ABANDONED_STAGE
-        } else {
-            MasterRestoreTargetCondition.OCCUPIED
-        }
-    }
-
-    override suspend fun beginStage(backupId: DomainId): MasterRestoreStage = io {
-        if (!directory.isDirectory) check(directory.mkdirs() || directory.isDirectory)
-        restrictToOwner(directory)
-        val stage = File(directory, STAGE_PREFIX + backupId.value)
-        check(!stage.exists() && stage.mkdir())
-        restrictToOwner(stage)
-        val database = File(stage, DATABASE)
-        val output = openPrivateOutputStream(database)
-        object : MasterRestoreStage {
-            private var closed = false
-            private fun close() { if (!closed) { closed = true; output.flush(); output.fd.sync(); output.close() } }
-            override suspend fun append(bytes: ByteArray) = io { check(!closed); output.write(bytes) }
-            override suspend fun observe(): MasterRestoredObservation {
-                io { close() }
-                val (bytes, sha) = FileMasterStateSnapshot.measure(database)
-                return io { inspect(bytes, sha) }
+            override fun durableRename(
+                sourceSegments: List<String>,
+                targetSegments: List<String>,
+                replaceExisting: Boolean,
+            ) {
+                publishDurableRename(
+                    source = resolveList(sourceSegments),
+                    target = resolveList(targetSegments),
+                    replaceExisting = replaceExisting,
+                    directorySync = directorySync,
+                    usingDefaultDirectorySync = usingDefaultDirectorySync,
+                )
             }
-            private fun inspect(bytes: Long, sha: String): MasterRestoredObservation {
-                var integrity = false; var version = -1; var identity = ""
-                runCatching {
-                    BundledSQLiteDriver().open(
-                        jcaImmutableReadOnlyUri(database.absolutePath),
-                        SQLITE_OPEN_READONLY or 0x00000040,
-                    ).use { c ->
-                        integrity = c.scalarText("PRAGMA integrity_check") == "ok"
-                        version = c.scalarLong("PRAGMA main.user_version").toInt()
-                        identity = c.scalarText("SELECT identity_hash FROM room_master_table WHERE id=42")
+
+            override fun openStageWriter(stageName: String, dbName: String): RestoreStageWriter {
+                val stage = File(directory, stageName)
+                check(!stage.exists() && stage.mkdir())
+                restrictToOwner(stage)
+                val output = openPrivateOutputStream(File(stage, dbName))
+                return object : RestoreStageWriter {
+                    private var closed = false
+                    override fun write(bytes: ByteArray) {
+                        check(!closed)
+                        output.write(bytes)
+                    }
+                    override fun syncAndClose() {
+                        if (!closed) {
+                            closed = true
+                            try {
+                                output.flush()
+                                output.fd.sync()
+                            } finally {
+                                output.close()
+                            }
+                        }
+                    }
+                    override fun closeBestEffort() {
+                        if (!closed) {
+                            closed = true
+                            runCatching { output.close() }
+                        }
                     }
                 }
-                return MasterRestoredObservation(bytes, sha, integrity, version, identity)
             }
-            override suspend fun installHeld(heldRecord: ByteArray) = io {
-                close()
-                val partialHeld = File(stage, ".held.json.partial")
-                if (partialHeld.exists()) check(partialHeld.delete())
-                openPrivateOutputStream(partialHeld).use { it.write(heldRecord); it.flush(); it.fd.sync() }
-                publishDurableRename(
-                    source = partialHeld,
-                    target = File(stage, HELD),
-                    replaceExisting = false,
-                    directorySync = directorySync,
-                    usingDefaultDirectorySync = usingDefaultDirectorySync,
-                )
-                val candidate = File(directory, CANDIDATE)
-                publishDurableRename(
-                    source = stage,
-                    target = candidate,
-                    replaceExisting = false,
-                    directorySync = directorySync,
-                    usingDefaultDirectorySync = usingDefaultDirectorySync,
-                )
-            }
-            override suspend fun quarantine(reason: MasterRestoreRefusal) = io {
-                runCatching { close() }
-                val partialRefusal = File(stage, ".refusal.txt.partial")
-                if (partialRefusal.exists()) check(partialRefusal.delete())
-                openPrivateOutputStream(partialRefusal).use {
-                    it.write((reason.name + "\n").encodeToByteArray()); it.flush(); it.fd.sync()
-                }
-                publishDurableRename(
-                    source = partialRefusal,
-                    target = File(stage, "refusal.txt"),
-                    replaceExisting = false,
-                    directorySync = directorySync,
-                    usingDefaultDirectorySync = usingDefaultDirectorySync,
-                )
-                val root = File(directory, QUARANTINE)
-                if (!root.isDirectory) {
-                    check(root.mkdir())
-                    restrictToOwner(root)
-                }
-                var n = 0
-                var target: File
-                do { target = File(root, backupId.value + "-" + n++) } while (target.exists())
-                publishDurableRename(
-                    source = stage,
-                    target = target,
-                    replaceExisting = false,
-                    directorySync = directorySync,
-                    usingDefaultDirectorySync = usingDefaultDirectorySync,
-                )
-            }
-            override suspend fun abort() = io {
-                runCatching { close() }
+
+            override suspend fun measureStageDatabase(stageName: String, dbName: String): Pair<Long, String> =
+                FileMasterStateSnapshot.measure(File(File(directory, stageName), dbName))
+
+            override fun openStageDatabaseImmutableReadOnly(stageName: String, dbName: String): SQLiteConnection =
+                openSqliteImmutableReadOnly(File(File(directory, stageName), dbName).absolutePath)
+
+            override fun abortStage(stageName: String, dbName: String) {
+                val stage = File(directory, stageName)
+                val database = File(stage, dbName)
                 if (database.exists() && database.length() == 0L) database.delete()
                 if ((stage.list() ?: emptyArray()).isEmpty()) stage.delete()
-                Unit
             }
-        }
-    }
+        },
+        interruptedStageMarker = INTERRUPTED_STAGE_MARKER,
+        maxHeldRecordBytes = MAX_HELD_RECORD_BYTES,
+    )
+
+    override suspend fun condition(): MasterRestoreTargetCondition = delegate.condition()
+    override suspend fun readUnreceiptedHeldCandidateRecord(): ByteArray? = delegate.readUnreceiptedHeldCandidateRecord()
+    override suspend fun abandonedStageIds(): List<String> = delegate.abandonedStageIds()
+    override suspend fun quarantineAbandonedStages(): List<String> = delegate.quarantineAbandonedStages()
+    override suspend fun beginStage(backupId: DomainId): MasterRestoreStage = delegate.beginStage(backupId)
 
     override fun toString(): String = "FileMasterRestoreTarget([REDACTED])"
 
     public companion object {
-        public const val CANDIDATE: String = "candidate"
-        public const val QUARANTINE: String = "quarantine"
-        public const val DATABASE: String = "master.db"
-        public const val HELD: String = "held.json"
-        public const val STAGE_PREFIX: String = ".stage-"
+        public const val CANDIDATE: String = CommonFileMasterRestoreTarget.CANDIDATE
+        public const val QUARANTINE: String = CommonFileMasterRestoreTarget.QUARANTINE
+        public const val DATABASE: String = CommonFileMasterRestoreTarget.DATABASE
+        public const val HELD: String = CommonFileMasterRestoreTarget.HELD
+        public const val STAGE_PREFIX: String = CommonFileMasterRestoreTarget.STAGE_PREFIX
         public const val INTERRUPTED_STAGE_MARKER: String = "INTERRUPTED_STAGE"
         private const val MAX_HELD_RECORD_BYTES: Long = 16_384L
     }
 }
 
 private suspend fun <T> io(block: () -> T): T = withContext(Dispatchers.IO) { block() }
-
-private fun SQLiteConnection.scalarLong(sql: String): Long = prepare(sql).use { check(it.step()); it.getLong(0) }
-private fun SQLiteConnection.scalarText(sql: String): String = prepare(sql).use { check(it.step()); it.getText(0) }
 
 /** Best-effort owner-only permission on POSIX; the platform base directory already is owner-only. */
 private fun restrictToOwner(file: File) {
@@ -458,21 +368,4 @@ private fun openPrivateOutputStream(file: File): FileOutputStream {
         // Android API 24-25 without java.nio.file; fall back to FileOutputStream + restrictToOwner below.
     }
     return FileOutputStream(file).also { restrictToOwner(file) }
-}
-
-internal fun jcaImmutableReadOnlyUri(path: String): String {
-    val normalized = path.replace('\\', '/')
-    return buildString(normalized.length + 24) {
-        append("file:")
-        if (!normalized.startsWith("/")) append('/')
-        for (ch in normalized) {
-            when (ch) {
-                '%' -> append("%25")
-                '?' -> append("%3F")
-                '#' -> append("%23")
-                else -> append(ch)
-            }
-        }
-        append("?immutable=1")
-    }
 }

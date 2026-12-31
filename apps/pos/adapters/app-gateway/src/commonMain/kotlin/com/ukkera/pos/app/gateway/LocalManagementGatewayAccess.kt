@@ -69,13 +69,7 @@ internal class LocalManagementGatewayAccess(
     suspend fun currentView(lease: LocalWorkflowCredentialLease): LocalSessionView {
         currentCoroutineContext().ensureActive()
         if (retired.value || !connection.isCurrent() || !lease.isCurrent()) throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
-        val view = when (val result = lease.observeSession(connection.authentication)) {
-            is LocalSessionViewResult.Current -> result.view
-            LocalSessionViewResult.Denied -> throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
-            LocalSessionViewResult.Busy -> throw GatewayFailure(LocalServiceProblem.RETRY_LATER)
-            LocalSessionViewResult.StorageUncertain -> throw GatewayFailure(LocalServiceProblem.STORAGE_UNCERTAIN)
-            LocalSessionViewResult.Unavailable -> throw GatewayFailure(LocalServiceProblem.UNAVAILABLE)
-        }
+        val view = lease.observeSession(connection.authentication).requireView()
         if (retired.value || !connection.isCurrent() || !lease.isCurrent() || view.actorId != owner.actorId || view.deviceId != owner.deviceId ||
             view.scope != owner.scope) throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
         return view

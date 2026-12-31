@@ -6,10 +6,6 @@
     <string name="pos_register_scale_price_label_decoded_plu_minor_ar">تمت قراءة ملصق سعر الميزان: رمز الصنف ⁦%1$s⁩ · ⁦%2$s⁩</string>
     <string name="pos_register_enter_a_valid_uuid_for_example_00000_en">Enter a valid reference code.</string>
     <string name="pos_register_enter_a_valid_uuid_for_example_00000_ar">أدخل رقم مرجع صالحًا.</string>
-    <string name="pos_register_find_original_receipt_en">Find original receipt</string>
-    <string name="pos_register_find_original_receipt_ar">البحث عن الإيصال الأصلي</string>
-    <string name="pos_register_enter_a_paid_sale_id_to_inspect_the_en">Enter a paid sale ID to inspect the original receipt. Read-only lookup; eligibility is verified before any refund is issued.</string>
-    <string name="pos_register_enter_a_paid_sale_id_to_inspect_the_ar">أدخل معرف بيع مدفوع لمراجعة الإيصال الأصلي. بحث للقراءة فقط؛ يتم التحقق من الأهلية قبل صرف أي مبلغ مسترد.</string>
     <string name="pos_register_sale_id_en">Sale ID</string>
     <string name="pos_register_sale_id_ar">معرف البيع</string>
     <string name="pos_register_required_paid_sale_uuid_en">Enter the paid sale reference code.</string>
@@ -252,8 +248,6 @@
     <string name="pos_register_barcode_not_found_ar">لم يُعثر على منتج مطابق للباركود %2$s.</string>
     <string name="pos_register_split_multi_stage_en">Split payment</string>
     <string name="pos_register_split_multi_stage_ar">دفع مقسّم</string>
-    <string name="pos_register_split_payment_multi_stage_en">Continue split payment</string>
-    <string name="pos_register_split_payment_multi_stage_ar">متابعة الدفع المقسّم</string>
     <string name="pos_register_refresh_catalog_en">Refresh</string>
     <string name="pos_register_refresh_catalog_ar">تحديث</string>
     <string name="pos_register_terminal_id_required_en">Terminal ID *</string>

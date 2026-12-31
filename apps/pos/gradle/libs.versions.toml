@@ -66,6 +66,7 @@ bouncycastle-provider = { module = "org.bouncycastle:bcprov-jdk18on", version.re
 p2pkit-core = { module = "io.github.p2pkit:p2p-core", version.ref = "p2pkit" }
 p2pkit-lan = { module = "io.github.p2pkit:p2p-transport-lan", version.ref = "p2pkit" }
 p2pkit-rpc = { module = "io.github.p2pkit:p2p-rpc", version.ref = "p2pkit" }
+p2pkit-provisioning-desktop = { module = "io.github.p2pkit:p2p-network-provisioning-desktop", version.ref = "p2pkit" }
 
 [plugins]
 cryptography = { id = "dev.whyoleg.cryptography", version.ref = "cryptography" }

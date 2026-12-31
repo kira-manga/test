@@ -71,6 +71,7 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 
@@ -93,42 +94,55 @@ internal fun normalizeQuickStockQuantity(raw: String, scale: Int): String? {
 }
 
 /**
- * Normalizes an optional unit cost in EGP (supports Western and Arabic-Indic digits).
- * Blank defaults to `"0.00"`; negative or malformed values return `null`.
+ * Normalizes an optional unit cost in the active branch currency (supports Western and Arabic-Indic
+ * digits, 0..6 decimal places). Blank defaults to zero with [fractionDigits]; invalid values return `null`.
  */
-internal fun normalizeQuickStockUnitCost(raw: String): String? {
+internal fun normalizeQuickStockUnitCost(raw: String, fractionDigits: Int = 2): String? {
+    require(fractionDigits in 0..6) { "fractionDigits must be in 0..6" }
+    val zero = if (fractionDigits == 0) "0" else "0.${"0".repeat(fractionDigits)}"
     val trimmed = normalizeLocalNumber(raw).trim()
-    if (trimmed.isEmpty()) return "0.00"
+    if (trimmed.isEmpty()) return zero
     val match = QUICK_STOCK_DECIMAL_REGEX.matchEntire(trimmed) ?: return null
     val whole = match.groupValues[1].trimStart('0').ifEmpty { "0" }
     val frac = match.groupValues[2]
-    if (frac.length > 2) return null
-    val paddedFrac = frac.padEnd(2, '0')
+    if (frac.length > fractionDigits) return null
+    if (fractionDigits == 0) return whole
+    val paddedFrac = frac.padEnd(fractionDigits, '0')
     return "$whole.$paddedFrac"
 }
 
 /**
- * Computes exact total owned value (`quantity * unitCost`) rounded half-up to 2 decimal places
- * using integer scaled arithmetic (zero floating-point error).
+ * Computes exact total owned value (`quantity * unitCost`) rounded half-up to [fractionDigits]
+ * decimal places using integer scaled arithmetic (zero floating-point error).
  */
-internal fun computeQuickStockTotalValue(normalizedQty: String, normalizedUnitCost: String): String {
+internal fun computeQuickStockTotalValue(
+    normalizedQty: String,
+    normalizedUnitCost: String,
+    fractionDigits: Int = 2,
+): String {
+    require(fractionDigits in 0..6) { "fractionDigits must be in 0..6" }
+    val zero = if (fractionDigits == 0) "0" else "0.${"0".repeat(fractionDigits)}"
+    var currencyScale = 1L
+    repeat(fractionDigits) { currencyScale *= 10L }
     val costParts = normalizedUnitCost.split('.')
-    val costMinor = (costParts[0].toLongOrNull() ?: return "0.00") * 100L +
-        (costParts.getOrNull(1)?.padEnd(2, '0')?.toLongOrNull() ?: 0L)
-    if (costMinor <= 0L) return "0.00"
+    val costWhole = costParts[0].toLongOrNull() ?: return zero
+    val costFrac = if (fractionDigits == 0) 0L else {
+        costParts.getOrNull(1)?.padEnd(fractionDigits, '0')?.take(fractionDigits)?.toLongOrNull() ?: 0L
+    }
+    if (costWhole > (Long.MAX_VALUE - costFrac) / currencyScale) return zero
+    val costMinor = costWhole * currencyScale + costFrac
+    if (costMinor <= 0L) return zero
     val qtyParts = normalizedQty.split('.')
     val qtyScale = qtyParts.getOrNull(1)?.length ?: 0
     var scaleFactor = 1L
     repeat(qtyScale) { scaleFactor *= 10L }
-    val qtyWhole = qtyParts[0].toLongOrNull() ?: return "0.00"
+    val qtyWhole = qtyParts[0].toLongOrNull() ?: return zero
     val qtyFrac = qtyParts.getOrNull(1)?.toLongOrNull() ?: 0L
-    if (qtyWhole > (Long.MAX_VALUE - qtyFrac) / scaleFactor) return "0.00"
+    if (qtyWhole > (Long.MAX_VALUE - qtyFrac) / scaleFactor) return zero
     val qtyScaled = qtyWhole * scaleFactor + qtyFrac
-    if (qtyScaled > (Long.MAX_VALUE - scaleFactor / 2L) / costMinor) return "0.00"
+    if (qtyScaled > (Long.MAX_VALUE - scaleFactor / 2L) / costMinor) return zero
     val product = (qtyScaled * costMinor + scaleFactor / 2L) / scaleFactor
-    val totalWhole = product / 100L
-    val totalMinor = (product % 100L).toString().padStart(2, '0')
-    return "$totalWhole.$totalMinor"
+    return formatFixedDecimal(product, fractionDigits)
 }
 
 /**
@@ -213,6 +227,7 @@ internal suspend fun executeQuickStockIn(
     reasonCode: String,
     now: UtcInstant = UtcInstant(Clock.System.now() - 1.minutes),
     supplierRefOverride: LocalRecordReference? = null,
+    currencyFractionDigits: Int = 2,
 ): QuickStockInOutcome {
     suspend fun stageSubmitAndAck(
         stageLabel: String,
@@ -290,7 +305,7 @@ internal suspend fun executeQuickStockIn(
     val quantityScale = extractSkuQuantityScale(skuPage)
     val normalizedQty = normalizeQuickStockQuantity(rawQuantity, quantityScale)
         ?: return QuickStockInOutcome.Problem(LocalServiceProblem.INVALID_INPUT)
-    val totalOwnedValue = computeQuickStockTotalValue(normalizedQty, normalizedUnitCost)
+    val totalOwnedValue = computeQuickStockTotalValue(normalizedQty, normalizedUnitCost, currencyFractionDigits)
 
     // 2. Check whether this SKU already has stock storage on the Master.
     val existingStockRead = workflows.read(
@@ -705,6 +720,7 @@ internal fun LocalQuickStockInCard(
             searchingCatalog = false
             return@LaunchedEffect
         }
+        delay(250)
         searchingCatalog = true
         val read = runCatching {
             session.workflows.read(LocalWorkflowQuery(LocalWorkflow.CATALOG, search = trimmed))
@@ -778,10 +794,11 @@ internal fun LocalQuickStockInCard(
         }
     }
 
+    val branchCurrency = session.display.branchCurrency
     val ready = parentReady && !saving && !loadingSources
 
     fun submitQuickStockIn() {
-        if (!ready) return
+        if (saving || !ready) return
         if (!mayStartNew) {
             errorNotice = QuickStockNotice(
                 PosUiNoticeCodes.STK_ACTION_BLOCKED,
@@ -815,7 +832,7 @@ internal fun LocalQuickStockInCard(
             )
             return
         }
-        val normalizedCost = normalizeQuickStockUnitCost(unitCostInput)
+        val normalizedCost = normalizeQuickStockUnitCost(unitCostInput, branchCurrency.fractionDigits)
         if (normalizedCost == null) {
             errorNotice = QuickStockNotice(
                 PosUiNoticeCodes.STK_INVALID_UNIT_COST,
@@ -843,6 +860,7 @@ internal fun LocalQuickStockInCard(
                         normalizedUnitCost = normalizedCost,
                         reasonCode = reason,
                         supplierRefOverride = selectedSupplier?.reference,
+                        currencyFractionDigits = branchCurrency.fractionDigits,
                     )
                 ) {
                     is QuickStockInOutcome.Posted -> {
@@ -1205,8 +1223,9 @@ internal fun LocalQuickStockInCard(
                         label = {
                             Text(
                                 posText(
-                                    Res.string.pos_workflow_quick_stock_in_unit_cost_en,
-                                    Res.string.pos_workflow_quick_stock_in_unit_cost_ar,
+                                    Res.string.pos_r2_currency_unit_cost_en,
+                                    Res.string.pos_r2_currency_unit_cost_ar,
+                                    language.currencyLabel(branchCurrency),
                                 ),
                             )
                         },

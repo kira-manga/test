@@ -1,5 +1,6 @@
 package com.ukkera.pos.app
 
+import com.ukkera.pos.app.setup.LocalSetupController
 import com.ukkera.pos.app.setup.LocalSetupEmployeePolicyTarget
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,7 +29,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -74,12 +74,13 @@ fun UkkeraApp(
     onPreferredInitialAreaConsumed: () -> Unit = {},
     lanConnectionBanner: LocalLanConnectionBannerState = LocalLanConnectionBannerState(),
     onRetryLanReconnect: (() -> Unit)? = null,
+    localSetupController: LocalSetupController? = null,
 ) {
     val navigation by runtime.navigator.state.collectAsState()
     val presentation by runtime.presentation.collectAsState()
     val globalPending by runtime.globalPending.collectAsState()
     val pendingDrawerOpen by runtime.pendingDrawerOpen.collectAsState()
-    SideEffect { installPosNoticeTelemetry() }
+    LaunchedEffect(Unit) { installPosNoticeTelemetry() }
     val currentOnPreferredInitialAreaConsumed by rememberUpdatedState(onPreferredInitialAreaConsumed)
     val token = runtime.navigator.token()
     val platformBack = rememberPlatformBack()
@@ -100,6 +101,9 @@ fun UkkeraApp(
     var cashierSearchShortcut by remember { mutableStateOf<(() -> Unit)?>(null) }
     var moreSheetOpen by remember(navigation.rootGeneration) { mutableStateOf(false) }
     var appliedPreferredArea by remember(navigation.rootGeneration, preferredInitialArea) { mutableStateOf(false) }
+    LaunchedEffect(pendingDrawerOpen, moreSheetOpen, navigation.confirmation, navigation.activeEntry.id) {
+        escapeDown = false
+    }
     DisposableEffect(runtime) {
         runtime.attachHost()
         onDispose { runtime.detachHost() }
@@ -227,14 +231,14 @@ fun UkkeraApp(
                                         onLocalSetupRequest,
                                         onEmployeePolicyRequest,
                                         onMasterServiceRequest,
+                                        localSetupController = localSetupController,
                                     ) {
                                         cashierSearchShortcut = it
                                     }
                                 }
                             }
-                            val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
-                            if (compactPhone && navigation.isWorkspace && !imeVisible) {
-                                CompactBottomBar(
+                            if (compactPhone && navigation.isWorkspace) {
+                                CompactBottomBarWithImeGuard(
                                     state = navigation,
                                     hasMoreActions = !trainingSurface && navigation.root == SecurityRoot.BRANCH_WORKSPACE,
                                     onSelect = { area -> runtime.selectPrimaryArea(area, token) },
@@ -382,6 +386,26 @@ private fun UkkeraRuntime.stationSettingsAvailable(): Boolean =
             it.supportsTcpEscPos || it.supportsUsbEscPos || it.supportsBluetoothEscPos ||
                 it.supportsSerialScanner || it.supportsSerialScale
         }
+
+@Composable
+private fun CompactBottomBarWithImeGuard(
+    state: NavigationState,
+    hasMoreActions: Boolean,
+    onSelect: (AppArea) -> Unit,
+    onOpenMore: () -> Unit,
+) {
+    // Reading WindowInsets.ime inside this leaf composable prevents keyboard animation frames
+    // from triggering full-tree recomposition across NavigationHost and active screens.
+    val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    if (!imeVisible) {
+        CompactBottomBar(
+            state = state,
+            hasMoreActions = hasMoreActions,
+            onSelect = onSelect,
+            onOpenMore = onOpenMore,
+        )
+    }
+}
 
 @Composable
 internal fun StationSettingsScreen(runtime: UkkeraRuntime, token: NavigationToken) {

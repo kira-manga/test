@@ -1,6 +1,5 @@
 package com.ukkera.pos.app.gateway.setup
 
-import com.ukkera.pos.app.setup.LocalBusinessType
 import com.ukkera.pos.diagnostics.PosDiag
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
@@ -36,7 +35,10 @@ import platform.CoreFoundation.kCFTypeDictionaryValueCallBacks
 import platform.Security.SecItemAdd
 import platform.Security.SecItemCopyMatching
 import platform.Security.SecItemDelete
+import platform.Security.SecItemUpdate
 import platform.Security.SecRandomCopyBytes
+import platform.Security.errSecItemNotFound
+import platform.Security.errSecMissingEntitlement
 import platform.Security.errSecSuccess
 import platform.Security.kSecAttrAccessible
 import platform.Security.kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
@@ -53,8 +55,6 @@ import platform.Security.kSecUseAuthenticationUI
 import platform.Security.kSecUseAuthenticationUIFail
 import platform.Security.kSecValueData
 
-private const val IOS_SECRET_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789"
-
 @OptIn(ExperimentalForeignApi::class)
 internal actual fun generateRandomInternalSecret(length: Int): CharArray {
     val n = length.coerceAtLeast(24)
@@ -63,15 +63,14 @@ internal actual fun generateRandomInternalSecret(length: Int): CharArray {
         val status = SecRandomCopyBytes(kSecRandomDefault, n.convert(), pinned.addressOf(0))
         check(status == errSecSuccess) { "SecRandomCopyBytes failed ($status)" }
     }
-    return CharArray(n) { idx ->
-        val unsigned = bytes[idx].toInt() and 0xFF
-        IOS_SECRET_ALPHABET[unsigned % IOS_SECRET_ALPHABET.length]
-    }.also { bytes.fill(0) }
+    return LocalMasterHeadCustodyCodec.generateSecretFromRandomBytes(bytes)
 }
 
 /**
  * iOS Keychain-backed Master head custody (`kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`).
- * Falls back cleanly to in-memory cache within the process if simulator entitlements omit Keychain.
+ * Uses atomic `SecItemUpdate` (falling back to `SecItemAdd` only on `errSecItemNotFound`) so
+ * an existing custody item is never deleted before its replacement is durably written.
+ * Falls back to in-memory cache ONLY on `errSecMissingEntitlement` (unsigned simulator tests).
  */
 @OptIn(ExperimentalForeignApi::class)
 public class IosKeychainMasterHeadCustody(
@@ -86,7 +85,7 @@ public class IosKeychainMasterHeadCustody(
         try {
             true
         } finally {
-            payload.secret.fill('\u0000')
+            payload.clear()
         }
     }
 
@@ -96,10 +95,14 @@ public class IosKeychainMasterHeadCustody(
         profile: LocalMasterQuickBranchProfile,
     ) {
         withSetupLock(lock) {
-            val rawBytes = encodePayloadBytes(headLogin, headSecret, profile)
+            val rawBytes = LocalMasterHeadCustodyCodec.encodeRawUtf8SecretPayload(
+                headLogin = headLogin,
+                headSecret = headSecret,
+                profile = profile,
+                formatHeader = LocalMasterHeadCustodyCodec.FORMAT_V1,
+            )
             try {
-                deleteKeychainItem()
-                writeKeychainItem(rawBytes)
+                upsertKeychainItem(rawBytes)
                 fallback.saveHeadCustody(headLogin, headSecret, profile)
             } finally {
                 rawBytes.fill(0)
@@ -109,8 +112,11 @@ public class IosKeychainMasterHeadCustody(
 
     override fun readHeadLogin(): String? = withSetupLock(lock) {
         fallback.readHeadLogin() ?: readPayloadLocked()?.let { p ->
-            p.secret.fill('\u0000')
-            p.headLogin
+            try {
+                p.headLogin
+            } finally {
+                p.clear()
+            }
         }
     }
 
@@ -120,8 +126,11 @@ public class IosKeychainMasterHeadCustody(
 
     override fun readBranchProfile(): LocalMasterQuickBranchProfile? = withSetupLock(lock) {
         fallback.readBranchProfile() ?: readPayloadLocked()?.let { p ->
-            p.secret.fill('\u0000')
-            p.profile
+            try {
+                p.profile
+            } finally {
+                p.clear()
+            }
         }
     }
 
@@ -132,36 +141,15 @@ public class IosKeychainMasterHeadCustody(
         }
     }
 
-    private data class Payload(
-        val headLogin: String,
-        val secret: CharArray,
-        val profile: LocalMasterQuickBranchProfile,
-    )
-
-    private fun readPayloadLocked(): Payload? {
+    private fun readPayloadLocked(): LocalMasterHeadCustodyPayload? {
         val rawBytes = readKeychainItemBytes() ?: return null
         return try {
-            val ranges = splitByteLines(rawBytes)
-            if (ranges.size < 9) return null
-            fun decodeMeta(index: Int): String {
-                val (start, end) = ranges[index]
-                return rawBytes.decodeToString(startIndex = start, endIndex = end, throwOnInvalidSequence = true)
-            }
-            if (decodeMeta(0) != FORMAT_V1) return null
-            val (secretStart, secretEnd) = ranges[2]
-            val secret = decodeUtf8SliceToChars(rawBytes, secretStart, secretEnd) ?: return null
-            val type = LocalBusinessType.entries.firstOrNull { it.name == decodeMeta(4) } ?: LocalBusinessType.RETAIL
-            val headLogin = decodeMeta(1)
-            val profile = LocalMasterQuickBranchProfile(
-                branchName = decodeMeta(3),
-                businessType = type,
-                currencyCode = decodeMeta(5).ifBlank { "EGP" },
-                taxRatePercent = decodeMeta(6).ifBlank { "0" },
-                ownerLogin = decodeMeta(7),
-                ownerDisplayName = decodeMeta(8),
-            )
-            fallback.saveHeadCustody(headLogin, secret, profile)
-            Payload(headLogin, secret, profile)
+            val payload = LocalMasterHeadCustodyCodec.decodeRawUtf8SecretPayload(
+                bytes = rawBytes,
+                expectedHeader = LocalMasterHeadCustodyCodec.FORMAT_V1,
+            ) ?: return null
+            fallback.saveHeadCustody(payload.headLogin, payload.secret, payload.profile)
+            payload
         } catch (_: Exception) {
             null
         } finally {
@@ -169,180 +157,36 @@ public class IosKeychainMasterHeadCustody(
         }
     }
 
-    private fun encodePayloadBytes(
-        headLogin: String,
-        headSecret: CharArray,
-        profile: LocalMasterQuickBranchProfile,
-    ): ByteArray {
-        val secretBytes = encodeCharsToUtf8Bytes(headSecret)
-        try {
-            val parts = arrayOf(
-                FORMAT_V1.encodeToByteArray(),
-                sanitize(headLogin).encodeToByteArray(),
-                secretBytes,
-                sanitize(profile.branchName).encodeToByteArray(),
-                profile.businessType.name.encodeToByteArray(),
-                sanitize(profile.currencyCode).encodeToByteArray(),
-                sanitize(profile.taxRatePercent).encodeToByteArray(),
-                sanitize(profile.ownerLogin).encodeToByteArray(),
-                sanitize(profile.ownerDisplayName).encodeToByteArray(),
-            )
-            var totalSize = 0
-            for (part in parts) totalSize += part.size + 1
-            val out = ByteArray(totalSize)
-            var offset = 0
-            for (part in parts) {
-                part.copyInto(out, offset)
-                offset += part.size
-                out[offset++] = '\n'.code.toByte()
-            }
-            return out
-        } finally {
-            secretBytes.fill(0)
-        }
-    }
-
-    private fun splitByteLines(bytes: ByteArray): List<Pair<Int, Int>> {
-        var effectiveEnd = bytes.size
-        while (effectiveEnd > 0 && bytes[effectiveEnd - 1] == '\n'.code.toByte()) {
-            effectiveEnd--
-        }
-        val lines = ArrayList<Pair<Int, Int>>(10)
-        var start = 0
-        for (i in 0 until effectiveEnd) {
-            if (bytes[i] == '\n'.code.toByte()) {
-                lines.add(start to i)
-                start = i + 1
-            }
-        }
-        lines.add(start to effectiveEnd)
-        return lines
-    }
-
-    private fun encodeCharsToUtf8Bytes(chars: CharArray): ByteArray {
-        var i = 0
-        var byteLen = 0
-        while (i < chars.size) {
-            val c = chars[i].code
-            require(c != '\n'.code && c != '\r'.code) {
-                "Master head custody secret must not contain line breaks"
-            }
-            when {
-                c <= 0x7F -> { byteLen += 1; i++ }
-                c <= 0x7FF -> { byteLen += 2; i++ }
-                c in 0xD800..0xDBFF -> {
-                    require(i + 1 < chars.size && chars[i + 1].code in 0xDC00..0xDFFF) {
-                        "Master head custody secret contains an unpaired UTF-16 high surrogate"
-                    }
-                    byteLen += 4; i += 2
-                }
-                c in 0xDC00..0xDFFF -> {
-                    throw IllegalArgumentException("Master head custody secret contains an unpaired UTF-16 low surrogate")
-                }
-                else -> { byteLen += 3; i++ }
-            }
-        }
-        val out = ByteArray(byteLen)
-        var pos = 0
-        i = 0
-        while (i < chars.size) {
-            val c = chars[i].code
-            when {
-                c <= 0x7F -> {
-                    out[pos++] = c.toByte()
-                    i++
-                }
-                c <= 0x7FF -> {
-                    out[pos++] = (0xC0 or (c ushr 6)).toByte()
-                    out[pos++] = (0x80 or (c and 0x3F)).toByte()
-                    i++
-                }
-                c in 0xD800..0xDBFF -> {
-                    val low = chars[i + 1].code
-                    val cp = 0x10000 + ((c - 0xD800) shl 10) + (low - 0xDC00)
-                    out[pos++] = (0xF0 or (cp ushr 18)).toByte()
-                    out[pos++] = (0x80 or ((cp ushr 12) and 0x3F)).toByte()
-                    out[pos++] = (0x80 or ((cp ushr 6) and 0x3F)).toByte()
-                    out[pos++] = (0x80 or (cp and 0x3F)).toByte()
-                    i += 2
-                }
-                else -> {
-                    out[pos++] = (0xE0 or (c ushr 12)).toByte()
-                    out[pos++] = (0x80 or ((c ushr 6) and 0x3F)).toByte()
-                    out[pos++] = (0x80 or (c and 0x3F)).toByte()
-                    i++
-                }
-            }
-        }
-        return out
-    }
-
-    private fun decodeUtf8SliceToChars(bytes: ByteArray, start: Int, end: Int): CharArray? {
-        val buf = CharArray(end - start)
-        var result: CharArray? = null
-        try {
-            var charPos = 0
-            var i = start
-            while (i < end) {
-                val b0 = bytes[i].toInt() and 0xFF
-                when {
-                    b0 <= 0x7F -> {
-                        buf[charPos++] = b0.toChar()
-                        i += 1
-                    }
-                    b0 in 0xC2..0xDF -> {
-                        if (i + 1 >= end) return null
-                        val b1 = bytes[i + 1].toInt() and 0xFF
-                        if ((b1 and 0xC0) != 0x80) return null
-                        buf[charPos++] = (((b0 and 0x1F) shl 6) or (b1 and 0x3F)).toChar()
-                        i += 2
-                    }
-                    b0 in 0xE0..0xEF -> {
-                        if (i + 2 >= end) return null
-                        val b1 = bytes[i + 1].toInt() and 0xFF
-                        val b2 = bytes[i + 2].toInt() and 0xFF
-                        if ((b1 and 0xC0) != 0x80 || (b2 and 0xC0) != 0x80) return null
-                        val cp = ((b0 and 0x0F) shl 12) or ((b1 and 0x3F) shl 6) or (b2 and 0x3F)
-                        if (cp < 0x800 || cp in 0xD800..0xDFFF) return null
-                        buf[charPos++] = cp.toChar()
-                        i += 3
-                    }
-                    b0 in 0xF0..0xF4 -> {
-                        if (i + 3 >= end) return null
-                        val b1 = bytes[i + 1].toInt() and 0xFF
-                        val b2 = bytes[i + 2].toInt() and 0xFF
-                        val b3 = bytes[i + 3].toInt() and 0xFF
-                        if ((b1 and 0xC0) != 0x80 || (b2 and 0xC0) != 0x80 || (b3 and 0xC0) != 0x80) return null
-                        val cp = ((b0 and 0x07) shl 18) or ((b1 and 0x3F) shl 12) or ((b2 and 0x3F) shl 6) or (b3 and 0x3F)
-                        if (cp !in 0x10000..0x10FFFF) return null
-                        val adj = cp - 0x10000
-                        buf[charPos++] = (0xD800 + (adj ushr 10)).toChar()
-                        buf[charPos++] = (0xDC00 + (adj and 0x3FF)).toChar()
-                        i += 4
-                    }
-                    else -> return null
-                }
-            }
-            result = if (charPos == buf.size) buf else buf.copyOf(charPos)
-            return result
-        } finally {
-            if (result !== buf) buf.fill('\u0000')
-        }
-    }
-
-    private fun writeKeychainItem(rawBytes: ByteArray) {
+    /**
+     * Atomically updates an existing Keychain entry via `SecItemUpdate` (never deleting the prior
+     * item first), falling back to `SecItemAdd` only when `errSecItemNotFound`. If Keychain
+     * entitlements are absent (`errSecMissingEntitlement` in unsigned simulator tests), logs a
+     * warning and allows caller to retain the in-memory fallback.
+     */
+    private fun upsertKeychainItem(rawBytes: ByteArray) {
         if (rawBytes.isEmpty()) {
             throw IllegalStateException("Keychain head custody payload is empty")
         }
-        val owned = mutableListOf<CFTypeRef>()
-        val dict: CFMutableDictionaryRef = CFDictionaryCreateMutable(
+        val queryOwned = mutableListOf<CFTypeRef>()
+        val updateOwned = mutableListOf<CFTypeRef>()
+        val queryDict: CFMutableDictionaryRef = CFDictionaryCreateMutable(
             kCFAllocatorDefault,
             0,
             kCFTypeDictionaryKeyCallBacks.ptr,
             kCFTypeDictionaryValueCallBacks.ptr,
-        ) ?: throw IllegalStateException("Keychain dictionary allocation failed")
-        try {
-            fun setStr(k: CFStringRef?, v: String) = memScoped {
+        ) ?: throw IllegalStateException("Keychain query dictionary allocation failed")
+        val updateDict: CFMutableDictionaryRef = CFDictionaryCreateMutable(
+            kCFAllocatorDefault,
+            0,
+            kCFTypeDictionaryKeyCallBacks.ptr,
+            kCFTypeDictionaryValueCallBacks.ptr,
+        ) ?: run {
+            CFRelease(queryDict)
+            throw IllegalStateException("Keychain update dictionary allocation failed")
+        }
+        var addedNew = false
+        val finalStatus = try {
+            fun setStr(dict: CFMutableDictionaryRef, owned: MutableList<CFTypeRef>, k: CFStringRef?, v: String) = memScoped {
                 val cf = CFStringCreateWithCString(kCFAllocatorDefault, v.cstr.ptr, kCFStringEncodingUTF8)
                     ?: throw IllegalStateException("Keychain CFString allocation failed")
                 owned += cf
@@ -351,25 +195,47 @@ public class IosKeychainMasterHeadCustody(
             val cfData = rawBytes.usePinned { pinned ->
                 CFDataCreate(kCFAllocatorDefault, pinned.addressOf(0).reinterpret(), rawBytes.size.toLong())
             } ?: throw IllegalStateException("Keychain CFData allocation failed")
-            owned += cfData
-            CFDictionarySetValue(dict, checkNotNull(kSecClass), checkNotNull(kSecClassGenericPassword))
-            setStr(kSecAttrService, SERVICE_NAME)
-            setStr(kSecAttrAccount, accountKey)
-            CFDictionarySetValue(dict, checkNotNull(kSecAttrAccessible), checkNotNull(kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly))
-            CFDictionarySetValue(dict, checkNotNull(kSecAttrSynchronizable), checkNotNull(kCFBooleanFalse))
-            CFDictionarySetValue(dict, checkNotNull(kSecValueData), cfData)
-            val status = SecItemAdd(dict, null)
-            if (status != errSecSuccess) {
-                PosDiag.warn(
-                    component = "ios.head_custody",
-                    event = "keychain_sec_item_add_failed",
-                    fields = mapOf("status" to status.toString()),
-                )
-                throw IllegalStateException("Keychain SecItemAdd failed (status=$status)")
+            updateOwned += cfData
+
+            CFDictionarySetValue(queryDict, checkNotNull(kSecClass), checkNotNull(kSecClassGenericPassword))
+            setStr(queryDict, queryOwned, kSecAttrService, SERVICE_NAME)
+            setStr(queryDict, queryOwned, kSecAttrAccount, accountKey)
+            CFDictionarySetValue(queryDict, checkNotNull(kSecAttrSynchronizable), checkNotNull(kCFBooleanFalse))
+
+            CFDictionarySetValue(updateDict, checkNotNull(kSecAttrAccessible), checkNotNull(kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly))
+            CFDictionarySetValue(updateDict, checkNotNull(kSecValueData), cfData)
+
+            val updateStatus = SecItemUpdate(queryDict, updateDict)
+            if (updateStatus == errSecItemNotFound) {
+                CFDictionarySetValue(queryDict, checkNotNull(kSecAttrAccessible), checkNotNull(kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly))
+                CFDictionarySetValue(queryDict, checkNotNull(kSecValueData), cfData)
+                addedNew = true
+                SecItemAdd(queryDict, null)
+            } else {
+                updateStatus
             }
         } finally {
-            CFRelease(dict)
-            owned.asReversed().forEach { CFRelease(it) }
+            CFRelease(updateDict)
+            CFRelease(queryDict)
+            updateOwned.asReversed().forEach { CFRelease(it) }
+            queryOwned.asReversed().forEach { CFRelease(it) }
+        }
+
+        if (finalStatus == errSecMissingEntitlement) {
+            PosDiag.warn(
+                component = "ios.head_custody",
+                event = "keychain_missing_entitlement_memory_fallback",
+                fields = mapOf("status" to finalStatus.toString()),
+            )
+            return
+        }
+        if (finalStatus != errSecSuccess) {
+            PosDiag.warn(
+                component = "ios.head_custody",
+                event = if (addedNew) "keychain_sec_item_add_failed" else "keychain_sec_item_update_failed",
+                fields = mapOf("status" to finalStatus.toString()),
+            )
+            throw IllegalStateException("Keychain upsert failed (status=$finalStatus)")
         }
         val readback = readKeychainItemBytes()
         val verified = try {
@@ -378,7 +244,9 @@ public class IosKeychainMasterHeadCustody(
             readback?.fill(0)
         }
         if (!verified) {
-            deleteKeychainItem()
+            if (addedNew) {
+                deleteKeychainItem()
+            }
             PosDiag.warn(
                 component = "ios.head_custody",
                 event = "keychain_readback_verification_failed",
@@ -417,7 +285,7 @@ public class IosKeychainMasterHeadCustody(
                 if (CFGetTypeID(result) != CFDataGetTypeID()) return null
                 val cfData: CFDataRef = result.reinterpret()
                 val len = CFDataGetLength(cfData).toInt()
-                if (len <= 0) return null
+                if (len <= 0 || len > LocalMasterHeadCustodyCodec.MAX_CUSTODY_FILE_BYTES) return null
                 val ptr = CFDataGetBytePtr(cfData) ?: return null
                 ptr.readBytes(len)
             } finally {
@@ -457,12 +325,8 @@ public class IosKeychainMasterHeadCustody(
         }
     }
 
-    private fun sanitize(value: String): String =
-        value.replace('\n', ' ').replace('\r', ' ').trim()
-
     private companion object {
         const val SERVICE_NAME = "com.ukkera.pos.master.head.custody.v1"
-        const val FORMAT_V1 = "ukkera.master-head-custody/v1"
     }
 }
 

@@ -179,16 +179,18 @@ public class MasterStateBackupService(
     private suspend fun create(trigger: MasterBackupTrigger): MasterBackupOutcome {
         val capture = source ?: return MasterBackupOutcome.Failed(MasterBackupFailure.CAPTURE_UNAVAILABLE)
         val head = readHead()
-        val previous = head?.let { readArchiveHeader(DomainId(it.backupId)) }
+        val existingIds = vault.archiveIds()
+        val existingIdSet = existingIds.toSet()
+        val previous = head?.let { readArchiveHeader(DomainId(it.backupId), existingIdSet) }
         if (head != null && (previous == null || previous.second != head.manifestSha256)) {
             return MasterBackupOutcome.Failed(MasterBackupFailure.CHAIN_BROKEN)
         }
         val nextSequence = (head?.sequence ?: 0L) + 1L
         // Guard against an orphan archive published ahead of chain-head.json (e.g. crash between
         // writer.publish() and vault.writeChainHead()): never mint a duplicate sequence number.
-        for (existingId in vault.archiveIds()) {
+        for (existingId in existingIds) {
             currentCoroutineContext().ensureActive()
-            val header = try { readArchiveHeader(existingId) }
+            val header = try { readArchiveHeader(existingId, existingIdSet) }
             catch (cancelled: CancellationException) { throw cancelled }
             catch (_: Exception) { return MasterBackupOutcome.Failed(MasterBackupFailure.CHAIN_BROKEN) }
             if (header != null && header.first.sequence >= nextSequence) {
@@ -277,10 +279,12 @@ public class MasterStateBackupService(
     private suspend fun chain(): MasterBackupChainReport {
         val entries = mutableListOf<MasterBackupEntry>()
         var unreadable = 0
-        for (id in vault.archiveIds()) {
+        val archiveIds = vault.archiveIds()
+        val archiveIdSet = archiveIds.toSet()
+        for (id in archiveIds) {
             currentCoroutineContext().ensureActive()
             try {
-                val header = readArchiveHeader(id)
+                val header = readArchiveHeader(id, archiveIdSet)
                 if (header == null) unreadable++ else entries += header.first
             }
             catch (cancelled: CancellationException) { throw cancelled }
@@ -397,8 +401,12 @@ public class MasterStateBackupService(
     }
 
     /** Authenticated manifest only. Returns null when the archive does not exist. */
-    private suspend fun readArchiveHeader(id: DomainId): Pair<MasterBackupEntry, String>? {
-        if (id !in vault.archiveIds()) return null
+    private suspend fun readArchiveHeader(
+        id: DomainId,
+        knownArchiveIds: Set<DomainId>? = null,
+    ): Pair<MasterBackupEntry, String>? {
+        val present = if (knownArchiveIds != null) id in knownArchiveIds else id in vault.archiveIds()
+        if (!present) return null
         val reader = vault.open(id)
         try {
             val entry = readManifest(reader, id)

@@ -31,16 +31,20 @@ internal sealed class AndroidClientJournalBinding : ClientJournalBindingFacts {
     override val pairedActorEnrollmentCommitment: String? get() = null
 
     class Original(val original: AndroidOriginalLocalClient): AndroidClientJournalBinding() {
+        private val trainingSlot =
+            (original.physicalRecordingGate() as? AndroidOriginalPhysicalJournalExecutionGate)?.composition?.slot
+        private val trainingDash = trainingSlot?.let { "-" + it.name.lowercase().replace('_', '-') }.orEmpty()
+        private val trainingDot = trainingSlot?.let { "." + it.name.lowercase().replace('_', '.') }.orEmpty()
         override fun isCurrent(): Boolean = original.isCurrent()
         override fun permitsEnrollment(): Boolean = original.permitsFirstEnrollment()
         override val rootName: String get() = if (original.compositionMode ==
-            com.ukkera.pos.security.LocalSetupCompositionMode.TRAINING) "ukkera-local-client-journals-training-v1"
+            com.ukkera.pos.security.LocalSetupCompositionMode.TRAINING) "ukkera-local-client-journals-training$trainingDash-v1"
             else "ukkera-local-client-journals-v1"
         override val keyAliasNamespace: String get() = if (original.compositionMode ==
-            com.ukkera.pos.security.LocalSetupCompositionMode.TRAINING) "com.ukkera.pos.client-journal.training.v1/"
+            com.ukkera.pos.security.LocalSetupCompositionMode.TRAINING) "com.ukkera.pos.client-journal.training$trainingDot.v1/"
             else "com.ukkera.pos.client-journal.v1/"
         override val headAliasNamespace: String get() = if (original.compositionMode ==
-            com.ukkera.pos.security.LocalSetupCompositionMode.TRAINING) "com.ukkera.pos.client-journal-head.training.v1/"
+            com.ukkera.pos.security.LocalSetupCompositionMode.TRAINING) "com.ukkera.pos.client-journal-head.training$trainingDot.v1/"
             else "com.ukkera.pos.client-journal-head.v1/"
         override val aeadDomain: String get() = "ukkera.android.client-journal-aead/v1"
         override val headDigestDomain: String get() = "ukkera.android.client-journal-head/v1"
@@ -53,18 +57,24 @@ internal sealed class AndroidClientJournalBinding : ClientJournalBindingFacts {
                 protection == original.material.protection)
         }
     }
-    class Employee(val custody: AndroidEmployeeClientCustody, val allocation: NativeEmployeeJournalAllocation): AndroidClientJournalBinding() {
+    class Employee(
+        val custody: AndroidEmployeeClientCustody,
+        val allocation: NativeEmployeeJournalAllocation,
+        private val trainingSlot: com.ukkera.pos.security.LocalTrainingCompositionSlot? = null,
+    ): AndroidClientJournalBinding() {
+        private val trainingDash = trainingSlot?.let { "-" + it.name.lowercase().replace('_', '-') }.orEmpty()
+        private val trainingDot = trainingSlot?.let { "." + it.name.lowercase().replace('_', '.') }.orEmpty()
         init { check(allocation.belongsTo(custody.native) && allocation.originalOpenClaimed()) }
         override fun isCurrent(): Boolean = custody.isCurrent() && allocation.belongsTo(custody.native) && allocation.originalOpenClaimed()
         override fun permitsEnrollment(): Boolean = allocation.action == NativeEmployeeClientJournalAction.ENROLL_EMPLOYEE && isCurrent()
         override val rootName: String get() = if (custody.compositionMode ==
-            com.ukkera.pos.security.LocalSetupCompositionMode.TRAINING) "ukkera-local-employee-intent-journals-training-v1"
+            com.ukkera.pos.security.LocalSetupCompositionMode.TRAINING) "ukkera-local-employee-intent-journals-training$trainingDash-v1"
             else "ukkera-local-employee-intent-journals-v1"
         override val keyAliasNamespace: String get() = if (custody.compositionMode ==
-            com.ukkera.pos.security.LocalSetupCompositionMode.TRAINING) "com.ukkera.pos.employee-intent-journal.training.v1/"
+            com.ukkera.pos.security.LocalSetupCompositionMode.TRAINING) "com.ukkera.pos.employee-intent-journal.training$trainingDot.v1/"
             else "com.ukkera.pos.employee-intent-journal.v1/"
         override val headAliasNamespace: String get() = if (custody.compositionMode ==
-            com.ukkera.pos.security.LocalSetupCompositionMode.TRAINING) "com.ukkera.pos.employee-intent-journal-head.training.v1/"
+            com.ukkera.pos.security.LocalSetupCompositionMode.TRAINING) "com.ukkera.pos.employee-intent-journal-head.training$trainingDot.v1/"
             else "com.ukkera.pos.employee-intent-journal-head.v1/"
         override val aeadDomain: String get() = "ukkera.android.employee-intent-journal-aead/v1"
         override val headDigestDomain: String get() = "ukkera.android.employee-intent-journal-head/v1"

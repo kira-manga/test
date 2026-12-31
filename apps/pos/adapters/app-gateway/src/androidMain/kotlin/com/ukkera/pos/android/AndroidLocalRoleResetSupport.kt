@@ -132,7 +132,6 @@ public object AndroidLocalRoleResetSupport {
         val dashSuffix = slotSuffix(trainingSlot)
         val dotSuffix = if (dashSuffix.isEmpty()) "" else ".$dashSuffix"
         val intentSuffix = if (trainingSlot == null) "" else AndroidTrainingSetupNamespaces.intentStorageSuffix(trainingSlot)
-        val trainingTag = if (trainingSlot == null) "" else "-training"
         val pairedSlotTag = if (dashSuffix.isEmpty()) "" else "-$dashSuffix"
 
         val dirsToDelete = buildList {
@@ -140,8 +139,13 @@ public object AndroidLocalRoleResetSupport {
             add(File(nb, provisionerDirName(trainingSlot)))
             add(File(nb, pairingTargetDirName(trainingSlot)))
             add(File(nb, "ukkera.master-backups$dotSuffix.v1"))
-            add(File(nb, if (trainingSlot == null) LIVE_CLIENT_JOURNALS_DIR else TRAINING_CLIENT_JOURNALS_DIR))
-            add(File(nb, "ukkera-local-employee-intent-journals$trainingTag-v1"))
+            if (trainingSlot == null) {
+                add(File(nb, LIVE_CLIENT_JOURNALS_DIR))
+                add(File(nb, "ukkera-local-employee-intent-journals-v1"))
+            } else {
+                add(File(nb, "ukkera-local-client-journals-training-$dashSuffix-v1"))
+                add(File(nb, "ukkera-local-employee-intent-journals-training-$dashSuffix-v1"))
+            }
             add(File(nb, "ukkera-local-paired-device-credential-journals$pairedSlotTag-v1"))
             add(File(nb, "ukkera-local-paired-device-actor-allocations$pairedSlotTag-v1"))
             add(File(nb, "ukkera-local-paired-device-actor-intent-journals$pairedSlotTag-v1"))
@@ -204,6 +208,7 @@ public object AndroidLocalRoleResetSupport {
             "ukkera.master-backup$dotSuffix.v1",
         )
         // Prefix matching is strictly reserved for namespace prefixes ending in '.' or '/'.
+        val dotSlot = dashSuffix.replace('-', '.')
         val prefixes = if (trainingSlot == null) {
             listOf(
                 "ukkera.self-owned.p1.v1.",
@@ -213,6 +218,16 @@ public object AndroidLocalRoleResetSupport {
                 "ukkera.device-pairing.target.v1.",
                 "com.ukkera.pos.client-journal.v1/",
                 "com.ukkera.pos.client-journal-head.v1/",
+                "com.ukkera.pos.employee-intent-journal.v1/",
+                "com.ukkera.pos.employee-intent-journal-head.v1/",
+                "com.ukkera.pos.paired-device-credential-journal.v1/",
+                "com.ukkera.pos.paired-device-credential-journal-head.v1/",
+                "com.ukkera.pos.paired-device-actor-allocation.v1/",
+                "com.ukkera.pos.paired-device-actor-allocation-head.v1/",
+                "com.ukkera.pos.paired-device-actor-intent-journal.v1/",
+                "com.ukkera.pos.paired-device-actor-intent-journal-head.v1/",
+                "ukkera.rv.v1/",
+                "ukkera.rvh.v1/",
             )
         } else {
             listOf(
@@ -221,8 +236,18 @@ public object AndroidLocalRoleResetSupport {
                 "ukkera.local.$dashSuffix.v1/",
                 "ukkera.local.$dashSuffix.v1.",
                 "ukkera.device-pairing.target.$dashSuffix.v1.",
-                "com.ukkera.pos.client-journal.training.v1/",
-                "com.ukkera.pos.client-journal-head.training.v1/",
+                "com.ukkera.pos.client-journal.training.$dotSlot.v1/",
+                "com.ukkera.pos.client-journal-head.training.$dotSlot.v1/",
+                "com.ukkera.pos.employee-intent-journal.training.$dotSlot.v1/",
+                "com.ukkera.pos.employee-intent-journal-head.training.$dotSlot.v1/",
+                "com.ukkera.pos.paired-device-credential-journal.$dotSlot.v1/",
+                "com.ukkera.pos.paired-device-credential-journal-head.$dotSlot.v1/",
+                "com.ukkera.pos.paired-device-actor-allocation.$dotSlot.v1/",
+                "com.ukkera.pos.paired-device-actor-allocation-head.$dotSlot.v1/",
+                "com.ukkera.pos.paired-device-actor-intent-journal.$dotSlot.v1/",
+                "com.ukkera.pos.paired-device-actor-intent-journal-head.$dotSlot.v1/",
+                "ukkera.rv.$dotSlot.v1/",
+                "ukkera.rvh.$dotSlot.v1/",
             )
         }
         runCatching {

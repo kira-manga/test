@@ -7,6 +7,7 @@ import com.ukkera.pos.types.Money
 import com.ukkera.pos.types.OperationId
 import com.ukkera.pos.types.Quantity
 import com.ukkera.pos.types.UtcInstant
+import com.ukkera.pos.types.checkedAddNonNegative
 
 /**
  * Purchase receiving and quarantine inspection transition engine (#150 / #21).
@@ -88,16 +89,39 @@ public data class PurchaseReceivingLedgerState(
     public val committedInspectionOpDigests: Map<OperationId, String>,
     public val usedInspectionEvidenceIds: Set<DomainId>,
 ) {
-    public fun receivedBaseTotal(allocationId: DomainId): Long =
-        linesByReceiptLineId.values.filter { it.allocationId == allocationId }
-            .sumOf { it.baseReceivedQuantity.scaled }
+    public fun receivedBaseTotal(allocationId: DomainId): Long {
+        var total = 0L
+        for (line in linesByReceiptLineId.values) {
+            if (line.allocationId == allocationId) {
+                total = checkNotNull(checkedAddNonNegative(total, line.baseReceivedQuantity.scaled)) {
+                    "Received base quantity total overflow for allocation $allocationId"
+                }
+            }
+        }
+        return total
+    }
 
-    public fun acceptedBaseTotal(allocationId: DomainId): Long =
-        linesByReceiptLineId.values.filter { it.allocationId == allocationId }
-            .sumOf { it.baseReleasedQuantity.scaled }
+    public fun acceptedBaseTotal(allocationId: DomainId): Long {
+        var total = 0L
+        for (line in linesByReceiptLineId.values) {
+            if (line.allocationId == allocationId) {
+                total = checkNotNull(checkedAddNonNegative(total, line.baseReleasedQuantity.scaled)) {
+                    "Accepted base quantity total overflow for allocation $allocationId"
+                }
+            }
+        }
+        return total
+    }
 
-    public fun quarantinedRemainingTotal(): Long =
-        linesByReceiptLineId.values.sumOf { it.baseQuarantinedRemaining.scaled }
+    public fun quarantinedRemainingTotal(): Long {
+        var total = 0L
+        for (line in linesByReceiptLineId.values) {
+            total = checkNotNull(checkedAddNonNegative(total, line.baseQuarantinedRemaining.scaled)) {
+                "Quarantined remaining quantity total overflow"
+            }
+        }
+        return total
+    }
 
     public fun hasPendingQuarantine(): Boolean =
         linesByReceiptLineId.values.any { it.baseQuarantinedRemaining.scaled > 0L }
@@ -321,6 +345,16 @@ public object PurchaseReceivingInspectionEngine {
         state: PurchaseReceivingLedgerState,
         invoice: PurchaseInvoiceV1,
     ): Result<Money> {
+        if (invoice.orderId != state.order.id) {
+            return Result.failure(
+                IllegalStateException("Invoice orderId (${invoice.orderId}) does not match ledger order (${state.order.id})"),
+            )
+        }
+        if (invoice.supplierId != state.order.supplierId) {
+            return Result.failure(
+                IllegalStateException("Invoice supplierId (${invoice.supplierId}) does not match ledger order supplier (${state.order.supplierId})"),
+            )
+        }
         val discrepancies = purchaseDiscrepancies(state.order, invoice)
         if (PurchaseDiscrepancyV1.CHARGE_MATCH_REQUIRED in discrepancies) {
             return Result.failure(IllegalStateException("Unresolved purchase charges block payable eligibility"))
@@ -375,11 +409,6 @@ public object PurchaseReceivingInspectionEngine {
             "${r.inspectedAt.canonicalString()}|${r.reasonCode}"
         return purchasingInventorySha256Hex(text)
     }
-}
-
-private fun checkedAddNonNegative(a: Long, b: Long): Long? {
-    if (a < 0L || b < 0L || a > Long.MAX_VALUE - b) return null
-    return a + b
 }
 
 internal fun purchasingInventorySha256Hex(text: String): String = CanonicalSha256.digestHex(text)

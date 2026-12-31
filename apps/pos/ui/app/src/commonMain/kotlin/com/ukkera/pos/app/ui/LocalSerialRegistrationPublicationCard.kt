@@ -161,6 +161,9 @@ internal fun LocalSerialRegistrationPublicationCard(runtime: UkkeraRuntime, toke
     var skuPickerVisible by remember(identity) { mutableStateOf(false) }
     var skuOptions by remember(identity) { mutableStateOf<List<PosPickerOption<LocalRecord>>>(emptyList()) }
     var skuOptionsLoading by remember(identity) { mutableStateOf(false) }
+    var skuLoadingMore by remember(identity) { mutableStateOf(false) }
+    var skuNextCursor by remember(identity) { mutableStateOf<String?>(null) }
+    var skuSearchQuery by remember(identity) { mutableStateOf("") }
     var selectedSkuLabel by remember(identity) { mutableStateOf<String?>(null) }
     var page by remember(identity) { mutableIntStateOf(0) }
     var editor by drafts.editor
@@ -168,15 +171,17 @@ internal fun LocalSerialRegistrationPublicationCard(runtime: UkkeraRuntime, toke
     var held by drafts.approvalHeld
     val effectiveRegistrationId = editor.registrationId.ifBlank { generatedRegistrationId.value }
 
-    LaunchedEffect(skuPickerVisible, session, attachment) {
-        if (!skuPickerVisible) return@LaunchedEffect
-        skuOptionsLoading = true
-        val loaded = runCatching {
-            session.workflows.read(LocalWorkflowQuery(LocalWorkflow.CATALOG))
-        }.onFailure { if (it is CancellationException) throw it }.getOrNull()
-        val skus = (loaded as? LocalReadResult.Available)?.page?.records.orEmpty()
-            .filter { it.reference.kind == LocalRecordKind.SKU }
-        skuOptions = skus.map { rec ->
+    fun toSerialPickerOptions(records: List<LocalRecord>): List<PosPickerOption<LocalRecord>> {
+        val allSkus = records.filter { it.reference.kind == LocalRecordKind.SKU }
+        val serialMarked = allSkus.filter { rec ->
+            rec.values.any { v ->
+                val lbl = v.label.english.lowercase()
+                val valEn = v.value.english.lowercase()
+                (lbl.contains("track") && valEn.contains("serial")) || valEn == "serial"
+            }
+        }
+        val effective = if (serialMarked.isNotEmpty()) serialMarked else allSkus
+        return effective.map { rec ->
             PosPickerOption(
                 id = rec.reference.id.value,
                 value = rec,
@@ -185,6 +190,23 @@ internal fun LocalSerialRegistrationPublicationCard(runtime: UkkeraRuntime, toke
                 badge = rec.status?.let { language.text(it) },
             )
         }
+    }
+
+    LaunchedEffect(skuPickerVisible, skuSearchQuery, session, attachment) {
+        if (!skuPickerVisible) return@LaunchedEffect
+        if (skuSearchQuery.isNotBlank()) kotlinx.coroutines.delay(250)
+        skuOptionsLoading = true
+        val loaded = runCatching {
+            session.workflows.read(
+                LocalWorkflowQuery(
+                    LocalWorkflow.CATALOG,
+                    search = skuSearchQuery.trim(),
+                ),
+            )
+        }.onFailure { if (it is CancellationException) throw it }.getOrNull()
+        val availablePage = (loaded as? LocalReadResult.Available)?.page
+        skuOptions = toSerialPickerOptions(availablePage?.records.orEmpty())
+        skuNextCursor = availablePage?.nextCursor
         skuOptionsLoading = false
     }
 
@@ -290,7 +312,9 @@ internal fun LocalSerialRegistrationPublicationCard(runtime: UkkeraRuntime, toke
             }
         }
     }
-    SideEffect { if (owns()) latestGuard(drafts.hasDraft || review != null, working) }
+    LaunchedEffect(drafts.hasDraft, review != null, working) {
+        if (owns()) latestGuard(drafts.hasDraft || review != null, working)
+    }
     var statusRequested by remember(identity) { mutableStateOf(false) }
     fun readStatus() {
         if (!owns() || !runtime.navigator.isStructurallyCurrent(latestToken) || working || !latestParent) return
@@ -673,7 +697,37 @@ internal fun LocalSerialRegistrationPublicationCard(runtime: UkkeraRuntime, toke
             }
         },
         onDismissRequest = { skuPickerVisible = false },
+        query = skuSearchQuery,
+        onQueryChange = { skuSearchQuery = it },
         loading = skuOptionsLoading,
+        hasMore = skuNextCursor != null,
+        loadingMore = skuLoadingMore,
+        onLoadMore = {
+            val cursor = skuNextCursor ?: return@PosSearchablePickerSheet
+            if (skuLoadingMore || skuOptionsLoading) return@PosSearchablePickerSheet
+            skuLoadingMore = true
+            fallbackScope.launch {
+                try {
+                    val loaded = runCatching {
+                        session.workflows.read(
+                            LocalWorkflowQuery(
+                                LocalWorkflow.CATALOG,
+                                search = skuSearchQuery.trim(),
+                                cursor = cursor,
+                            ),
+                        )
+                    }.onFailure { if (it is CancellationException) throw it }.getOrNull()
+                    val availablePage = (loaded as? LocalReadResult.Available)?.page
+                    if (availablePage != null) {
+                        val nextOpts = toSerialPickerOptions(availablePage.records)
+                        skuOptions = (skuOptions + nextOpts).distinctBy { it.id }
+                        skuNextCursor = availablePage.nextCursor
+                    }
+                } finally {
+                    skuLoadingMore = false
+                }
+            }
+        },
         emptyTitle = posText(Res.string.pos_w12_b3_no_serial_products_en, Res.string.pos_w12_b3_no_serial_products_ar),
     )
 }

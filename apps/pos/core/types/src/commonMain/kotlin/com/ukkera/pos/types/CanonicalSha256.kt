@@ -1,8 +1,8 @@
 package com.ukkera.pos.types
 
 /**
- * Shared pure-Kotlin SHA-256 hex digest helper for canonical domain idempotency digests in
- * `commonMain` modules that depend only on `:core:types`.
+ * Shared pure-Kotlin FIPS 180-4 SHA-256 helper (single-shot and streaming [Hasher]) for canonical
+ * domain idempotency and chunk verification digests in `commonMain` modules that depend on `:core:types`.
  */
 public object CanonicalSha256 {
     private val K: IntArray = intArrayOf(
@@ -17,60 +17,115 @@ public object CanonicalSha256 {
     )
     private const val HEX_DIGITS: String = "0123456789abcdef"
 
-    public fun digestHex(text: String): String = digestHex(text.encodeToByteArray())
+    /** Streaming FIPS 180-4 SHA-256 hasher for bounded chunk verification without full buffering. */
+    public class Hasher {
+        private val h: IntArray = intArrayOf(
+            0x6a09e667, -0x4498517b, 0x3c6ef372, -0x5ab00ac6,
+            0x510e527f, -0x64fa9774, 0x1f83d9ab, 0x5be0cd19,
+        )
+        private val block: ByteArray = ByteArray(64)
+        private var blockSize: Int = 0
+        private var totalBytes: Long = 0L
+        private val w: IntArray = IntArray(64)
+        private var finalized: Boolean = false
 
-    public fun digestHex(input: ByteArray): String {
-        var h0 = 0x6a09e667
-        var h1 = -0x4498517b
-        var h2 = 0x3c6ef372
-        var h3 = -0x5ab00ac6
-        var h4 = 0x510e527f
-        var h5 = -0x64fa9774
-        var h6 = 0x1f83d9ab
-        var h7 = 0x5be0cd19
-        val bitLen = input.size.toLong() * 8L
-        val padLen = ((56 - (input.size + 1) % 64) + 64) % 64
-        val msg = ByteArray(input.size + 1 + padLen + 8)
-        input.copyInto(msg)
-        msg[input.size] = 0x80.toByte()
-        for (i in 0 until 8) {
-            msg[msg.size - 8 + i] = ((bitLen ushr ((7 - i) * 8)) and 0xffL).toByte()
+        public fun update(bytes: ByteArray, offset: Int = 0, length: Int = bytes.size - offset) {
+            check(!finalized) { "SHA-256 hasher already finalized" }
+            require(offset >= 0 && length >= 0 && offset <= bytes.size - length) {
+                "Invalid SHA-256 slice offset=$offset length=$length size=${bytes.size}"
+            }
+            var index = offset
+            val end = offset + length
+            while (index < end) {
+                val take = minOf(64 - blockSize, end - index)
+                bytes.copyInto(block, destinationOffset = blockSize, startIndex = index, endIndex = index + take)
+                blockSize += take
+                index += take
+                if (blockSize == 64) {
+                    compress()
+                    blockSize = 0
+                }
+            }
+            totalBytes += length
         }
-        val w = IntArray(64)
-        var off = 0
-        while (off < msg.size) {
+
+        public fun update(text: String) {
+            update(text.encodeToByteArray())
+        }
+
+        public fun digestBytes(): ByteArray {
+            finalizeHash()
+            val out = ByteArray(32)
+            for (i in 0 until 8) {
+                val v = h[i]
+                out[i * 4] = ((v ushr 24) and 0xff).toByte()
+                out[i * 4 + 1] = ((v ushr 16) and 0xff).toByte()
+                out[i * 4 + 2] = ((v ushr 8) and 0xff).toByte()
+                out[i * 4 + 3] = (v and 0xff).toByte()
+            }
+            return out
+        }
+
+        public fun digestHex(): String {
+            finalizeHash()
+            val out = CharArray(64)
+            for (i in 0 until 8) {
+                val v = h[i]
+                for (n in 0 until 8) {
+                    out[i * 8 + n] = HEX_DIGITS[(v ushr ((7 - n) * 4)) and 0xf]
+                }
+            }
+            return out.concatToString()
+        }
+
+        private fun finalizeHash() {
+            check(!finalized) { "SHA-256 hasher already finalized" }
+            val bitLen = totalBytes * 8L
+            block[blockSize++] = 0x80.toByte()
+            if (blockSize > 56) {
+                while (blockSize < 64) block[blockSize++] = 0
+                compress()
+                blockSize = 0
+            }
+            while (blockSize < 56) block[blockSize++] = 0
+            for (i in 0 until 8) {
+                block[56 + i] = ((bitLen ushr ((7 - i) * 8)) and 0xffL).toByte()
+            }
+            compress()
+            blockSize = 0
+            finalized = true
+        }
+
+        private fun compress() {
             for (i in 0 until 16) {
-                val j = off + i * 4
-                w[i] = ((msg[j].toInt() and 0xff) shl 24) or
-                    ((msg[j + 1].toInt() and 0xff) shl 16) or
-                    ((msg[j + 2].toInt() and 0xff) shl 8) or
-                    (msg[j + 3].toInt() and 0xff)
+                val j = i * 4
+                w[i] = ((block[j].toInt() and 0xff) shl 24) or
+                    ((block[j + 1].toInt() and 0xff) shl 16) or
+                    ((block[j + 2].toInt() and 0xff) shl 8) or
+                    (block[j + 3].toInt() and 0xff)
             }
             for (i in 16 until 64) {
                 val s0 = w[i - 15].rotateRight(7) xor w[i - 15].rotateRight(18) xor (w[i - 15] ushr 3)
                 val s1 = w[i - 2].rotateRight(17) xor w[i - 2].rotateRight(19) xor (w[i - 2] ushr 10)
                 w[i] = w[i - 16] + s0 + w[i - 7] + s1
             }
-            var a = h0; var b = h1; var c = h2; var d = h3
-            var e = h4; var f = h5; var g = h6; var h = h7
+            var a = h[0]; var b = h[1]; var c = h[2]; var d = h[3]
+            var e = h[4]; var f = h[5]; var g = h[6]; var hh = h[7]
             for (i in 0 until 64) {
                 val s1 = e.rotateRight(6) xor e.rotateRight(11) xor e.rotateRight(25)
                 val ch = (e and f) xor (e.inv() and g)
-                val t1 = h + s1 + ch + K[i] + w[i]
+                val t1 = hh + s1 + ch + K[i] + w[i]
                 val s0 = a.rotateRight(2) xor a.rotateRight(13) xor a.rotateRight(22)
                 val maj = (a and b) xor (a and c) xor (b and c)
                 val t2 = s0 + maj
-                h = g; g = f; f = e; e = d + t1; d = c; c = b; b = a; a = t1 + t2
+                hh = g; g = f; f = e; e = d + t1; d = c; c = b; b = a; a = t1 + t2
             }
-            h0 += a; h1 += b; h2 += c; h3 += d; h4 += e; h5 += f; h6 += g; h7 += h
-            off += 64
+            h[0] += a; h[1] += b; h[2] += c; h[3] += d
+            h[4] += e; h[5] += f; h[6] += g; h[7] += hh
         }
-        val out = CharArray(64)
-        val hs = intArrayOf(h0, h1, h2, h3, h4, h5, h6, h7)
-        for (i in 0 until 8) {
-            val v = hs[i]
-            for (n in 0 until 8) out[i * 8 + n] = HEX_DIGITS[(v ushr ((7 - n) * 4)) and 0xf]
-        }
-        return out.concatToString()
     }
+
+    public fun digestHex(text: String): String = digestHex(text.encodeToByteArray())
+
+    public fun digestHex(input: ByteArray): String = Hasher().apply { update(input) }.digestHex()
 }

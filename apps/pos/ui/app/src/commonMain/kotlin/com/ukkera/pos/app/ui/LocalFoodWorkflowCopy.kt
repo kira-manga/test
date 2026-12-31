@@ -155,7 +155,7 @@ internal fun foodCollectionStatusText(status: String): LocalText = when (status)
     "COVERED" -> posLocalText(Res.string.pos_food_fully_collected_not_finalized_en, Res.string.pos_food_fully_collected_not_finalized_ar)
     "FINALIZED_PAID" -> posLocalText(Res.string.pos_food_paid_sale_retained_en, Res.string.pos_food_paid_sale_retained_ar)
     "CANCELLED_REFUND_OBLIGATION" -> posLocalText(Res.string.pos_food_cancelled_refund_obligation_retained_en, Res.string.pos_food_cancelled_refund_obligation_retained_ar)
-    else -> error("food.collection.status")
+    else -> LocalText(status, status)
 }
 internal fun foodPreparationText(value: LocalFoodPreparation): LocalText = when (value) {
     LocalFoodPreparation.NOT_SENT -> posLocalText(Res.string.pos_food_not_sent_to_kitchen_en, Res.string.pos_food_not_sent_to_kitchen_ar)
@@ -187,5 +187,5 @@ internal fun foodChannelText(channel: String): LocalText = when (channel) {
 }
 
 internal fun foodDeliveryDraftNoticeText(): LocalText = posLocalText(Res.string.pos_food_delivery_draft_only_item_quotations_en, Res.string.pos_food_delivery_draft_only_item_quotations_ar)
-internal fun AppLanguage.foodQuantity(quantity: Quantity): String = digits(foodFixedDecimal(quantity.scaled, quantity.scale))
-internal fun AppLanguage.foodMoney(money: Money): String = "\u2066${digits(foodFixedDecimal(money.minor, money.currency.fractionDigits))}\u2069 ${money.currency.name}"
+internal fun AppLanguage.foodQuantity(quantity: Quantity): String = digits(formatFixedDecimal(quantity.scaled, quantity.scale))
+internal fun AppLanguage.foodMoney(money: Money): String = "\u2066${digits(formatFixedDecimal(money.minor, money.currency.fractionDigits))}\u2069 ${money.currency.name}"

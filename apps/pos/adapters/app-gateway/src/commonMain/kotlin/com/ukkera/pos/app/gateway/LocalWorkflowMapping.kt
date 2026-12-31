@@ -690,7 +690,7 @@ internal suspend fun continuationHint(access: GatewayAccess, entry: StoredClient
             is LocalStockRelationalCommand.RecordInterBranchReceipt -> req.request.receiptEvidence.commit.fact.dispatch.transferId
             is LocalStockRelationalCommand.SettleInterBranchShortage -> req.request.transferId
             is LocalStockRelationalCommand.Expire -> req.sweepId
-            is LocalStockRelationalCommand.AdjustReceiptCost -> req.request.adjustmentId
+            is LocalStockRelationalCommand.AdjustReceiptCost -> req.request.skuId
             else -> return false
         }
         return access.allow(entry.localAction, target)
@@ -1235,6 +1235,14 @@ internal class InputValues(
         null -> null
         is LocalScalarValue.Decimal -> value.canonical
         else -> invalid(field)
+    }
+    fun quantity(field: LocalField, unitId: DomainId, scale: Int, positiveOnly: Boolean = true): Quantity = try {
+        val parsed = Quantity.parse(unitId, decimal(field), scale)
+        if (positiveOnly) parsed.requirePositive() else if (parsed.scaled < 0L) invalid(field) else parsed
+    } catch (_: IllegalArgumentException) {
+        invalid(field)
+    } catch (_: ArithmeticException) {
+        invalid(field)
     }
     fun money(field: LocalField, currency: Currency = defaultCurrency): Money = moneyValue(field, decimal(field), currency)
     fun optionalMoney(field: LocalField, currency: Currency = defaultCurrency): Money? = when (val value = take(field, true)) {

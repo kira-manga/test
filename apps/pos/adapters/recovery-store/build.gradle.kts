@@ -24,12 +24,9 @@ kotlin {
     applyDefaultHierarchyTemplate()
     sourceSets {
         // Shared JVM desktop + Android Master backup adapters (JCA AEAD, files, SQLite observation).
-        val jcaMain by creating { dependsOn(commonMain.get()) }
+        val jcaMain = create("jcaMain") { dependsOn(commonMain.get()) }
         jvmMain.get().dependsOn(jcaMain)
         androidMain.get().dependsOn(jcaMain)
-        jcaMain.dependencies {
-            implementation(libs.coroutines.core)
-        }
         jvmMain.dependencies {
             implementation(libs.jna)
         }
@@ -47,3 +44,5 @@ kotlin {
         jvmTest.dependencies { implementation(kotlin("test-junit")) }
     }
 }
+
+tasks.withType<Test>().configureEach { maxHeapSize = "256m" }

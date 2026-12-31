@@ -2,6 +2,8 @@ package com.ukkera.pos.inventory
 
 import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.DomainId
+import com.ukkera.pos.types.JsonEnvelopeBounds
+import com.ukkera.pos.types.JsonEnvelopeViolation
 import com.ukkera.pos.types.Money
 import com.ukkera.pos.types.OperationId
 import com.ukkera.pos.types.Quantity
@@ -438,38 +440,21 @@ private fun <T> decode(encoded: String, serializer: KSerializer<T>): T = checked
 }
 
 private fun boundLocalInventoryJson(text: String) {
-    inventorySnapshotCheck(text.length <= InventoryRecordCodec.MAX_BYTES, InventorySnapshotFailure.TOO_LARGE)
-    inventorySnapshotCheck(text.encodeToByteArray(throwOnInvalidSequence = true).size <= InventoryRecordCodec.MAX_BYTES,
-        InventorySnapshotFailure.TOO_LARGE)
-    var quoted = false
-    var escaped = false
-    var containers = 0
-    val stack = mutableListOf<Pair<Char, Int>>()
-    for (character in text) {
-        if (quoted) {
-            if (escaped) escaped = false
-            else if (character == '\\') escaped = true
-            else if (character == '"') quoted = false
-        } else when (character) {
-            '"' -> quoted = true
-            '{', '[' -> {
-                inventorySnapshotCheck(stack.size < InventorySnapshotCodec.MAX_JSON_DEPTH && ++containers <= InventorySnapshotCodec.MAX_JSON_CONTAINERS,
-                    InventorySnapshotFailure.TOO_LARGE)
-                stack += character to 0
-            }
-            '}', ']' -> {
-                inventorySnapshotCheck(stack.isNotEmpty() && stack.last().first == if (character == '}') '{' else '[',
-                    InventorySnapshotFailure.MALFORMED)
-                stack.removeAt(stack.lastIndex)
-            }
-            ',' -> if (stack.isNotEmpty() && stack.last().first == '[') {
-                val count = stack.last().second + 1
-                inventorySnapshotCheck(count < InventorySnapshotCodec.MAX_ARRAY_ENTRIES, InventorySnapshotFailure.TOO_LARGE)
-                stack[stack.lastIndex] = '[' to count
-            }
-        }
+    val violation = JsonEnvelopeBounds.check(
+        encoded = text,
+        maxUtf8Bytes = InventoryRecordCodec.MAX_BYTES,
+        maxDepth = InventorySnapshotCodec.MAX_JSON_DEPTH,
+        maxArrayElements = InventorySnapshotCodec.MAX_ARRAY_ENTRIES,
+        maxContainers = InventorySnapshotCodec.MAX_JSON_CONTAINERS,
+    ) ?: return
+    val failure = when (violation) {
+        JsonEnvelopeViolation.MALFORMED_UTF16,
+        JsonEnvelopeViolation.INVALID_NESTING,
+        JsonEnvelopeViolation.INCOMPLETE_JSON,
+        -> InventorySnapshotFailure.MALFORMED
+        else -> InventorySnapshotFailure.TOO_LARGE
     }
-    inventorySnapshotCheck(!quoted && stack.isEmpty(), InventorySnapshotFailure.MALFORMED)
+    throw InventorySnapshotRejectedException(failure)
 }
 
 @Serializable private data class LocalStoredPosition(val version: Int, val position: StoredPosition)

@@ -8,11 +8,9 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -342,6 +340,7 @@ internal fun LocalCompanyCatalogPublicationCard(
                     onClick = {
                         if (callbackCurrent() && ready && mayStartNew && status?.mayPrepareNewItem == true) {
                             val canonicalEachId = canonicalStandardUnitId(session.display.companyId, "EA")
+                            val branchCurrency = session.display.branchCurrency
                             editor = CompanySkuEditor(
                                 baseUnitId = canonicalEachId,
                                 baseUnitIdentity = canonicalEachId.value,
@@ -353,6 +352,7 @@ internal fun LocalCompanyCatalogPublicationCard(
                                 taxPercent = "14",
                                 inclusion = LocalCompanyPriceTaxInclusion.INCLUDED,
                                 canPurchase = true,
+                                currency = branchCurrency,
                             )
                             review = null; completed = null; headSecret = ""; approvedExact = false
                             retainedActionId = null
@@ -370,16 +370,25 @@ internal fun LocalCompanyCatalogPublicationCard(
             }
 
             editor?.let { draft ->
-                CompanySkuEditorForm(draft, session.display.companyId, ready && !draft.frozen, edit = { changed ->
-                    if (callbackCurrent() && ready && !draft.frozen) { editor = changed; syncGuard() }
-                })
+                val branchCurrency = session.display.branchCurrency
+                val foodWorkflowEnabled = session.display.uiHints.allowedWorkflows?.contains(LocalWorkflow.FOOD) != false
+                CompanySkuEditorForm(
+                    value = draft,
+                    companyId = session.display.companyId,
+                    enabled = ready && !draft.frozen,
+                    branchCurrency = branchCurrency,
+                    foodWorkflowEnabled = foodWorkflowEnabled,
+                    edit = { changed ->
+                        if (callbackCurrent() && ready && !draft.frozen) { editor = changed; syncGuard() }
+                    },
+                )
                 if (!draft.complete && !draft.frozen) {
                     val missingIssues = draft.missingReasons()
                     val missingLabels = missingIssues.map { issue ->
                         when (issue) {
                             CompanySkuValidationIssue.NAME -> posText(Res.string.pos_admin_product_name_english_en, Res.string.pos_admin_product_name_english_ar)
                             CompanySkuValidationIssue.SKU_CODE -> posText(Res.string.pos_admin_sku_code_e_g_water01_en, Res.string.pos_admin_sku_code_e_g_water01_ar)
-                            CompanySkuValidationIssue.PRICE -> posText(Res.string.pos_admin_selling_price_egp_en, Res.string.pos_admin_selling_price_egp_ar)
+                            CompanySkuValidationIssue.PRICE -> posText(Res.string.pos_r2_currency_selling_price_en, Res.string.pos_r2_currency_selling_price_ar, language.currencyLabel(branchCurrency))
                             CompanySkuValidationIssue.TAX -> posText(Res.string.pos_admin_tax_en, Res.string.pos_admin_tax_ar)
                             CompanySkuValidationIssue.TAX_CONFIRM -> posText(Res.string.pos_admin_i_confirm_the_tax_rate_and_price_inc_en, Res.string.pos_admin_i_confirm_the_tax_rate_and_price_inc_ar)
                             CompanySkuValidationIssue.UNIT -> posText(Res.string.pos_workflow_full_form_field_unit_en, Res.string.pos_workflow_full_form_field_unit_ar)
@@ -799,12 +808,13 @@ internal data class CompanySkuEditor(
     val depositAmount: String = "",
     val depositLiabilityMappingId: String = "",
     val depositTaxCategoryId: String = "",
+    val currency: Currency = Currency.EGP,
 ) {
     val canAddContainerDeposit: Boolean get() = template == CompanySkuTemplate.RETAIL &&
         tracking == LocalCompanyStockTracking.QUANTITY && quantityScale == 0 && unitDimension == UnitDimension.COUNT
 
     private fun containerDeposit(): LocalCompanyContainerDepositDraft? {
-        val amount = parseRetailMoney(normalizeLocalNumber(depositAmount).trim(), Currency.EGP)?.takeIf { it.minor > 0 } ?: return null
+        val amount = parseRetailMoney(normalizeLocalNumber(depositAmount).trim(), currency)?.takeIf { it.minor > 0 } ?: return null
         return try {
             LocalCompanyContainerDepositDraft(amount, DomainId(depositLiabilityMappingId), DomainId(depositTaxCategoryId))
         } catch (_: IllegalArgumentException) { null }
@@ -948,14 +958,31 @@ private fun validOptionalReturnPromiseDays(content: String, minimum: Int, maximu
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun CompanySkuEditorForm(value: CompanySkuEditor, companyId: DomainId, enabled: Boolean, edit: (CompanySkuEditor) -> Unit) {
+private fun CompanySkuEditorForm(
+    value: CompanySkuEditor,
+    companyId: DomainId,
+    enabled: Boolean,
+    branchCurrency: Currency = value.currency,
+    foodWorkflowEnabled: Boolean = true,
+    edit: (CompanySkuEditor) -> Unit,
+) {
     val language = LocalAppLanguage.current
 
     // --- SIMPLE RETAIL PRODUCT FORM (EVERYDAY STORE OWNER FIELDS ONLY) ---
     CompanyField(posText(Res.string.pos_admin_product_name_english_en, Res.string.pos_admin_product_name_english_ar), value.englishName, 160, enabled) { edit(value.copy(englishName = it)) }
     CompanyField(posText(Res.string.pos_admin_product_name_arabic_optional_en, Res.string.pos_admin_product_name_arabic_optional_ar), value.arabicName, 160, enabled) { edit(value.copy(arabicName = it)) }
 
-    CompanyField(posText(Res.string.pos_admin_selling_price_egp_en, Res.string.pos_admin_selling_price_egp_ar), value.price, 64, enabled, decimal = true) { edit(value.copy(price = it)) }
+    CompanyField(
+        posText(
+            Res.string.pos_r2_currency_selling_price_en,
+            Res.string.pos_r2_currency_selling_price_ar,
+            language.currencyLabel(branchCurrency),
+        ),
+        value.price,
+        64,
+        enabled,
+        decimal = true,
+    ) { edit(value.copy(price = it)) }
 
     Text(posText(Res.string.pos_admin_sold_by_unit_en, Res.string.pos_admin_sold_by_unit_ar), style = MaterialTheme.typography.labelMedium, color = Muted)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1059,17 +1086,44 @@ private fun CompanySkuEditorForm(value: CompanySkuEditor, companyId: DomainId, e
         subtitle = posText(Res.string.pos_admin_product_type_variants_custom_tax_pac_en, Res.string.pos_admin_product_type_variants_custom_tax_pac_ar),
         initiallyExpanded = advancedActive,
     ) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            CompanySkuTemplate.entries.forEach { template ->
-                FilterChip(value.template == template, { edit(value.copy(template = template, canPurchase = template == CompanySkuTemplate.INGREDIENT,
-                    tracking = if (template == CompanySkuTemplate.FOOD_OUTPUT || template == CompanySkuTemplate.INGREDIENT && value.tracking == LocalCompanyStockTracking.SERIAL)
-                        LocalCompanyStockTracking.QUANTITY else value.tracking, requiresExpiry = value.requiresExpiry && template != CompanySkuTemplate.FOOD_OUTPUT)) },
-                    enabled = enabled && (!(value.returnPromiseEnabled || value.containerDepositEnabled) || template == CompanySkuTemplate.RETAIL),
-                    label = { Text(when (template) {
-                        CompanySkuTemplate.RETAIL -> posText(Res.string.pos_admin_retail_stocked_sku_en, Res.string.pos_admin_retail_stocked_sku_ar)
-                        CompanySkuTemplate.INGREDIENT -> posText(Res.string.pos_admin_raw_ingredient_en, Res.string.pos_admin_raw_ingredient_ar)
-                        CompanySkuTemplate.FOOD_OUTPUT -> posText(Res.string.pos_admin_made_to_order_output_en, Res.string.pos_admin_made_to_order_output_ar)
-                    }) }, modifier = Modifier.touchTarget())
+        val visibleTemplates = remember(foodWorkflowEnabled, value.template) {
+            if (foodWorkflowEnabled) CompanySkuTemplate.entries
+            else CompanySkuTemplate.entries.filter { it == CompanySkuTemplate.RETAIL || it == value.template }
+        }
+        if (visibleTemplates.size > 1) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                visibleTemplates.forEach { template ->
+                    FilterChip(
+                        value.template == template,
+                        {
+                            val nextCanPurchase = when (template) {
+                                CompanySkuTemplate.INGREDIENT -> true
+                                CompanySkuTemplate.FOOD_OUTPUT -> false
+                                CompanySkuTemplate.RETAIL -> value.canPurchase
+                            }
+                            edit(
+                                value.copy(
+                                    template = template,
+                                    canPurchase = nextCanPurchase,
+                                    tracking = if (template == CompanySkuTemplate.FOOD_OUTPUT || template == CompanySkuTemplate.INGREDIENT && value.tracking == LocalCompanyStockTracking.SERIAL)
+                                        LocalCompanyStockTracking.QUANTITY else value.tracking,
+                                    requiresExpiry = value.requiresExpiry && template != CompanySkuTemplate.FOOD_OUTPUT,
+                                ),
+                            )
+                        },
+                        enabled = enabled && (!(value.returnPromiseEnabled || value.containerDepositEnabled) || template == CompanySkuTemplate.RETAIL),
+                        label = {
+                            Text(
+                                when (template) {
+                                    CompanySkuTemplate.RETAIL -> posText(Res.string.pos_admin_retail_stocked_sku_en, Res.string.pos_admin_retail_stocked_sku_ar)
+                                    CompanySkuTemplate.INGREDIENT -> posText(Res.string.pos_admin_raw_ingredient_en, Res.string.pos_admin_raw_ingredient_ar)
+                                    CompanySkuTemplate.FOOD_OUTPUT -> posText(Res.string.pos_admin_made_to_order_output_en, Res.string.pos_admin_made_to_order_output_ar)
+                                },
+                            )
+                        },
+                        modifier = Modifier.touchTarget(),
+                    )
+                }
             }
         }
         val showBaseUnitSupport = remember(value.publicationId) {
@@ -1376,24 +1430,31 @@ private fun CompanyField(title: String, content: String, bound: Int, enabled: Bo
         decimal -> KeyboardType.Decimal
         else -> KeyboardType.Text
     }
-    OutlinedTextField(content, { if (it.length <= bound) change(it) }, label = { Text(title) }, enabled = enabled,
-        singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
-        modifier = Modifier.fillMaxWidth())
+    PosTextField(
+        value = content,
+        label = title,
+        onChange = change,
+        keyboard = keyboardType,
+        enabled = enabled,
+        maxLength = bound,
+    )
 }
 
 @Composable
 private fun CompanyOptionalDaysField(title: String, content: String, enabled: Boolean, invalid: Boolean,
     change: (String) -> Unit) {
-    OutlinedTextField(content, { if (it.length <= 64) change(it) }, label = { Text(title) }, enabled = enabled,
-        isError = invalid, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-        modifier = Modifier.fillMaxWidth())
+    PosTextField(
+        value = content,
+        label = title,
+        onChange = change,
+        keyboard = KeyboardType.Number,
+        enabled = enabled,
+        maxLength = 64,
+        isError = invalid,
+    )
 }
 
 @Composable
 private fun CompanyCheck(label: String, checked: Boolean, enabled: Boolean, changed: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).touchTarget().toggleable(checked, enabled = enabled, role = Role.Checkbox, onValueChange = changed),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Checkbox(checked, onCheckedChange = null, enabled = enabled)
-        Text(label, modifier = Modifier.weight(1f))
-    }
+    PosCheckboxRow(label = label, checked = checked, onCheckedChange = changed, enabled = enabled)
 }

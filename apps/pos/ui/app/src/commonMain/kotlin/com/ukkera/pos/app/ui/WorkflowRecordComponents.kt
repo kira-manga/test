@@ -490,12 +490,13 @@ internal fun ConfirmRow(label: String, checked: Boolean, enabled: Boolean, chang
 @Composable
 internal fun ConfirmRow(label: String, checked: Boolean, enabled: Boolean, validationError: String?,
     change: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).touchTarget().semantics { validationError?.let { error(it) } }
-        .toggleable(value = checked, enabled = enabled, role = Role.Checkbox, onValueChange = change),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Checkbox(checked = checked, onCheckedChange = null, enabled = enabled)
-        Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-    }
+    PosCheckboxRow(
+        label = label,
+        checked = checked,
+        onCheckedChange = change,
+        enabled = enabled,
+        modifier = Modifier.semantics { validationError?.let { error(it) } },
+    )
 }
 
 @OptIn(ExperimentalLayoutApi::class)

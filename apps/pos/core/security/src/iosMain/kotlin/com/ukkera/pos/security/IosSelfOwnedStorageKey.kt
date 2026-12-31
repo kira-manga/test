@@ -66,6 +66,7 @@ import platform.Security.kSecReturnData
 import platform.Security.kSecUseAuthenticationUI
 import platform.Security.kSecUseAuthenticationUIFail
 import platform.Security.kSecValueData
+import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * Genuine iPhone/iPad Data Protection Keychain symmetric custody for AES-256-GCM storage keys
@@ -325,6 +326,8 @@ public class IosSelfOwnedStorageKey private constructor(
             }
             val rawKey = try {
                 acquireKeyBytesCopy()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (_: Throwable) {
                 return PepperMacResult.Unavailable(ProtectedKeyFailure.KEY_UNAVAILABLE)
             }
@@ -339,6 +342,8 @@ public class IosSelfOwnedStorageKey private constructor(
                 } finally {
                     tag.fill(0)
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (_: Throwable) {
                 PepperMacResult.Unavailable(ProtectedKeyFailure.PROVIDER_FAILURE)
             } finally {

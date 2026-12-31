@@ -29,41 +29,6 @@ internal interface SelfOwnedOriginalPlatform {
         environment: SelfOwnedOriginalEnvironment, readIdentity: Any?): SelfOwnedReceiptMembershipStore
 }
 
-/**
- * OS-observed installed target, boot and principal facts captured once per native lifetime. The
- * platform selects the format through these facts alone ([originalFormat]): Android supplies its
- * legacy target, boot count and application UID; Windows/macOS supply a native target binding,
- * the boot-ordinal ledger of the actual boot session and the actual SID/uid. No field is optional.
- */
-internal interface SelfOwnedOriginalEnvironment {
-    val profile: SelfOwnedNativeProfileV1
-    /** The installed target as a format-neutral binding (Android legacy, Windows or macOS). */
-    val installedTarget: SelfOwnedInstalledTargetBindingV1
-    /** Actual OS boot observation (Android boot count or desktop boot-session ledger). */
-    val bootMark: SelfOwnedBootMark
-    /** OS boot ordinal used for throttles and same-boot ordering; never a session substitute. */
-    val bootCount: Int get() = bootMark.ordinal
-    /** Actual OS principal that owns the original namespace. */
-    val principal: SelfOwnedProcessPrincipal
-    /** Reject a creating observation profile BEFORE any re-observation for an original reader. */
-    fun requireExistingOriginalObservation()
-    /** Actual fixed provisioner volume; no caller-selected path or volume identity. */
-    fun currentProvisionerVolumeUuid(): String
-    fun requireCurrent()
-    /** Refuses a key protection this platform cannot actually provide (UNSUPPORTED_PLATFORM). */
-    fun requireSupportedProtection(protection: SelfOwnedKeyProtectionV1)
-    /**
-     * Desktop (V2) only: the retained boot-ordinal ledger chain from genesis (ordinal 0) through the
-     * CURRENT boot ledger of [bootMark]. The core verifies the chain ([SelfOwnedBootChainV2]) and
-     * orders key-intent boots only from it. Platform contract: append exactly one
-     * [SelfOwnedBootOrdinalLedgerV2.advance] step per new OS boot session (verifySuccessor-checked)
-     * in an OS-protected store owned by [principal]; never truncate, rewrite or restore it together
-     * with older original state; refuse to open if it cannot. Android never supplies one (V1 uses
-     * the OS boot count). The empty default fails every V2 ordering check closed.
-     */
-    fun bootLedgerChain(): List<SelfOwnedBootOrdinalLedgerV2> = emptyList()
-}
-
 internal enum class OriginalDatabaseUse { STABLE_READ, ROLLBACK_PAGER }
 
 internal class OriginalDatabasePin internal constructor(
@@ -199,66 +164,6 @@ internal fun readOriginalHistoryEnvelope(
         envelope.clear()
         throw failure
     }
-}
-
-/** The configured storage/pepper key identities, independent of the native key store. */
-internal data class SelfOwnedDataKeyConfiguration(
-    val installationId: DomainId,
-    val scope: BranchScope,
-    val storageReference: ProtectedStorageKeyReference,
-    val pepperReference: ProtectedPepperReference,
-)
-
-/**
- * Original non-exportable storage (AES-256-GCM, 12-byte IV, 128-bit tag) and pepper (HMAC-SHA256)
- * keys. Key objects never cross this seam; only the operations do.
- */
-internal interface SelfOwnedOriginalDataKeys {
-    fun prepareOriginalDataKey(role: SelfOwnedTargetKeyRoleV1)
-    fun assertOriginalDataKeys()
-    fun assertOriginalPepperKey()
-    /** Re-checks the exact original storage key (no extra guard), as after each storage use. */
-    fun requireStorageKey()
-    /** Re-checks the exact original pepper key (no extra guard), as after each pepper use. */
-    fun requirePepperKey()
-    /** Native-randomized-IV seal; an IV/parameter/size contract miss fails with [contractFailure]. */
-    fun sealStorage(aad: ByteArray, plaintext: ByteArray, contractFailure: SelfOwnedInstallationFailureV1): AndroidSelfOwnedCiphertext
-    /** Bounded 1..4-row batch seal bracketed by live storage-key checks; any failure clears partial outputs. */
-    fun sealStorageBatch(
-        items: List<Pair<ByteArray, ByteArray>>,
-        contractFailure: SelfOwnedInstallationFailureV1,
-    ): List<AndroidSelfOwnedCiphertext> {
-        val output = ArrayList<AndroidSelfOwnedCiphertext>(items.size)
-        try {
-            for ((aad, plaintext) in items) output += sealStorage(aad, plaintext, contractFailure)
-            requireStorageKey()
-            return output
-        } catch (failure: Throwable) {
-            output.forEach { it.clear() }
-            throw failure
-        }
-    }
-    /** One-shot authenticated open; the caller checks sizes and then [requireStorageKey]. */
-    fun openStorage(aad: ByteArray, nonce: ByteArray, ciphertext: ByteArray): ByteArray
-    /** Bounded 1..4-row batch authenticated open bracketed by live storage-key checks; any failure clears partial outputs. */
-    fun openStorageBatch(items: List<Triple<ByteArray, ByteArray, ByteArray>>): List<ByteArray> {
-        val output = ArrayList<ByteArray>(items.size)
-        try {
-            for ((aad, nonce, ciphertext) in items) output += openStorage(aad, nonce, ciphertext)
-            requireStorageKey()
-            return output
-        } catch (failure: Throwable) {
-            output.forEach { it.fill(0) }
-            throw failure
-        }
-    }
-    /** Raw HMAC-SHA256 tag; the caller checks the size and then [requirePepperKey]. */
-    fun pepperTag(message: ByteArray): ByteArray
-    fun keyConfiguration(): SelfOwnedDataKeyConfiguration
-    fun sealJournal(aad: ByteArray, plaintext: ByteArray): AndroidSelfOwnedCiphertext
-    fun openJournal(aad: ByteArray, nonce: ByteArray, ciphertext: ByteArray): ByteArray
-    /** Clears any lifetime-scoped transient symmetric material on denial or close. */
-    fun clearTransientSessionMaterial() = Unit
 }
 
 /** The official P2pKit SDK identity owned by this Master installation. */

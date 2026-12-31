@@ -1,18 +1,11 @@
 package com.ukkera.pos.security
 
-import com.ukkera.pos.types.DomainId
-
-public actual object InterBranchTransferSignatureVerifierV1 {
-    public actual fun verifyRouteAuthorization(
-        signed: SignedInterBranchRouteAuthorizationV1,
-        expectedRootPublicKey: ByteArray,
-        expectedRootId: DomainId,
-        expectedRootDocumentDigest: PayloadDigest,
-    ): Boolean = false
-
-    public actual fun verifyCommitSignature(
-        writerPublicKeyHex: String,
-        message: ByteArray,
-        signatureHex: String,
-    ): Boolean = false
+internal actual fun verifyP256LowSP1363Signature(
+    publicPoint: ByteArray,
+    message: ByteArray,
+    signature: ByteArray,
+): Boolean = try {
+    IosSelfOwnedSigningKey.verifyP256LowSP1363(publicPoint, message, signature)
+} catch (_: Exception) {
+    false
 }

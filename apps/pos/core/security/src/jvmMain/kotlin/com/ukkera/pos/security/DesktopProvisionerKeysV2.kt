@@ -85,8 +85,10 @@ internal class DesktopProvisionerKeysV2(
                 intent = bootstrap().key(role)
             } else if (intent.startedBoot != currentSession()) uncertain()
             val material = originalMaterial(role, intent) ?: createOriginal(role, intent)
-            retainOriginal(bootstrap().replaceKey(intent.copy(phase = SelfOwnedKeyIntentPhaseV1.COMPLETE,
-                security = security, proof = proof(material))))
+            try {
+                retainOriginal(bootstrap().replaceKey(intent.copy(phase = SelfOwnedKeyIntentPhaseV1.COMPLETE,
+                    security = security, proof = proof(material))))
+            } finally { material.fill(0) }
         }
         assertAllOriginalKeys()
     }
@@ -103,20 +105,29 @@ internal class DesktopProvisionerKeysV2(
 
     override fun rootBody(): SelfOwnedRootBodyV1 {
         val b = bootstrap()
-        return SelfOwnedRootBodyV1(b.rootId, b.key(SelfOwnedNativeKeyRoleV1.ROOT).keyId, b.organizationId, b.companyId,
-            b.installerId, b.facts.companyName, b.facts.responsiblePersonName, b.facts.installerLogin,
-            SelfOwnedOctetsV1(originalPoint(SelfOwnedNativeKeyRoleV1.ROOT)), b.facts.protection, b.actionId)
+        val point = originalPoint(SelfOwnedNativeKeyRoleV1.ROOT)
+        return try {
+            SelfOwnedRootBodyV1(b.rootId, b.key(SelfOwnedNativeKeyRoleV1.ROOT).keyId, b.organizationId, b.companyId,
+                b.installerId, b.facts.companyName, b.facts.responsiblePersonName, b.facts.installerLogin,
+                SelfOwnedOctetsV1(point), b.facts.protection, b.actionId)
+        } finally { point.fill(0) }
     }
 
-    override fun rootAnnouncement(): SelfOwnedSignedDocumentV1 =
-        signDocument(SelfOwnedDocumentRoleV1.ROOT_ANNOUNCEMENT, SelfOwnedInstallationWireV1.encodeRoot(rootBody()))
+    override fun rootAnnouncement(): SelfOwnedSignedDocumentV1 {
+        val encoded = SelfOwnedInstallationWireV1.encodeRoot(rootBody())
+        return try { signDocument(SelfOwnedDocumentRoleV1.ROOT_ANNOUNCEMENT, encoded) } finally { encoded.fill(0) }
+    }
 
     override fun issuerDelegation(root: SelfOwnedSignedDocumentV1): SelfOwnedSignedDocumentV1 {
         val b = bootstrap()
-        val body = SelfOwnedDelegationBodyV1(b.rootId, JvmP256Primitives.documentDigest(root), b.organizationId, b.companyId,
-            b.issuerId, b.key(SelfOwnedNativeKeyRoleV1.ISSUER).keyId, SelfOwnedOctetsV1(originalPoint(SelfOwnedNativeKeyRoleV1.ISSUER)),
-            b.installerId, 0L, 0L, b.facts.protection)
-        return signDocument(SelfOwnedDocumentRoleV1.ISSUER_DELEGATION, SelfOwnedInstallationWireV1.encodeDelegation(body))
+        val point = originalPoint(SelfOwnedNativeKeyRoleV1.ISSUER)
+        val encoded = try {
+            val body = SelfOwnedDelegationBodyV1(b.rootId, JvmP256Primitives.documentDigest(root), b.organizationId, b.companyId,
+                b.issuerId, b.key(SelfOwnedNativeKeyRoleV1.ISSUER).keyId, SelfOwnedOctetsV1(point),
+                b.installerId, 0L, 0L, b.facts.protection)
+            SelfOwnedInstallationWireV1.encodeDelegation(body)
+        } finally { point.fill(0) }
+        return try { signDocument(SelfOwnedDocumentRoleV1.ISSUER_DELEGATION, encoded) } finally { encoded.fill(0) }
     }
 
     override fun signOriginalPreparationV2(body: SelfOwnedInstalledIdentityPreparationV2): SelfOwnedInstalledIdentitySignedDocumentV2 {
@@ -152,10 +163,23 @@ internal class DesktopProvisionerKeysV2(
         } finally {
             check.fill(0)
         }
-        if (nonce.size != SelfOwnedNativeOriginalProfileV2.REGISTRY_NONCE_BYTES || ciphertext.size != plaintext.size + 16) uncertain()
-        val message = SelfOwnedNativeProvisionerWireV2.registrySignature(aad, nonce, ciphertext)
-        val signature = try { sign(SelfOwnedNativeKeyRoleV1.ISSUER, message) } finally { message.fill(0) }
-        return SelfOwnedRegistryEnvelopeV2(nonce, ciphertext, signature)
+        var signature: ByteArray? = null
+        var delivered = false
+        try {
+            if (nonce.size != SelfOwnedNativeOriginalProfileV2.REGISTRY_NONCE_BYTES || ciphertext.size != plaintext.size + 16) uncertain()
+            val message = SelfOwnedNativeProvisionerWireV2.registrySignature(aad, nonce, ciphertext)
+            val sig = try { sign(SelfOwnedNativeKeyRoleV1.ISSUER, message) } finally { message.fill(0) }
+            signature = sig
+            val envelope = SelfOwnedRegistryEnvelopeV2(nonce, ciphertext, sig)
+            delivered = true
+            return envelope
+        } finally {
+            if (!delivered) {
+                nonce.fill(0)
+                ciphertext.fill(0)
+                signature?.fill(0)
+            }
+        }
     }
 
     override fun openRegistryV2(aad: ByteArray, envelope: SelfOwnedRegistryEnvelopeV2): ByteArray {
@@ -186,8 +210,10 @@ internal class DesktopProvisionerKeysV2(
                 intent = company().key(role)
             } else if (intent.startedBoot != currentSession()) uncertain()
             val material = headMaterial(role, intent) ?: createHead(role, intent)
-            store.retainCompanyBootstrapV2(company().replaceKey(intent.copy(phase = SelfOwnedKeyIntentPhaseV1.COMPLETE,
-                security = security, proof = proof(material))))
+            try {
+                store.retainCompanyBootstrapV2(company().replaceKey(intent.copy(phase = SelfOwnedKeyIntentPhaseV1.COMPLETE,
+                    security = security, proof = proof(material))))
+            } finally { material.fill(0) }
         }
         assertAllCompanyKeys()
     }
@@ -213,17 +239,22 @@ internal class DesktopProvisionerKeysV2(
 
     override fun headEnrollmentBodyV2(): LocalCompanyHeadEnrollmentBodyV1 {
         val c = company(); val o = c.original
-        return LocalCompanyHeadEnrollmentBodyV1(o.rootId, o.key(SelfOwnedNativeKeyRoleV1.ROOT).keyId, o.organizationId, o.companyId,
-            o.actionId, c.headAuthorityId, c.headEnrollmentId, c.headName, c.headLogin, c.lifetime,
-            c.key(LocalCompanyHeadKeyRoleV1.POLICY).keyId, SelfOwnedOctetsV1(headPoint(LocalCompanyHeadKeyRoleV1.POLICY)),
-            c.key(LocalCompanyHeadKeyRoleV1.INSTALLATION).keyId, SelfOwnedOctetsV1(headPoint(LocalCompanyHeadKeyRoleV1.INSTALLATION)))
+        val policyPoint = headPoint(LocalCompanyHeadKeyRoleV1.POLICY)
+        val installPoint = try { headPoint(LocalCompanyHeadKeyRoleV1.INSTALLATION) }
+        catch (failure: Throwable) { policyPoint.fill(0); throw failure }
+        return try {
+            LocalCompanyHeadEnrollmentBodyV1(o.rootId, o.key(SelfOwnedNativeKeyRoleV1.ROOT).keyId, o.organizationId, o.companyId,
+                o.actionId, c.headAuthorityId, c.headEnrollmentId, c.headName, c.headLogin, c.lifetime,
+                c.key(LocalCompanyHeadKeyRoleV1.POLICY).keyId, SelfOwnedOctetsV1(policyPoint),
+                c.key(LocalCompanyHeadKeyRoleV1.INSTALLATION).keyId, SelfOwnedOctetsV1(installPoint))
+        } finally { policyPoint.fill(0); installPoint.fill(0) }
     }
 
     override fun signFreshHeadEnrollmentV2(): LocalCompanyHeadEnrollmentV1 {
         val body = headEnrollmentBodyV2()
         val bytes = SelfOwnedNativeProvisionerWireV2.encodeHeadEnrollmentBody(body)
         val signature = try { sign(SelfOwnedNativeKeyRoleV1.ROOT, bytes) } finally { bytes.fill(0) }
-        return LocalCompanyHeadEnrollmentV1(body, SelfOwnedOctetsV1(signature))
+        return try { LocalCompanyHeadEnrollmentV1(body, SelfOwnedOctetsV1(signature)) } finally { signature.fill(0) }
     }
 
     override fun headTag(message: ByteArray): ByteArray {
@@ -447,13 +478,15 @@ internal class DesktopProvisionerKeysV2(
 
     private fun sign(role: SelfOwnedNativeKeyRoleV1, message: ByteArray): ByteArray {
         val point = checkedOriginal(role)
-        val raw = custody.signP256(DesktopKeyAliases.provisioner(profile, bootstrap().key(role).keyId), message)
         try {
-            if (raw.size != 64) uncertain()
-            val canonical = JvmP256Primitives.canonicalize(raw)
-            if (!JvmP256Primitives.verify(point, message, canonical)) { canonical.fill(0); uncertain() }
-            return canonical
-        } finally { raw.fill(0) }
+            val raw = custody.signP256(DesktopKeyAliases.provisioner(profile, bootstrap().key(role).keyId), message)
+            try {
+                if (raw.size != 64) uncertain()
+                val canonical = JvmP256Primitives.canonicalize(raw)
+                if (!JvmP256Primitives.verify(point, message, canonical)) { canonical.fill(0); uncertain() }
+                return canonical
+            } finally { raw.fill(0) }
+        } finally { point.fill(0) }
     }
 
     private fun signDocument(role: SelfOwnedDocumentRoleV1, body: ByteArray): SelfOwnedSignedDocumentV1 {

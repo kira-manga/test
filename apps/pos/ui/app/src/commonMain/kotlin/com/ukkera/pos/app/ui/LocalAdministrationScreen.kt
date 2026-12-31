@@ -114,8 +114,9 @@ internal fun LocalAdministrationScreen(
     }
     val latestToken by rememberUpdatedState(token)
     val latestState by rememberUpdatedState(state)
-    LaunchedEffect(controller, active, directory) {
-        if (!active) return@LaunchedEffect
+    val needsDirectoryPolling = route != AppRoute.StationHardware && route != AppRoute.RoleTemplates
+    LaunchedEffect(controller, active, directory, needsDirectoryPolling) {
+        if (!active || !needsDirectoryPolling) return@LaunchedEffect
         while (currentCoroutineContext().isActive) {
             delay(10_000)
             val s = latestState

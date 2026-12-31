@@ -1,6 +1,5 @@
 package com.ukkera.pos.recovery.store
 
-import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.NoSuchFileException
@@ -38,10 +37,7 @@ public object JvmLocalBackupRestartFence {
             requireNoPendingRestore(databasePath)
             requireRegular(databasePath)
             assertNoSqliteSidecars(databasePath)
-            BundledSQLiteDriver().open(
-                backupImmutableReadOnlyUri(databasePath.toString()),
-                1 or 0x00000040, /* SQLITE_OPEN_READONLY | SQLITE_OPEN_URI */
-            ).use { connection ->
+            openSqliteImmutableReadOnly(databasePath.toString()).use { connection ->
                 connection.prepare("PRAGMA main.user_version").use {
                     if (!it.step() || it.getLong(0) != profile.schemaVersion.toLong() || it.step()) {
                         fail(LocalBackupFailure.UNSUPPORTED_DATABASE)

@@ -328,6 +328,7 @@ internal fun peripheralOutputAuthorizationRequirement(
     actorId: DomainId,
     operationId: OperationId,
     semanticDigest: PayloadDigest,
+    existingJobCreator: DomainId? = null,
 ): AuthorizationRequirement = when (request) {
     is LocalPeripheralOutputRequestV1.ConfigureRoute -> AuthorizationRequirement(
         Permission(SecurityAction.DEVICE_ADMINISTRATION, PermissionVerb.ADMINISTER),
@@ -349,37 +350,37 @@ internal fun peripheralOutputAuthorizationRequirement(
         Permission(SecurityAction.ORDER_EDIT, PermissionVerb.PERFORM),
         scope,
         ActionBinding(request.jobId, request.expectedRevision, semanticDigest, operationId, "peripheral.job.dispatch"),
-        owner = OwnerConstraint.OwnerPrivate(actorId),
+        owner = OwnerConstraint.OwnerPrivate(existingJobCreator ?: actorId),
     )
     is LocalPeripheralOutputRequestV1.AcknowledgeJob -> AuthorizationRequirement(
         Permission(SecurityAction.ORDER_EDIT, PermissionVerb.PERFORM),
         scope,
         ActionBinding(request.jobId, request.expectedRevision, semanticDigest, operationId, "peripheral.job.ack"),
-        owner = OwnerConstraint.OwnerPrivate(actorId),
+        owner = OwnerConstraint.OwnerPrivate(existingJobCreator ?: actorId),
     )
     is LocalPeripheralOutputRequestV1.RecordUncertainOutcome -> AuthorizationRequirement(
         Permission(SecurityAction.ORDER_EDIT, PermissionVerb.PERFORM),
         scope,
         ActionBinding(request.jobId, request.expectedRevision, semanticDigest, operationId, "peripheral.job.uncertain"),
-        owner = OwnerConstraint.OwnerPrivate(actorId),
+        owner = OwnerConstraint.OwnerPrivate(existingJobCreator ?: actorId),
     )
     is LocalPeripheralOutputRequestV1.RecordPreDispatchFailure -> AuthorizationRequirement(
         Permission(SecurityAction.ORDER_EDIT, PermissionVerb.PERFORM),
         scope,
         ActionBinding(request.jobId, request.expectedRevision, semanticDigest, operationId, "peripheral.job.pre_dispatch_fail"),
-        owner = OwnerConstraint.OwnerPrivate(actorId),
+        owner = OwnerConstraint.OwnerPrivate(existingJobCreator ?: actorId),
     )
     is LocalPeripheralOutputRequestV1.ConfirmDelivered -> AuthorizationRequirement(
         Permission(SecurityAction.ORDER_EDIT, PermissionVerb.PERFORM),
         scope,
         ActionBinding(request.jobId, request.expectedRevision, semanticDigest, operationId, "peripheral.job.confirm_delivered"),
-        owner = OwnerConstraint.OwnerPrivate(actorId),
+        owner = OwnerConstraint.OwnerPrivate(existingJobCreator ?: actorId),
     )
     is LocalPeripheralOutputRequestV1.IssueMarkedReprint -> AuthorizationRequirement(
         Permission(SecurityAction.ORDER_EDIT, PermissionVerb.PERFORM),
         scope,
         ActionBinding(request.reprintJobId, Revision(0), semanticDigest, operationId, "peripheral.job.marked_reprint"),
-        owner = OwnerConstraint.OwnerPrivate(actorId),
+        owner = OwnerConstraint.OwnerPrivate(existingJobCreator ?: actorId),
     )
 }
 
@@ -670,7 +671,10 @@ public class LocalPeripheralOutputHandler : MasterCommandHandler {
                 view.claim(LocalPeripheralOutputCodec.reprintClaim(request.parentJobId, request.reprintSequence))
             else -> null
         }
-        val req = peripheralOutputAuthorizationRequirement(context.scope, request, context.originalActorId, context.operationId, context.semanticDigest)
+        val targetJobCreator = ((currentRecord?.value ?: parentJobRecord?.value) as? PeripheralOutputStoredBodyV1.Job)?.view?.createdBy
+        val req = peripheralOutputAuthorizationRequirement(
+            context.scope, request, context.originalActorId, context.operationId, context.semanticDigest, targetJobCreator,
+        )
         val resources = peripheralOutputResources(request.recordId, context.originalActorId)
         return object : PreparedMutation() {
             override val requirement: AuthorizationRequirement = req
@@ -696,7 +700,8 @@ public class LocalPeripheralOutputReadHandler : MasterReadHandler {
 
     override public suspend fun prepare(normalized: StoredBytes, view: CommandReadView, context: ReadContext): PreparedRead {
         val query = localSalesDecode(normalized, LocalPeripheralOutputQueryV1.serializer(), 1_024)
-        val result: LocalPeripheralOutputReadResultV1 = when (val found = readPeripheralOutputRecord(view, query.recordId)?.value) {
+        val found = readPeripheralOutputRecord(view, query.recordId)?.value
+        val result: LocalPeripheralOutputReadResultV1 = when (found) {
             null -> LocalPeripheralOutputReadResultV1.NotFound
             is PeripheralOutputStoredBodyV1.Route -> LocalPeripheralOutputReadResultV1.Route(found.view)
             is PeripheralOutputStoredBodyV1.Job -> LocalPeripheralOutputReadResultV1.Job(found.view)
@@ -704,12 +709,30 @@ public class LocalPeripheralOutputReadHandler : MasterReadHandler {
         }
         val binding = ActionBinding(query.recordId, Revision(0), context.semanticDigest, null, "peripheral.output.read")
         val required = listOf(
-            AuthorizationRequirement(
-                Permission(SecurityAction.ORDER_READ, PermissionVerb.PERFORM),
-                context.scope,
-                binding,
-                owner = OwnerConstraint.OwnerPrivate(context.actorId),
-            ),
+            when (found) {
+                is PeripheralOutputStoredBodyV1.Route -> AuthorizationRequirement(
+                    Permission(SecurityAction.DEVICE_ADMINISTRATION, PermissionVerb.PERFORM),
+                    context.scope,
+                    binding,
+                )
+                is PeripheralOutputStoredBodyV1.Drawer -> AuthorizationRequirement(
+                    Permission(SecurityAction.CASH_READ, PermissionVerb.PERFORM),
+                    context.scope,
+                    binding,
+                )
+                is PeripheralOutputStoredBodyV1.Job -> AuthorizationRequirement(
+                    Permission(SecurityAction.ORDER_READ, PermissionVerb.PERFORM),
+                    context.scope,
+                    binding,
+                    owner = OwnerConstraint.OwnerPrivate(found.view.createdBy),
+                )
+                null -> AuthorizationRequirement(
+                    Permission(SecurityAction.ORDER_READ, PermissionVerb.PERFORM),
+                    context.scope,
+                    binding,
+                    owner = OwnerConstraint.OwnerPrivate(context.actorId),
+                )
+            },
         )
         return object : PreparedRead() {
             override val requirements: List<AuthorizationRequirement> = required

@@ -25,8 +25,8 @@ import com.ukkera.pos.security.NativeEmployeeClientJournalAction
 import com.ukkera.pos.security.NativeEmployeeJournalAllocation
 import com.ukkera.pos.security.PairedDeviceCredentialJournalCustody
 import com.ukkera.pos.security.LocalPairedDeviceCredentialJournalAction
+import com.ukkera.pos.security.LocalTrainingCompositionSlot
 import com.ukkera.pos.types.DomainId
-import com.ukkera.pos.types.OperationId
 import java.io.File
 import java.io.FileDescriptor
 import java.io.FileOutputStream
@@ -36,24 +36,13 @@ import java.nio.channels.FileLock
 import java.nio.channels.OverlappingFileLockException
 import java.security.KeyStore
 import java.security.MessageDigest
-import java.util.concurrent.Executors
-import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicLong
-import java.util.concurrent.atomic.AtomicReference
 import javax.crypto.Cipher
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
-import kotlinx.coroutines.CancellableContinuation
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 
 /**
@@ -295,8 +284,12 @@ public class AndroidLocalClientJournalOwner private constructor(
 
         /** A real consumed employee and exact STARTED/open allocation, never another original
          * firstActor, arbitrary actor constructor or second device credential owner. */
-        suspend fun acquireEmployee(application: Application, custody: AndroidEmployeeClientCustody,
-            allocation: NativeEmployeeJournalAllocation): ClientJournalOutcome<AndroidLocalClientJournalOwner> {
+        suspend fun acquireEmployee(
+            application: Application,
+            custody: AndroidEmployeeClientCustody,
+            allocation: NativeEmployeeJournalAllocation,
+            trainingSlot: LocalTrainingCompositionSlot? = null,
+        ): ClientJournalOutcome<AndroidLocalClientJournalOwner> {
             currentCoroutineContext().ensureActive()
             if (!custody.belongsTo(application) || !allocation.belongsTo(custody.native)) return ClientJournalOutcome.Unavailable
             val c = custody.material.coordinates
@@ -317,7 +310,7 @@ public class AndroidLocalClientJournalOwner private constructor(
                 lease.releaseUnused(); return ClientJournalOutcome.Unavailable
             }
             val file = try { AndroidClientJournalFile(application, deviceOwner, actorId, journalId,
-                keyId, custody.material.protection, work, AndroidClientJournalBinding.Employee(custody, allocation)) } catch (_: Throwable) {
+                keyId, custody.material.protection, work, AndroidClientJournalBinding.Employee(custody, allocation, trainingSlot)) } catch (_: Throwable) {
                 withContext(NonCancellable) { work.requestClose { /* no native open was attempted */ }.await() }
                 return ClientJournalOutcome.Unavailable
             }

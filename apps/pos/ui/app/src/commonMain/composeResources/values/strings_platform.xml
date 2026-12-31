@@ -2,8 +2,6 @@
 <resources>
     <string name="pos_platform_printer_port_must_be_a_valid_integer_en">Printer port must be a valid integer (1–65535).</string>
     <string name="pos_platform_printer_port_must_be_a_valid_integer_ar">يجب أن يكون منفذ الطابعة رقمًا صحيحًا (⁦1–65535⁩).</string>
-    <string name="pos_platform_scale_baud_rate_must_be_a_valid_inte_en">Scale baud rate must be a valid integer (e.g. 9600).</string>
-    <string name="pos_platform_scale_baud_rate_must_be_a_valid_inte_ar">يجب أن يكون معدل البود رقمًا صحيحًا (مثل ⁦9600⁩).</string>
     <string name="pos_platform_station_peripheral_settings_saved_en">Station peripheral settings saved.</string>
     <string name="pos_platform_station_peripheral_settings_saved_ar">تم حفظ إعدادات الأجهزة الطرفية للمحطة.</string>
     <string name="pos_platform_invalid_peripheral_configuration_en">Invalid peripheral configuration.</string>
@@ -150,8 +148,6 @@
     <string name="pos_platform_scale_serial_device_path_ar">مسار المنفذ التسلسلي للميزان</string>
     <string name="pos_platform_baud_en">Baud</string>
     <string name="pos_platform_baud_ar">معدل البود</string>
-    <string name="pos_platform_save_hardware_tests_en">Save &amp; hardware tests</string>
-    <string name="pos_platform_save_hardware_tests_ar">الحفظ واختبارات العتاد</string>
     <string name="pos_platform_save_peripheral_settings_en">Save peripheral settings</string>
     <string name="pos_platform_save_peripheral_settings_ar">حفظ إعدادات الأجهزة الطرفية</string>
     <string name="pos_platform_print_bilingual_test_receipt_en">Print bilingual test receipt</string>
@@ -170,8 +166,6 @@
     <string name="pos_platform_live_scanner_ean_13_scale_label_test_ar">اختبار مباشر للماسح وملصقات الوزن ⁦EAN-13⁩</string>
     <string name="pos_platform_decode_scan_input_en">Decode scan input</string>
     <string name="pos_platform_decode_scan_input_ar">فك ترميز المسح</string>
-    <string name="pos_platform_native_peripheral_drivers_are_not_at_en">Native peripheral drivers are not attached on this composition (training or test mode).</string>
-    <string name="pos_platform_native_peripheral_drivers_are_not_at_ar">برامج تشغيل الأجهزة الطرفية غير مربوطة في هذا التكوين (وضع التدريب أو الاختبار).</string>
     <string name="pos_platform_station_hardware_en">Station hardware</string>
     <string name="pos_platform_station_hardware_ar">أجهزة المحطة</string>
     <string name="pos_platform_operator_en">Operator</string>
@@ -182,8 +176,6 @@
     <string name="pos_platform_catalog_ar">الأصناف</string>
     <string name="pos_platform_buying_en">Buying</string>
     <string name="pos_platform_buying_ar">الشراء</string>
-    <string name="pos_platform_people_en">People</string>
-    <string name="pos_platform_people_ar">الأفراد</string>
     <string name="pos_platform_more_en">More</string>
     <string name="pos_platform_more_ar">المزيد</string>
     <string name="pos_platform_more_workspaces_en">More workspaces</string>
@@ -264,6 +256,8 @@
     <string name="pos_diag_fix_running_ar">جارٍ تشغيل خدمة الماستر…</string>
     <string name="pos_diag_fix_autostart_failed_en">Could not start the Master service automatically. Check service status and try again.</string>
     <string name="pos_diag_fix_autostart_failed_ar">تعذر بدء خدمة الجهاز الرئيسي تلقائيًا. يرجى التحقق من حالة الخدمة والمحاولة مرة أخرى.</string>
+    <string name="pos_diag_fix_autostart_uninstall_failed_en">Could not remove the Master service automatically. Check service status and try again.</string>
+    <string name="pos_diag_fix_autostart_uninstall_failed_ar">تعذرت إزالة خدمة الجهاز الرئيسي تلقائيًا. يرجى التحقق من حالة الخدمة والمحاولة مرة أخرى.</string>
     <string name="pos_platform_uncertain_hardware_outcome_localized_en">Uncertain hardware outcome (%1$s). Check the device before retrying.</string>
     <string name="pos_platform_uncertain_hardware_outcome_localized_ar">نتيجة غير مؤكدة من الجهاز (%1$s). افحص الجهاز قبل إعادة المحاولة.</string>
     <string name="pos_platform_failed_before_dispatch_localized_en">Could not reach the peripheral device. Check connection and settings.</string>
@@ -292,10 +286,6 @@
     <string name="pos_platform_val_scale_serial_required_ar">أدخل مسار المنفذ التسلسلي للميزان.</string>
     <string name="pos_platform_val_scale_baud_range_en">Scale baud rate must be a standard value (1200–115200).</string>
     <string name="pos_platform_val_scale_baud_range_ar">يجب أن تكون سرعة الاتصال للميزان ضمن النطاق القياسي (1200–115200).</string>
-    <string name="pos_auth_show_password_en">Show password</string>
-    <string name="pos_auth_show_password_ar">إظهار كلمة المرور</string>
-    <string name="pos_auth_hide_password_en">Hide password</string>
-    <string name="pos_auth_hide_password_ar">إخفاء كلمة المرور</string>
     <string name="pos_auth_back_to_station_options_en">Back to station options</string>
     <string name="pos_auth_back_to_station_options_ar">العودة إلى خيارات المحطة</string>
     <string name="pos_ops_area_unavailable_en">Unavailable</string>
@@ -356,12 +346,6 @@
     <string name="pos_nav_route_report_section_ar">عرض التقرير</string>
     <string name="pos_pending_badge_label_en">Pending (%1$s)</string>
     <string name="pos_pending_badge_label_ar">معلّقة (%1$s)</string>
-    <string name="pos_pending_drawer_title_en">Pending operations</string>
-    <string name="pos_pending_drawer_title_ar">العمليات المعلّقة</string>
-    <string name="pos_pending_drawer_subtitle_en">Review and clear saved work from any screen so your register stays unblocked.</string>
-    <string name="pos_pending_drawer_subtitle_ar">راجع وأنهِ الأعمال المحفوظة من أي شاشة ليبقى الكاشير جاهزًا للعمل.</string>
-    <string name="pos_pending_drawer_empty_en">All clear — no pending operations waiting on this station.</string>
-    <string name="pos_pending_drawer_empty_ar">كل شيء واضح — لا توجد عمليات معلّقة على هذه المحطة.</string>
     <string name="pos_pending_phase_staged_en">Ready to send</string>
     <string name="pos_pending_phase_staged_ar">جاهزة للإرسال</string>
     <string name="pos_pending_phase_unresolved_en">Checking status</string>

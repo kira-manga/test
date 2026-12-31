@@ -25,12 +25,16 @@ public class IosLocalPasswordHasher(
 @OptIn(ExperimentalForeignApi::class)
 internal object IosPasswordKeyDerivation : LocalPasswordKeyDerivation {
     internal fun deriveIntoSync(password: CharArray, salt: ByteArray, iterations: Int, output: ByteArray) {
+        require(output.size == 32) { "Expected 32-byte PBKDF2 output buffer" }
+        require(iterations > 0) { "PBKDF2 iteration count must be positive" }
+        require(salt.isNotEmpty()) { "PBKDF2 salt must not be empty" }
         val bytes = password.concatToString().encodeToByteArray(throwOnInvalidSequence = true)
         try {
+            require(bytes.isNotEmpty()) { "PBKDF2 password must not be empty" }
             bytes.usePinned { pass -> salt.usePinned { saltBytes -> output.usePinned { derived ->
                 check(CCKeyDerivationPBKDF(kCCPBKDF2, pass.addressOf(0), bytes.size.toULong(),
                     saltBytes.addressOf(0).reinterpret(), salt.size.toULong(), kCCPRFHmacAlgSHA256,
-                    iterations.toUInt(), derived.addressOf(0).reinterpret(), 32uL) == kCCSuccess) {
+                    iterations.toUInt(), derived.addressOf(0).reinterpret(), output.size.toULong()) == kCCSuccess) {
                     "Password derivation unavailable"
                 }
             } } }

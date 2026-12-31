@@ -324,7 +324,7 @@ internal class SelfOwnedDesktopCompanyInstallationV2(
                 owner.requireOriginalRetirement(retirement)
                 state = head.retainState(state, state.replaceClaim(claim.copy(retirementEvidence = SelfOwnedOctetsV1(evidence))))
                 claim = requireInstallationClaim(state, snapshot, retirement.facts)
-            } else if (claim.retirementEvidence?.same(evidence) != true) selfOwnedFail(SelfOwnedInstallationFailureV1.CONFLICT)
+            } else if (!claim.retirementEvidence.same(evidence)) selfOwnedFail(SelfOwnedInstallationFailureV1.CONFLICT)
             val tombstone = SelfOwnedNativeProvisionerWireV2.encodeRetiredInstallationClaim(requireBootstrap(), claim)
             val tombstoneDigest = try { PayloadDigest(AndroidP256Primitives.hashHex(tombstone)) } finally { tombstone.fill(0) }
             owner.requireOriginalRetirement(retirement)

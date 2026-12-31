@@ -38,7 +38,7 @@ internal suspend fun safeFloatSafeContent(access: GatewayAccess, safeId: DomainI
         if (access.allow(LocalAction.CASH_ISSUE_SAFE_FLOAT, safeId)) forms += form(LocalAction.CASH_ISSUE_SAFE_FLOAT, listOf(
             idField(LocalField.CUSTODY_ID, safeId), revisionField(LocalField.EXPECTED_SAFE_REVISION, safe.safeRevision),
             revisionField(LocalField.EXPECTED_REVISION, safe.ledgerRevision), idField(LocalField.SESSION_ID, null, readOnly = false),
-            newIdField(LocalField.TRANSFER_ID), moneyField(LocalField.AMOUNT), newIdField(LocalField.EVIDENCE_ID), instantField(LocalField.OCCURRED_AT)),
+            newIdField(LocalField.TRANSFER_ID), moneyField(LocalField.AMOUNT, currency = safe.available.currency), newIdField(LocalField.EVIDENCE_ID), instantField(LocalField.OCCURRED_AT)),
             text("Record counted cash you are handing from this safe to another employee's OPEN drawer session (opening top-up or replenishment). It is not drawer cash until that cashier counts and acknowledges it; until then it stays your pending cash transfer.",
                 "سجل النقدية المعدودة التي تسلمها من هذه الخزنة إلى جلسة درج مفتوحة لموظف آخر (تعزيز افتتاحي أو تزويد). لا تصبح نقدية الدرج حتى يعدها الكاشير ويؤكد استلامها؛ وحتى ذلك تبقى استثناء عهدة عليك."))
         safe.awaiting.forEach { float ->
@@ -68,7 +68,7 @@ internal suspend fun safeFloatSessionContent(access: GatewayAccess, sessionId: D
         .filter { it.status == LocalSafeFloatStatusV1.AWAITING_RECEIPT && access.allow(LocalAction.CASH_RECEIVE_SAFE_FLOAT, it.id) }
         .map { float -> form(LocalAction.CASH_RECEIVE_SAFE_FLOAT, listOf(idField(LocalField.TRANSFER_ID, float.id),
             revisionField(LocalField.EXPECTED_SOURCE_REVISION, float.revision), revisionField(LocalField.EXPECTED_REVISION, sessionRevision),
-            moneyField(LocalField.AMOUNT), newIdField(LocalField.EVIDENCE_ID), instantField(LocalField.OCCURRED_AT)),
+            moneyField(LocalField.AMOUNT, currency = float.amount.currency), newIdField(LocalField.EVIDENCE_ID), instantField(LocalField.OCCURRED_AT)),
             text("Count the cash actually handed to you and enter that count. Only an exact match is accepted into your drawer; a different count is refused and stays with the safe custodian.",
                 "عد النقدية التي سُلمت إليك فعليًا وأدخل العدد. لا يُقبل في درجك إلا التطابق التام؛ ويُرفض أي عدد مختلف ويبقى على أمين الخزنة.")) }
     return SafeFloatContent(session.floats.map(::safeFloatRecord), forms)
@@ -102,7 +102,7 @@ internal fun safeFloatAction(request: LocalSafeFloatRequestV1): LocalAction = wh
 
 internal suspend fun prepareSafeFloat(access: GatewayAccess, intent: LocalCommandIntent): MutationRequest {
     if (intent.action !in safeFloatActions || intent.lines.isNotEmpty() || intent.lineField != null) invalid()
-    val input = InputValues(intent.values)
+    val input = InputValues(intent.values, access.branchCurrency)
     val value: LocalSafeFloatRequestV1 = when (intent.action) {
         LocalAction.CASH_ISSUE_SAFE_FLOAT -> LocalSafeFloatRequestV1.Issue(input.id(LocalField.CUSTODY_ID),
             input.revision(LocalField.EXPECTED_SAFE_REVISION), input.revision(LocalField.EXPECTED_REVISION),

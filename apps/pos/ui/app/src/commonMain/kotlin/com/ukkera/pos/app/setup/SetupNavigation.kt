@@ -2,6 +2,7 @@ package com.ukkera.pos.app.setup
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
@@ -24,14 +25,18 @@ internal fun SetupNavigation(
 ) {
     val current by rememberUpdatedState(destination)
     val render by rememberUpdatedState(content)
+    val backStack = remember(destination) { listOf(destination) }
+    val provider = remember {
+        entryProvider<SetupDestination> {
+            entry<SetupDestination> { key -> if (key == current) render() }
+        }
+    }
     // Never compose outgoing credentials, or replay completed protected setup commands on Back.
     // The stack holds only the controller's current step, so NavDisplay itself never pops here:
     // each screen's own Back control (and PosBackHandler beside it) decides where Back leads.
     NavDisplay(
-        backStack = listOf(destination),
+        backStack = backStack,
         onBack = onBack,
-        entryProvider = entryProvider<SetupDestination> {
-            entry<SetupDestination> { key -> if (key == current) render() }
-        },
+        entryProvider = provider,
     )
 }

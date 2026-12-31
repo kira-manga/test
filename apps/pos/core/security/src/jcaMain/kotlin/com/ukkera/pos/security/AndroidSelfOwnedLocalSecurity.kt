@@ -1,11 +1,8 @@
 package com.ukkera.pos.security
 
 import com.ukkera.pos.types.DomainId
-import java.nio.ByteBuffer
-import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
-import javax.crypto.spec.PBEKeySpec
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -372,15 +369,17 @@ internal class AndroidSelfOwnedLocalSecurity(
         if (!validLocalPasswordInput(password) || salt.size !in 16..64 || binding.scope != configuration.scope) {
             selfOwnedFail(SelfOwnedInstallationFailureV1.INVALID_INPUT)
         }
-        val specification = PBEKeySpec(password, salt, parameters.iterations, 256)
         var derived: ByteArray? = null; var header: ByteArray? = null; var message: ByteArray? = null
         try {
             // Export of this temporary PASSWORD DERIVATION is the existing credential format,
             // not export of a native AndroidKeyStore AES/pepper/signing private key.
-            val passwordKey = work.platform.passwordKeyFactory().generateSecret(specification).encoded
-                ?: selfOwnedFail(SelfOwnedInstallationFailureV1.UNAVAILABLE)
+            val passwordKey = jcaDerivePbkdf2Sha256Key(
+                work.platform.passwordKeyFactory(),
+                password,
+                salt,
+                parameters.iterations,
+            )
             derived = passwordKey
-            if (passwordKey.size != 32) selfOwnedFail(SelfOwnedInstallationFailureV1.UNAVAILABLE)
             val originalHeader = (
                 "ukkera-local-credential-v1\u0000" + binding.scope.organizationId.value + "\u0000" +
                     binding.scope.companyId.value + "\u0000" + binding.scope.branchId.value + "\u0000" +
@@ -392,7 +391,7 @@ internal class AndroidSelfOwnedLocalSecurity(
             work.requireActive()
             return pepperNative(originalMessage)
         } finally {
-            specification.clearPassword(); derived?.fill(0); header?.fill(0); message?.fill(0)
+            derived?.fill(0); header?.fill(0); message?.fill(0)
         }
     }
 
@@ -480,21 +479,13 @@ internal class AndroidSelfOwnedLocalSecurity(
     companion object {
         private const val MAXIMUM_PEPPER_MESSAGE_BYTES = 4 * 1024
 
-        /** Neutral boot-mark access to the unchanged Android derivation below. */
-        internal fun androidBootId(installationId: DomainId, bootCount: Int): DomainId = originalBootId(installationId, bootCount)
+        /** Neutral boot-mark access to the unchanged Android derivation. */
+        internal fun androidBootId(installationId: DomainId, bootCount: Int): DomainId =
+            originalBootId(installationId, bootCount)
 
         /** Exact existing Android boot-count UUIDv8 domain, not attestation or anti-rollback. */
-        private fun originalBootId(installationId: DomainId, bootCount: Int): DomainId {
-            require(bootCount >= 0)
-            val framed = "ukkera.android-boot-count/v1\u0000${installationId.value}\u0000$bootCount".encodeToByteArray()
-            val digest = try { AndroidP256Primitives.hash(framed) } finally { framed.fill(0) }
-            try {
-                digest[6] = ((digest[6].toInt() and 0x0f) or 0x80).toByte()
-                digest[8] = ((digest[8].toInt() and 0x3f) or 0x80).toByte()
-                val bytes = ByteBuffer.wrap(digest)
-                return DomainId(UUID(bytes.long, bytes.long).toString())
-            } finally { digest.fill(0) }
-        }
+        private fun originalBootId(installationId: DomainId, bootCount: Int): DomainId =
+            SelfOwnedBootMark.androidBootId(installationId, bootCount)
 
         private fun protectedFailure(reason: SelfOwnedInstallationFailureV1): ProtectedKeyFailure = when (reason) {
             SelfOwnedInstallationFailureV1.INVALID_INPUT, SelfOwnedInstallationFailureV1.STATE_UNCERTAIN,

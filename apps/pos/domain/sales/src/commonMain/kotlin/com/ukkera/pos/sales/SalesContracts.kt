@@ -16,6 +16,7 @@ import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Money
 import com.ukkera.pos.types.OperationId
 import com.ukkera.pos.types.Revision
+import com.ukkera.pos.types.frozenList as typesFrozenList
 import kotlin.time.Instant
 
 /** Stable, nonlocalized rule codes. A rejection is not an operation-result lookup. */
@@ -129,11 +130,7 @@ public class SalesTransition<out T> internal constructor(
 /** No backing MutableList escapes even if the caller retains its input collection. */
 internal fun <T> frozenList(items: Collection<T>, maximum: Int = 1_024): List<T> {
     requireSales(items.size <= maximum, SalesRule.PAYLOAD_TOO_LARGE)
-    return object : AbstractList<T>() {
-        private val values: List<T> = items.toList()
-        override val size: Int get() = values.size
-        override fun get(index: Int): T = values[index]
-    }
+    return typesFrozenList(items)
 }
 
 internal fun requireRevision(actual: Revision, expected: Revision) {

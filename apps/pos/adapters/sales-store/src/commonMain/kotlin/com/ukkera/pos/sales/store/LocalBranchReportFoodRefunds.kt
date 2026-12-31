@@ -15,6 +15,7 @@ import com.ukkera.pos.types.Money
 internal suspend fun foodRefundReportRow(view: CommandReadView, id: DomainId): LocalBranchReportRowV1 {
     val cut = foodRefundCut(view, id)
     val value = cut.value
+    val currency = value.originalQuotedTotal.currency
     // The shared obligation reader requires permanent positive claims. Reports additionally
     // refuse orphan record/cash claims instead of showing their missing document as zero.
     for (attempt in value.originalCollection.attempts) {
@@ -63,14 +64,14 @@ internal suspend fun foodRefundReportRow(view: CommandReadView, id: DomainId): L
         val cash = LocalSalesStorage.session(view, record.payingCashSessionId)
         val posted = applied.aggregateWrites.single { it.key == CashNonSaleStoreProfile.sessionKey(cash.value.id) }
         requireLocalSalesSource(cash.stored.revision >= posted.storageGeneration)
-        paidBySession[cash.value.id] = (paidBySession[cash.value.id] ?: Money(Currency.EGP, 0)) + record.amount
+        paidBySession[cash.value.id] = (paidBySession[cash.value.id] ?: Money(currency, 0)) + record.amount
     }
     for ((sessionId, actual) in paidBySession) {
         // Never add these refunds to a session's totals again. This is only a lower-bound
         // consistency check of already posted movements; other documents remain separate.
         requireLocalSalesSource(LocalSalesStorage.session(view, sessionId).value.totals.refunds.minor >= actual.minor)
     }
-    val cashRefunds = value.attempts.mapNotNull { it.refund }.fold(Money(Currency.EGP, 0)) { sum, record -> sum + record.amount }
+    val cashRefunds = value.attempts.mapNotNull { it.refund }.fold(Money(currency, 0)) { sum, record -> sum + record.amount }
     fun amount(metric: LocalBranchReportMetricV1, money: Money): LocalBranchReportAmountV1 = LocalBranchReportAmountV1(metric, money)
     return LocalBranchReportRowV1(id, value.revision, relatedDocumentId = value.originalCollection.id,
         status = value.status.name,
@@ -81,6 +82,6 @@ internal suspend fun foodRefundReportRow(view: CommandReadView, id: DomainId): L
             amount(LocalBranchReportMetricV1.ACTUAL_REFUNDS, value.refunded),
             amount(LocalBranchReportMetricV1.REFUND_DUE, value.due),
             amount(LocalBranchReportMetricV1.CASH_REFUNDS, cashRefunds),
-            amount(LocalBranchReportMetricV1.EXTERNAL_REFUNDS, Money(Currency.EGP, 0))),
+            amount(LocalBranchReportMetricV1.EXTERNAL_REFUNDS, Money(currency, 0))),
         storageRevision = cut.refund.row.revision, originalPaidDocumentId = value.saleId)
 }

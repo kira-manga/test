@@ -3,9 +3,7 @@
 package com.ukkera.pos.recovery.store
 
 import androidx.sqlite.SQLiteConnection
-import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.driver.bundled.SQLITE_OPEN_NOFOLLOW
-import androidx.sqlite.driver.bundled.SQLITE_OPEN_READONLY
 import com.ukkera.pos.types.DomainId
 import kotlinx.cinterop.ObjCObjectVar
 import kotlinx.cinterop.addressOf
@@ -58,40 +56,13 @@ import platform.posix.stat
 import platform.posix.unlink
 import platform.posix.write
 
-private const val SQLITE_OPEN_URI_FLAG: Int = 0x00000040
-
 internal expect val iosBackupPhysicalDeviceTarget: Boolean
 
 internal suspend inline fun <T> iosIo(crossinline block: suspend () -> T): T =
     withContext(Dispatchers.IO) { block() }
 
-internal fun iosImmutableReadOnlyUri(path: String): String = buildString(path.length + 24) {
-    append("file:")
-    if (!path.startsWith("/")) append('/')
-    for (ch in path) {
-        when (ch) {
-            '%' -> append("%25")
-            '?' -> append("%3F")
-            '#' -> append("%23")
-            else -> append(ch)
-        }
-    }
-    append("?immutable=1")
-}
-
-internal fun openIosImmutableReadOnly(filePath: String): SQLiteConnection {
-    val conn = BundledSQLiteDriver().open(
-        iosImmutableReadOnlyUri(filePath),
-        SQLITE_OPEN_READONLY or SQLITE_OPEN_NOFOLLOW or SQLITE_OPEN_URI_FLAG,
-    )
-    return try {
-        conn.execSql("PRAGMA trusted_schema=OFF")
-        conn
-    } catch (failure: Throwable) {
-        runCatching { conn.close() }
-        throw failure
-    }
-}
+internal fun openIosImmutableReadOnly(filePath: String): SQLiteConnection =
+    openSqliteImmutableReadOnly(filePath, SQLITE_OPEN_NOFOLLOW)
 
 internal fun excludeIosPathFromBackup(path: String) = memScoped {
     val url = NSURL.fileURLWithPath(path)

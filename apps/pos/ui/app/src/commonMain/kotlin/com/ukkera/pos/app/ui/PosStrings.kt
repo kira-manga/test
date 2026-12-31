@@ -2,8 +2,12 @@ package com.ukkera.pos.app.ui
 
 import androidx.compose.runtime.Composable
 import com.ukkera.pos.app.LocalText
+import com.ukkera.pos.app.createRouteCheckpointLock
 import com.ukkera.pos.app.training.BilingualText
+import com.ukkera.pos.diagnostics.PosDiag
+import kotlinx.coroutines.CancellationException
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -84,9 +88,79 @@ public fun posCombinedBilingual(
     separator: String = " / ",
 ): String = "${resolvePosStringBlocking(en)}$separator${resolvePosStringBlocking(ar)}"
 
-internal expect fun resolvePosStringBlocking(resource: StringResource): String
+private val posStringCacheLock = createRouteCheckpointLock()
+private val posStringCache = HashMap<String, String>()
+private var posStringCacheLoads: Long = 0L
 
-internal expect suspend fun prewarmPosStringResource(resource: StringResource)
+internal expect fun currentPosStringLocaleTag(): String
+
+internal expect fun resolvePosStringPlatformBlocking(resource: StringResource): String
+
+private fun posStringCacheKey(resource: StringResource): String =
+    "${currentPosStringLocaleTag()}\u0000${resource.key}"
+
+internal suspend fun prewarmPosStringResource(resource: StringResource) {
+    val cacheKey = posStringCacheKey(resource)
+    if (posStringCacheLock.withLock { posStringCache.containsKey(cacheKey) }) return
+    try {
+        val resolved = getString(resource)
+        posStringCacheLock.withLock {
+            if (!posStringCache.containsKey(cacheKey)) {
+                posStringCache[cacheKey] = resolved
+                posStringCacheLoads += 1L
+            }
+        }
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (failure: Exception) {
+        PosDiag.error(
+            component = "PosStrings",
+            event = "prewarm_failed",
+            message = "Failed to prewarm Compose string resource",
+            fields = mapOf("key" to resource.key),
+            error = failure,
+        )
+    }
+}
+
+internal fun resolvePosStringBlocking(resource: StringResource): String {
+    val cacheKey = posStringCacheKey(resource)
+    posStringCacheLock.withLock { posStringCache[cacheKey] }?.let { return it }
+    val resolved = try {
+        resolvePosStringPlatformBlocking(resource)
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (failure: Exception) {
+        PosDiag.error(
+            component = "PosStrings",
+            event = "resolve_failed",
+            message = "Failed to resolve Compose string resource",
+            fields = mapOf("key" to resource.key),
+            error = failure,
+        )
+        return resource.key
+    }
+    return posStringCacheLock.withLock {
+        val existing = posStringCache[cacheKey]
+        if (existing != null) {
+            existing
+        } else {
+            posStringCache[cacheKey] = resolved
+            posStringCacheLoads += 1L
+            resolved
+        }
+    }
+}
+
+internal fun posStringCacheLoadCountForTest(): Long =
+    posStringCacheLock.withLock { posStringCacheLoads }
+
+internal fun clearPosStringCacheForTest() {
+    posStringCacheLock.withLock {
+        posStringCache.clear()
+        posStringCacheLoads = 0L
+    }
+}
 
 internal fun resolvePosStringBlocking(resource: StringResource, vararg args: Any): String {
     val template = resolvePosStringBlocking(resource)

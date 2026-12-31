@@ -34,7 +34,12 @@ internal actual fun decodeBoundedScopedMediaThumbnail(
         val bounded = if (decoded.width == targetWidth && decoded.height == targetHeight) {
             decoded
         } else {
-            val scaled = Bitmap.createScaledBitmap(decoded, targetWidth, targetHeight, true)
+            val scaled = try {
+                Bitmap.createScaledBitmap(decoded, targetWidth, targetHeight, true)
+            } catch (failure: Throwable) {
+                decoded.recycle()
+                throw failure
+            }
             if (scaled !== decoded) decoded.recycle()
             scaled
         }

@@ -84,7 +84,7 @@ class AuthorityHandoverAndExclusiveWriterNativeSupportingTest {
             f.install()
             val branchId = f.scope.branchId
             val recordId = id()
-            val delegateId = id()
+            val delegateId = f.actor
             val nonDelegateId = id()
             val oldMaster = AuthorityIdentity(assignmentId = id(), deviceId = id(), epoch = Revision(1))
             val newMaster = AuthorityIdentity(assignmentId = id(), deviceId = id(), epoch = Revision(2))

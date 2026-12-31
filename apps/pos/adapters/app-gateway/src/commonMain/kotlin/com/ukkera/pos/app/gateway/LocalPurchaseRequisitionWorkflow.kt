@@ -97,18 +97,9 @@ internal suspend fun purchaseRequisitionWorkflow(access: GatewayAccess, query: L
     val page = LocalPurchaseRequisitionCodec.decodePage(reply.payload)
     if (page.query != requested) unavailable()
     val items = page.items
-    if (items.size > requested.limit || items.map { it.requisitionId }.distinct().size != items.size ||
-        (reference != null && (items.any { it.requisitionId != reference.id } || page.nextAfter != null)) ||
-        items.zipWithNext().any { (a, b) -> a.requisitionId.value >= b.requisitionId.value } ||
-        (requested.after != null && items.any { it.requisitionId.value <= requested.after!!.value }) ||
-        (page.nextAfter != null && page.nextAfter != items.lastOrNull()?.requisitionId)
-    ) unavailable()
+    requireSortedPageCoordinates(items.map { it.requisitionId }, requested.after, page.nextAfter, requested.limit, reference?.id)
     val rules = page.planningRules
-    if (rules.size > requested.planningRuleLimit || rules.map { it.ruleId }.distinct().size != rules.size ||
-        rules.zipWithNext().any { (a, b) -> a.ruleId.value >= b.ruleId.value } ||
-        (requested.planningRuleAfter != null && rules.any { it.ruleId.value <= requested.planningRuleAfter!!.value }) ||
-        (page.nextPlanningRuleAfter != null && page.nextPlanningRuleAfter != rules.lastOrNull()?.ruleId)
-    ) unavailable()
+    requireSortedPageCoordinates(rules.map { it.ruleId }, requested.planningRuleAfter, page.nextPlanningRuleAfter, requested.planningRuleLimit)
 
     val selected = if (reference == null) null else items.singleOrNull()
     val records = items.filter { item ->

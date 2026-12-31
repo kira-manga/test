@@ -143,23 +143,23 @@ internal suspend fun prepareSupplierCredit(access: GatewayAccess, intent: LocalC
 }
 
 internal fun purchasingCreditSummary(input: LocalRecordSupplierCreditV1): List<LocalRecordValue> = listOf(
-    creditGroup(text("Original agreed supplier correction", "تعديل المورد الأصلي المتفق عليه"), listOf(
+    summaryGroup(text("Original agreed supplier correction", "تعديل المورد الأصلي المتفق عليه"), listOf(
         fieldLabel(LocalField.CREDIT_ID) to literal(input.creditId.value), fieldLabel(LocalField.INVOICE_ID) to literal(input.invoiceId.value),
         fieldLabel(LocalField.SUPPLIER_ID) to literal(input.supplierId.value), fieldLabel(LocalField.EXTERNAL_REFERENCE) to literal(input.reference),
         text("Supplier credit date", "تاريخ إشعار خصم المورد") to literal(input.creditDate.canonicalString()),
         fieldLabel(LocalField.EVIDENCE_ID) to literal(input.sourceEvidenceId.value), fieldLabel(LocalField.MODE) to literal(input.kind.name),
         fieldLabel(LocalField.AMOUNT) to moneyText(input.amount), fieldLabel(LocalField.CREDIT_AGREED) to literal(input.agreed.toString()),
         fieldLabel(LocalField.REASON) to literal(input.reasonCode))),
-    creditGroup(text("Exact observed invoice allocation", "تخصيص الفاتورة المرصود الدقيق"), listOf(
+    summaryGroup(text("Exact observed invoice allocation", "تخصيص الفاتورة المرصود الدقيق"), listOf(
         fieldLabel(LocalField.EXPECTED_STORAGE_REVISION) to literal(input.expectedInvoiceRevision.value.toString()),
         fieldLabel(LocalField.EXPECTED_PROGRESS_REVISION) to literal(input.expectedProgressRevision.value.toString()),
-        fieldLabel(LocalField.EXPECTED_PAYABLE_REVISION) to creditOptional(input.expectedPayableRevision?.value?.toString()),
-        fieldLabel(LocalField.EXPECTED_CREDIT_REVISION) to creditOptional(input.expectedCreditRevision?.value?.toString()),
-        fieldLabel(LocalField.EXPECTED_REMAINING_DUE) to (input.expectedRemainingDue?.let(::moneyText) ?: creditOptional(null)),
-        fieldLabel(LocalField.EXPECTED_SETTLEMENT_REVISION) to creditOptional(input.expectedSettlementRevision?.value?.toString()),
-        fieldLabel(LocalField.EXPECTED_ALLOCATED_PAYMENT) to (input.expectedAllocatedPayment?.let(::moneyText) ?: creditOptional(null)),
-        fieldLabel(LocalField.EXPECTED_RESERVED_CASH) to (input.expectedReservedCash?.let(::moneyText) ?: creditOptional(null)),
-        fieldLabel(LocalField.EXPECTED_AVAILABLE_TO_ALLOCATE) to (input.expectedAvailableToAllocate?.let(::moneyText) ?: creditOptional(null)))),
+        fieldLabel(LocalField.EXPECTED_PAYABLE_REVISION) to optionalSummary(input.expectedPayableRevision?.value?.toString()),
+        fieldLabel(LocalField.EXPECTED_CREDIT_REVISION) to optionalSummary(input.expectedCreditRevision?.value?.toString()),
+        fieldLabel(LocalField.EXPECTED_REMAINING_DUE) to (input.expectedRemainingDue?.let(::moneyText) ?: optionalSummary(null)),
+        fieldLabel(LocalField.EXPECTED_SETTLEMENT_REVISION) to optionalSummary(input.expectedSettlementRevision?.value?.toString()),
+        fieldLabel(LocalField.EXPECTED_ALLOCATED_PAYMENT) to (input.expectedAllocatedPayment?.let(::moneyText) ?: optionalSummary(null)),
+        fieldLabel(LocalField.EXPECTED_RESERVED_CASH) to (input.expectedReservedCash?.let(::moneyText) ?: optionalSummary(null)),
+        fieldLabel(LocalField.EXPECTED_AVAILABLE_TO_ALLOCATE) to (input.expectedAvailableToAllocate?.let(::moneyText) ?: optionalSummary(null)))),
 )
 
 internal fun purchasingCredit(value: LocalPurchasingCreditViewV1): LocalRecord = LocalRecord(
@@ -176,8 +176,3 @@ internal fun purchasingCredit(value: LocalPurchasingCreditViewV1): LocalRecord =
         add(recordValue(fieldLabel(LocalField.EXPECTED_PAYABLE_REVISION), literal(value.payableRevision.value.toString())))
         add(recordValue(fieldLabel(LocalField.EXPECTED_CREDIT_REVISION), literal(value.creditRevision.value.toString())))
     }, selectable = false)
-
-private fun creditOptional(value: String?): LocalText = value?.let(::literal) ?: text("ABSENT", "غير موجود")
-private fun creditGroup(label: LocalText, values: List<Pair<LocalText, LocalText>>): LocalRecordValue = recordValue(label,
-    text(values.joinToString("\n") { "${it.first.english}: ${it.second.english}" },
-        values.joinToString("\n") { "${it.first.arabic}: ${it.second.arabic}" }))

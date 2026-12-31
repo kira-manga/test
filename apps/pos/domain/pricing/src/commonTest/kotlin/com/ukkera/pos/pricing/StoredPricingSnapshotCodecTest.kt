@@ -193,6 +193,22 @@ class StoredPricingSnapshotCodecTest {
         assertTrue("schemaVersion" in schema && "components" in schema && "discounts" in schema)
         assertTrue("authorizationToken" !in schema && "paymentConfirmed" !in schema)
     }
+
+    @Test fun splitByPortionsRejectsUnknownPortionIdsAndPreservesKeptRevision() {
+        val base = OperationalPricingEngine.calculate(
+            request(listOf(line(1, "50"), line(2, "75"))).copy(revision = com.ukkera.pos.types.Revision(7)),
+        )
+        // Unknown portion ID in movedPortionIds must return null instead of silently ignoring it.
+        assertEquals(null, StoredPricingSnapshotCodec.splitByPortions(base, setOf(id(2), id(999)), id(500)))
+        assertEquals(null, StoredPricingSnapshotCodec.splitByPortions(base, setOf(id(999)), id(500)))
+
+        val split = StoredPricingSnapshotCodec.splitByPortions(base, setOf(id(2)), id(500))
+        assertTrue(split != null)
+        val (kept, moved) = split
+        assertEquals(com.ukkera.pos.types.Revision(7), kept.revision)
+        assertEquals(com.ukkera.pos.types.Revision(0), moved.revision)
+        assertEquals(base.payable, kept.payable + moved.payable)
+    }
 }
 
 private fun PricingSnapshot.unsafeStoredListsForBudgetTest(

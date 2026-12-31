@@ -432,19 +432,30 @@ internal fun proposeFulfillment(
                 refuse(LocalFulfillmentRefusalV1.INVALID_TRANSITION)
             !request.abandonedPickup && current.value.channel != LocalFulfillmentChannelV1.DELIVERY ->
                 refuse(LocalFulfillmentRefusalV1.INVALID_TRANSITION)
+            !request.abandonedPickup && current.value.outForDeliveryQuantity <= 0L ->
+                refuse(LocalFulfillmentRefusalV1.INVALID_TRANSITION)
             current.value.preparedFood && request.disposition != LocalFailedGoodsDispositionV1.PREPARED_FOOD_WASTE_NO_RESTOCK ->
                 refuse(LocalFulfillmentRefusalV1.PREPARED_FOOD_CANNOT_RESTOCK)
             current.value.outForDeliveryQuantity > 0L && request.failedQuantity > current.value.outForDeliveryQuantity ->
                 refuse(LocalFulfillmentRefusalV1.QUANTITY_EXCEEDED)
-            current.value.deliveredOrServedQuantity + current.value.failedQuantity + request.failedQuantity > current.value.totalQuantity ->
+            checkedAddNonNegative(current.value.failedQuantity, request.failedQuantity)
+                ?.let { checkedAddNonNegative(current.value.deliveredOrServedQuantity, it) }
+                ?.let { it <= current.value.totalQuantity } != true ->
                 refuse(LocalFulfillmentRefusalV1.QUANTITY_EXCEEDED)
             else -> {
+                val nextFailed = current.value.failedQuantity + request.failedQuantity
                 val nextOut = (current.value.outForDeliveryQuantity - request.failedQuantity).coerceAtLeast(0L)
+                val nextState = when {
+                    current.value.deliveredOrServedQuantity + nextFailed == current.value.totalQuantity ->
+                        if (request.abandonedPickup) LocalFulfillmentStateV1.ABANDONED_PICKUP else LocalFulfillmentStateV1.DELIVERY_FAILED
+                    nextOut > 0L -> LocalFulfillmentStateV1.OUT_FOR_DELIVERY
+                    else -> LocalFulfillmentStateV1.PENDING_HANDOVER
+                }
                 val updated = current.value.copy(
                     revision = current.value.revision.next(),
-                    state = if (request.abandonedPickup) LocalFulfillmentStateV1.ABANDONED_PICKUP else LocalFulfillmentStateV1.DELIVERY_FAILED,
+                    state = nextState,
                     outForDeliveryQuantity = nextOut,
-                    failedQuantity = current.value.failedQuantity + request.failedQuantity,
+                    failedQuantity = nextFailed,
                     failedDisposition = request.disposition,
                     feeRefundDecision = request.feeRefundDecision,
                     failureReason = request.reason,

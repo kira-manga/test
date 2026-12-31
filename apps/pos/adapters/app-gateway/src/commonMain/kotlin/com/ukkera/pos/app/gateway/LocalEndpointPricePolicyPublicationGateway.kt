@@ -7,8 +7,6 @@ import com.ukkera.pos.database.MutationRequest
 import com.ukkera.pos.security.*
 import com.ukkera.pos.types.*
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -21,6 +19,7 @@ public class LocalEndpointPricePolicyPublicationGateway(
     private val installed: LocalWorkflowInstallation,
 ) : LocalPricePolicyPublicationGateway {
     private val actions = Mutex()
+    private val accessRunner = LocalGatewayAccessRunner(endpoint, journal.owner, credentials, installed)
     override val configured: Boolean = true
     init { require(publications.trust.company == journal.owner.scope.company()) }
 
@@ -35,7 +34,7 @@ public class LocalEndpointPricePolicyPublicationGateway(
             LocalPricePolicyPublicationStatusResult.Available(LocalPricePolicyPublicationStatus(references,
                 vacant && installed.has(LocalPricingProfile.COMMAND), cut.reply.observedAt))
         } } catch (cancelled: CancellationException) { throw cancelled }
-        catch (failure: PricePolicyPublicationFailure) { LocalPricePolicyPublicationStatusResult.Unavailable(failure.problem, failure.nativeReason) }
+        catch (failure: LocalPublicationFailure) { LocalPricePolicyPublicationStatusResult.Unavailable(failure.problem, failure.nativeReason) }
         catch (failure: GatewayFailure) { LocalPricePolicyPublicationStatusResult.Unavailable(failure.problem) }
         catch (failure: Exception) { logGatewayException("gateway.price_policy", "status", failure); LocalPricePolicyPublicationStatusResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
     }
@@ -126,12 +125,13 @@ public class LocalEndpointPricePolicyPublicationGateway(
                 stageFresh(access, operationId, signed)
             }
         } } catch (cancelled: CancellationException) { throw cancelled }
+        catch (failure: LocalPublicationFailure) {
+            publicationStageFailureResult("gateway.price_policy", "stage_receipt", operationId,
+                snapshotObservedAbsent && !enteredStageLock, failure.problem, failure.nativeReason)
+        }
         catch (failure: GatewayFailure) {
-            val definiteNotStaged = snapshotObservedAbsent && !enteredStageLock
-            com.ukkera.pos.diagnostics.PosDiag.warn("gateway.price_policy",
-                if (definiteNotStaged) "stage_receipt_not_staged" else "stage_receipt_uncertain",
-                fields = mapOf("problem" to failure.problem.name))
-            if (definiteNotStaged) LocalStageResult.NotStaged(failure.problem) else LocalStageResult.Uncertain(operationId)
+            publicationStageFailureResult("gateway.price_policy", "stage_receipt", operationId,
+                snapshotObservedAbsent && !enteredStageLock, failure.problem)
         }
         catch (failure: Exception) { logGatewayException("gateway.price_policy", "stageReceipt", failure); LocalStageResult.Uncertain(operationId) }
     }
@@ -175,6 +175,9 @@ public class LocalEndpointPricePolicyPublicationGateway(
                 JournalWrite.IDENTITY_CONFLICT, JournalWrite.UNAVAILABLE -> LocalStageResult.Uncertain(operationId)
             }
         } catch (cancelled: CancellationException) { throw cancelled }
+        catch (failure: LocalPublicationFailure) {
+            return if (writeStarted) LocalStageResult.Uncertain(operationId) else LocalStageResult.NotStaged(failure.problem)
+        }
         catch (failure: GatewayFailure) {
             return if (writeStarted) LocalStageResult.Uncertain(operationId) else LocalStageResult.NotStaged(failure.problem)
         } catch (_: IllegalArgumentException) {
@@ -202,7 +205,7 @@ public class LocalEndpointPricePolicyPublicationGateway(
                 val signed = completedOutput(output, reference.originalActionId)
                 signed.definition to LocalPricePolicyPublicationResult.Completed(completedView(output, signed))
             }
-            CompanyBusinessPublicationPhase.SIGNING_INTENT -> throw PricePolicyPublicationFailure(
+            CompanyBusinessPublicationPhase.SIGNING_INTENT -> throw LocalPublicationFailure(
                 LocalServiceProblem.STORAGE_UNCERTAIN, SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
         }
         if (reference.kind != CompanyBusinessPublicationKind.PRICE_POLICY_V1 || original.first.publicationId != reference.publicationId ||
@@ -210,13 +213,8 @@ public class LocalEndpointPricePolicyPublicationGateway(
         return original
     }
 
-    private suspend fun retainedReferences(): List<CompanyBusinessPublicationReference> {
-        val references = native(publications.retained())
-        if (references.size > CompanyBusinessPublicationProfileV1.MAXIMUM_PUBLICATIONS ||
-            references.map { it.originalActionId }.distinct().size != references.size ||
-            references.map { it.publicationId }.distinct().size != references.size) unavailable()
-        return references
-    }
+    private suspend fun retainedReferences(): List<CompanyBusinessPublicationReference> =
+        retainedPublicationReferences(publications)
 
     private fun reviewDefinition(action: CompanyBusinessPublicationAction): LocalPricePolicyEntryV1 =
         action.readNativeCompanyPricePolicyDefinition().also {
@@ -266,49 +264,14 @@ public class LocalEndpointPricePolicyPublicationGateway(
             result
         } }
         catch (cancelled: CancellationException) { throw cancelled }
-        catch (failure: PricePolicyPublicationFailure) { return LocalPricePolicyPublicationResult.Unavailable(failure.problem, failure.nativeReason) }
+        catch (failure: LocalPublicationFailure) { return LocalPricePolicyPublicationResult.Unavailable(failure.problem, failure.nativeReason) }
         catch (failure: GatewayFailure) { return LocalPricePolicyPublicationResult.Unavailable(failure.problem) }
         catch (_: IllegalArgumentException) { return LocalPricePolicyPublicationResult.Unavailable(LocalServiceProblem.INVALID_INPUT) }
         catch (failure: Exception) { logGatewayException("gateway.price_policy", "publicationResult", failure); return LocalPricePolicyPublicationResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
     }
-    private suspend fun <T> withAccess(body: suspend (GatewayAccess) -> T): T {
-        currentCoroutineContext().ensureActive()
-        val lease = credentials.acquire() ?: throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
-        try {
-            val access = currentAccess(lease)
-            val result = body(access)
-            access.checkCurrent()
-            return result
-        } finally { lease.destroy() }
-    }
-    private suspend fun currentAccess(lease: LocalWorkflowCredentialLease): GatewayAccess {
-        if (!lease.isCurrent()) throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
-        val view = when (val current = lease.observeSession(endpoint)) {
-            is LocalSessionViewResult.Current -> current.view
-            LocalSessionViewResult.Denied -> throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
-            LocalSessionViewResult.Busy -> throw GatewayFailure(LocalServiceProblem.RETRY_LATER)
-            LocalSessionViewResult.Unavailable -> throw GatewayFailure(LocalServiceProblem.UNAVAILABLE)
-            LocalSessionViewResult.StorageUncertain -> throw GatewayFailure(LocalServiceProblem.STORAGE_UNCERTAIN)
-        }
-        if (!lease.isCurrent() || view.actorId != journal.owner.actorId || view.scope != journal.owner.scope ||
-            view.deviceId != journal.owner.deviceId) throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
-        return GatewayAccess(endpoint, lease, view, installed)
-    }
-    private fun <T> native(result: LocalCompanyAuthorityResult<T>): T = when (result) {
-        is LocalCompanyAuthorityResult.Value -> result.value
-        is LocalCompanyAuthorityResult.Unavailable -> throw PricePolicyPublicationFailure(when (result.nativeReason) {
-            SelfOwnedInstallationFailureV1.AUTHENTICATION_REFUSED -> LocalServiceProblem.DENIED
-            SelfOwnedInstallationFailureV1.THROTTLED, SelfOwnedInstallationFailureV1.BUSY,
-            SelfOwnedInstallationFailureV1.CAPACITY_EXHAUSTED -> LocalServiceProblem.RETRY_LATER
-            SelfOwnedInstallationFailureV1.INVALID_INPUT -> LocalServiceProblem.INVALID_INPUT
-            SelfOwnedInstallationFailureV1.STATE_UNCERTAIN -> LocalServiceProblem.STORAGE_UNCERTAIN
-            else -> LocalServiceProblem.UNAVAILABLE
-        }, result.nativeReason)
-    }
-    private fun pending(entry: StoredClientIntentV1, allowed: Boolean): LocalPendingOperation = LocalPendingOperation(
-        entry.operationId, entry.localAction, entry.label.ui(), entry.summary.map { it.ui() },
-        allowed && entry.recorded == null && !entry.acknowledged, entry.localPhase,
-        entry.recorded?.let { if (it.committed) LocalRecordedDecision.APPLIED else LocalRecordedDecision.REJECTED })
+    private suspend fun <T> withAccess(body: suspend (GatewayAccess) -> T): T = accessRunner.withAccess(body = body)
+    private suspend fun currentAccess(lease: LocalWorkflowCredentialLease): GatewayAccess = accessRunner.currentAccess(lease)
+    private fun <T> native(result: LocalCompanyAuthorityResult<T>): T = unwrapNativePublication(result)
+    private fun pending(entry: StoredClientIntentV1, allowed: Boolean): LocalPendingOperation =
+        pendingPublicationOperation(entry, allowed)
 }
-private class PricePolicyPublicationFailure(val problem: LocalServiceProblem,
-    val nativeReason: SelfOwnedInstallationFailureV1?) : Exception()

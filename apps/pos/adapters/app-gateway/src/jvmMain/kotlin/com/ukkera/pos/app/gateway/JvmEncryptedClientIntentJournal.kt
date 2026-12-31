@@ -222,7 +222,7 @@ public class JvmEncryptedClientIntentJournal private constructor(
             ?: readArchive(operationId) ?: error("client.intent.required")
         result.validate()
         check(result.operationId == operationId && result.originalActorId == owner.actorId)
-        check(entry.recorded == null || entry.recorded == result) { "client.result.conflict" }
+        if (entry.recorded != null && entry.recorded != result) return@access JournalWrite.IDENTITY_CONFLICT
         if (entry.recorded == null) writeManifest(manifest.replace(entry.copy(
             phase = LocalPendingPhase.RECORDED_UNACKNOWLEDGED.name, recorded = result)))
         JournalWrite.DURABLE
@@ -233,12 +233,19 @@ public class JvmEncryptedClientIntentJournal private constructor(
         val active = manifest.entries.singleOrNull { it.operationId == operationId }
         val archived = readArchive(operationId)
         if (active == null) {
-            check(archived != null && archived.recorded == result && archived.acknowledged)
+            if (archived == null || archived.recorded != result || !archived.acknowledged) {
+                return@access JournalWrite.IDENTITY_CONFLICT
+            }
         } else {
-            check(active.recorded != null && active.recorded == result && !active.acknowledged)
+            if (active.recorded == null || active.recorded != result || active.acknowledged) {
+                return@access JournalWrite.IDENTITY_CONFLICT
+            }
             val archivedValue = active.copy(acknowledged = true)
-            if (archived != null) check(archived == archivedValue) { "client.archive.conflict" }
-            else writeArchive(archivedValue)
+            if (archived != null) {
+                if (archived != archivedValue) return@access JournalWrite.IDENTITY_CONFLICT
+            } else {
+                writeArchive(archivedValue)
+            }
             // The complete result archive is already durable. Interrupted removal is still pending,
             // not deletion permission; an exact repeated acknowledgement performs this same step.
             val nextManifest = manifest.next(entries = manifest.entries.filterNot { it.operationId == operationId },
@@ -395,6 +402,8 @@ public class JvmEncryptedClientIntentJournal private constructor(
                 val result = block()
                 currentCustody()
                 result
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
             } catch (_: Exception) {
                 failed.set(true)
                 null // no exception text, key, path, request or private result escapes the boundary
@@ -866,7 +875,7 @@ public class JvmEncryptedClientIntentJournal private constructor(
             PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------"))).use { file ->
             val buffer = ByteBuffer.wrap(bytes)
             while (buffer.hasRemaining()) check(file.write(buffer) > 0)
-            file.force(false)
+            file.force(true)
         }
         // currentCustody's root listing deliberately treats leftover temporary names as unknown;
         // validate its identity before rename without hiding this transaction's own new file.

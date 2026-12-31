@@ -24,8 +24,8 @@ internal suspend fun prepareReturnStock(access: GatewayAccess, intent: LocalComm
     val unitId = input.id(LocalField.UNIT)
     val scale = input.integer(LocalField.QUANTITY_SCALE).takeIf { it in 0L..6L }?.toInt()
         ?: invalid(LocalField.QUANTITY_SCALE)
-    val accepted = returnStockInputQuantity(input, LocalField.ACCEPTED_QUANTITY, unitId, scale)
-    val posted = returnStockInputQuantity(input, LocalField.EXPECTED_POSTED_QUANTITY, unitId, scale)
+    val accepted = input.quantity(LocalField.ACCEPTED_QUANTITY, unitId, scale, positiveOnly = false)
+    val posted = input.quantity(LocalField.EXPECTED_POSTED_QUANTITY, unitId, scale, positiveOnly = false)
     val after = input.optionalId(LocalField.RETURN_STOCK_AFTER_ALLOCATION_ID)
     val restorationId = input.id(LocalField.RESTORATION_ID)
     val evidence = LocalCashEvidenceV1(input.id(LocalField.EVIDENCE_ID), input.instant(LocalField.OCCURRED_AT))
@@ -49,7 +49,7 @@ internal suspend fun prepareReturnStock(access: GatewayAccess, intent: LocalComm
         val allocationId = rowInput.id(LocalField.ALLOCATION_ID)
         if (!seen.add(allocationId)) invalid(LocalField.ALLOCATION_ID)
         val allocation = stock.allocations.singleOrNull { it.allocationId == allocationId } ?: invalid(LocalField.ALLOCATION_ID)
-        val quantity = returnStockInputQuantity(rowInput, LocalField.QUANTITY, unitId, scale)
+        val quantity = rowInput.quantity(LocalField.QUANTITY, unitId, scale, positiveOnly = false)
         val custody = rowInput.optionalChoice(LocalField.CUSTODY)?.let { code ->
             LocalReturnStockCustodyV1.entries.singleOrNull { it.name == code } ?: invalid(LocalField.CUSTODY)
         }
@@ -73,10 +73,6 @@ internal suspend fun prepareReturnStock(access: GatewayAccess, intent: LocalComm
         saleId, caseId, returnId, caseRevision, dispositionRevision, accepted, posted, issueId, issueRevision,
         restorationId, selections, evidence))
 }
-
-private fun returnStockInputQuantity(input: InputValues, field: LocalField, unitId: DomainId, scale: Int): Quantity = try {
-    Quantity.parse(unitId, input.decimal(field), scale)
-} catch (_: ArithmeticException) { invalid(field) }
 
 /** Exact saved positive total with overflow/contract/acceptance ceiling refusal. */
 internal fun returnStockSelectionTotal(value: LocalReturnStockRequestV1): Quantity {

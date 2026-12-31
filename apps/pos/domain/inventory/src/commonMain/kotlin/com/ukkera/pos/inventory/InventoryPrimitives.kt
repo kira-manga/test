@@ -4,6 +4,7 @@ import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.ExactRational
 import com.ukkera.pos.types.Quantity
 import com.ukkera.pos.types.Revision
+import com.ukkera.pos.types.frozenList as typesFrozenList
 
 /** These are planning failures, never evidence that a payment failed or did not occur. */
 public enum class InventoryFailure {
@@ -51,12 +52,7 @@ internal fun zeroLike(quantity: Quantity): Quantity = Quantity(quantity.unitId, 
 internal fun minor(value: Long): ExactRational = ExactRational.ratio(value, 1)
 
 /** A copy with no mutable collection implementation exposed, including on JVM. */
-internal fun <T> frozenList(items: Iterable<T>): List<T> = FrozenList(items.toList())
-
-private class FrozenList<T>(private val items: List<T>) : AbstractList<T>() {
-    override val size: Int get() = items.size
-    override fun get(index: Int): T = items[index]
-}
+internal fun <T> frozenList(items: Iterable<T>): List<T> = typesFrozenList(items)
 
 public data class InventoryScope(public val companyId: DomainId, public val branchId: DomainId)
 

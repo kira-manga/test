@@ -210,17 +210,20 @@ object EscPosReceiptBuilderV1 {
     /**
      * Shapes Arabic letters into Presentation Forms-B contextual glyphs and reverses Arabic runs
      * into visual LTR print order for 8-bit thermal ESC/POS printers (PC864).
+     * Combining Arabic diacritics/tashkeel (`\u064B..\u065F`, `\u0670`) are skipped during
+     * contextual joining and stripped so PC864 printers never emit literal `'?'`.
      */
     fun shapeArabicForThermal(line: String): String {
-        if (line.none { isArabicLetter(it) }) return line
-        val shaped = StringBuilder(line.length)
+        val cleaned = if (line.any { isArabicDiacritic(it) }) line.filterNot { isArabicDiacritic(it) } else line
+        if (cleaned.none { isArabicLetter(it) }) return cleaned
+        val shaped = StringBuilder(cleaned.length)
         var i = 0
-        while (i < line.length) {
-            val ch = line[i]
+        while (i < cleaned.length) {
+            val ch = cleaned[i]
             // Handle Lam-Alef ligature
-            if (ch == '\u0644' && i + 1 < line.length) {
-                val next = line[i + 1]
-                val prevConnects = i > 0 && connectsLeft(line[i - 1])
+            if (ch == '\u0644' && i + 1 < cleaned.length) {
+                val next = cleaned[i + 1]
+                val prevConnects = i > 0 && connectsLeft(cleaned[i - 1])
                 val lig = when (next) {
                     '\u0622' -> if (prevConnects) '\uFEF6' else '\uFEF5'
                     '\u0623' -> if (prevConnects) '\uFEF8' else '\uFEF7'
@@ -238,8 +241,8 @@ object EscPosReceiptBuilderV1 {
             if (forms == null) {
                 shaped.append(ch)
             } else {
-                val prevConnects = i > 0 && connectsLeft(line[i - 1])
-                val nextConnects = i + 1 < line.length && ARABIC_FORMS.containsKey(line[i + 1])
+                val prevConnects = i > 0 && connectsLeft(cleaned[i - 1])
+                val nextConnects = i + 1 < cleaned.length && ARABIC_FORMS.containsKey(cleaned[i + 1])
                 val canLeft = forms[2] != '\u0000'
                 val form = when {
                     prevConnects && nextConnects && canLeft -> forms[3] // medial
@@ -288,6 +291,7 @@ object EscPosReceiptBuilderV1 {
         return bytes
     }
 
+    private fun isArabicDiacritic(ch: Char): Boolean = ch in '\u064B'..'\u065F' || ch == '\u0670'
     private fun isArabicLetter(ch: Char): Boolean = ch in '\u0621'..'\u064A'
     private fun isArabicOrPresentation(ch: Char): Boolean =
         ch in '\u0600'..'\u06FF' || ch in '\uFE70'..'\uFEFF'
@@ -334,6 +338,7 @@ object EscPosReceiptBuilderV1 {
     )
 
     private val PC864_MAP: Map<Char, Int> = mapOf(
+        '\u060C' to 0xAC, '\u061B' to 0xBB, '\u061F' to 0xBF,
         '\u0660' to 0xB0, '\u0661' to 0xB1, '\u0662' to 0xB2, '\u0663' to 0xB3, '\u0664' to 0xB4,
         '\u0665' to 0xB5, '\u0666' to 0xB6, '\u0667' to 0xB7, '\u0668' to 0xB8, '\u0669' to 0xB9,
         '\uFE80' to 0xC1, '\uFE81' to 0xC2, '\uFE82' to 0xA2, '\uFE83' to 0xC3, '\uFE84' to 0xA5,

@@ -1,5 +1,7 @@
 package com.ukkera.pos.inventory
 
+import com.ukkera.pos.types.JsonEnvelopeBounds
+import com.ukkera.pos.types.JsonEnvelopeViolation
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -55,54 +57,21 @@ private val postingJson = Json {
 
 /** No recursive parser or DTO is allocated before this bounded UTF/structure scan. */
 private fun boundInventoryPostingJson(encoded: String) {
-    inventoryPostingCheck(encoded.length <= InventoryPostingCodec.MAX_ENCODED_BYTES, InventoryPostingFailure.TOO_LARGE)
-    var bytes = 0
-    var index = 0
-    var quoted = false
-    var escaped = false
-    var containers = 0
-    val frames = mutableListOf<Pair<Char, Int>>()
-    while (index < encoded.length) {
-        val character = encoded[index]
-        bytes += when (character.code) {
-            in 0..0x7F -> 1
-            in 0x80..0x7FF -> 2
-            in 0xD800..0xDBFF -> {
-                inventoryPostingCheck(index + 1 < encoded.length && encoded[index + 1].code in 0xDC00..0xDFFF,
-                    InventoryPostingFailure.MALFORMED)
-                index++
-                4
-            }
-            in 0xDC00..0xDFFF -> throw InventoryPostingRejectedException(InventoryPostingFailure.MALFORMED)
-            else -> 3
-        }
-        inventoryPostingCheck(bytes <= InventoryPostingCodec.MAX_ENCODED_BYTES, InventoryPostingFailure.TOO_LARGE)
-        if (quoted) {
-            if (escaped) escaped = false
-            else if (character == '\\') escaped = true
-            else if (character == '"') quoted = false
-        } else when (character) {
-            '"' -> quoted = true
-            '{', '[' -> {
-                containers++
-                inventoryPostingCheck(frames.size < InventoryPostingCodec.MAX_JSON_DEPTH &&
-                    containers <= InventoryPostingCodec.MAX_JSON_CONTAINERS, InventoryPostingFailure.TOO_LARGE)
-                frames += character to 0
-            }
-            '}', ']' -> {
-                inventoryPostingCheck(frames.isNotEmpty() && frames.last().first == if (character == '}') '{' else '[',
-                    InventoryPostingFailure.MALFORMED)
-                frames.removeAt(frames.lastIndex)
-            }
-            ',' -> if (frames.isNotEmpty() && frames.last().first == '[') {
-                val count = frames.last().second + 1
-                inventoryPostingCheck(count < InventoryPostingCodec.MAX_ARRAY_ENTRIES, InventoryPostingFailure.TOO_LARGE)
-                frames[frames.lastIndex] = '[' to count
-            }
-        }
-        index++
+    val violation = JsonEnvelopeBounds.check(
+        encoded = encoded,
+        maxUtf8Bytes = InventoryPostingCodec.MAX_ENCODED_BYTES,
+        maxDepth = InventoryPostingCodec.MAX_JSON_DEPTH,
+        maxArrayElements = InventoryPostingCodec.MAX_ARRAY_ENTRIES,
+        maxContainers = InventoryPostingCodec.MAX_JSON_CONTAINERS,
+    ) ?: return
+    val failure = when (violation) {
+        JsonEnvelopeViolation.MALFORMED_UTF16,
+        JsonEnvelopeViolation.INVALID_NESTING,
+        JsonEnvelopeViolation.INCOMPLETE_JSON,
+        -> InventoryPostingFailure.MALFORMED
+        else -> InventoryPostingFailure.TOO_LARGE
     }
-    inventoryPostingCheck(!quoted && frames.isEmpty(), InventoryPostingFailure.MALFORMED)
+    throw InventoryPostingRejectedException(failure)
 }
 
 /** Conservative allocation guard, not a guarantee that N records fit the final encoded row. */

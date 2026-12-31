@@ -5,6 +5,7 @@ import com.ukkera.pos.types.Revision
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.serialization.encodeToString
 import platform.Foundation.NSRecursiveLock
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Clock
 
 /**
@@ -315,6 +316,8 @@ public object IosSelfOwnedInstallationOwner {
                     containerBase = laneParent,
                     requireObservedFileProtection = requireProtection,
                 )
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (_: Throwable) {
                 if (!preparation) {
                     releaseSlot(slotKey)
@@ -521,6 +524,15 @@ public object IosSelfOwnedInstallationOwner {
             val leaseClosed = openLease == null || runCatching { openLease.close() }.isSuccess
             if (leaseClosed) releaseSlot(slotKey) else markSlotUncertain(slotKey)
             throw entitlement
+        } catch (cancelled: CancellationException) {
+            runCatching { pepperKey?.close() }
+            runCatching { storageKey?.close() }
+            runCatching { targetSigningKey?.close() }
+            runCatching { metaKey?.close() }
+            val openLease = lease
+            val leaseClosed = openLease == null || runCatching { openLease.close() }.isSuccess
+            if (leaseClosed) releaseSlot(slotKey) else markSlotUncertain(slotKey)
+            throw cancelled
         } catch (_: Throwable) {
             runCatching { pepperKey?.close() }
             runCatching { storageKey?.close() }
@@ -621,6 +633,8 @@ internal class IosSelfOwnedNativeContextController(
             check(binding.wireDigest().value == fresh.bindingWireDigestHex) { "iOS binding digest mismatch" }
             persisted = fresh
             SelfOwnedIosNativeReadResultV1.Retained(buildMaterial(fresh), binding)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (_: Throwable) {
             SelfOwnedIosNativeReadResultV1.Unresolved(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
         } finally {
@@ -695,6 +709,8 @@ internal class IosSelfOwnedNativeContextController(
             } finally { encoded.fill(0) }
             persisted = updated
             SelfOwnedNativeWithdrawal.Retained
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (_: Throwable) {
             SelfOwnedNativeWithdrawal.Unavailable(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
         } finally {

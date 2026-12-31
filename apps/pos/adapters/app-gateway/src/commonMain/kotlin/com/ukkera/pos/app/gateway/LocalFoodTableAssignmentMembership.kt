@@ -9,7 +9,6 @@ import com.ukkera.pos.database.ReadKey
 import com.ukkera.pos.database.ReadRequest
 import com.ukkera.pos.database.StoredBytes
 import com.ukkera.pos.sales.store.*
-import kotlinx.serialization.KSerializer
 
 /** Fixed installation hints only; the Master separately admits each exact protected request. */
 internal val foodTableAssignmentCommands: Set<CommandKey> = setOf(LocalFoodTableAssignmentProfileV1.COMMAND)
@@ -47,25 +46,17 @@ internal fun requireFoodTableAssignmentRead(request: ReadRequest) {
                 if (LocalFoodReadCodecV1.encode(query) != request.payload) invalid()
             }
             LocalFoodTableAssignmentReadCodecV1.QUERY -> {
-                val query = tableAssignmentReadSelector(request.payload, LocalFoodTableAssignmentQueryV1.serializer())
+                val query = decodeFlatReadSelector(request.payload, LocalFoodTableAssignmentQueryV1.serializer())
                 if (LocalFoodTableAssignmentReadCodecV1.encode(query) != request.payload) invalid()
             }
             LocalFoodFloorReadCodecV1.QUERY -> {
-                val query = tableAssignmentReadSelector(request.payload, LocalFoodFloorQueryV1.serializer())
+                val query = decodeFlatReadSelector(request.payload, LocalFoodFloorQueryV1.serializer())
                 if (LocalFoodFloorReadCodecV1.encode(query) != request.payload) invalid()
             }
             else -> throw GatewayFailure(LocalServiceProblem.NOT_IMPLEMENTED)
         }
     } catch (failure: GatewayFailure) { throw failure }
     catch (_: Exception) { invalid() }
-}
-
-private fun <T> tableAssignmentReadSelector(payload: StoredBytes, serializer: KSerializer<T>): T {
-    require(payload.size <= 2_048)
-    val text = payload.copyBytes().useWiped { it.decodeToString(throwOnInvalidSequence = true) }
-    // These selectors contain only identifiers and a page limit, never nested business bodies.
-    require(text.count { it == '{' } == 1 && text.count { it == '}' } == 1 && text.none { it == '[' || it == ']' })
-    return journalJson.decodeFromString(serializer, text)
 }
 
 internal fun foodTableAssignmentRequest(action: LocalAction, request: MutationRequest): LocalFoodTableAssignmentRequestV1 {

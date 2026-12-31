@@ -27,7 +27,7 @@ internal fun exchangeForm(access: GatewayAccess, value: LocalAcceptedReturnViewV
             listOf(
                 LocalScalarInput(LocalField.SOURCE_ID, LocalScalarValue.Identifier(DomainId.random())),
                 LocalScalarInput(LocalField.PAYMENT_ID, LocalScalarValue.Identifier(due.originalPaymentId)),
-                LocalScalarInput(LocalField.AMOUNT, LocalScalarValue.Decimal(fixedDecimal(due.amount.minor, 2))),
+                LocalScalarInput(LocalField.AMOUNT, LocalScalarValue.Decimal(fixedDecimal(due.amount.minor, due.amount.currency.fractionDigits))),
             ),
         )
     }
@@ -37,7 +37,7 @@ internal fun exchangeForm(access: GatewayAccess, value: LocalAcceptedReturnViewV
         listOf(
             idField(LocalField.SOURCE_ID, readOnly = false),
             idField(LocalField.PAYMENT_ID, readOnly = false),
-            moneyField(LocalField.AMOUNT),
+            moneyField(LocalField.AMOUNT, currency = value.due.currency),
         ),
         maximumLines = EXCHANGE_MAX_SLICES,
         initialLines = initialSlices,
@@ -58,7 +58,7 @@ internal fun exchangeForm(access: GatewayAccess, value: LocalAcceptedReturnViewV
 
 internal suspend fun prepareExchange(access: GatewayAccess, intent: LocalCommandIntent): MutationRequest {
     if (intent.action != LocalAction.RETURN_EXCHANGE_APPLY) invalid()
-    val input = InputValues(intent.values)
+    val input = InputValues(intent.values, access.branchCurrency)
     val exchangeId = input.id(LocalField.TRANSFER_ID)
     val saleId = input.id(LocalField.SALE_ID)
     val caseId = input.id(LocalField.CASE_ID)
@@ -70,7 +70,7 @@ internal suspend fun prepareExchange(access: GatewayAccess, intent: LocalCommand
         if (intent.lines.isEmpty() || intent.lines.size > EXCHANGE_MAX_SLICES) invalid(LocalField.LINES)
         val parsed = mutableListOf<LocalExchangeSliceV1>()
         for (line in intent.lines) {
-            val lineInput = InputValues(line.values)
+            val lineInput = InputValues(line.values, access.branchCurrency)
             val attemptId = lineInput.id(LocalField.SOURCE_ID)
             val originalPaymentId = lineInput.id(LocalField.PAYMENT_ID)
             val amount = lineInput.money(LocalField.AMOUNT)

@@ -255,19 +255,26 @@ public data class RecoveryAdmissionState(
         require(sourceCheckpoint == null || sourceCheckpoint.position.branchId == branchId)
         require(listOf(holds.size, obligations.size, reconciliations.size, readmissions.size,
             lateTail.size, quarantinedTail.size).all { it <= MAX_RECOVERY_ITEMS })
-        require(holds.map { it.holdId }.toSet().size == holds.size)
+        val holdIds = HashSet<DomainId>(holds.size * 2 + 1)
+        for (hold in holds) require(holdIds.add(hold.holdId))
         require(obligations.map { it.obligationId }.toSet().size == obligations.size)
-        require(reconciliations.map { it.reconciliationId }.toSet().size == reconciliations.size)
+        val reconciliationsById = HashMap<DomainId, ResourceReconciliation>(reconciliations.size * 2 + 1)
+        for (reconciliation in reconciliations) {
+            require(reconciliationsById.put(reconciliation.reconciliationId, reconciliation) == null)
+        }
         require(readmissions.map { it.readmissionId }.toSet().size == readmissions.size)
         require(incidentId == null || holds.any {
             it.holdId == incidentId && it.reason == RecoveryHoldReason.RESTORED_STATE_NOT_TRUSTWORTHY
         })
         require(holds.all { it.createdRevision.value <= revision.value })
         require(reconciliations.all { it.branchId == branchId && it.incidentId == incidentId &&
-            it.sourceCheckpoint == sourceCheckpoint && it.observedHoldIds.all { holdId -> holds.any { hold -> hold.holdId == holdId } } })
-        require(readmissions.all { readmission -> readmission.branchId == branchId && readmission.incidentId == incidentId &&
-            reconciliations.any { it.reconciliationId == readmission.reconciliationId && it.resource == readmission.resource &&
-                it.observedHoldIds == readmission.coveredHoldIds } })
+            it.sourceCheckpoint == sourceCheckpoint && it.observedHoldIds.all { holdId -> holdId in holdIds } })
+        require(readmissions.all { readmission ->
+            readmission.branchId == branchId && readmission.incidentId == incidentId &&
+                reconciliationsById[readmission.reconciliationId]?.let {
+                    it.resource == readmission.resource && it.observedHoldIds == readmission.coveredHoldIds
+                } == true
+        })
         require(lateTail.all { it.proposal.branchId == branchId && it.proposal.incidentId == incidentId })
         require(quarantinedTail.all { it.branchId == branchId && it.incidentId == incidentId })
         require(lateTail.map { it.proposal.operation.identity.operationId }.toSet().size == lateTail.size)
@@ -382,9 +389,15 @@ public object RecoveryAdmissionPolicy {
         ) {
             return ResourceAdmissionDecision.RESOURCE_RECONCILIATION_REQUIRED
         }
+        if (state.holds.isEmpty()) return ResourceAdmissionDecision.ADMITTED
+        val coveredHoldsByResource = HashMap<RecoveryResourceKey, HashSet<DomainId>>()
+        for (readmission in state.readmissions) {
+            coveredHoldsByResource.getOrPut(readmission.resource) { HashSet() }.addAll(readmission.coveredHoldIds)
+        }
         for (resource in affectedResources) {
-            for (hold in state.holds.filter { it.matches(resource) }) {
-                if (state.readmissions.none { it.resource == resource && hold.holdId in it.coveredHoldIds }) {
+            val covered = coveredHoldsByResource[resource]
+            for (hold in state.holds) {
+                if (hold.matches(resource) && (covered == null || hold.holdId !in covered)) {
                     return ResourceAdmissionDecision.RESOURCE_RECONCILIATION_REQUIRED
                 }
             }

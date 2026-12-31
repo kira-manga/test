@@ -164,8 +164,10 @@ internal fun LocalPeripheralsSettingsSection(
     }
 
     val currentOnUnsavedChangesChanged by rememberUpdatedState(onUnsavedChangesChanged)
-    DisposableEffect(hasUnsavedEdits) {
+    LaunchedEffect(hasUnsavedEdits) {
         currentOnUnsavedChangesChanged(hasUnsavedEdits)
+    }
+    DisposableEffect(Unit) {
         onDispose {
             currentOnUnsavedChangesChanged(false)
         }
@@ -175,7 +177,7 @@ internal fun LocalPeripheralsSettingsSection(
     LaunchedEffect(draft) { scanCoordinator.updateConfig(draft) }
 
     fun applyConfig(): Boolean {
-        val parsedPort = portInput.trim().toIntOrNull()
+        val parsedPort = normalizeAsciiDigits(portInput.trim()).toIntOrNull()
         if (parsedPort == null) {
             saveError = posResolvedText(language, Res.string.pos_platform_printer_port_must_be_a_valid_integer_en, Res.string.pos_platform_printer_port_must_be_a_valid_integer_ar)
             saveFeedback = null
@@ -1116,26 +1118,13 @@ private fun PeripheralCheckRow(
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier.fillMaxWidth(),
 ) {
-    Row(
-        modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
-            .touchTarget()
-            .toggleable(
-                value = checked,
-                enabled = enabled,
-                role = Role.Checkbox,
-                onValueChange = onCheckedChange,
-            ),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Checkbox(checked = checked, onCheckedChange = null, enabled = enabled)
-        Text(label, modifier = Modifier.weight(1f))
-    }
+    PosCheckboxRow(
+        label = label,
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        modifier = modifier,
+        enabled = enabled,
+    )
 }
 
-internal fun formatMicroKg(microKg: Long): String {
-    val whole = microKg / 1_000_000L
-    val millis = (microKg % 1_000_000L) / 1_000L
-    return "$whole.${millis.toString().padStart(3, '0')}"
-}
+internal fun formatMicroKg(microKg: Long): String = formatFixedDecimal(microKg / 1_000L, 3)

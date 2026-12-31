@@ -8,7 +8,7 @@ import com.ukkera.pos.types.*
 
 /** Values at an actual retained index generation, not today's mutable balance. */
 internal fun PurchasingSettlementLedger.at(source: PurchasingSettlementIndexSource?): Pair<Money, Money> {
-    if (source == null) return purchaseZero() to purchaseZero()
+    if (source == null) return Money(allocatedTotal.currency, 0L) to Money(reservedTotal.currency, 0L)
     val image = indexHistory.singleOrNull { it.source == source.source && it.record.producer.operationId == source.operationId }
         ?: error("Purchasing original settlement generation unavailable")
     return image.allocated to image.reserved
@@ -27,7 +27,7 @@ internal suspend fun PurchasingReader.advance(id: DomainId): PurchasingAdvanceCu
         return null
     }
     val value = (advance.value.body as PurchasingBody.SupplierAdvance).value
-    check(advance.row.revision == Revision(1) && value.id == id && value.amount.currency == Currency.EGP && value.amount.minor > 0L)
+    check(advance.row.revision == Revision(1) && value.id == id && value.amount.minor > 0L)
     val payment: PurchasingRow = when (value.paymentSource.kind) {
         LocalSupplierSettlementProfile.PAYMENT -> {
             val row = row(LocalSupplierSettlementProfile.PAYMENT, value.paymentId) ?: error("Purchasing advance payment unavailable")
@@ -53,7 +53,7 @@ internal suspend fun PurchasingReader.advance(id: DomainId): PurchasingAdvanceCu
     val state = index.value.body as PurchasingBody.AdvanceAllocations
     check(state.advanceId == id && state.allocationIds.size <= LocalSupplierSettlementProfile.MAX_ENTRIES &&
         state.allocationIds.distinct().size == state.allocationIds.size && index.row.revision.value == state.allocationIds.size.toLong() + 1L)
-    var allocated = purchaseZero()
+    var allocated = Money(value.amount.currency, 0L)
     var previousSource = originalSource(advance, LocalSupplierSettlementProfile.ADVANCE_ALLOCATIONS, id)
     val initial = originalCommand(advance.value.producer.operationId).aggregateWrites.single {
         it.key == purchasingKey(LocalSupplierSettlementProfile.ADVANCE_ALLOCATIONS, id)
@@ -92,8 +92,9 @@ internal suspend fun PurchasingReader.invoiceSettlements(
     invoice: PurchasingRow, payable: PurchasingRow?, matches: List<PurchasingMatchFact>,
 ): PurchasingSettlementLedger {
     val value = purchasingInvoiceClaim(invoice)
+    val invoiceCurrency = value.total().currency
     val index = row(LocalSupplierSettlementProfile.INVOICE_SETTLEMENTS, value.id)
-        ?: return PurchasingSettlementLedger(null, emptyList(), emptyList(), purchaseZero(), purchaseZero(), emptyList())
+        ?: return PurchasingSettlementLedger(null, emptyList(), emptyList(), Money(invoiceCurrency, 0L), Money(invoiceCurrency, 0L), emptyList())
     check(payable != null)
     var image = PurchasingSettlementIndexImage(PurchasingSource.from(index.row), index.value,
         index.value.body as PurchasingBody.InvoiceSettlements)
@@ -132,8 +133,8 @@ internal suspend fun PurchasingReader.invoiceSettlements(
     val attemptSources = mutableMapOf<DomainId, PurchasingSource>()
     val nonCashEntries = mutableMapOf<DomainId, PurchasingNonCashSettlement>()
     val nonCashSources = mutableMapOf<DomainId, PurchasingSource>()
-    var allocated = purchaseZero()
-    var reserved = purchaseZero()
+    var allocated = Money(invoiceCurrency, 0L)
+    var reserved = Money(invoiceCurrency, 0L)
     for (current in reverse.asReversed()) {
         val original = originalCommand(current.record.producer.operationId)
         val event = (decodePurchasingRecord(original.aggregateWrites.single {
@@ -328,7 +329,8 @@ internal fun purchasingSupplierSelectionMatches(selection: LocalSupplierCashSour
 }
 
 internal suspend fun PurchasingReader.creditPrefix(invoice: PurchasingRow, selected: PurchasingSource?): Money {
-    if (selected == null) return purchaseZero()
+    val invoiceCurrency = purchasingInvoiceClaim(invoice).total().currency
+    if (selected == null) return Money(invoiceCurrency, 0L)
     val id = invoice.value.id
     check(selected.kind == LocalPurchasingProfile.INVOICE_CREDITS && selected.id == id &&
         selected.revision.value in 1L..LocalPurchasingProfile.MAX_CREDITS.toLong())
@@ -338,13 +340,13 @@ internal suspend fun PurchasingReader.creditPrefix(invoice: PurchasingRow, selec
     check(selected.revision <= index.row.revision)
     val ids = state.creditIds.take(selected.revision.value.toInt())
     check(ids.size.toLong() == selected.revision.value)
-    var total = purchaseZero()
+    var total = Money(invoiceCurrency, 0L)
     var last: PurchasingRow? = null
     for (creditId in ids) {
         val entry = row(LocalPurchasingProfile.CREDIT, creditId) ?: error("Purchasing credit prefix source unavailable")
         val body = entry.value.body as PurchasingBody.Credit
         check(body.request.invoiceId == id && body.supplierId == purchasingInvoiceClaim(invoice).supplierId &&
-            body.request.amount.currency == Currency.EGP && body.request.amount.minor > 0L)
+            body.request.amount.currency == invoiceCurrency && body.request.amount.minor > 0L)
         total += body.request.amount; last = entry
     }
     val final = checkNotNull(last)
@@ -365,9 +367,11 @@ internal suspend fun PurchasingReader.requireSettlementRecognitionBasis(invoice:
     }
     val matching = row(LocalPurchasingProfile.MATCH, matches[count.toInt() - 1].request.matchId)
         ?: error("Purchasing original recognition unavailable")
+    val matchSlice = matches.take(count.toInt())
+    val recognitionCurrency = matchSlice.first().net.currency
     check(basis.progressSource == originalSource(matching, LocalPurchasingProfile.PROGRESS, id) &&
         basis.payableSource == originalSource(matching, LocalPurchasingProfile.PAYABLE, id) &&
-        basis.recognized == matches.take(count.toInt()).fold(purchaseZero()) { total, event -> total + event.net + event.tax })
+        basis.recognized == matchSlice.fold(Money(recognitionCurrency, 0L)) { total, event -> total + event.net + event.tax })
 }
 
 internal fun requireNonCashTransition(
@@ -392,7 +396,7 @@ internal fun requireNonCashTransition(
 }
 
 internal suspend fun PurchasingReader.requireAllocationFunds(allocation: PurchasingSupplierAllocation) {
-    check(allocation.amount.currency == Currency.EGP && allocation.amount.minor > 0L)
+    check(allocation.amount.minor > 0L)
     when (allocation.paymentSource.kind) {
         LocalSupplierSettlementProfile.PAYMENT -> {
             val payment = row(LocalSupplierSettlementProfile.PAYMENT, allocation.paymentId) ?: error("Purchasing source payment unavailable")

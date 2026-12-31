@@ -3,6 +3,8 @@ package com.ukkera.pos.pricing
 import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.ExactRational
+import com.ukkera.pos.types.JsonEnvelopeBounds
+import com.ukkera.pos.types.JsonEnvelopeViolation
 import com.ukkera.pos.types.Money
 import com.ukkera.pos.types.PercentageRate
 import com.ukkera.pos.types.Revision
@@ -54,11 +56,13 @@ public object StoredPricingSnapshotCodec {
         movedSnapshotId: DomainId,
     ): Pair<PricingSnapshot, PricingSnapshot>? {
         if (snapshot.charges.isNotEmpty() || snapshot.discounts.isNotEmpty()) return null
+        val knownPortionIds = snapshot.lines.mapTo(HashSet(snapshot.lines.size * 2)) { it.portionId }
+        if (movedPortionIds.isEmpty() || !knownPortionIds.containsAll(movedPortionIds)) return null
         val keptLines = snapshot.lines.filterNot { it.portionId in movedPortionIds }
         val movedLines = snapshot.lines.filter { it.portionId in movedPortionIds }
         if (keptLines.isEmpty() || movedLines.isEmpty()) return null
         val currency = snapshot.currency
-        fun buildHalf(id: DomainId, subsetLines: List<PricedLineSnapshot>): PricingSnapshot {
+        fun buildHalf(id: DomainId, revision: Revision, subsetLines: List<PricedLineSnapshot>): PricingSnapshot {
             val portionSet = subsetLines.map { it.portionId }.toSet()
             val subsetComponents = snapshot.components.filter { it.portionId in portionSet }
             val exacts = subsetComponents.associate { it.key to it.exactBeforeDiscounts }
@@ -85,7 +89,7 @@ public object StoredPricingSnapshotCodec {
             }
             return PricingSnapshot(
                 snapshotId = id,
-                revision = Revision(0),
+                revision = revision,
                 currency = currency,
                 profile = snapshot.profile,
                 taxPostingPolicy = snapshot.taxPostingPolicy,
@@ -101,8 +105,8 @@ public object StoredPricingSnapshotCodec {
                 discounts = emptyList(),
             ).also(::validateStoredPricingSnapshot)
         }
-        val kept = buildHalf(snapshot.snapshotId, keptLines)
-        val moved = buildHalf(movedSnapshotId, movedLines)
+        val kept = buildHalf(snapshot.snapshotId, snapshot.revision, keptLines)
+        val moved = buildHalf(movedSnapshotId, Revision(0), movedLines)
         if (kept.exactPayable + moved.exactPayable != snapshot.exactPayable ||
             kept.payable + moved.payable != snapshot.payable ||
             kept.beforeDiscountPayable + moved.beforeDiscountPayable != snapshot.beforeDiscountPayable
@@ -150,34 +154,24 @@ public object StoredPricingSnapshotCodec {
     }
 
     private fun checkJsonEnvelope(encoded: String) {
-        require(encoded.length <= MAX_JSON_CHARACTERS) { "Stored pricing snapshot exceeds envelope bound" }
-        require(encoded.encodeToByteArray().size <= MAX_ENCODED_BYTES) { "Stored pricing UTF-8 envelope exceeds bound" }
-        var quoted = false
-        var escape = false
-        val frames = mutableListOf<Pair<Char, Int>>()
-        for (character in encoded) {
-            if (quoted) {
-                if (escape) escape = false
-                else if (character == '\\') escape = true
-                else if (character == '"') quoted = false
-            } else when (character) {
-                '"' -> quoted = true
-                '[', '{' -> {
-                    require(frames.size < 24) { "Stored pricing JSON nesting exceeds bound" }
-                    frames += character to 0
-                }
-                ']', '}' -> {
-                    require(frames.isNotEmpty() && frames.last().first == if (character == ']') '[' else '{') { "Invalid JSON nesting" }
-                    frames.removeAt(frames.lastIndex)
-                }
-                ',' -> if (frames.isNotEmpty() && frames.last().first == '[') {
-                    val next = frames.last().second + 1
-                    require(next < PricingProfiles.MAX_COMPONENTS) { "Stored pricing array exceeds bound" }
-                    frames[frames.lastIndex] = '[' to next
-                }
-            }
+        val violation = JsonEnvelopeBounds.check(
+            encoded = encoded,
+            maxUtf8Bytes = MAX_ENCODED_BYTES,
+            maxDepth = 24,
+            maxArrayElements = PricingProfiles.MAX_COMPONENTS,
+            maxCharacters = MAX_JSON_CHARACTERS,
+        ) ?: return
+        val message = when (violation) {
+            JsonEnvelopeViolation.TOO_MANY_CHARACTERS -> "Stored pricing snapshot exceeds envelope bound"
+            JsonEnvelopeViolation.TOO_MANY_UTF8_BYTES -> "Stored pricing UTF-8 envelope exceeds bound"
+            JsonEnvelopeViolation.MALFORMED_UTF16 -> "Invalid UTF-16 sequence in stored pricing JSON"
+            JsonEnvelopeViolation.MAX_DEPTH_EXCEEDED -> "Stored pricing JSON nesting exceeds bound"
+            JsonEnvelopeViolation.MAX_CONTAINERS_EXCEEDED -> "Stored pricing JSON container count exceeds bound"
+            JsonEnvelopeViolation.MAX_ARRAY_ELEMENTS_EXCEEDED -> "Stored pricing array exceeds bound"
+            JsonEnvelopeViolation.INVALID_NESTING -> "Invalid JSON nesting"
+            JsonEnvelopeViolation.INCOMPLETE_JSON -> "Incomplete stored pricing JSON"
         }
-        require(!quoted && frames.isEmpty()) { "Incomplete stored pricing JSON" }
+        throw IllegalArgumentException(message)
     }
 
     /** Conservative pre-encode character budget prevents a giant intermediate JSON allocation. */

@@ -10,6 +10,8 @@ import com.ukkera.pos.types.Quantity
 import com.ukkera.pos.types.Revision
 import com.ukkera.pos.types.UtcInstant
 import com.ukkera.pos.types.allocateByLargestRemainder
+import com.ukkera.pos.types.checkedAddSigned
+import com.ukkera.pos.types.checkedSubSigned
 
 /**
  * Landed-cost and posted-correction workflow (#147, #148 / #20).
@@ -270,7 +272,7 @@ public object LandedCostCorrectionWorkflow {
             }
             val netDelta = Money(
                 currency,
-                checkedSubtractSigned(targetDelta.minor, priorTarget?.targetDelta?.minor ?: 0L)
+                checkedSubSigned(targetDelta.minor, priorTarget?.targetDelta?.minor ?: 0L)
                     ?: return LandedCostCorrectionResult.Rejected(
                         LandedCostWorkflowFailure.VALUATION_REJECTION,
                         "Net delta overflows signed 64-bit bounds on ${line.lineId}",
@@ -361,16 +363,6 @@ public object LandedCostCorrectionWorkflow {
             }
         }
         return CanonicalSha256.digestHex(canonical)
-    }
-
-    private fun checkedAddSigned(a: Long, b: Long): Long? {
-        val r = a + b
-        return if (((a xor r) and (b xor r)) < 0L) null else r
-    }
-
-    private fun checkedSubtractSigned(a: Long, b: Long): Long? {
-        val r = a - b
-        return if (((a xor b) and (a xor r)) < 0L) null else r
     }
 
     private fun scaleUpChecked(value: Long, deltaScale: Int): Long? {

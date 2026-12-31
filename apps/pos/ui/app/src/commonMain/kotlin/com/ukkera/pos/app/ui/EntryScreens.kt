@@ -24,8 +24,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -45,12 +43,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
@@ -60,8 +52,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.LOCAL_CREDENTIAL_ACCOUNT_MAX_LENGTH
@@ -254,7 +244,6 @@ internal fun SignInScreen(
     var account by remember { mutableStateOf("") }
     // Deliberately not rememberSaveable, not in a route or persistent ViewModel/SavedStateHandle.
     var secret by remember { mutableStateOf("") }
-    var passwordVisible by remember { mutableStateOf(false) }
     var explicitDeviceMove by remember { mutableStateOf(false) }
     var awaitingSignInOutcome by remember { mutableStateOf(false) }
     var previousSigningIn by remember { mutableStateOf(false) }
@@ -264,7 +253,6 @@ internal fun SignInScreen(
         onDispose {
             secret = ""
             account = ""
-            passwordVisible = false
             explicitDeviceMove = false
             awaitingSignInOutcome = false
         }
@@ -278,7 +266,6 @@ internal fun SignInScreen(
                 presentation.signInFailure == SignInFailure.UNAVAILABLE
             if (!retryable) {
                 secret = ""
-                passwordVisible = false
                 explicitDeviceMove = false
             }
         }
@@ -391,38 +378,17 @@ internal fun SignInScreen(
                     keyboardOptions = SIGN_IN_ACCOUNT_KEYBOARD_OPTIONS,
                     keyboardActions = KeyboardActions(onNext = { focus.moveFocus(FocusDirection.Next) }),
                 )
-                val toggleDesc = if (passwordVisible) {
-                    posText(Res.string.pos_auth_hide_password_en, Res.string.pos_auth_hide_password_ar)
-                } else {
-                    posText(Res.string.pos_auth_show_password_en, Res.string.pos_auth_show_password_ar)
-                }
-                OutlinedTextField(
+                PosPasswordField(
                     value = secret,
                     onValueChange = { secret = it },
-                    label = { Text(copy(Copy.PASSWORD)) },
+                    label = copy(Copy.PASSWORD),
                     isError = secret.length > secretMaxLength,
                     enabled = configured && !presentation.signingIn,
-                    singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
                     colors = fieldColors,
-                    visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
-                    trailingIcon = {
-                        IconButton(
-                            onClick = { passwordVisible = !passwordVisible },
-                            enabled = configured && !presentation.signingIn,
-                            modifier = Modifier.testTag("sign-in-password-toggle"),
-                        ) {
-                            Icon(
-                                imageVector = if (passwordVisible) passwordEyeOffIcon else passwordEyeIcon,
-                                contentDescription = toggleDesc,
-                                tint = Muted,
-                                modifier = Modifier.size(20.dp),
-                            )
-                        }
-                    },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false, imeAction = ImeAction.Done),
+                    imeAction = ImeAction.Done,
                     keyboardActions = KeyboardActions(onDone = { submit() }),
-                    modifier = Modifier.fillMaxWidth().testTag(PosTestTags.SIGN_IN_PASSWORD_INPUT),
+                    testTag = PosTestTags.SIGN_IN_PASSWORD_INPUT,
+                    toggleTestTag = "sign-in-password-toggle",
                 )
                 if (account.length > LOCAL_CREDENTIAL_ACCOUNT_MAX_LENGTH || secret.length > secretMaxLength) {
                     Notice(copy(if (secretMaxLength == 1024) Copy.REMOTE_SIGN_IN_ENTRY_INVALID else Copy.CREDENTIAL_ENTRY_INVALID), caution = true, code = "POS-ENT-011", screen = "entry.screens")
@@ -498,34 +464,6 @@ internal fun SignInScreen(
             }
         }
     }
-}
-
-private val passwordEyeIcon: ImageVector by lazy {
-    ImageVector.Builder("EyeOpen", 24.dp, 24.dp, 24f, 24f).apply {
-        path(stroke = SolidColor(Color.Black), strokeLineWidth = 1.85f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
-            moveTo(2f, 12f)
-            curveTo(5f, 6.5f, 19f, 6.5f, 22f, 12f)
-            curveTo(19f, 17.5f, 5f, 17.5f, 2f, 12f)
-            close()
-            moveTo(15f, 12f)
-            arcTo(3f, 3f, 0f, true, true, 9f, 12f)
-            arcTo(3f, 3f, 0f, true, true, 15f, 12f)
-            close()
-        }
-    }.build()
-}
-
-private val passwordEyeOffIcon: ImageVector by lazy {
-    ImageVector.Builder("EyeOff", 24.dp, 24.dp, 24f, 24f).apply {
-        path(stroke = SolidColor(Color.Black), strokeLineWidth = 1.85f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
-            moveTo(2f, 12f)
-            curveTo(5f, 6.5f, 19f, 6.5f, 22f, 12f)
-            curveTo(19f, 17.5f, 5f, 17.5f, 2f, 12f)
-            close()
-            moveTo(4f, 4f)
-            lineTo(20f, 20f)
-        }
-    }.build()
 }
 
 @Composable
@@ -647,17 +585,13 @@ internal fun EnrollmentScreen(runtime: UkkeraRuntime, token: NavigationToken) {
                         )
                     }
                     if (!supportsDisplayName) Notice(copy(Copy.ENROLLMENT_IDENTIFIER_ONLY))
-                    OutlinedTextField(
+                    PosPasswordField(
                         value = secret,
                         onValueChange = { if (it != secret) { secret = it; approved = false } },
+                        label = copy(Copy.PASSWORD),
                         isError = secret.length > LOCAL_CREDENTIAL_SECRET_MAX_LENGTH,
                         enabled = editable,
-                        label = { Text(copy(Copy.PASSWORD)) },
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
-                        visualTransformation = PasswordVisualTransformation(),
-                        modifier = Modifier.fillMaxWidth(),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false, imeAction = ImeAction.Done),
+                        imeAction = ImeAction.Done,
                         keyboardActions = KeyboardActions(onDone = { submit() }),
                     )
                     if (account.length > LOCAL_CREDENTIAL_ACCOUNT_MAX_LENGTH || secret.length > LOCAL_CREDENTIAL_SECRET_MAX_LENGTH ||

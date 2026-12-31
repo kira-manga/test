@@ -303,8 +303,8 @@ internal fun LocalSetupAccountDefinitionInputs(
                         actorId,
                         Revision(0),
                         grants,
-                        LocalSessionPolicy(sessions.trim().toInt()),
-                        ThrottlePolicy(freeFailures.trim().toInt(), initialMs, maxDelayMs, timeoutMs),
+                        LocalSessionPolicy(com.ukkera.pos.app.ui.normalizeAsciiDigits(sessions.trim()).toInt()),
+                        ThrottlePolicy(com.ukkera.pos.app.ui.normalizeAsciiDigits(freeFailures.trim()).toInt(), initialMs, maxDelayMs, timeoutMs),
                         approval,
                     )
                     LocalAccountProvisioning(
@@ -586,7 +586,7 @@ private fun grantCountLabel(count: Int, language: AppLanguage): String = when {
 }
 
 private fun positiveWhole(text: String): Long {
-    val trimmed = text.trim()
+    val trimmed = com.ukkera.pos.app.ui.normalizeAsciiDigits(text.trim())
     require(trimmed.isNotEmpty() && trimmed.all { it in '0'..'9' })
     return trimmed.toLong().also { require(it > 0L) }
 }
@@ -670,18 +670,26 @@ internal data class SetupLimitsDraft(val amount: String = "", val percentage: St
     fun value(humanFriendlyUnits: Boolean = false, currency: Currency = Currency.EGP): PermissionLimits {
         require(!unlimited || amount.isEmpty())
         val money = amount.trim().takeIf { it.isNotEmpty() }?.let { raw ->
-            val minor = if (humanFriendlyUnits) parseMajorAmountToMinor(raw, currency) else raw.toLong()
+            val minor = if (humanFriendlyUnits) {
+                parseMajorAmountToMinor(raw, currency)
+            } else {
+                com.ukkera.pos.app.ui.normalizeAsciiDigits(raw).toLong()
+            }
             Money(currency, minor)
         }
         val bps = percentage.trim().takeIf { it.isNotEmpty() }?.let { raw ->
-            if (humanFriendlyUnits) parsePercentToBasisPoints(raw) else raw.toInt()
+            if (humanFriendlyUnits) {
+                parsePercentToBasisPoints(raw)
+            } else {
+                com.ukkera.pos.app.ui.normalizeAsciiDigits(raw).toInt()
+            }
         }
         return PermissionLimits(money, bps, if (unlimited) NoMonetaryCeiling(currency) else null)
     }
 }
 
 internal fun parseMajorAmountToMinor(text: String, currency: Currency = Currency.EGP): Long {
-    val trimmed = text.trim()
+    val trimmed = com.ukkera.pos.app.ui.normalizeNumericInput(text)
     require(trimmed.isNotEmpty() && !trimmed.startsWith("-"))
     val scale = currency.fractionDigits
     val minor = ExactDecimal.parse(trimmed, scale).toScaledLongExact(scale)
@@ -692,7 +700,7 @@ internal fun parseMajorAmountToMinor(text: String, currency: Currency = Currency
 internal fun parseEgpMajorToMinor(text: String): Long = parseMajorAmountToMinor(text, Currency.EGP)
 
 private fun parsePercentToBasisPoints(text: String): Int {
-    val trimmed = text.trim()
+    val trimmed = com.ukkera.pos.app.ui.normalizeNumericInput(text).removeSuffix("%").removeSuffix("٪").trim()
     require(trimmed.isNotEmpty() && !trimmed.startsWith("-"))
     val bps = ExactDecimal.parse(trimmed, 2).toScaledLongExact(2)
     require(bps in 0L..10_000L)

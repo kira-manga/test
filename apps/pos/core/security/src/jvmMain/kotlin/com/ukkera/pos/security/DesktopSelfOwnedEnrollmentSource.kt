@@ -256,7 +256,7 @@ internal class DesktopLocalProvisionerV2(
 
     private fun pendingBranch(action: SelfOwnedDesktopActionV2, read: SelfOwnedDesktopProvisionerV2.SetupReadV2): LocalProvisionerPendingAction {
         val original = read.original ?: selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
-        val allocation = read.state?.original?.allocations?.singleOrNull()
+        val allocation = read.state?.original?.allocations?.singleOrNull { it.body.serial == 1L }
             ?: selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
         if (allocation.body.coordinates.allocationId != action.allocationId) selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
         actions[action.originalId] = action

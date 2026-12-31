@@ -773,7 +773,7 @@ internal class LocalAdministrationController(
             launchWork(LocalAdministrationBusy.SUBMITTING, secret = input) { ticket ->
                 val prepared = gateway.prepare(command)
                 if (!current(ticket)) return@launchWork
-                adopt(prepared, command)
+                adopt(prepared, command, allowNotPrepared = true)
                 if (prepared !is LocalAdministrationResult.Known || prepared.operation.terminal || prepared.operation.cancellationRequested) {
                     runtime.notifyPendingChanged()
                     return@launchWork
@@ -951,7 +951,11 @@ internal class LocalAdministrationController(
         if (result is LocalAdministrationPendingResult.Unavailable) handleSessionProblem(result.problem)
     }
 
-    private fun adopt(result: LocalAdministrationResult, expected: LocalAdministrationCommand) {
+    private fun adopt(
+        result: LocalAdministrationResult,
+        expected: LocalAdministrationCommand,
+        allowNotPrepared: Boolean = false,
+    ) {
         mutableState.update { current ->
             when (result) {
                 is LocalAdministrationResult.Known -> {
@@ -968,7 +972,7 @@ internal class LocalAdministrationController(
                     )
                 }
                 is LocalAdministrationResult.NotPrepared -> {
-                    check(current.busy == LocalAdministrationBusy.PREPARING)
+                    check(current.busy == LocalAdministrationBusy.PREPARING || allowNotPrepared)
                     current.copy(
                         original = null,
                         pending = null,
@@ -1153,7 +1157,13 @@ internal class LocalAdministrationController(
     ) {
         if (!roleTemplateActionAvailable(token)) return
         mutableState.update {
-            it.copy(roleTemplates = it.roleTemplates.copy(problem = null, rejectedCode = null))
+            it.copy(
+                roleTemplates = it.roleTemplates.copy(
+                    problem = null,
+                    rejectedCode = null,
+                    lastSavedTemplateId = null,
+                ),
+            )
         }
         val operationId = OperationId.random()
         launchWork(LocalAdministrationBusy.SUBMITTING, failed = { roleTemplateFailed(LocalServiceProblem.UNAVAILABLE) }) { ticket ->
@@ -1192,7 +1202,13 @@ internal class LocalAdministrationController(
     ) {
         if (!roleTemplateActionAvailable(token)) return
         mutableState.update {
-            it.copy(roleTemplates = it.roleTemplates.copy(problem = null, rejectedCode = null))
+            it.copy(
+                roleTemplates = it.roleTemplates.copy(
+                    problem = null,
+                    rejectedCode = null,
+                    lastSavedTemplateId = null,
+                ),
+            )
         }
         val operationId = OperationId.random()
         launchWork(LocalAdministrationBusy.SUBMITTING, failed = { roleTemplateFailed(LocalServiceProblem.UNAVAILABLE) }) { ticket ->

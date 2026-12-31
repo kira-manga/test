@@ -884,69 +884,74 @@ internal object DesktopPhysicalDiscoveryIndex {
             enroll -> LocalPhysicalDiscoveryIndexLoad.Unmatched(LocalPhysicalDiscoveryRefusalReason.IO_OR_LOCK_UNAVAILABLE)
             else -> LocalPhysicalDiscoveryIndexLoad.Missing(LocalPhysicalDiscoveryRefusalReason.MISSING_INDEX)
         }
-        val archiveFiles = DesktopPhysicalDiscoveryArchiveFiles.openOrCreate(
-            custody = custody,
-            slotFiles = files,
-            create = enroll,
-        )
-        if (archiveFiles == null) {
-            return closeUnreturnedSlotFiles(
-                files, LocalPhysicalDiscoveryIndexLoad.Unmatched(LocalPhysicalDiscoveryRefusalReason.IO_OR_LOCK_UNAVAILABLE))
-        }
-        val pin = DesktopPhysicalDiscoveryRootPin(custody, pinBaseName, dataKeyName)
-        val archiveStore = LocalPhysicalDiscoveryArchiveStore(archiveFiles, pin.pinNamespaceDigest)
-        val coordinates = original.material.coordinates
-        val authority = AuthorityIdentity(coordinates.assignmentId, coordinates.deviceId, original.receipt.core.authorityEpoch)
-        val (masterGen, masterTip) = master.catalogueWatermark()
-        val (clientGen, clientTip) = client.catalogueWatermark()
-        val watermark = LocalPhysicalDiscoveryCatalogueWatermark(
-            masterMaxGeneration = masterGen,
-            masterTipRootDigest = masterTip,
-            clientMaxGeneration = clientGen,
-            clientTipRootDigest = clientTip,
-            masterTipEntriesDigest = master.catalogueTipEntriesDigest(),
-            clientTipEntriesDigest = client.catalogueTipEntriesDigest(),
-        )
-        if (enroll) {
-            val (store, created) = LocalPhysicalDiscoveryIndexStore.createInitial(
+        return try {
+            val archiveFiles = DesktopPhysicalDiscoveryArchiveFiles.openOrCreate(
+                custody = custody,
+                slotFiles = files,
+                create = enroll,
+            )
+            if (archiveFiles == null) {
+                return closeUnreturnedSlotFiles(
+                    files, LocalPhysicalDiscoveryIndexLoad.Unmatched(LocalPhysicalDiscoveryRefusalReason.IO_OR_LOCK_UNAVAILABLE))
+            }
+            val pin = DesktopPhysicalDiscoveryRootPin(custody, pinBaseName, dataKeyName)
+            val archiveStore = LocalPhysicalDiscoveryArchiveStore(archiveFiles, pin.pinNamespaceDigest)
+            val coordinates = original.material.coordinates
+            val authority = AuthorityIdentity(coordinates.assignmentId, coordinates.deviceId, original.receipt.core.authorityEpoch)
+            val (masterGen, masterTip) = master.catalogueWatermark()
+            val (clientGen, clientTip) = client.catalogueWatermark()
+            val watermark = LocalPhysicalDiscoveryCatalogueWatermark(
+                masterMaxGeneration = masterGen,
+                masterTipRootDigest = masterTip,
+                clientMaxGeneration = clientGen,
+                clientTipRootDigest = clientTip,
+                masterTipEntriesDigest = master.catalogueTipEntriesDigest(),
+                clientTipEntriesDigest = client.catalogueTipEntriesDigest(),
+            )
+            if (enroll) {
+                val (store, created) = LocalPhysicalDiscoveryIndexStore.createInitial(
+                    files = files,
+                    rootPin = pin,
+                    scope = coordinates.scope,
+                    installationId = coordinates.installationId,
+                    installationGenesisDigest = original.receipt.genesis,
+                    authority = authority,
+                    foundingActorId = coordinates.firstActorId,
+                    masterCatalogue = master.binding,
+                    clientCatalogue = client.binding,
+                    watermark = watermark,
+                    expectedOwnerToken = original,
+                    liveOwnerCheck = { original.isCurrent() },
+                    archiveStore = archiveStore,
+                )
+                if (store == null || created !is LocalPhysicalDiscoveryPersistResult.Persisted) {
+                    val reason = (created as? LocalPhysicalDiscoveryPersistResult.Refused)?.reason
+                        ?: LocalPhysicalDiscoveryRefusalReason.IO_OR_LOCK_UNAVAILABLE
+                    return closeUnreturnedSlotFiles(files, LocalPhysicalDiscoveryIndexLoad.Unmatched(reason))
+                }
+                return store to LocalPhysicalDiscoveryIndexLoad.Loaded(created.root)
+            }
+            val (store, loaded) = LocalPhysicalDiscoveryIndexStore.openExisting(
                 files = files,
                 rootPin = pin,
-                scope = coordinates.scope,
-                installationId = coordinates.installationId,
-                installationGenesisDigest = original.receipt.genesis,
-                authority = authority,
-                foundingActorId = coordinates.firstActorId,
-                masterCatalogue = master.binding,
-                clientCatalogue = client.binding,
-                watermark = watermark,
+                expectedScope = coordinates.scope,
+                expectedInstallationId = coordinates.installationId,
+                expectedGenesisDigest = original.receipt.genesis,
+                expectedAuthority = authority,
+                expectedFoundingActorId = coordinates.firstActorId,
+                expectedMaster = master.binding,
+                expectedClient = client.binding,
+                currentWatermark = watermark,
                 expectedOwnerToken = original,
                 liveOwnerCheck = { original.isCurrent() },
                 archiveStore = archiveStore,
             )
-            if (store == null || created !is LocalPhysicalDiscoveryPersistResult.Persisted) {
-                val reason = (created as? LocalPhysicalDiscoveryPersistResult.Refused)?.reason
-                    ?: LocalPhysicalDiscoveryRefusalReason.IO_OR_LOCK_UNAVAILABLE
-                return closeUnreturnedSlotFiles(files, LocalPhysicalDiscoveryIndexLoad.Unmatched(reason))
-            }
-            return store to LocalPhysicalDiscoveryIndexLoad.Loaded(created.root)
+            if (store == null) return closeUnreturnedSlotFiles(files, loaded)
+            store to loaded
+        } catch (t: Throwable) {
+            try { files.close() } catch (_: Throwable) {}
+            throw t
         }
-        val (store, loaded) = LocalPhysicalDiscoveryIndexStore.openExisting(
-            files = files,
-            rootPin = pin,
-            expectedScope = coordinates.scope,
-            expectedInstallationId = coordinates.installationId,
-            expectedGenesisDigest = original.receipt.genesis,
-            expectedAuthority = authority,
-            expectedFoundingActorId = coordinates.firstActorId,
-            expectedMaster = master.binding,
-            expectedClient = client.binding,
-            currentWatermark = watermark,
-            expectedOwnerToken = original,
-            liveOwnerCheck = { original.isCurrent() },
-            archiveStore = archiveStore,
-        )
-        if (store == null) return closeUnreturnedSlotFiles(files, loaded)
-        return store to loaded
     }
 
     /**
@@ -979,36 +984,41 @@ internal object DesktopPhysicalDiscoveryIndex {
         } else {
             LocalPhysicalDiscoveryIndexLoad.Missing(LocalPhysicalDiscoveryRefusalReason.MISSING_INDEX)
         }
-        val archiveFiles = DesktopPhysicalDiscoveryArchiveFiles.openOrCreate(
-            custody = custody,
-            slotFiles = files,
-            create = false,
-        )
-        if (archiveFiles == null) {
-            return closeUnreturnedSlotFiles(
-                files, LocalPhysicalDiscoveryIndexLoad.Unmatched(LocalPhysicalDiscoveryRefusalReason.IO_OR_LOCK_UNAVAILABLE))
+        return try {
+            val archiveFiles = DesktopPhysicalDiscoveryArchiveFiles.openOrCreate(
+                custody = custody,
+                slotFiles = files,
+                create = false,
+            )
+            if (archiveFiles == null) {
+                return closeUnreturnedSlotFiles(
+                    files, LocalPhysicalDiscoveryIndexLoad.Unmatched(LocalPhysicalDiscoveryRefusalReason.IO_OR_LOCK_UNAVAILABLE))
+            }
+            val pin = DesktopPhysicalDiscoveryRootPin(custody, pinBaseName, dataKeyName)
+            val archiveStore = LocalPhysicalDiscoveryArchiveStore(archiveFiles, pin.pinNamespaceDigest)
+            val coordinates = original.material.coordinates
+            val authority = AuthorityIdentity(coordinates.assignmentId, coordinates.deviceId, original.receipt.core.authorityEpoch)
+            val (store, loaded) = LocalPhysicalDiscoveryIndexStore.openExisting(
+                files = files,
+                rootPin = pin,
+                expectedScope = coordinates.scope,
+                expectedInstallationId = coordinates.installationId,
+                expectedGenesisDigest = original.receipt.genesis,
+                expectedAuthority = authority,
+                expectedFoundingActorId = coordinates.firstActorId,
+                expectedMaster = masterBinding,
+                expectedClient = clientBinding,
+                currentWatermark = null,
+                expectedOwnerToken = original,
+                liveOwnerCheck = { original.isCurrent() },
+                archiveStore = archiveStore,
+            )
+            if (store == null) return closeUnreturnedSlotFiles(files, loaded)
+            store to loaded
+        } catch (t: Throwable) {
+            try { files.close() } catch (_: Throwable) {}
+            throw t
         }
-        val pin = DesktopPhysicalDiscoveryRootPin(custody, pinBaseName, dataKeyName)
-        val archiveStore = LocalPhysicalDiscoveryArchiveStore(archiveFiles, pin.pinNamespaceDigest)
-        val coordinates = original.material.coordinates
-        val authority = AuthorityIdentity(coordinates.assignmentId, coordinates.deviceId, original.receipt.core.authorityEpoch)
-        val (store, loaded) = LocalPhysicalDiscoveryIndexStore.openExisting(
-            files = files,
-            rootPin = pin,
-            expectedScope = coordinates.scope,
-            expectedInstallationId = coordinates.installationId,
-            expectedGenesisDigest = original.receipt.genesis,
-            expectedAuthority = authority,
-            expectedFoundingActorId = coordinates.firstActorId,
-            expectedMaster = masterBinding,
-            expectedClient = clientBinding,
-            currentWatermark = null,
-            expectedOwnerToken = original,
-            liveOwnerCheck = { original.isCurrent() },
-            archiveStore = archiveStore,
-        )
-        if (store == null) return closeUnreturnedSlotFiles(files, loaded)
-        return store to loaded
     }
 
     private fun closeUnreturnedSlotFiles(
@@ -1213,7 +1223,7 @@ internal object DesktopPosixDiscoveryDirOps {
                     check(written > 0)
                     offset += written
                 }
-                channel.force(false)
+                channel.force(true)
             }
         }
         requirePrivatePath(target, ownerIdentity)

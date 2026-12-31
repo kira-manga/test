@@ -50,6 +50,7 @@ internal object MacLoginKeychain {
     private const val SUCCESS = 0
     private const val NOT_FOUND = -25300
     private const val DUPLICATE = -25299
+    private const val MAX_KEYCHAIN_BYTES = 768 * 1024
 
     fun requireSupported() { check(Platform.isMac() && Native.POINTER_SIZE == 8) { "64-bit macOS is required" } }
 
@@ -85,7 +86,7 @@ internal object MacLoginKeychain {
     private fun bytes(data: Pointer): ByteArray {
         check(cf.CFGetTypeID(data) == cf.CFDataGetTypeID())
         val count = cf.CFDataGetLength(data).toLong()
-        check(count in 0..1_048_576)
+        check(count in 0..MAX_KEYCHAIN_BYTES.toLong()) { "Keychain item exceeds bounded capacity" }
         return if (count == 0L) ByteArray(0) else checkNotNull(cf.CFDataGetBytePtr(data)).getByteArray(0, count.toInt())
     }
 
@@ -99,6 +100,7 @@ internal object MacLoginKeychain {
     /** Common login-Keychain item attributes: no sync, no authentication UI, file-based keychain. */
     private fun base(dict: Dict) {
         dict.constant("kSecUseDataProtectionKeychain", "kCFBooleanFalse", core = true)
+        dict.constant("kSecAttrSynchronizable", "kCFBooleanFalse", core = true)
         dict.constant("kSecUseAuthenticationUI", "kSecUseAuthenticationUIFail")
     }
 
@@ -161,6 +163,7 @@ internal object MacLoginKeychain {
         check(keyFind(tag)?.also(cf::CFRelease) == null) { "Client target key already exists" }
         Dict().use { privateAttributes ->
             privateAttributes.constant("kSecAttrIsPermanent", "kCFBooleanTrue", core = true)
+            privateAttributes.constant("kSecAttrSynchronizable", "kCFBooleanFalse", core = true)
             privateAttributes.data("kSecAttrApplicationTag", tag)
             privateAttributes.constant("kSecAttrIsExtractable", "kCFBooleanFalse", core = true)
             privateAttributes.constant("kSecAttrIsSensitive", "kCFBooleanTrue", core = true)
@@ -291,8 +294,15 @@ internal object MacLoginKeychain {
         val publicKey = checkNotNull(api.SecKeyCopyPublicKey(privateKey))
         try {
             val data = checkNotNull(api.SecKeyCopyExternalRepresentation(publicKey, null))
-            try { return bytes(data).also { check(it.size == 65 && it[0] == 4.toByte()); JvmP256Primitives.publicKey(it) } }
-            finally { cf.CFRelease(data) }
+            val point = try { bytes(data) } finally { cf.CFRelease(data) }
+            try {
+                check(point.size == 65 && point[0] == 4.toByte())
+                JvmP256Primitives.publicKey(point)
+                return point
+            } catch (failure: Throwable) {
+                point.fill(0)
+                throw failure
+            }
         } finally { cf.CFRelease(publicKey) }
     }
 
@@ -302,7 +312,12 @@ internal object MacLoginKeychain {
         try {
             val signature = checkNotNull(api.SecKeyCreateSignature(privateKey,
                 MacSecurityNative.constant("kSecKeyAlgorithmECDSASignatureMessageX962SHA256"), data, null)) { "Client target signing failed" }
-            try { return JvmP256Primitives.canonicalize(JvmP256Primitives.fromDer(bytes(signature))) } finally { cf.CFRelease(signature) }
+            val der = try { bytes(signature) } finally { cf.CFRelease(signature) }
+            return try {
+                JvmP256Primitives.fromDer(der)
+            } finally {
+                der.fill(0)
+            }
         } finally { cf.CFRelease(data) }
     }
 
@@ -324,8 +339,13 @@ internal class MacClientTargetKey private constructor(private var key: Pointer?,
     @Synchronized override fun sign(message: ByteArray): ByteArray {
         publicPoint().fill(0)
         val signature = MacLoginKeychain.sign(checkNotNull(key), message)
-        check(JvmP256Primitives.verify(point, message, signature)) { "Client target key possession readback failed" }
-        return signature
+        try {
+            check(JvmP256Primitives.verify(point, message, signature)) { "Client target key possession readback failed" }
+            return signature
+        } catch (failure: Throwable) {
+            signature.fill(0)
+            throw failure
+        }
     }
     @Synchronized override fun close() { key?.let(MacLoginKeychain::release); key = null; point.fill(0) }
 

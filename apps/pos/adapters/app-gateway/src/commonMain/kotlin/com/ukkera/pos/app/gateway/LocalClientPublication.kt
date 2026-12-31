@@ -52,8 +52,16 @@ public class LocalClientPublication : BranchUiGateway {
     }
 
     override val configured: Boolean get() {
-        val active = current.value?.let { it.isCurrent() && it.gateway.configured } == true
-        if (configuredState.value != active) configuredState.value = active
+        val captured = current.value
+        val active = captured?.let { it.isCurrent() && it.gateway.configured } == true
+        if (current.value !== captured) return false
+        if (configuredState.value != active) {
+            configuredState.value = active
+            if (active && (current.value !== captured || !captured.isCurrent())) {
+                configuredState.compareAndSet(true, false)
+                return false
+            }
+        }
         return active
     }
     override val configuredFlow: StateFlow<Boolean> = configuredState.asStateFlow()

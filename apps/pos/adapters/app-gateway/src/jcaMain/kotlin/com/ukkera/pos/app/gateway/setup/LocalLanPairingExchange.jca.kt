@@ -127,66 +127,76 @@ internal actual suspend fun executeLanPairingClientRequest(
     invite: LocalLanPairingInviteV1,
     verb: LanPairingVerb,
     payload: ByteArray,
-): LanPairingClientResult = withContext(Dispatchers.IO) {
+): LanPairingClientResult {
     if (!LocalLanPairingInviteV1.isAllowedLanInviteHost(invite.hostAddress)) {
-        return@withContext LanPairingClientResult.Failed("Host address is not a private LAN IPv4 address")
+        return LanPairingClientResult.Failed("Host address is not a private LAN IPv4 address")
     }
-    try {
-        val deadline = TimeSource.Monotonic.markNow() + LAN_PAIRING_CONNECTION_DEADLINE
-        Socket().use { socket ->
-            val finished = AtomicBoolean(false)
-            val cancelWatcher = launch(start = CoroutineStart.UNDISPATCHED) {
-                try {
-                    delay(LAN_PAIRING_CONNECTION_DEADLINE)
-                    if (!finished.get()) runCatching { socket.close() }
-                } finally {
-                    if (!finished.get()) runCatching { socket.close() }
-                }
+    return executeLanPairingSocketExchange(
+        hostAddress = invite.hostAddress,
+        port = invite.hostPort,
+        connectTimeoutMs = 5_000,
+        token = invite.pairingToken,
+        verb = verb,
+        payload = payload,
+        maxResponseBytes = LAN_PAIRING_MAX_FRAME_BYTES,
+        emptyReplyError = "Empty reply from Master",
+        truncatedLengthError = "Truncated reply length",
+        invalidLengthError = "Invalid reply length",
+        truncatedBodyError = "Truncated reply body",
+        defaultFailureError = "LAN pairing exchange failed",
+        mapStatus = { status, body ->
+            when (status) {
+                "OK" -> LanPairingClientResult.Ok(body)
+                "PENDING" -> LanPairingClientResult.Pending
+                "EXPIRED" -> LanPairingClientResult.Failed("Pairing session expired on Master. Start a new pairing session on the Master.")
+                "UNAUTHORIZED" -> LanPairingClientResult.Failed("Pairing token rejected by Master")
+                else -> LanPairingClientResult.Failed("Master returned $status")
             }
-            try {
-                socket.soTimeout = LAN_PAIRING_CONNECTION_DEADLINE.inWholeMilliseconds.toInt()
-                socket.connect(InetSocketAddress(InetAddress.getByName(invite.hostAddress), invite.hostPort), 5_000)
-                val frame = encodeLanPairingRequest(invite.pairingToken, verb, payload)
-                val out = socket.getOutputStream()
-                out.write(frame)
-                out.flush()
-
-                val input = BufferedInputStream(socket.getInputStream())
-                val status = readBoundedLine(socket, input, 32, deadline)
-                    ?: run { coroutineContext.ensureActive(); return@withContext LanPairingClientResult.Failed("Empty reply from Master") }
-                val lengthStr = readBoundedLine(socket, input, 16, deadline)
-                    ?: run { coroutineContext.ensureActive(); return@withContext LanPairingClientResult.Failed("Truncated reply length") }
-                val length = lengthStr.toIntOrNull()?.takeIf { it in 0..LAN_PAIRING_MAX_FRAME_BYTES }
-                    ?: return@withContext LanPairingClientResult.Failed("Invalid reply length")
-                val body = readExactBytes(socket, input, length, deadline)
-                    ?: run { coroutineContext.ensureActive(); return@withContext LanPairingClientResult.Failed("Truncated reply body") }
-                when (status) {
-                    "OK" -> LanPairingClientResult.Ok(body)
-                    "PENDING" -> LanPairingClientResult.Pending
-                    "EXPIRED" -> LanPairingClientResult.Failed("Pairing session expired on Master. Start a new pairing session on the Master.")
-                    "UNAUTHORIZED" -> LanPairingClientResult.Failed("Pairing token rejected by Master")
-                    else -> LanPairingClientResult.Failed("Master returned $status")
-                }
-            } finally {
-                finished.set(true)
-                cancelWatcher.cancel()
-            }
-        }
-    } catch (cancelled: CancellationException) {
-        throw cancelled
-    } catch (e: Exception) {
-        coroutineContext.ensureActive()
-        LanPairingClientResult.Failed(e.message ?: "LAN pairing exchange failed")
-    }
+        },
+    )
 }
 
 internal actual suspend fun probeLanPairingEndpointInfo(
     hostAddress: String,
     port: Int,
-): LanPairingClientResult = withContext(Dispatchers.IO) {
+): LanPairingClientResult {
     if (!LocalLanPairingInviteV1.isAllowedLanInviteHost(hostAddress) || port !in 1..65535) {
-        return@withContext LanPairingClientResult.Failed("Enter a valid private LAN IPv4 address and port")
+        return LanPairingClientResult.Failed("Enter a valid private LAN IPv4 address and port")
     }
+    return executeLanPairingSocketExchange(
+        hostAddress = hostAddress,
+        port = port,
+        connectTimeoutMs = 4_000,
+        token = LAN_PAIRING_PROBE_TOKEN,
+        verb = LanPairingVerb.GET_INFO,
+        payload = ByteArray(0),
+        maxResponseBytes = 4096,
+        emptyReplyError = "No response from Master",
+        truncatedLengthError = "Invalid response from Master",
+        invalidLengthError = "Invalid response length",
+        truncatedBodyError = "Incomplete response from Master",
+        defaultFailureError = "Could not reach Master at $hostAddress:$port",
+        mapStatus = { status, body ->
+            if (status == "OK") LanPairingClientResult.Ok(body) else LanPairingClientResult.Failed("Master returned $status")
+        },
+    )
+}
+
+private suspend fun executeLanPairingSocketExchange(
+    hostAddress: String,
+    port: Int,
+    connectTimeoutMs: Int,
+    token: String,
+    verb: LanPairingVerb,
+    payload: ByteArray,
+    maxResponseBytes: Int,
+    emptyReplyError: String,
+    truncatedLengthError: String,
+    invalidLengthError: String,
+    truncatedBodyError: String,
+    defaultFailureError: String,
+    mapStatus: (status: String, body: ByteArray) -> LanPairingClientResult,
+): LanPairingClientResult = withContext(Dispatchers.IO) {
     try {
         val deadline = TimeSource.Monotonic.markNow() + LAN_PAIRING_CONNECTION_DEADLINE
         Socket().use { socket ->
@@ -201,21 +211,22 @@ internal actual suspend fun probeLanPairingEndpointInfo(
             }
             try {
                 socket.soTimeout = LAN_PAIRING_CONNECTION_DEADLINE.inWholeMilliseconds.toInt()
-                socket.connect(InetSocketAddress(InetAddress.getByName(hostAddress), port), 4_000)
-                val frame = encodeLanPairingRequest(LAN_PAIRING_PROBE_TOKEN, LanPairingVerb.GET_INFO, ByteArray(0))
+                socket.connect(InetSocketAddress(InetAddress.getByName(hostAddress), port), connectTimeoutMs)
+                val frame = encodeLanPairingRequest(token, verb, payload)
                 val out = socket.getOutputStream()
                 out.write(frame)
                 out.flush()
+
                 val input = BufferedInputStream(socket.getInputStream())
                 val status = readBoundedLine(socket, input, 32, deadline)
-                    ?: run { coroutineContext.ensureActive(); return@withContext LanPairingClientResult.Failed("No response from Master") }
+                    ?: run { coroutineContext.ensureActive(); return@withContext LanPairingClientResult.Failed(emptyReplyError) }
                 val lengthStr = readBoundedLine(socket, input, 16, deadline)
-                    ?: run { coroutineContext.ensureActive(); return@withContext LanPairingClientResult.Failed("Invalid response from Master") }
-                val length = lengthStr.toIntOrNull()?.takeIf { it in 0..4096 }
-                    ?: return@withContext LanPairingClientResult.Failed("Invalid response length")
+                    ?: run { coroutineContext.ensureActive(); return@withContext LanPairingClientResult.Failed(truncatedLengthError) }
+                val length = lengthStr.toIntOrNull()?.takeIf { it in 0..maxResponseBytes }
+                    ?: return@withContext LanPairingClientResult.Failed(invalidLengthError)
                 val body = readExactBytes(socket, input, length, deadline)
-                    ?: run { coroutineContext.ensureActive(); return@withContext LanPairingClientResult.Failed("Incomplete response from Master") }
-                if (status == "OK") LanPairingClientResult.Ok(body) else LanPairingClientResult.Failed("Master returned $status")
+                    ?: run { coroutineContext.ensureActive(); return@withContext LanPairingClientResult.Failed(truncatedBodyError) }
+                mapStatus(status, body)
             } finally {
                 finished.set(true)
                 cancelWatcher.cancel()
@@ -225,7 +236,7 @@ internal actual suspend fun probeLanPairingEndpointInfo(
         throw cancelled
     } catch (e: Exception) {
         coroutineContext.ensureActive()
-        LanPairingClientResult.Failed(e.message ?: "Could not reach Master at $hostAddress:$port")
+        LanPairingClientResult.Failed(e.message ?: defaultFailureError)
     }
 }
 

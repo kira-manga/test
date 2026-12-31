@@ -70,6 +70,56 @@ internal data class StoredClientEnrollmentV1(
         definition() // reconstruct every bounded typed field, never merely accept stored JSON
         require(journalJson.encodeToString(serializer(), this).encodeToByteArray().size <= 512 * 1024)
     }
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other !is StoredClientEnrollmentV1) return false
+        return version == other.version &&
+            requestId == other.requestId &&
+            scope == other.scope &&
+            actorId == other.actorId &&
+            login == other.login &&
+            grants == other.grants &&
+            maximumConcurrentSessions == other.maximumConcurrentSessions &&
+            freeFailures == other.freeFailures &&
+            initialDelayMillis == other.initialDelayMillis &&
+            maximumDelayMillis == other.maximumDelayMillis &&
+            attemptTimeoutMillis == other.attemptTimeoutMillis &&
+            approvalLifetimeMillis == other.approvalLifetimeMillis &&
+            namedSelfApprovalActions == other.namedSelfApprovalActions &&
+            accessLifetimeMillis == other.accessLifetimeMillis &&
+            workLifetimeMillis == other.workLifetimeMillis &&
+            admittedDeviceIds == other.admittedDeviceIds &&
+            credentialWasProvided == other.credentialWasProvided &&
+            outcome == other.outcome &&
+            eventId == other.eventId &&
+            (employeeCreationConfigurationV1?.contentEquals(other.employeeCreationConfigurationV1)
+                ?: (other.employeeCreationConfigurationV1 == null))
+    }
+
+    override fun hashCode(): Int {
+        var result = version
+        result = 31 * result + requestId.hashCode()
+        result = 31 * result + scope.hashCode()
+        result = 31 * result + actorId.hashCode()
+        result = 31 * result + login.hashCode()
+        result = 31 * result + grants.hashCode()
+        result = 31 * result + maximumConcurrentSessions
+        result = 31 * result + freeFailures
+        result = 31 * result + initialDelayMillis.hashCode()
+        result = 31 * result + maximumDelayMillis.hashCode()
+        result = 31 * result + attemptTimeoutMillis.hashCode()
+        result = 31 * result + (approvalLifetimeMillis?.hashCode() ?: 0)
+        result = 31 * result + namedSelfApprovalActions.hashCode()
+        result = 31 * result + accessLifetimeMillis.hashCode()
+        result = 31 * result + workLifetimeMillis.hashCode()
+        result = 31 * result + admittedDeviceIds.hashCode()
+        result = 31 * result + credentialWasProvided.hashCode()
+        result = 31 * result + outcome.hashCode()
+        result = 31 * result + (eventId?.hashCode() ?: 0)
+        result = 31 * result + (employeeCreationConfigurationV1?.contentHashCode() ?: 0)
+        return result
+    }
+
     override fun toString(): String = "StoredClientEnrollmentV1([REDACTED])"
 
     companion object {

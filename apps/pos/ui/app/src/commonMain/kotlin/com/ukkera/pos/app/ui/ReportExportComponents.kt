@@ -81,7 +81,10 @@ internal fun ReportExportRecord(record: LocalBranchReportExportRecord, enabled: 
                 posText(Res.string.pos_reports_local_file_and_audit_outcome_en, Res.string.pos_reports_local_file_and_audit_outcome_ar)
             },
             subtitle = if (cleanSuccess) {
-                reportSectionTitle(LocalBranchReportSection.valueOf(receipt.query.section))
+                LocalBranchReportSection.entries
+                    .firstOrNull { it.name == receipt.query.section }
+                    ?.let { reportSectionTitle(it) }
+                    ?: receipt.query.section
             } else {
                 receipt.fileName
             },
@@ -112,7 +115,11 @@ internal fun ReportExportRecord(record: LocalBranchReportExportRecord, enabled: 
             receipt.query.selectedSaleId?.let { ReportScalar(posText(Res.string.pos_reports_retained_selected_paid_sale_id_en, Res.string.pos_reports_retained_selected_paid_sale_id_ar), it.value) }
             if (detailed) {
                 ReportScalar(posText(Res.string.pos_reports_native_receipt_id_en, Res.string.pos_reports_native_receipt_id_ar), receipt.receiptId.value)
-                Text(reportSectionTitle(LocalBranchReportSection.valueOf(receipt.query.section)), style = MaterialTheme.typography.bodyMedium)
+                val sectionTitle = LocalBranchReportSection.entries
+                    .firstOrNull { it.name == receipt.query.section }
+                    ?.let { reportSectionTitle(it) }
+                    ?: receipt.query.section
+                Text(sectionTitle, style = MaterialTheme.typography.bodyMedium)
                 receipt.query.after?.let { ReportScalar(posText(Res.string.pos_reports_export_query_after_document_id_en, Res.string.pos_reports_export_query_after_document_id_ar), it.value) }
                 receipt.source?.let { source ->
                     HorizontalDivider(color = Outline)

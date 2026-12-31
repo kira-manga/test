@@ -313,15 +313,21 @@ internal open class SelfOwnedReceiptMembershipCore(
                 directoryRemoved = true
                 known(platform.observeOrNull(ownedDirectory) == null)
             }
-            // Keys are not persisted. Drop provider references; JVM/provider erasure is not claimed.
-            encryptionKey = null; locatorKey = null
-            resourceId?.fill(0); resourceId = null
-            noncePrefix?.fill(0); noncePrefix = null
             readIdentity = null
             constructionCompleted = false
             state = SelfOwnedReceiptMembershipState.CLOSED
         } catch (failure: Throwable) { state = SelfOwnedReceiptMembershipState.UNKNOWN; work.nativeClosureUnknown(); throw failure }
-        finally { busy.set(false) }
+        finally {
+            // Keys are not persisted. Remove ThreadLocal cipher/MAC instances and drop key references.
+            receiptAesGcm.remove()
+            receiptHmac.remove()
+            try { (encryptionKey as? javax.security.auth.Destroyable)?.destroy() } catch (_: Exception) { /* best effort cleanup */ }
+            try { (locatorKey as? javax.security.auth.Destroyable)?.destroy() } catch (_: Exception) { /* best effort cleanup */ }
+            encryptionKey = null; locatorKey = null
+            resourceId?.fill(0); resourceId = null
+            noncePrefix?.fill(0); noncePrefix = null
+            busy.set(false)
+        }
     }
 
     private fun appendNative(bytes: ByteArray, token: Any): ByteArray {

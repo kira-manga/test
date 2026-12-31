@@ -278,7 +278,6 @@ internal class LocalRpcAuthenticationResponse private constructor(payload: Local
                     is LocalAuthenticationResult.Denied -> LocalRpcAuthenticationStatus.DENIED
                     LocalAuthenticationResult.Unavailable -> LocalRpcAuthenticationStatus.UNAVAILABLE
                     LocalAuthenticationResult.StorageUncertain -> LocalRpcAuthenticationStatus.STORAGE_UNCERTAIN
-                    else -> error("Unexpected authentication result")
                 }, denial = (result as? LocalAuthenticationResult.Denied)?.reason))
             }
             var access: ByteArray? = null

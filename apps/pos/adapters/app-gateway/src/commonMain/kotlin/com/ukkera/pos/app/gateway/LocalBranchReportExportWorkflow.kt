@@ -277,7 +277,7 @@ private suspend fun readReportExportPage(access: GatewayAccess, query: LocalBran
         page.nextAfter != null && page.nextAfter != page.rows.lastOrNull()?.id ||
         query.section == LocalBranchReportSectionV1.RETAIL_TENDER_BREAKDOWNS &&
             (page.after != null || page.nextAfter != null || page.rows.size != 1 || page.rows.single().id != query.selectedSaleId)) unavailable()
-    validateBranchReportRows(query.section, page.rows, read.observedAt, query.profile)
+    validateBranchReportRows(query.section, page.rows, read.observedAt, query.profile, access.branchCurrency)
     requireCurrent(access, lifetime)
     return ObservedReportExportPage(page, read.branchRevision, read.observedAt)
 }

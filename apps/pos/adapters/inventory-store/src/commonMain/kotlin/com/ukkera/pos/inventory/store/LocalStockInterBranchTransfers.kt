@@ -982,13 +982,12 @@ internal suspend fun requireInterBranchStockProducer(
             settleInterBranchShortagePlan(request, access, interBranch)
         else -> inconsistentStock()
     }
-    val plan = planWith(RetainedReceiptAccess(stock))
+    val observedSources = HashSet<StreamedSourceObservationV2>()
+    val plan = planWith(RetainedReceiptAccess(stock) { observedSources += it })
     requireScalarStockPlan(original, stock, plan, STOCK_INTER_BRANCH_EFFECT_V2, interBranchEffectId(request))
     original.frames { frame ->
         val actual = (frame as? RetainedCommandFrameV2.Source)?.value ?: return@frames
-        var used = false
-        planWith(RetainedReceiptAccess(stock) { if (it == actual) used = true })
-        localStockCheck(used)
+        localStockCheck(actual in observedSources)
     }
     stock.requireResources(plan.companionResources)
 }

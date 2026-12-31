@@ -155,9 +155,10 @@ internal suspend fun adjustReceiptCostPlan(
     val (origReceiptEventId, origReceiptEvent) = targetHistory.events.singleOrNull { it.second.sourceId == input.receiptId }
         ?: throw LocalStockRejected(LocalStockFailure.ORIGINAL_RECEIPT_REQUIRED)
     localStockCheck(origReceiptEvent.event == StockValueEventKind.RECEIVE, LocalStockFailure.UNSUPPORTED_VALUE_LINEAGE)
+    val adjustedOriginalMinor = checkedAddSigned(origReceiptEvent.originalValueDelta.minor, input.targetDelta.minor)
     localStockCheck(
         origReceiptEvent.originalValueDelta.currency == input.targetDelta.currency &&
-            origReceiptEvent.originalValueDelta.minor + input.targetDelta.minor >= 0L,
+            adjustedOriginalMinor != null && adjustedOriginalMinor >= 0L,
         LocalStockFailure.INVALID_QUANTITY,
     )
     // Verify charge source is not bound to a different pool or receipt.
@@ -374,10 +375,9 @@ internal suspend fun adjustReceiptCostPlan(
     localStockCheck(valuations.isNotEmpty(), LocalStockFailure.STORAGE_INCONSISTENT)
 
     val priorTarget = states.getValue(targetPoolKey).costTargets.singleOrNull { it.sourceId == input.sourceId }
-    val netDelta = Money(
-        input.targetDelta.currency,
-        input.targetDelta.minor - (priorTarget?.targetDelta?.minor ?: 0L),
-    )
+    val netDeltaMinor = checkedSubSigned(input.targetDelta.minor, priorTarget?.targetDelta?.minor ?: 0L)
+        ?: throw LocalStockRejected(LocalStockFailure.BOUND_EXCEEDED)
+    val netDelta = Money(input.targetDelta.currency, netDeltaMinor)
     var totalHeldMinor = 0L
     var totalConsumedMinor = 0L
     val records = linkedMapOf<AggregateKey, StockRelationalBody>()
@@ -396,8 +396,10 @@ internal suspend fun adjustReceiptCostPlan(
         localStockCheck(afterPool.onHand == beforePool.onHand, LocalStockFailure.STORAGE_INCONSISTENT)
         val adj = valuationPlan.linkedAdjustment
         if (adj != null) {
-            totalHeldMinor += adj.heldDelta.minor
-            totalConsumedMinor += adj.consumedDelta.minor
+            totalHeldMinor = checkedAddSigned(totalHeldMinor, adj.heldDelta.minor)
+                ?: throw LocalStockRejected(LocalStockFailure.BOUND_EXCEEDED)
+            totalConsumedMinor = checkedAddSigned(totalConsumedMinor, adj.consumedDelta.minor)
+                ?: throw LocalStockRejected(LocalStockFailure.BOUND_EXCEEDED)
         }
         val eventOriginalDelta = if (effectPoolKey == targetPoolKey) netDelta else Money(input.targetDelta.currency, 0L)
         val valueEvent = StockRelationalBody.ValueEvent(
@@ -513,13 +515,12 @@ internal suspend fun requireAdjustReceiptCostStockProducer(
         original.identity.producer.command == LocalStockRelationalProfileV2.COMMAND &&
             original.normalized == LocalStockRelationalCommandsV2.encode(request),
     )
-    val plan = adjustReceiptCostPlan(request, RetainedReceiptAccess(stock))
+    val observedSources = HashSet<StreamedSourceObservationV2>()
+    val plan = adjustReceiptCostPlan(request, RetainedReceiptAccess(stock) { observedSources += it })
     requireScalarStockPlan(original, stock, plan, STOCK_COST_CORRECTION_EFFECT_V2, request.request.adjustmentId)
     original.frames { frame ->
         val actual = (frame as? RetainedCommandFrameV2.Source)?.value ?: return@frames
-        var used = false
-        adjustReceiptCostPlan(request, RetainedReceiptAccess(stock) { if (it == actual) used = true })
-        localStockCheck(used)
+        localStockCheck(actual in observedSources)
     }
     stock.requireResources(plan.companionResources)
 }

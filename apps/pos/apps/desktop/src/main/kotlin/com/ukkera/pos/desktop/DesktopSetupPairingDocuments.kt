@@ -5,6 +5,7 @@ import com.ukkera.pos.app.gateway.setup.LocalSetupPairingDocumentImportResult
 import com.ukkera.pos.app.gateway.setup.LocalSetupPairingDocuments
 import com.ukkera.pos.app.setup.LocalSetupPairingDocumentKind
 import com.ukkera.pos.app.setup.LocalSetupProblem
+import com.ukkera.pos.app.setup.defaultExportFileName
 import java.awt.EventQueue
 import java.awt.FileDialog
 import java.awt.Frame
@@ -18,6 +19,7 @@ import java.nio.file.Paths
 import java.nio.file.StandardOpenOption
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.coroutines.resume
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
@@ -52,10 +54,15 @@ internal class DesktopSetupPairingDocuments : LocalSetupPairingDocuments {
                         val buffer = ByteBuffer.wrap(bytes)
                         while (buffer.hasRemaining()) check(channel.read(buffer) > 0)
                         check(channel.read(ByteBuffer.allocate(1)) == -1)
+                        if (!isCurrent()) {
+                            return@withContext LocalSetupPairingDocumentImportResult.Unavailable(LocalSetupProblem.ORIGINAL_ACTION_REQUIRED)
+                        }
                         LocalSetupPairingDocumentImportResult.Completed(kind, bytes)
                     } finally { bytes.fill(0) }
                 }
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (_: Exception) {
             return LocalSetupPairingDocumentImportResult.Unavailable()
         } finally { io.unlock() }
@@ -78,6 +85,8 @@ internal class DesktopSetupPairingDocuments : LocalSetupPairingDocuments {
                 }
             }
             return LocalSetupPairingDocumentExportResult.Completed
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (_: FileAlreadyExistsException) {
             return LocalSetupPairingDocumentExportResult.Unavailable(LocalSetupProblem.INVALID_INPUT)
         } catch (_: Exception) {
@@ -88,15 +97,36 @@ internal class DesktopSetupPairingDocuments : LocalSetupPairingDocuments {
     private suspend fun choose(mode: Int, kind: LocalSetupPairingDocumentKind): Path? {
         val frame = window.get() ?: throw IllegalStateException("No desktop window is bound")
         return suspendCancellableCoroutine { continuation ->
+            val activeDialog = AtomicReference<FileDialog?>(null)
+            continuation.invokeOnCancellation {
+                EventQueue.invokeLater {
+                    activeDialog.getAndSet(null)?.dispose()
+                }
+            }
             EventQueue.invokeLater {
+                if (!continuation.isActive) return@invokeLater
+                var dialog: FileDialog? = null
                 val chosen = try {
-                    val dialog = FileDialog(frame, title(mode, kind), mode)
-                    if (mode == FileDialog.SAVE) dialog.file = "ukkera-${kind.name.lowercase().replace('_', '-')}.bin"
-                    dialog.isVisible = true // Modal; returns after the user's choice.
-                    val directory = dialog.directory; val file = dialog.file
-                    dialog.dispose()
-                    if (directory == null || file == null) null else Paths.get(directory, file)
-                } catch (_: Exception) { null }
+                    dialog = FileDialog(frame, title(mode, kind), mode)
+                    activeDialog.set(dialog)
+                    if (!continuation.isActive) {
+                        null
+                    } else {
+                        if (mode == FileDialog.SAVE) dialog.file = kind.defaultExportFileName()
+                        dialog.isVisible = true // Modal; returns after the user's choice or cancel dispose().
+                        val directory = dialog.directory
+                        val file = dialog.file
+                        if (directory == null || file == null) null else Paths.get(directory, file)
+                    }
+                } catch (_: Exception) {
+                    null
+                } finally {
+                    val created = dialog
+                    if (created != null) {
+                        activeDialog.compareAndSet(created, null)
+                        runCatching { created.dispose() }
+                    }
+                }
                 if (continuation.isActive) continuation.resume(chosen)
             }
         }

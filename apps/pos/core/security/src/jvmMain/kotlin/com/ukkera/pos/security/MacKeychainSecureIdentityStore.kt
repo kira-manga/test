@@ -43,13 +43,20 @@ public class MacKeychainSecureIdentityStore private constructor() : JvmSecureIde
                         MacSecurityNative.constant("kSecAttrAccessibleWhenUnlockedThisDeviceOnly")) != 0.toByte()) {
                         "Keychain identity protection differs"
                     }
+                    val synchronizable = MacSecurityNative.cf.CFDictionaryGetValue(value,
+                        MacSecurityNative.constant("kSecAttrSynchronizable"))
+                    if (synchronizable != null) {
+                        check(isCfFalse(synchronizable)) {
+                            "Keychain identity must not be synchronizable"
+                        }
+                    }
                     val data = checkNotNull(MacSecurityNative.cf.CFDictionaryGetValue(value,
                         MacSecurityNative.constant("kSecValueData")))
                     check(MacSecurityNative.cf.CFGetTypeID(data) == MacSecurityNative.cf.CFDataGetTypeID()) {
                         "Keychain identity has an invalid native data type"
                     }
                     val count = MacSecurityNative.cf.CFDataGetLength(data).toLong()
-                    check(count in 0..Int.MAX_VALUE.toLong()) { "Keychain identity exceeds JVM capacity" }
+                    check(count in 0..MAX_IDENTITY_BYTES.toLong()) { "Keychain identity exceeds bounded capacity" }
                     if (count == 0L) ByteArray(0) else checkNotNull(
                         MacSecurityNative.cf.CFDataGetBytePtr(data)).getByteArray(0, count.toInt())
                 }
@@ -94,6 +101,20 @@ public class MacKeychainSecureIdentityStore private constructor() : JvmSecureIde
             NOT_FOUND -> false
             else -> error("Keychain identity deletion failed ($status)")
         }
+    }
+
+    private fun isCfFalse(value: Pointer): Boolean {
+        val typeId = MacSecurityNative.cf.CFGetTypeID(value)
+        if (typeId == MacSecurityNative.cf.CFBooleanGetTypeID()) {
+            return MacSecurityNative.cf.CFBooleanGetValue(value) == 0.toByte()
+        }
+        if (typeId == MacSecurityNative.cf.CFNumberGetTypeID()) {
+            return Memory(4).use { memory ->
+                MacSecurityNative.cf.CFNumberGetValue(value, NativeLong(CF_NUMBER_SINT32), memory) != 0.toByte() &&
+                    memory.getInt(0) == 0
+            }
+        }
+        return false
     }
 
     private inline fun <T> query(namespace: String, block: (Query) -> T): T {
@@ -141,6 +162,8 @@ public class MacKeychainSecureIdentityStore private constructor() : JvmSecureIde
         private const val SUCCESS = 0
         private const val NOT_FOUND = -25300
         private const val DUPLICATE = -25299
+        private const val MAX_IDENTITY_BYTES = 768 * 1024
+        private const val CF_NUMBER_SINT32 = 3L
     }
 }
 
@@ -181,6 +204,10 @@ internal interface KeychainCoreFoundation : Library {
     fun CFDataGetLength(data: Pointer): NativeLong
     fun CFDataGetBytePtr(data: Pointer): Pointer?
     fun CFGetTypeID(value: Pointer): NativeLong
+    fun CFBooleanGetTypeID(): NativeLong
+    fun CFBooleanGetValue(value: Pointer): Byte
+    fun CFNumberGetTypeID(): NativeLong
+    fun CFNumberGetValue(number: Pointer, theType: NativeLong, valuePtr: Pointer): Byte
     fun CFDataGetTypeID(): NativeLong
     fun CFStringGetTypeID(): NativeLong
     fun CFStringGetLength(value: Pointer): NativeLong

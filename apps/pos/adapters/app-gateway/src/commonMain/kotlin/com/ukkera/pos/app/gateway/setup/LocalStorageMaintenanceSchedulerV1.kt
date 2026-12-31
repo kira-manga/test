@@ -6,6 +6,7 @@ import com.ukkera.pos.database.LocalMasterCompactionOutcomeV1
 import com.ukkera.pos.database.LocalMasterCompactionStatusV1
 import com.ukkera.pos.database.LocalMasterLifecycleMode
 import com.ukkera.pos.database.LocalVerifiedBackupCoverageV1
+import com.ukkera.pos.diagnostics.PosDiag
 import com.ukkera.pos.recovery.EvidenceVerification
 import com.ukkera.pos.recovery.RecoveryEvidenceRef
 import com.ukkera.pos.recovery.RecoveryEvidenceVerifier
@@ -321,7 +322,8 @@ public class LocalStorageMaintenanceSchedulerV1(
             archives.highestArchivedSequence(instId, epoch)
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (_: Exception) {
+        } catch (failure: Exception) {
+            PosDiag.warn("setup.maintenance", "highest_archived_sequence_failed", error = failure)
             null
         } ?: return rawStatus
         return master.inspectCompactionStatus(now, alreadyArchivedThroughSequence = archivedThrough, policy = policy)
@@ -338,7 +340,8 @@ public class LocalStorageMaintenanceSchedulerV1(
             )
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (_: Exception) {
+        } catch (failure: Exception) {
+            PosDiag.warn("setup.maintenance", "client_archive_prune_failed", error = failure)
             LocalClientArchivePruneOutcomeV1.Unavailable
         }
     }
@@ -405,7 +408,8 @@ public class LocalStorageMaintenanceSchedulerV1(
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (_: Exception) {
+        } catch (failure: Exception) {
+            PosDiag.warn("setup.maintenance", "backup_proof_evaluation_failed", error = failure)
             VerifiedBackupProofSnapshotV1(
                 backupChainIntact = false,
                 backupCount = 0,

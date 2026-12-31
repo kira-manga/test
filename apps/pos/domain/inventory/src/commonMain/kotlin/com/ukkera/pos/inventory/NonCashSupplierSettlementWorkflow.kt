@@ -5,6 +5,8 @@ import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Money
 import com.ukkera.pos.types.OperationId
 import com.ukkera.pos.types.UtcInstant
+import com.ukkera.pos.types.checkedAddNonNegative
+import com.ukkera.pos.types.checkedSubSigned
 
 /**
  * Required non-cash supplier settlement, credit/advance allocation, and supplier remedy ledger (#152, #153 / #22).
@@ -127,19 +129,36 @@ public data class SupplierSettlementLedgerState(
     public val committedOpDigests: Map<OperationId, String>,
 ) {
     /** Active applied amount (PENDING_CLEARANCE reserves against double payment; BOUNCED_REVERSED releases). */
-    public fun settledOrPendingMinor(invoiceId: DomainId): Long =
-        entries.values
-            .filter { it.invoiceId == invoiceId && it.status != SettlementClearanceStatus.BOUNCED_REVERSED }
-            .sumOf { it.amountAppliedToInvoice.minor }
+    public fun settledOrPendingMinor(invoiceId: DomainId): Long {
+        var total = 0L
+        for (entry in entries.values) {
+            if (entry.invoiceId == invoiceId && entry.status != SettlementClearanceStatus.BOUNCED_REVERSED) {
+                total = checkNotNull(checkedAddNonNegative(total, entry.amountAppliedToInvoice.minor)) {
+                    "Settled or pending total overflow for invoice $invoiceId"
+                }
+            }
+        }
+        return total
+    }
 
-    public fun clearedMinor(invoiceId: DomainId): Long =
-        entries.values
-            .filter { it.invoiceId == invoiceId && it.status == SettlementClearanceStatus.CLEARED }
-            .sumOf { it.amountAppliedToInvoice.minor }
+    public fun clearedMinor(invoiceId: DomainId): Long {
+        var total = 0L
+        for (entry in entries.values) {
+            if (entry.invoiceId == invoiceId && entry.status == SettlementClearanceStatus.CLEARED) {
+                total = checkNotNull(checkedAddNonNegative(total, entry.amountAppliedToInvoice.minor)) {
+                    "Cleared minor total overflow for invoice $invoiceId"
+                }
+            }
+        }
+        return total
+    }
 
     public fun remainingPayable(invoiceId: DomainId): Money {
         val ob = obligations.getValue(invoiceId)
-        return Money(Currency.EGP, ob.eligiblePayable.minor - settledOrPendingMinor(invoiceId))
+        val remaining = checkNotNull(checkedSubSigned(ob.eligiblePayable.minor, settledOrPendingMinor(invoiceId))) {
+            "Remaining payable underflow for invoice $invoiceId"
+        }
+        return Money(Currency.EGP, remaining)
     }
 }
 

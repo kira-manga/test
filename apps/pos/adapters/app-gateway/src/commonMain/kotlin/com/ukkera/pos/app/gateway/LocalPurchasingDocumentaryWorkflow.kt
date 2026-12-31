@@ -15,11 +15,8 @@ internal suspend fun purchasingDocumentaryWorkflow(access: GatewayAccess, query:
     val request = LocalPurchasingDocumentQueryV1(documentId = reference?.id, after = after)
     val response = access.read(LocalPurchasingDocumentCodecV1.query(request))
     val result = LocalPurchasingDocumentCodecV1.readResult(response.payload)
-    if (result.pending != null || result.items.size > LocalPurchasingDocumentProfileV1.PAGE_SIZE ||
-        result.items.map { it.documentId }.distinct().size != result.items.size ||
-        result.items.zipWithNext().any { (a, b) -> a.documentId.value >= b.documentId.value } ||
-        after != null && result.items.any { it.documentId.value <= after.value } ||
-        result.nextAfter != null && result.nextAfter != result.items.lastOrNull()?.documentId) unavailable()
+    if (result.pending != null) unavailable()
+    requireSortedPageCoordinates(result.items.map { it.documentId }, after, result.nextAfter, LocalPurchasingDocumentProfileV1.PAGE_SIZE)
     val detail = result.detail
     if (reference == null) {
         if (detail != null || result.items.any { it.parentOriginalId != null }) unavailable()

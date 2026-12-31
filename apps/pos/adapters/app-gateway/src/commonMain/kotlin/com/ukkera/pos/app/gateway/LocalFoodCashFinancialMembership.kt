@@ -4,10 +4,8 @@ import com.ukkera.pos.app.*
 import com.ukkera.pos.database.CommandKey
 import com.ukkera.pos.database.ReadKey
 import com.ukkera.pos.database.ReadRequest
-import com.ukkera.pos.database.StoredBytes
 import com.ukkera.pos.inventory.store.LocalStockRelationalQueriesV2
 import com.ukkera.pos.sales.store.*
-import kotlinx.serialization.KSerializer
 
 /** Fixed connection hints only; shared keys do not admit their other bodies. */
 internal val foodCashFinancialCommands: Set<CommandKey> = setOf(LocalFoodStockCodecV2.COMMAND,
@@ -64,13 +62,13 @@ internal fun requireFoodCashFinancialRead(request: ReadRequest) {
             LocalStockRelationalQueriesV2.PROFILE ->
                 if (request.payload != LocalStockRelationalQueriesV2.profile().payload) invalid()
             LocalFoodFinancialProfileV1.QUERY -> {
-                val query = foodCashFinancialSelector(request.payload, LocalFoodFinancialQueryV1.serializer())
+                val query = decodeFlatReadSelector(request.payload, LocalFoodFinancialQueryV1.serializer())
                 if (query !is LocalFoodFinancialQueryV1.Collection && query !is LocalFoodFinancialQueryV1.Receipt)
                     throw GatewayFailure(LocalServiceProblem.NOT_IMPLEMENTED)
                 if (LocalFoodFinancialReadCodecV1.encode(query) != request.payload) invalid()
             }
             LocalFoodPaymentReadCodec.QUERY -> {
-                val query = foodCashFinancialSelector(request.payload, LocalFoodPaymentQuery.serializer())
+                val query = decodeFlatReadSelector(request.payload, LocalFoodPaymentQuery.serializer())
                 if (query !is LocalFoodPaymentQuery.AttemptRecording && query !is LocalFoodPaymentQuery.Original &&
                     query !is LocalFoodPaymentQuery.OwnPending) throw GatewayFailure(LocalServiceProblem.NOT_IMPLEMENTED)
                 if (LocalFoodPaymentReadCodec.encode(query) != request.payload) invalid()
@@ -79,12 +77,4 @@ internal fun requireFoodCashFinancialRead(request: ReadRequest) {
         }
     } catch (failure: GatewayFailure) { throw failure }
     catch (_: Exception) { invalid() }
-}
-
-/** These selectors contain only flat canonical IDs and a bounded integer frontier. */
-private fun <T> foodCashFinancialSelector(payload: StoredBytes, serializer: KSerializer<T>): T {
-    require(payload.size <= 2_048)
-    val text = payload.copyBytes().useWiped { it.decodeToString(throwOnInvalidSequence = true) }
-    require(text.count { it == '{' } == 1 && text.count { it == '}' } == 1 && text.none { it == '[' || it == ']' })
-    return journalJson.decodeFromString(serializer, text)
 }

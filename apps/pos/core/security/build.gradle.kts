@@ -1,4 +1,3 @@
-import java.io.File
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -30,11 +29,15 @@ kotlin {
     // Preserve iosMain actuals while adding the separate JVM/Android JCA branch.
     applyDefaultHierarchyTemplate()
     sourceSets {
-        val jcaMain by creating {
+        val jcaMain = create("jcaMain") {
             dependsOn(commonMain.get())
             // Direct RFC8032 primitives; no global JCA provider replacement. The supported
             // Android baseline does not guarantee platform Ed25519 for company publication.
-            dependencies { implementation(libs.sqlite.bundled); implementation(libs.bouncycastle.provider) }
+            dependencies {
+                implementation(libs.sqlite.bundled)
+                implementation(libs.bouncycastle.provider)
+                implementation(libs.p2pkit.lan)
+            }
         }
         jvmMain.get().dependsOn(jcaMain)
         androidMain.get().dependsOn(jcaMain)
@@ -45,9 +48,6 @@ kotlin {
             implementation(libs.coroutines.core)
             implementation(libs.datetime)
         }
-        androidMain.dependencies {
-            implementation(libs.p2pkit.lan)
-        }
         commonTest.dependencies {
             implementation(kotlin("test"))
             implementation(libs.coroutines.test)
@@ -56,7 +56,7 @@ kotlin {
             implementation(libs.cryptography.core)
             implementation(libs.cryptography.provider.cryptokit)
         }
-        jvmMain.dependencies { implementation(libs.jna); implementation(libs.jna.platform); implementation(libs.p2pkit.lan) }
+        jvmMain.dependencies { implementation(libs.jna); implementation(libs.jna.platform) }
         jvmTest.dependencies { implementation(kotlin("test-junit")) }
     }
 }

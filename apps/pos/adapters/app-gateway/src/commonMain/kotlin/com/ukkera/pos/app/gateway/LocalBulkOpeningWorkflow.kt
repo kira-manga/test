@@ -166,7 +166,7 @@ internal fun openingBulkPlanForm(
         idField(LocalField.SKU_ID),
         idField(LocalField.WAREHOUSE_ID),
         scalar(LocalField.QUANTITY, LocalInputKind.DECIMAL, required = true, maximum = 32),
-        moneyField(LocalField.ORIGINAL_OWNED_VALUE),
+        moneyField(LocalField.ORIGINAL_OWNED_VALUE, currency = access.branchCurrency),
         choiceField(
             LocalField.DISPOSITION,
             listOf(
@@ -242,7 +242,7 @@ internal suspend fun prepareBulkOpening(
     intent: LocalCommandIntent,
 ): MutationRequest {
     if (intent.formVersion != 1) invalid()
-    val input = InputValues(intent.values)
+    val input = InputValues(intent.values, access.branchCurrency)
     return when (intent.action) {
         LocalAction.OPENING_BULK_PLAN -> prepareBulkOpeningPlan(access, intent, input)
         LocalAction.OPENING_BULK_RECORD_CHUNK -> prepareBulkOpeningRecordChunk(access, intent, input)
@@ -284,20 +284,13 @@ private suspend fun prepareBulkOpeningPlan(
     val allocById = approval.lines.associateBy { it.allocationId }
 
     val slices = intent.lines.map { line ->
-        val lv = InputValues(line.values)
+        val lv = InputValues(line.values, access.branchCurrency)
         val sourceId = lv.id(LocalField.SOURCE_ID)
         val allocationId = lv.id(LocalField.ALLOCATION_ID)
         val skuId = lv.id(LocalField.SKU_ID)
         val warehouseId = lv.id(LocalField.WAREHOUSE_ID)
         val alloc = allocById[allocationId] ?: invalid(LocalField.ALLOCATION_ID)
-        val qty = try {
-            Quantity.parse(alloc.maximumBaseQuantity.unitId, lv.decimal(LocalField.QUANTITY), alloc.maximumBaseQuantity.scale)
-                .requirePositive()
-        } catch (_: IllegalArgumentException) {
-            invalid(LocalField.QUANTITY)
-        } catch (_: ArithmeticException) {
-            invalid(LocalField.QUANTITY)
-        }
+        val qty = lv.quantity(LocalField.QUANTITY, alloc.maximumBaseQuantity.unitId, alloc.maximumBaseQuantity.scale)
         val ownedValue = lv.money(LocalField.ORIGINAL_OWNED_VALUE)
         val disposition = try {
             LocalReceiptDisposition.valueOf(lv.choice(LocalField.DISPOSITION))
@@ -450,6 +443,7 @@ internal fun bulkOpeningRecorded(
     entry: StoredClientIntentV1,
     reply: MutationReply.Recorded,
 ): LocalOperationResult.Recorded {
+    if (reply.operationId != entry.operationId || !actionMatches(entry.localAction, entry.request())) unavailable()
     val decision = if (reply.committed) LocalRecordedDecision.APPLIED else LocalRecordedDecision.REJECTED
     return when (val parsed = LocalBulkOpeningCodec.decodeResult(reply.result)) {
         is LocalBulkOpeningResultV1.Recorded -> {
@@ -463,6 +457,7 @@ internal fun bulkOpeningRecorded(
                     "تم تسجيل دفعة الافتتاحي المجمّعة: ${batch.status.name} (${batch.committedChunks.size}/${batch.chunks.size} دفعات فرعية مرحلة).",
                 ),
                 result = bulkOpeningBatchRecord(batch, selectable = true),
+                replayed = reply.replayed,
             )
         }
         is LocalBulkOpeningResultV1.Refused -> {
@@ -481,6 +476,7 @@ internal fun bulkOpeningRecorded(
                     values = listOf(recordValue(text("Refusal", "الرفض"), literal(parsed.reason.name))),
                     selectable = false,
                 ),
+                replayed = reply.replayed,
             )
         }
     }

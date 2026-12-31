@@ -267,11 +267,12 @@ internal class SetupBackupAndMaintenanceCoordinator(
     }
 
     suspend fun runScheduledMasterBackup(): MasterBackupOutcome? {
+        if (withSetupLock(gate) { isRetiringLocked() }) return null
         val backups = services.masterBackups ?: return null
         if (operationalBackupMaster() == null) return null
         val service = masterBackupService(backups)
         val outcome = service.runScheduledIfDue()
-        if (outcome !is MasterBackupOutcome.NotDue && !withSetupLock(gate) { isViewLockedLocked() }) {
+        if (outcome !is MasterBackupOutcome.NotDue && !withSetupLock(gate) { isRetiringLocked() || isViewLockedLocked() }) {
             try {
                 publishMasterBackups(
                     service,
@@ -403,9 +404,10 @@ internal class SetupBackupAndMaintenanceCoordinator(
     }
 
     suspend fun runScheduledStorageMaintenance(): LocalStorageMaintenanceRunReportV1? {
+        if (withSetupLock(gate) { isRetiringLocked() }) return null
         if (operationalBackupMaster() == null && services.clientArchivePruner == null) return null
         val report = maintenanceScheduler().runMaintenance(LocalStorageMaintenanceTrigger.SCHEDULED_IDLE)
-        if (report.skipped != LocalStorageMaintenanceSkipReason.NOT_DUE && !withSetupLock(gate) { isViewLockedLocked() }) {
+        if (report.skipped != LocalStorageMaintenanceSkipReason.NOT_DUE && !withSetupLock(gate) { isRetiringLocked() || isViewLockedLocked() }) {
             try {
                 publishStorageMaintenance(report)
             } catch (cancelled: CancellationException) {

@@ -113,9 +113,10 @@ internal fun publishDurablePath(
     if (!replaceExisting && Files.exists(target, LinkOption.NOFOLLOW_LINKS)) {
         throw IOException("Refusing to overwrite existing backup target: ${target.fileName ?: target}")
     }
-    val distinctSourceParent = sourceParent != null &&
-        Files.isDirectory(sourceParent, LinkOption.NOFOLLOW_LINKS) &&
-        sourceParent.toAbsolutePath().normalize() != parent.toAbsolutePath().normalize()
+    val distinctSourceParent = sourceParent?.takeIf {
+        Files.isDirectory(it, LinkOption.NOFOLLOW_LINKS) &&
+            it.toAbsolutePath().normalize() != parent.toAbsolutePath().normalize()
+    }
     if (!usingDefaultDirectorySync) {
         if (replaceExisting) {
             Files.move(source, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
@@ -123,8 +124,8 @@ internal fun publishDurablePath(
             Files.move(source, target, StandardCopyOption.ATOMIC_MOVE)
         }
         directorySync.sync(parent.toFile())
-        if (distinctSourceParent) {
-            directorySync.sync(sourceParent!!.toFile())
+        if (distinctSourceParent != null) {
+            directorySync.sync(distinctSourceParent.toFile())
         }
         return
     }
@@ -135,8 +136,8 @@ internal fun publishDurablePath(
             Files.move(source, target, StandardCopyOption.ATOMIC_MOVE)
         }
         syncDirectoryPath(parent)
-        if (distinctSourceParent) {
-            syncDirectoryPath(sourceParent!!)
+        if (distinctSourceParent != null) {
+            syncDirectoryPath(distinctSourceParent)
         }
         return
     }

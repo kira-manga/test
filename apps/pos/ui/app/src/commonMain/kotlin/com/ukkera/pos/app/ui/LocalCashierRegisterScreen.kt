@@ -127,8 +127,12 @@ internal fun LocalCashierRegisterScreen(
     val skus = remember(page) {
         page?.records?.filter { it.reference.kind == LocalRecordKind.SKU && it.selectable }.orEmpty()
     }
-    val categoryIndex = remember(skus, language) {
-        extractRegisterCategories(skus, language)
+    val foodWorkflowEnabled = remember(runtimePresentation.display?.uiHints?.allowedWorkflows) {
+        val allowed = runtimePresentation.display?.uiHints?.allowedWorkflows
+        allowed == null || LocalWorkflow.FOOD in allowed
+    }
+    val categoryIndex = remember(skus, language, foodWorkflowEnabled) {
+        extractRegisterCategories(skus, language, foodEnabled = foodWorkflowEnabled)
     }
     val activeCategory = selectedCategory?.takeIf { it in categoryIndex.categories }
     val filteredSkus = remember(skus, activeCategory, categoryIndex) {
@@ -185,6 +189,10 @@ internal fun LocalCashierRegisterScreen(
             lastRegisterAutoSearch = ""
             controller.changeSearch("", token)
             controller.refresh(token)
+        } else if (skus.size >= 2) {
+            // Multiple matching products are shown in the catalog grid; do not display a bogus
+            // "Barcode not found" error for a multi-result keyword search.
+            pendingWeightScan = null
         } else {
             pendingWeightScan = null
             registerController.setScanBanner(
@@ -870,7 +878,8 @@ internal fun LocalCashierRegisterScreen(
         RegisterPaymentConfirmationDialog(
             confirm = confirmPhase,
             errorBanner = registerState.errorBanner,
-            onOpenAdvanced = {
+            onOpenAdvanced = { splitCashMinor ->
+                controller.retailPhysical.suggestInitialPaymentAmount(splitCashMinor)
                 registerController.returnToBuilding()
                 registerController.clearLeaveGuardForNavigation()
                 controller.selectRecord(LocalRecordReference(LocalRecordKind.ORDER, confirmPhase.orderId), token)

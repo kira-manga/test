@@ -94,7 +94,7 @@ class MovingAverageTest {
         val restored = f.restore(sale, 2)
         assertEquals(money(5_000), restored.originalValueDelta)
         assertEquals(money(1_200), restored.linkedAdjustment!!.heldDelta)
-        assertEquals(money(-1_200), restored.linkedAdjustment!!.consumedDelta)
+        assertEquals(money(-1_200), restored.linkedAdjustment.consumedDelta)
         assertEquals(money(52_700), f.state.carryingValue)
         assertEquals(quantity(17), f.state.onHand)
         assertEquals(money(12_500), sale.slices.single().originalValue)
@@ -164,7 +164,7 @@ class MovingAverageTest {
         val returned = f.restore(issue, 1)
         assertEquals(money(1), returned.originalValueDelta)
         assertEquals(money(-1), returned.linkedAdjustment!!.heldDelta)
-        assertEquals(money(1), returned.linkedAdjustment!!.consumedDelta)
+        assertEquals(money(1), returned.linkedAdjustment.consumedDelta)
         assertEquals(quantity(1), f.state.onHand)
         assertEquals(money(0), f.state.carryingValue)
     }
@@ -198,7 +198,7 @@ class MovingAverageTest {
             listOf(ValueRestorationRequest(issueId, late, quantity(1))))
         assertEquals(money(0), returned.originalValueDelta)
         assertEquals(money(1), returned.linkedAdjustment!!.heldDelta)
-        assertEquals(money(-1), returned.linkedAdjustment!!.consumedDelta)
+        assertEquals(money(-1), returned.linkedAdjustment.consumedDelta)
     }
 
     @Test fun repeatedTargetAndDifferentCorrectionSourcesConserveTheirOwnChargeExactlyOnce() {
@@ -211,7 +211,7 @@ class MovingAverageTest {
         assertTrue(same.linkedAdjustment!!.deltas.isEmpty())
         val new = f.correct(second, 4_000)
         assertEquals(money(3_000), new.linkedAdjustment!!.heldDelta)
-        assertEquals(money(1_000), new.linkedAdjustment!!.consumedDelta)
+        assertEquals(money(1_000), new.linkedAdjustment.consumedDelta)
         assertEquals(16_000L, f.state.linkedCorrectionBalances.sumOf { it.value.minor })
         assertEquals(2, f.state.costTargets.size)
         assertEquals(quantity(15), f.state.onHand)

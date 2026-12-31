@@ -236,3 +236,52 @@ public fun formatLocalizedMoneyText(raw: String, language: AppLanguage): String 
     val formatted = formatMoneyGrouped(Money(currency, minor), language)
     return if (pos && !neg && minor > 0L) formatted.replaceFirst("\u2066", "\u2066+") else formatted
 }
+
+/**
+ * Exact non-floating-point fixed-decimal formatting for any signed scaled integer (`scale in 0..6`).
+ * Handles [Long.MIN_VALUE] safely without overflow.
+ */
+public fun formatFixedDecimal(scaled: Long, scale: Int): String {
+    require(scale in 0..6) { "scale must be in 0..6" }
+    val signed = scaled.toString()
+    if (scale == 0) return signed
+    val negative = scaled < 0L
+    val magnitude = signed.removePrefix("-").padStart(scale + 1, '0')
+    val whole = magnitude.dropLast(scale)
+    val frac = magnitude.takeLast(scale)
+    return (if (negative) "-" else "") + "$whole.$frac"
+}
+
+/** Formats a non-negative byte count into a concise human-readable storage label (B, KB, MB, GB). */
+public fun formatStorageBytes(bytes: Long, language: AppLanguage): String {
+    val safe = bytes.coerceAtLeast(0L)
+    val raw = when {
+        safe >= 1_073_741_824L -> {
+            val tenths = (safe * 10L + 536_870_912L) / 1_073_741_824L
+            "${tenths / 10}.${tenths % 10} GB"
+        }
+        safe >= 1_048_576L -> {
+            val tenths = (safe * 10L + 524_288L) / 1_048_576L
+            "${tenths / 10}.${tenths % 10} MB"
+        }
+        safe >= 1_024L -> {
+            val tenths = (safe * 10L + 512L) / 1_024L
+            "${tenths / 10}.${tenths % 10} KB"
+        }
+        else -> "$safe B"
+    }
+    return if (language == AppLanguage.ARABIC) "\u2066$raw\u2069" else raw
+}
+
+/** Normalizes Arabic-Indic (`٠-٩`) and Eastern Arabic-Indic (`۰-۹`) digits into ASCII `'0'..'9'`. */
+public fun normalizeAsciiDigits(raw: String): String {
+    val sb = StringBuilder(raw.length)
+    for (ch in raw) {
+        when (ch) {
+            in '٠'..'٩' -> sb.append(('0'.code + (ch.code - '٠'.code)).toChar())
+            in '۰'..'۹' -> sb.append(('0'.code + (ch.code - '۰'.code)).toChar())
+            else -> sb.append(ch)
+        }
+    }
+    return sb.toString()
+}

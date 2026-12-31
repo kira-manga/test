@@ -206,6 +206,10 @@ public class IosSelfOwnedMasterService private constructor(
             override fun isCurrent(): Boolean = isOperationalForRuntime()
         }
     private val rpcCacheLock = NSRecursiveLock()
+    private val custodyLoanLock = platform.Foundation.NSLock()
+    private var activeCustodyLoans: Int = 0
+    private var closingCustody: Boolean = false
+    private var custodyLoansDrained: CompletableDeferred<Unit>? = null
     @Volatile private var cachedRpcTrust: LocalMasterRpcTrust? = null
     @Volatile private var cachedRpcRegistration: LocalMasterRpcPeerRegistration? = null
 
@@ -257,6 +261,35 @@ public class IosSelfOwnedMasterService private constructor(
 
     internal fun isOperationalForRuntime(): Boolean =
         closing == null && !closed && !denied && !lifecycleOnly && modeFlow.value == LocalMasterLifecycleMode.OPERATIONAL
+
+    private fun tryAcquireCustodyLoan(): Boolean {
+        custodyLoanLock.lock()
+        return try {
+            if (closingCustody || !isOperationalForRuntime()) {
+                false
+            } else {
+                activeCustodyLoans++
+                true
+            }
+        } finally {
+            custodyLoanLock.unlock()
+        }
+    }
+
+    private fun releaseCustodyLoan() {
+        val toComplete: CompletableDeferred<Unit>?
+        custodyLoanLock.lock()
+        try {
+            check(activeCustodyLoans > 0)
+            activeCustodyLoans--
+            toComplete = if (activeCustodyLoans == 0 && closingCustody) {
+                custodyLoansDrained.also { custodyLoansDrained = null }
+            } else null
+        } finally {
+            custodyLoanLock.unlock()
+        }
+        toComplete?.complete(Unit)
+    }
 
     public suspend fun readOwnedOriginalNativeBindingIosV1(): SelfOwnedIosNativeReadResultV1 =
         if (closed) SelfOwnedIosNativeReadResultV1.Unresolved(SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE)
@@ -799,63 +832,71 @@ public class IosSelfOwnedMasterService private constructor(
                     exactAppId: AppId,
                     expected: Set<PeerFingerprint>?,
                 ): Set<PeerFingerprint> {
-                    check(isOperationalForRuntime() && exactAppId == compositionProfile.appId(scope)) {
+                    check(exactAppId == compositionProfile.appId(scope) && tryAcquireCustodyLoan()) {
                         "iOS Master RPC trust unavailable"
                     }
-                    val admissions = gate.withLock {
-                        check(isOperationalForRuntime()) { "iOS Master RPC trust unavailable" }
-                        room.assertActive()
-                        security.originalStore.transaction { tx ->
-                            tx.ensureAuthorizationHealthy()
-                            tx.readAdmissions(scope)
-                        }
-                    }
-                    val pins = LinkedHashSet<PeerFingerprint>()
-                    for (admission in admissions) {
-                        if (!admission.admitted || admission.deviceId == coordinates.deviceId) continue
-                        val sdk = devicePairings.findApprovedSdkIdentityForDevice(admission.deviceId)
-                        if (sdk != null) {
-                            if (sdk.appId == exactAppId) pins.add(sdk.fingerprint)
-                        } else {
-                            admission.publicFingerprint?.takeIf { it.isNotBlank() }?.let { raw ->
-                                runCatching { PeerFingerprint(raw) }.getOrNull()?.let { pins.add(it) }
+                    try {
+                        val admissions = gate.withLock {
+                            check(isOperationalForRuntime()) { "iOS Master RPC trust unavailable" }
+                            room.assertActive()
+                            security.originalStore.transaction { tx ->
+                                tx.ensureAuthorizationHealthy()
+                                tx.readAdmissions(scope)
                             }
                         }
+                        val pins = LinkedHashSet<PeerFingerprint>()
+                        for (admission in admissions) {
+                            if (!admission.admitted || admission.deviceId == coordinates.deviceId) continue
+                            val sdk = devicePairings.findApprovedSdkIdentityForDevice(admission.deviceId)
+                            if (sdk != null) {
+                                if (sdk.appId == exactAppId) pins.add(sdk.fingerprint)
+                            } else {
+                                admission.publicFingerprint?.takeIf { it.isNotBlank() }?.let { raw ->
+                                    runCatching { PeerFingerprint(raw) }.getOrNull()?.let { pins.add(it) }
+                                }
+                            }
+                        }
+                        if (expected != null && expected != pins) throw LocalMasterRpcTrustSetChanged()
+                        return pins.toSet()
+                    } finally {
+                        releaseCustodyLoan()
                     }
-                    if (expected != null && expected != pins) throw LocalMasterRpcTrustSetChanged()
-                    return pins.toSet()
                 }
 
                 override suspend fun readPeerAssociation(
                     exactAppId: AppId,
                     peer: PeerIdentity,
                 ): LocalMasterRpcPeerAssociation? {
-                    if (!isOperationalForRuntime() || exactAppId != compositionProfile.appId(scope)) return null
-                    val fingerprint = peer.fingerprint ?: return null
-                    val (expectedAdmission, sdkIdentity) =
-                        devicePairings.findApprovedSdkIdentityByPeer(exactAppId, peer.peerId, fingerprint)
-                            ?: return null
-                    val currentAdmission = gate.withLock {
-                        if (!isOperationalForRuntime()) return@withLock null
-                        room.assertActive()
-                        security.originalStore.transaction { tx ->
-                            tx.ensureAuthorizationHealthy()
-                            tx.readAdmission(scope, expectedAdmission.deviceId)
+                    if (exactAppId != compositionProfile.appId(scope) || !tryAcquireCustodyLoan()) return null
+                    try {
+                        val fingerprint = peer.fingerprint ?: return null
+                        val (expectedAdmission, sdkIdentity) =
+                            devicePairings.findApprovedSdkIdentityByPeer(exactAppId, peer.peerId, fingerprint)
+                                ?: return null
+                        val currentAdmission = gate.withLock {
+                            if (!isOperationalForRuntime()) return@withLock null
+                            room.assertActive()
+                            security.originalStore.transaction { tx ->
+                                tx.ensureAuthorizationHealthy()
+                                tx.readAdmission(scope, expectedAdmission.deviceId)
+                            }
+                        } ?: return null
+                        if (!currentAdmission.admitted ||
+                            currentAdmission.publicKeyIdentifier != expectedAdmission.publicKeyIdentifier ||
+                            currentAdmission.publicFingerprint != expectedAdmission.publicFingerprint
+                        ) {
+                            return null
                         }
-                    } ?: return null
-                    if (!currentAdmission.admitted ||
-                        currentAdmission.publicKeyIdentifier != expectedAdmission.publicKeyIdentifier ||
-                        currentAdmission.publicFingerprint != expectedAdmission.publicFingerprint
-                    ) {
-                        return null
+                        return LocalMasterRpcPeerAssociation(
+                            admission = currentAdmission,
+                            sdkIdentity = sdkIdentity,
+                            ownerRef = rpcRuntimeOwner,
+                            currentCheck = { isOperationalForRuntime() },
+                            belongsCheck = { original -> original === rpcRuntimeOwner },
+                        )
+                    } finally {
+                        releaseCustodyLoan()
                     }
-                    return LocalMasterRpcPeerAssociation(
-                        admission = currentAdmission,
-                        sdkIdentity = sdkIdentity,
-                        ownerRef = rpcRuntimeOwner,
-                        currentCheck = { isOperationalForRuntime() },
-                        belongsCheck = { original -> original === rpcRuntimeOwner },
-                    )
                 }
             }
             return LocalMasterRpcTrust(controller).also { cachedRpcTrust = it }
@@ -1227,11 +1268,10 @@ public class IosSelfOwnedMasterService private constructor(
                 tx.forEachAccount(scope) { acct -> actors += acct }
                 for (acct in actors) {
                     val key = ThrottleKey(scope, acct.state.actorId, ThrottleDimension.Device(admission.deviceId))
-                    if (previous == null) {
-                        if (tx.readThrottle(key) == null) {
-                            tx.insertThrottle(PersistentThrottleState(key, Revision(0L), 0, moment, 0L, null))
-                        }
-                    } else {
+                    if (tx.readThrottle(key) == null) {
+                        tx.insertThrottle(PersistentThrottleState(key, Revision(0L), 0, moment, 0L, null))
+                    }
+                    if (previous != null) {
                         val oldSessions = acct.state.sessions.filter {
                             it.deviceId == admission.deviceId && it.status == SessionStatus.ACTIVE
                         }.map { it.sessionId }.toSet()
@@ -1427,6 +1467,10 @@ public class IosSelfOwnedMasterService private constructor(
     ): LocalCredentialAdministrationResult {
         val own = password.copyOf()
         password.fill('\u0000')
+        if (!tryAcquireCustodyLoan()) {
+            own.fill('\u0000')
+            return LocalCredentialAdministrationResult.Unavailable
+        }
         return try {
             if (!isOperationalForRuntime()) return LocalCredentialAdministrationResult.Unavailable
             if (own.size !in 4..1024) return LocalCredentialAdministrationResult.Denied
@@ -1510,6 +1554,7 @@ public class IosSelfOwnedMasterService private constructor(
             LocalCredentialAdministrationResult.Unavailable
         } finally {
             own.fill('\u0000')
+            releaseCustodyLoan()
         }
     }
 
@@ -1844,7 +1889,6 @@ public class IosSelfOwnedMasterService private constructor(
                 authority = authority,
                 installationId = coordinates.installationId,
                 now = now,
-                hasActiveHolds = false,
                 alreadyArchivedThroughSequence = alreadyArchivedThroughSequence,
                 policy = policy,
             )
@@ -1887,7 +1931,6 @@ public class IosSelfOwnedMasterService private constructor(
                 authority = authority,
                 installationId = coordinates.installationId,
                 now = now,
-                hasActiveHolds = false,
                 backupCoverage = backupCoverage,
                 verifier = verifier,
                 archiveSegmentSink = archiveSegmentSink,
@@ -1915,21 +1958,32 @@ public class IosSelfOwnedMasterService private constructor(
         // Exactly one physical close is issued for this service; subsequent callers join the
         // same single-shot CompletableDeferred without re-entering teardown.
         denied = true
+        var custodyDrain: CompletableDeferred<Unit>? = null
         val (completion, startClose, currentEndpoint) = gate.withLock {
             val existing = closing
             if (existing != null) {
                 Triple(existing, false, null as LocalMasterEndpoint?)
             } else {
                 val deferred = CompletableDeferred<Boolean>()
-                // Strict lock order: gate -> rpcCacheLock. Synchronizing closing/denied under
-                // rpcCacheLock guarantees any concurrent acquireRpcPeerRegistration() either
-                // finishes binding before retireAll() runs or sees closing != null / denied.
+                // Strict lock order: gate -> rpcCacheLock / custodyLoanLock. Synchronizing
+                // closing/denied under rpcCacheLock guarantees any concurrent
+                // acquireRpcPeerRegistration() either finishes binding before retireAll() runs
+                // or sees closing != null / denied.
                 rpcCacheLock.lock()
                 try {
                     denied = true
                     closing = deferred
                 } finally {
                     rpcCacheLock.unlock()
+                }
+                custodyLoanLock.lock()
+                try {
+                    closingCustody = true
+                    if (activeCustodyLoans > 0) {
+                        custodyDrain = CompletableDeferred<Unit>().also { custodyLoansDrained = it }
+                    }
+                } finally {
+                    custodyLoanLock.unlock()
                 }
                 modeFlow.value = LocalMasterLifecycleMode.CLOSING
                 Triple(deferred, true, activeComposition?.endpoint)
@@ -1958,6 +2012,7 @@ public class IosSelfOwnedMasterService private constructor(
         step { currentEndpoint?.stopAccepting() }
         suspendStep { currentEndpoint?.awaitQuiescence() }
         suspendStep { rpcPeerRegistry.awaitCleanup() }
+        suspendStep { custodyDrain?.await() }
         step { rpcCleanupScope.cancel() }
         suspendStep { room.closeSuspend() }
         step { custody.close() }

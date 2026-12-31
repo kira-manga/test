@@ -2,6 +2,7 @@ package com.ukkera.pos.rpc
 
 import com.ukkera.pos.rpc.independent.physicalsession.physicalSessionFixture
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
@@ -12,6 +13,7 @@ import kotlin.test.*
 
 /** Self-authored, NOT independent. Synthetic SDK capability DATA tests the actual
  * scheduling coordinator only; no native association or employee authority is minted. */
+@OptIn(ExperimentalCoroutinesApi::class)
 class LocalRpcAuthenticationAdmissionSupportingTest {
     @Test fun secondActualConnectionDoesNotWaitForFirstNativeAdmission() = runTest {
         physicalSessionFixture { f ->

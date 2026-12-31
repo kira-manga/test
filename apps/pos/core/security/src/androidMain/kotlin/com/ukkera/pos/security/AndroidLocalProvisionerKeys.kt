@@ -950,10 +950,16 @@ internal class AndroidLocalProvisionerKeys(
                         cipher.init(Cipher.DECRYPT_MODE, key as SecretKey, GCMParameterSpec(128, nonce)); cipher.updateAAD(binding)
                         val actual = cipher.doFinal(ciphertext)
                         try { if (!AndroidP256Primitives.same(expected, actual)) keyFailure() } finally { actual.fill(0) }
+                    } catch (_: java.security.GeneralSecurityException) {
+                        keyFailure()
                     } finally { nonce.fill(0); ciphertext.fill(0); expected.fill(0) }
                 }
                 SelfOwnedNativeKeyRoleV1.INSTALLER_PEPPER -> {
-                    val actual = hmac(key as SecretKey, binding)
+                    val actual = try {
+                        hmac(key as SecretKey, binding)
+                    } catch (_: java.security.GeneralSecurityException) {
+                        keyFailure()
+                    }
                     try { if (!AndroidP256Primitives.same(proof, actual)) keyFailure() } finally { actual.fill(0) }
                 }
             }

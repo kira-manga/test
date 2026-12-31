@@ -72,7 +72,8 @@ public data class LocalLanPairingInviteV1(
                 cleaned.startsWith(CODE_PREFIX) -> cleaned.removePrefix(CODE_PREFIX)
                 else -> cleaned
             }
-            val decoded = decodeBase64Url(b64)?.decodeToString() ?: return null
+            val decodedBytes = decodeBase64Url(b64) ?: return null
+            val decoded = runCatching { decodedBytes.decodeToString(throwOnInvalidSequence = true) }.getOrNull() ?: return null
             val parts = decoded.split('|')
             if ((parts.size != 7 && parts.size != 8) || parts[0] != "1") return null
             return runCatching {
@@ -131,6 +132,8 @@ public data class LocalLanPairingInviteV1(
                 val has3 = i < input.length
                 val c3 = if (has3) decodeChar(input[i++]) else 0
                 if (c0 < 0 || c1 < 0 || c2 < 0 || c3 < 0) return null
+                if (!has2 && (c1 and 0x0F) != 0) return null
+                if (has2 && !has3 && (c2 and 0x03) != 0) return null
                 val triple = (c0 shl 18) or (c1 shl 12) or (c2 shl 6) or c3
                 out[outIdx++] = ((triple ushr 16) and 0xFF).toByte()
                 if (has2 && outIdx < out.size) out[outIdx++] = ((triple ushr 8) and 0xFF).toByte()

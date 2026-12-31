@@ -72,8 +72,18 @@ internal actual fun deleteDurableFile(
     usingDefaultDirectorySync: Boolean,
 ) {
     val parent = target.parentFile ?: throw IOException("Target has no parent directory: ${target.name}")
-    if (!target.isFile || !target.delete()) {
-        throw IOException("Unable to delete durable target: ${target.name}")
+    val stat = try {
+        Os.lstat(target.path)
+    } catch (failure: ErrnoException) {
+        throw IOException("Unable to inspect durable target before delete: ${target.name}", failure)
+    }
+    if (!OsConstants.S_ISREG(stat.st_mode)) {
+        throw IOException("Refusing to delete non-regular durable target: ${target.name}")
+    }
+    try {
+        Os.unlink(target.path)
+    } catch (failure: ErrnoException) {
+        throw IOException("Unable to delete durable target: ${target.name}", failure)
     }
     directorySync.sync(parent)
 }

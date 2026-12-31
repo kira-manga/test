@@ -1,11 +1,11 @@
 package com.ukkera.pos.app.gateway.setup
 
+import com.ukkera.pos.diagnostics.PosDiag
 import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
 import java.nio.file.FileAlreadyExistsException
 import java.nio.file.Files
 import java.nio.file.LinkOption
-import java.nio.file.NoSuchFileException
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 import java.nio.file.StandardOpenOption
@@ -248,7 +248,14 @@ public class DesktopLocalSetupExecution : LocalSetupExecution {
         return ((System.nanoTime() - originNanos) / 1_000_000L).coerceAtLeast(0L)
     }
     override fun startWatching(tick: () -> Unit) {
-        try { watchdog.scheduleWithFixedDelay(tick, 250L, 250L, TimeUnit.MILLISECONDS) }
+        val safeTick = Runnable {
+            try {
+                tick()
+            } catch (failure: Throwable) {
+                PosDiag.warn("desktop.setup.watchdog", "watchdog_tick_failed", error = failure)
+            }
+        }
+        try { watchdog.scheduleWithFixedDelay(safeTick, 250L, 250L, TimeUnit.MILLISECONDS) }
         catch (failure: Throwable) { watchdog.shutdownNow(); throw failure }
     }
     override fun stopWatching(): Unit = watchdog.shutdown()

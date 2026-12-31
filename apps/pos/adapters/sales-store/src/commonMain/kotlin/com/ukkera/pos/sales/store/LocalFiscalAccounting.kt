@@ -61,7 +61,7 @@ public sealed interface LocalFiscalDocumentRequestV1 {
         init {
             require(debitAccountCode.length in 1..32 && creditAccountCode.length in 1..32 && taxClassificationCode.length in 1..32)
             require(netAmount.currency == taxAmount.currency && netAmount.currency == totalAmount.currency)
-            require(netAmount.minor >= 0L && taxAmount.minor >= 0L && totalAmount.minor == netAmount.minor + taxAmount.minor)
+            require(checkedAddNonNegative(netAmount.minor, taxAmount.minor) == totalAmount.minor)
             require(kind != LocalFiscalDocumentKindV1.RETURN_CREDIT_NOTE || referenceDocumentId != null)
         }
     }
@@ -413,7 +413,7 @@ public class LocalAccountingExportReadHandler : MasterReadHandler {
         check(view.scope == context.scope && context.key == key)
         val query = localSalesDecode(normalized, LocalAccountingExportQueryV1.serializer(), 1_024)
         val page = view.aggregateKeys(LocalFiscalDocumentCodec.KIND, query.after, query.limit)
-        val entries = page.keys.mapNotNull { k ->
+        val allEntries = page.keys.mapNotNull { k ->
             readFiscalDocument(view, k.id)?.value?.let { doc ->
                 LocalAccountingEntryViewV1(
                     fiscalDocumentId = doc.fiscalDocumentId,
@@ -443,9 +443,29 @@ public class LocalAccountingExportReadHandler : MasterReadHandler {
                 check(authorizations.size == required.size && authorizations.zip(required).all { (p, r) ->
                     p.principalKind == PrincipalKind.LOCAL_EMPLOYEE && p.isBoundTo(r, context.actorId)
                 })
+                // Trim to fit the 65,536-byte wire cap without quadratic full-page re-serialization.
+                val maxBytes = 65_536
+                val overheadBytes = localSalesEncode(
+                    LocalAccountingExportPageV1(view.scope.branchId, query.delivery, observedAt, emptyList(), page.nextAfter ?: view.scope.branchId),
+                    LocalAccountingExportPageV1.serializer(),
+                    maxBytes,
+                ).size
+                var usedBytes = overheadBytes
+                val kept = ArrayList<LocalAccountingEntryViewV1>(allEntries.size)
+                var trimmed = false
+                for (entry in allEntries) {
+                    val entryBytes = localSalesEncode(entry, LocalAccountingEntryViewV1.serializer(), maxBytes).size + 1
+                    if (kept.isNotEmpty() && usedBytes + entryBytes > maxBytes) {
+                        trimmed = true
+                        break
+                    }
+                    kept += entry
+                    usedBytes += entryBytes
+                }
+                val effectiveNextAfter = if (trimmed) kept.last().fiscalDocumentId else page.nextAfter
                 return localSalesEncode(
-                    LocalAccountingExportPageV1(view.scope.branchId, query.delivery, observedAt, entries, page.nextAfter),
-                    LocalAccountingExportPageV1.serializer(), 65_536,
+                    LocalAccountingExportPageV1(view.scope.branchId, query.delivery, observedAt, kept, effectiveNextAfter),
+                    LocalAccountingExportPageV1.serializer(), maxBytes,
                 )
             }
         }

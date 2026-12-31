@@ -444,16 +444,30 @@ internal data class ReturnRightsRuleEditor(val category: String = "", val reason
 private val RETURN_RIGHTS_REVISION_REGEX = Regex("0|[1-9][0-9]*")
 private val RETURN_RIGHTS_POSITIVE_INT_REGEX = Regex("[1-9][0-9]*")
 
-internal data class ReturnRightsEditor(val publicationId: DomainId = DomainId.random(), val policy: String = "", val revision: String = "",
-    val source: String = "", val accessDate: String = "", val english: String = "", val arabic: String = "",
-    val rules: List<ReturnRightsRuleEditor> = listOf(ReturnRightsRuleEditor()), val frozen: Boolean = false) {
+internal data class ReturnRightsEditor(
+    val publicationId: DomainId = DomainId.random(),
+    val policy: String = "",
+    val revision: String = "",
+    val source: String = "",
+    val accessDate: String = "",
+    val english: String = "",
+    val arabic: String = "",
+    val rules: List<ReturnRightsRuleEditor> = listOf(ReturnRightsRuleEditor()),
+    val frozen: Boolean = false,
+    val jurisdictionCode: String = "EG",
+) {
     fun toDraft(): LocalReturnRightsPublicationDraft {
-        require(revision.matches(RETURN_RIGHTS_REVISION_REGEX))
-        return LocalReturnRightsPublicationDraft(publicationId, DomainId(policy), Revision(revision.toLong()), "EG", source,
+        val normalizedRevision = normalizeAsciiDigits(revision.trim())
+        require(normalizedRevision.matches(RETURN_RIGHTS_REVISION_REGEX))
+        return LocalReturnRightsPublicationDraft(publicationId, DomainId(policy), Revision(normalizedRevision.toLong()), jurisdictionCode, source,
             accessDate, LocalText(english, arabic), rules.map { it.toRule() })
     }
 }
-private fun String.toIntStrict(): Int { require(matches(RETURN_RIGHTS_POSITIVE_INT_REGEX)); return toInt() }
+private fun String.toIntStrict(): Int {
+    val normalized = normalizeAsciiDigits(trim())
+    require(normalized.matches(RETURN_RIGHTS_POSITIVE_INT_REGEX))
+    return normalized.toInt()
+}
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -553,14 +567,12 @@ private fun PublicationField(
     keyboardType: KeyboardType = KeyboardType.Text,
     change: (String) -> Unit,
 ) {
-    OutlinedTextField(
+    PosTextField(
         value = value,
-        onValueChange = { if (enabled) change(it) },
+        label = title,
+        onChange = { if (enabled) change(it) },
+        keyboard = keyboardType,
         enabled = enabled,
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
-        label = { Text(title) },
-        modifier = Modifier.fillMaxWidth(),
     )
 }
 

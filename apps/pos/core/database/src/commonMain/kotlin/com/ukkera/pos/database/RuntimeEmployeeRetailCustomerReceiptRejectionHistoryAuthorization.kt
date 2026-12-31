@@ -1,66 +1,16 @@
 package com.ukkera.pos.database
 
 import com.ukkera.pos.security.PayloadDigest
-import com.ukkera.pos.security.SelfOwnedNativeHistoryReadSession
 
-/** Distinct registered original enrolled-employee proof for a CLOSED receipt refusal. It
- * binds this exact native read/event/evidence and cannot authorize Apply, native retention,
- * another rejection or current access. The genuine Finalize/receipt sources, canonical
- * first refusal and complete native footprint must still join in the business pass. */
 internal class RuntimeEmployeeRetailCustomerReceiptRejectionHistoryAuthorization internal constructor(
-    private val owner: RuntimeEmployeeAuthenticationReplay,
-    private val source: RuntimeEmployeeHistoryOrigin,
-    private val header: RuntimeHistoryEventHeaderV2,
-    private val eventDigest: PayloadDigest,
-    val profile: RuntimeHistoricalRetailCustomerReceiptRejectionProfile,
-    val evidence: RuntimeCommandAuthorizationEvidenceV1,
-    private val capturedPolicyDigest: PayloadDigest,
+    owner: RuntimeEmployeeAuthenticationReplay, source: RuntimeEmployeeHistoryOrigin,
+    header: RuntimeHistoryEventHeaderV2, eventDigest: PayloadDigest,
+    profile: RuntimeHistoricalRetailCustomerReceiptRejectionProfile, evidence: RuntimeCommandAuthorizationEvidenceV1,
+    capturedPolicyDigest: PayloadDigest,
+) : RuntimeEmployeeRejectionHistoryAuthorizationBase<RuntimeHistoricalRetailCustomerReceiptRejectionProfile>(
+    owner, source, header, eventDigest, profile, evidence, capturedPolicyDigest,
 ) {
-    val sequence: Long get() = header.sequence
-    private var capturedSession: SelfOwnedNativeHistoryReadSession? = null
-    private var discarded = false
-    var joined: Boolean = false
-        private set
-
-    fun bind(session: SelfOwnedNativeHistoryReadSession, header: RuntimeHistoryEventHeaderV2,
-        eventDigest: PayloadDigest) {
-        owner.requireIssuedRetailCustomerReceiptRejection(this)
-        historyShapeV2(!discarded && capturedSession == null && !joined && this.header == header && this.eventDigest == eventDigest)
-        requireOriginalSource(session)
-        capturedSession = session
-    }
-
-    fun requireCaptured(session: SelfOwnedNativeHistoryReadSession, header: RuntimeHistoryEventHeaderV2,
-        eventDigest: PayloadDigest, evidence: RuntimeCommandAuthorizationEvidenceV1) {
-        owner.requireIssuedRetailCustomerReceiptRejection(this)
-        historyShapeV2(!discarded && capturedSession === session && this.header == header && this.eventDigest == eventDigest &&
-            this.evidence === evidence)
-        requireOriginalSource(session)
-    }
-
-    fun markJoined(session: SelfOwnedNativeHistoryReadSession, header: RuntimeHistoryEventHeaderV2,
-        eventDigest: PayloadDigest, evidence: RuntimeCommandAuthorizationEvidenceV1) {
-        requireCaptured(session, header, eventDigest, evidence)
-        historyShapeV2(!joined)
-        joined = true
-    }
-
-    private fun requireOriginalSource(session: SelfOwnedNativeHistoryReadSession) {
-        val coordinates = session.original.record.allocation.coordinates
-        val authorization = evidence.authorization
-        historyShapeV2(source.matchesNativeSelection(session) &&
-            source.scope == coordinates.scope && authorization.scope == coordinates.scope &&
-            source.actorId == authorization.actorId && authorization.actorId != coordinates.firstActorId &&
-            source.originalCohostDeviceId == coordinates.deviceId && authorization.deviceId == source.originalCohostDeviceId &&
-            source.child.historySequence < header.sequence && source.child.commandSequence < header.commandSequence &&
-            source.child.commandEpoch == header.commandEpoch && source.child.installationGenesisDigest == header.installationGenesisDigest &&
-            header.scope == coordinates.scope.storageKey() && header.assignmentId == coordinates.assignmentId &&
-            profile.matches(header, evidence) &&
-            authorization.dependencies.policy == capturedPolicyDigest &&
-            authorization.dependencies.admission == source.admissionDigests.single {
-                it.first == source.originalCohostDeviceId }.second)
-    }
-
-    fun clear() { discarded = true; capturedSession = null }
-    override fun toString(): String = "RuntimeEmployeeRetailCustomerReceiptRejectionHistoryAuthorization([REDACTED])"
+    override fun requireIssued() = owner.requireIssuedRetailCustomerReceiptRejection(this)
+    override fun matchesProfile(header: RuntimeHistoryEventHeaderV2, evidence: RuntimeCommandAuthorizationEvidenceV1): Boolean =
+        profile.matches(header, evidence)
 }

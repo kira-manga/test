@@ -86,7 +86,7 @@ public data class LocalSupplierReturnReplacementReceiptV1(
         require(serialId != null || serialCode == null)
         require(expiresAt == null || expiresAt.value.toEpochMilliseconds() >= 0L)
         replacementCost?.let {
-            require(it.currency == Currency.EGP && it.minor >= 0L)
+            require(it.minor >= 0L)
             when (terms) {
                 LocalSupplierReplacementTermsV1.FREE_REPLACEMENT -> require(it.minor == 0L)
                 LocalSupplierReplacementTermsV1.CHARGED_REPLACEMENT -> require(it.minor > 0L)
@@ -160,7 +160,7 @@ public sealed interface LocalSupplierReturnRequestV1 {
     ) : LocalSupplierReturnRequestV1 {
         init {
             quantity.requirePositive()
-            require(claimedAmount.currency == Currency.EGP && claimedAmount.minor >= 0L)
+            require(claimedAmount.minor >= 0L)
             require(reason.length in 1..256 && reason.isNotBlank() && reason.none(Char::isISOControl))
             if (custodyBasis == LocalSupplierReturnCustodyBasisV1.CUSTOMER_RETURN_DISPOSITION) {
                 require(sourceReturnCaseId != null && sourceAcceptedReturnId != null)
@@ -180,7 +180,7 @@ public sealed interface LocalSupplierReturnRequestV1 {
     ) : LocalSupplierReturnRequestV1 {
         init {
             require(expectedRevision.value >= 1L)
-            require(agreedCreditAmount.currency == Currency.EGP && agreedCreditAmount.minor >= 0L)
+            require(agreedCreditAmount.minor >= 0L)
             if (claimOutcome == LocalSupplierReturnClaimOutcomeV1.REJECTED_BY_SUPPLIER ||
                 claimOutcome == LocalSupplierReturnClaimOutcomeV1.REPLACEMENT_EXPECTED
             ) {
@@ -211,7 +211,7 @@ public sealed interface LocalSupplierReturnRequestV1 {
             quantity.requirePositive()
             require(serialId != null || serialCode == null)
             require(expiresAt == null || expiresAt.value.toEpochMilliseconds() >= 0L)
-            require(replacementCost.currency == Currency.EGP && replacementCost.minor >= 0L)
+            require(replacementCost.minor >= 0L)
             when (terms) {
                 LocalSupplierReplacementTermsV1.FREE_REPLACEMENT -> require(replacementCost.minor == 0L)
                 LocalSupplierReplacementTermsV1.CHARGED_REPLACEMENT -> require(replacementCost.minor > 0L)
@@ -329,6 +329,9 @@ public object LocalSupplierReturnCodec {
 
     internal fun encodedPageByteSize(page: LocalSupplierReturnPageV1): Int =
         json.encodeToString(LocalSupplierReturnPageV1.serializer(), page).encodeToByteArray(throwOnInvalidSequence = true).size
+
+    internal fun encodedItemByteSize(item: LocalSupplierReturnV1): Int =
+        json.encodeToString(LocalSupplierReturnV1.serializer(), item).encodeToByteArray(throwOnInvalidSequence = true).size
 
     internal fun encodeRecord(record: SupplierReturnStoredRecordV1): StoredBytes =
         encodeValue(record, SupplierReturnStoredRecordV1.serializer(), MAX_RECORD_BYTES)
@@ -450,8 +453,25 @@ internal fun supplierReturnResources(
     }
 }
 
+@Suppress("UNUSED_PARAMETER")
 internal suspend fun planSupplierReturn(
     configuration: LocalConfigurationRepository,
+    access: LocalStockProductionAccess,
+    request: LocalSupplierReturnRequestV1,
+    legacyPre539: Boolean = false,
+    allowLegacyUnfilteredLotOrSerial: Boolean = legacyPre539,
+    useLegacyResources: Boolean = false,
+    enforceReplacementSkuRules: Boolean = true,
+): LocalStockProductionPlanOutcome = planSupplierReturn(
+    access = access,
+    request = request,
+    legacyPre539 = legacyPre539,
+    allowLegacyUnfilteredLotOrSerial = allowLegacyUnfilteredLotOrSerial,
+    useLegacyResources = useLegacyResources,
+    enforceReplacementSkuRules = enforceReplacementSkuRules,
+)
+
+internal suspend fun planSupplierReturn(
     access: LocalStockProductionAccess,
     request: LocalSupplierReturnRequestV1,
     legacyPre539: Boolean = false,
@@ -533,6 +553,7 @@ internal suspend fun planSupplierReturn(
                 receiptLine.warehouseId != request.warehouseId ||
                 receiptLine.baseQuantity.unitId != request.quantity.unitId ||
                 receiptLine.baseQuantity.scale != request.quantity.scale ||
+                (receiptLine.originalValue != null && request.claimedAmount.currency != receiptLine.originalValue?.currency) ||
                 lotMismatch ||
                 serialMismatch
             ) return refuse(LocalSupplierReturnRefusalV1.RECEIPT_LINE_MISMATCH)
@@ -597,7 +618,7 @@ internal suspend fun planSupplierReturn(
                 )
                 // Customer return with SUPPLIER_RETURN disposition was never restored to sellable warehouse stock,
                 // so dispatching it removes 0 from current warehouse pools (carrying value already left on sale).
-                carryingValue = Money(Currency.EGP, 0L)
+                carryingValue = Money(receiptLine.originalValue?.currency ?: request.claimedAmount.currency, 0L)
             } else {
                 val stockCustody = when (request.custodyBasis) {
                     LocalSupplierReturnCustodyBasisV1.COMPANY_RELEASED -> StockCustody.RELEASED
@@ -621,6 +642,7 @@ internal suspend fun planSupplierReturn(
                         sourceEventId = sourceEventId,
                         sliceOwnerId = request.supplierReturnId,
                         allowLegacyUnfilteredLotOrSerial = allowLegacyUnfilteredLotOrSerial,
+                        currency = receiptLine.originalValue?.currency ?: request.claimedAmount.currency,
                     )
                 } catch (rejected: LocalStockRejected) {
                     return when (rejected.failure) {
@@ -681,17 +703,27 @@ internal suspend fun planSupplierReturn(
         }
 
         is LocalSupplierReturnRequestV1.RecordClaimAgreement -> {
-            if (existingRecord == null || existingRow == null) return refuse(LocalSupplierReturnRefusalV1.NOT_FOUND)
+            if (existingRow == null || existingRecord == null) return refuse(LocalSupplierReturnRefusalV1.NOT_FOUND)
             if (existingRow.revision != request.expectedRevision) return refuse(LocalSupplierReturnRefusalV1.STALE_REVISION)
             val current = existingRecord.supplierReturn
             if (current.claimOutcome != null) return refuse(LocalSupplierReturnRefusalV1.CLAIM_ALREADY_RESOLVED)
+            if (current.replacements.isNotEmpty() &&
+                request.claimOutcome != LocalSupplierReturnClaimOutcomeV1.REPLACEMENT_EXPECTED
+            ) {
+                return refuse(LocalSupplierReturnRefusalV1.CLAIM_ALREADY_RESOLVED)
+            }
 
-            val carryingMinor = checkNotNull(current.dispatchedCarryingValue).minor
-            val varianceMinor = request.agreedCreditAmount.minor - carryingMinor
+            val carrying = checkNotNull(current.dispatchedCarryingValue)
+            if (request.agreedCreditAmount.currency != carrying.currency) {
+                return refuse(LocalSupplierReturnRefusalV1.RECEIPT_LINE_MISMATCH)
+            }
+            val varianceMinor = checkedSubSigned(request.agreedCreditAmount.minor, carrying.minor)
+                ?: return refuse(LocalSupplierReturnRefusalV1.RECEIPT_LINE_MISMATCH)
             val nextStatus = when (request.claimOutcome) {
                 LocalSupplierReturnClaimOutcomeV1.AGREED_CREDIT,
-                LocalSupplierReturnClaimOutcomeV1.AGREED_REFUND,
-                LocalSupplierReturnClaimOutcomeV1.REPLACEMENT_EXPECTED -> LocalSupplierReturnStatusV1.CLAIM_AGREED
+                LocalSupplierReturnClaimOutcomeV1.AGREED_REFUND -> LocalSupplierReturnStatusV1.CLAIM_AGREED
+                LocalSupplierReturnClaimOutcomeV1.REPLACEMENT_EXPECTED ->
+                    if (current.replacements.isNotEmpty()) current.status else LocalSupplierReturnStatusV1.CLAIM_AGREED
                 LocalSupplierReturnClaimOutcomeV1.REJECTED_BY_SUPPLIER -> LocalSupplierReturnStatusV1.CLOSED_NO_RECOVERY
             }
             val updated = current.copy(
@@ -723,7 +755,7 @@ internal suspend fun planSupplierReturn(
         }
 
         is LocalSupplierReturnRequestV1.ReceiveReplacement -> {
-            if (existingRecord == null || existingRow == null) return refuse(LocalSupplierReturnRefusalV1.NOT_FOUND)
+            if (existingRow == null || existingRecord == null) return refuse(LocalSupplierReturnRefusalV1.NOT_FOUND)
             if (existingRow.revision != request.expectedRevision) return refuse(LocalSupplierReturnRefusalV1.STALE_REVISION)
             val current = existingRecord.supplierReturn
             if (current.status == LocalSupplierReturnStatusV1.REPLACED ||
@@ -744,7 +776,8 @@ internal suspend fun planSupplierReturn(
             if (warehouse == null || !warehouse.active) return refuse(LocalSupplierReturnRefusalV1.WAREHOUSE_REQUIRED)
 
             if (request.quantity.unitId != current.dispatchedQuantity.unitId ||
-                request.quantity.scale != current.dispatchedQuantity.scale
+                request.quantity.scale != current.dispatchedQuantity.scale ||
+                request.replacementCost.currency != checkNotNull(current.dispatchedCarryingValue).currency
             ) return refuse(LocalSupplierReturnRefusalV1.INVALID_UNIT_OR_SERIAL)
             if (request.quantity > current.dispatchedQuantity - current.replacementReceivedQuantity) {
                 return refuse(LocalSupplierReturnRefusalV1.REPLACEMENT_QUANTITY_EXCEEDS_DISPATCHED)
@@ -872,20 +905,23 @@ internal suspend fun planSupplierReturn(
 }
 
 public class LocalSupplierReturnServices(
-    configuration: LocalConfigurationRepository,
     stock: LocalStockRepository,
 ) {
-    public val commands: List<MasterCommandHandler> = listOf(LocalSupplierReturnCommandHandler(configuration, stock))
+    @Suppress("UNUSED_PARAMETER")
+    public constructor(configuration: LocalConfigurationRepository, stock: LocalStockRepository) : this(stock)
+
+    public val commands: List<MasterCommandHandler> = listOf(LocalSupplierReturnCommandHandler(stock))
     public val reads: List<MasterReadHandler> = listOf(LocalSupplierReturnReadHandler())
-    public val history: RuntimeHistoryBusinessProducer = LocalSupplierReturnHistoryProducer(configuration, stock)
+    public val history: RuntimeHistoryBusinessProducer = LocalSupplierReturnHistoryProducer(stock)
 }
 
 public class LocalSupplierReturnCommandHandler(
-    private val configuration: LocalConfigurationRepository,
     private val stock: LocalStockRepository,
 ) : MasterStreamingCommandHandler,
     LocalMasterRpcRetainedResultAccessProvider,
     MasterRetainedResultDisclosureProvider {
+    @Suppress("UNUSED_PARAMETER")
+    public constructor(configuration: LocalConfigurationRepository, stock: LocalStockRepository) : this(stock)
     override public val key: CommandKey = LocalSupplierReturnCodec.COMMAND
     override public val writableKinds: Set<String> =
         StockRelationalKindsV2.all - StockRelationalKindsV2.ACTIVATION + setOf(
@@ -964,16 +1000,16 @@ public class LocalSupplierReturnCommandHandler(
                     authorization.approvalId == null &&
                     authorization.isBoundTo(req, context.originalActorId))
                 return stock.executeSupplierReturn(view, context, normalized, sink, recordedAt) { access ->
-                    planSupplierReturn(configuration, access, request)
+                    planSupplierReturn(access, request)
                 }
             }
         }
     }
 }
 
-public class LocalSupplierReturnCompositeVerifier(
-    private val configuration: LocalConfigurationRepository,
-) : LocalStockRelationalCompositeVerifier {
+public class LocalSupplierReturnCompositeVerifier() : LocalStockRelationalCompositeVerifier {
+    @Suppress("UNUSED_PARAMETER")
+    public constructor(configuration: LocalConfigurationRepository) : this()
     override public val commands: Set<CommandKey> = setOf(LocalSupplierReturnCodec.COMMAND)
     override public val requiresStandardStockTransitions: Boolean = false
 
@@ -1083,7 +1119,6 @@ public class LocalSupplierReturnCompositeVerifier(
         }
         requireSupplierReturnStockProducer(original, stock) { access ->
             planSupplierReturn(
-                configuration,
                 access,
                 request,
                 legacyPre539 = isDispatch,
@@ -1155,17 +1190,19 @@ public class LocalSupplierReturnReadHandler : MasterReadHandler {
             val keyPage = view.aggregateKeys(LocalSupplierReturnCodec.KIND, query.after, query.limit)
             val items = mutableListOf<LocalSupplierReturnV1>()
             var nextAfter: DomainId? = keyPage.nextAfter
+            val baseOverhead = LocalSupplierReturnCodec.encodedPageByteSize(
+                LocalSupplierReturnPageV1(query, emptyList(), keyPage.nextAfter ?: context.scope.branchId),
+            )
+            var usedBytes = baseOverhead
             for (aggKey in keyPage.keys) {
                 val item = loadOne(aggKey.id) ?: error("Supplier return aggregate vanished")
-                val candidateItems = items + item
-                val candidateSize = LocalSupplierReturnCodec.encodedPageByteSize(
-                    LocalSupplierReturnPageV1(query, candidateItems, item.supplierReturnId),
-                )
-                if (items.isNotEmpty() && candidateSize > LocalSupplierReturnCodec.MAX_OUTPUT_BYTES) {
+                val itemBytes = LocalSupplierReturnCodec.encodedItemByteSize(item) + 1
+                if (items.isNotEmpty() && usedBytes + itemBytes > LocalSupplierReturnCodec.MAX_OUTPUT_BYTES) {
                     nextAfter = items.last().supplierReturnId
                     break
                 }
                 items += item
+                usedBytes += itemBytes
             }
             LocalSupplierReturnPageV1(query, items, nextAfter)
         }
@@ -1183,9 +1220,10 @@ public class LocalSupplierReturnReadHandler : MasterReadHandler {
 }
 
 public class LocalSupplierReturnHistoryProducer(
-    private val configuration: LocalConfigurationRepository,
     private val stock: LocalStockRepository,
 ) : RuntimeHistoryBusinessProducer {
+    @Suppress("UNUSED_PARAMETER")
+    public constructor(configuration: LocalConfigurationRepository, stock: LocalStockRepository) : this(stock)
     override public val commands: Set<CommandKey> = setOf(LocalSupplierReturnCodec.COMMAND)
 
     override public suspend fun join(command: RuntimeHistoricalCommand): Boolean {
@@ -1229,7 +1267,6 @@ public class LocalSupplierReturnHistoryProducer(
                     else -> false
                 }
                 val strictOutcome = planSupplierReturn(
-                    configuration,
                     stock.historicalProductionAccess(command, legacyPre539 = false),
                     request,
                     legacyPre539 = false,
@@ -1249,7 +1286,6 @@ public class LocalSupplierReturnHistoryProducer(
                     return true
                 }
                 val pre565Outcome = planSupplierReturn(
-                    configuration,
                     stock.historicalProductionAccess(command, legacyPre539 = false, allowHistoricalPre565SupersededConflict = true),
                     request,
                     legacyPre539 = false,
@@ -1270,7 +1306,6 @@ public class LocalSupplierReturnHistoryProducer(
                 }
                 if (request is LocalSupplierReturnRequestV1.ReceiveReplacement && request.expiresAt == null) {
                     val preSkuOutcome = planSupplierReturn(
-                        configuration,
                         stock.historicalProductionAccess(command, legacyPre539 = false),
                         request,
                         legacyPre539 = false,
@@ -1293,7 +1328,6 @@ public class LocalSupplierReturnHistoryProducer(
                 }
                 if (!canBePre539Refusal) return false
                 val legacyOutcome = planSupplierReturn(
-                    configuration,
                     stock.historicalProductionAccess(command, legacyPre539 = true),
                     request,
                     legacyPre539 = true,

@@ -259,7 +259,7 @@ internal class AndroidReportReceiptDisk private constructor(
     private fun closeDescriptor(descriptor: FileDescriptor) = protectedIo { AndroidNativeFilePorts.current().close(descriptor) }
 
     private fun resolve(relative: String): File {
-        check(relative.isEmpty() || relative.split('/').all { it.isNotEmpty() && it != "." && it != ".." && '\\' !in it })
+        validateReportRelativePath(relative)
         return if (relative.isEmpty()) root else File(root, relative)
     }
     fun current() {
@@ -272,7 +272,7 @@ internal class AndroidReportReceiptDisk private constructor(
             check(androidIdentity(Os.lstat(at.path)) == key)
         }
         check(androidIdentity(Os.fstat(lockDescriptor)) == keys["custody.lock"])
-        check(entries("", 3).toSet() == setOf("custody.lock", "receipts", "published"))
+        check(entries("", 3).toSet() == REQUIRED_REPORT_ROOT_ENTRIES)
     }
     override fun entries(directory: String, maximum: Int): List<String> {
         val at = resolve(directory)
@@ -341,8 +341,14 @@ internal class AndroidReportReceiptDisk private constructor(
         try {
             var offset = 0
             while (offset < bytes.size) {
-                val count = Os.write(descriptor, bytes, offset, bytes.size - offset)
-                check(count > 0); offset += count
+                val count = try {
+                    Os.write(descriptor, bytes, offset, bytes.size - offset)
+                } catch (interrupted: ErrnoException) {
+                    if (interrupted.errno == OsConstants.EINTR) continue
+                    throw interrupted
+                }
+                check(count > 0)
+                offset += count
             }
             Os.fsync(descriptor)
             androidPrivateFile(at, uid)
@@ -366,18 +372,12 @@ internal class AndroidReportReceiptDisk private constructor(
         if (failure.errno == OsConstants.EEXIST) LocalReportLinkOutcome.NOT_ATTEMPTED else LocalReportLinkOutcome.UNCERTAIN
     } catch (_: Exception) { LocalReportLinkOutcome.UNCERTAIN }
 
-    override fun verifyPublished(receipt: LocalBranchReportFileReceipt): Boolean = try {
-        val at = resolve(published(receipt.fileName))
-        androidPrivateFile(at, uid)
-        check(androidIdentity(Os.lstat(at.path)) == receipt.spoolIdentity)
-        verifySpool(receipt)
-        val source = checkNotNull(receipt.source)
-        readBounded(published(receipt.fileName), MAX_LOCAL_REPORT_CSV_BYTES).useCleared {
-            check(it.size == source.byteCount && sha256(it).value == source.contentSha256)
+    override fun verifyPublished(receipt: LocalBranchReportFileReceipt): Boolean =
+        verifyPublishedCommon(receipt) {
+            val at = resolve(published(receipt.fileName))
+            androidPrivateFile(at, uid)
+            check(androidIdentity(Os.lstat(at.path)) == receipt.spoolIdentity)
         }
-        forceDirectory("published")
-        true
-    } catch (_: Exception) { false }
 
     override fun recoverPublication(receipt: LocalBranchReportFileReceipt): LocalReportRecoveredPublication = when {
         !verifyPublished(receipt) -> LocalReportRecoveredPublication.NOT_VERIFIED
@@ -529,9 +529,15 @@ private fun readAndroidFile(descriptor: FileDescriptor, maximum: Int): ByteArray
     return try {
         var size = 0
         while (size < buffer.size) {
-            val count = Os.read(descriptor, buffer, size, buffer.size - size)
+            val count = try {
+                Os.read(descriptor, buffer, size, buffer.size - size)
+            } catch (interrupted: ErrnoException) {
+                if (interrupted.errno == OsConstants.EINTR) continue
+                throw interrupted
+            }
             if (count == 0) break
-            check(count > 0); size += count
+            check(count > 0)
+            size += count
         }
         check(size <= maximum)
         buffer.copyOf(size)

@@ -156,21 +156,77 @@ public interface AdditionalBranchInstallationAuthorizerV2 {
     ): LocalInstallationSignedAcknowledgementV2
 }
 
+/** Platform P-256 canonical low-S P1363 ECDSA-SHA256 signature verifier. */
+internal expect fun verifyP256LowSP1363Signature(
+    publicPoint: ByteArray,
+    message: ByteArray,
+    signature: ByteArray,
+): Boolean
+
 /**
- * Platform P-256 signature verification bridge for inter-branch route authorizations and
- * transfer commit evidence. Fails closed on any platform without native P-256 verification.
+ * Pure cryptographic verification helpers for inter-branch routes and transfer commit signatures.
+ * Never confers authority by itself; callers must obtain the expected root point from their own
+ * retained native custody and verify current local branch/employee permissions.
  */
-public expect object InterBranchTransferSignatureVerifierV1 {
+public object InterBranchTransferCryptoV1 {
     public fun verifyRouteAuthorization(
         signed: SignedInterBranchRouteAuthorizationV1,
         expectedRootPublicKey: ByteArray,
         expectedRootId: DomainId,
         expectedRootDocumentDigest: PayloadDigest,
-    ): Boolean
+    ): Boolean {
+        val auth = signed.authorization
+        if (auth.rootId != expectedRootId || auth.rootDocumentDigest != expectedRootDocumentDigest) return false
+        val message = LocalInterBranchRouteCodecV1.signingMessage(auth)
+        val signature = signed.copySignatureBytes()
+        return try {
+            verifyP256LowSP1363Signature(expectedRootPublicKey, message, signature)
+        } finally {
+            message.fill(0)
+            signature.fill(0)
+        }
+    }
 
     public fun verifyCommitSignature(
         writerPublicKeyHex: String,
         message: ByteArray,
         signatureHex: String,
-    ): Boolean
+    ): Boolean {
+        if (writerPublicKeyHex.length != 130 || signatureHex.length != 128) return false
+        return try {
+            requireInterBranchCommitSigningMessage(message)
+            val point = writerPublicKeyHex.hexToByteArray()
+            val signature = signatureHex.hexToByteArray()
+            try {
+                verifyP256LowSP1363Signature(point, message, signature)
+            } finally {
+                point.fill(0)
+                signature.fill(0)
+            }
+        } catch (_: Throwable) {
+            false
+        }
+    }
+}
+
+/**
+ * Platform P-256 signature verification bridge for inter-branch route authorizations and
+ * transfer commit evidence. Delegates to [InterBranchTransferCryptoV1] backed by native
+ * P-256 verification on JVM, Android, and iOS.
+ */
+public object InterBranchTransferSignatureVerifierV1 {
+    public fun verifyRouteAuthorization(
+        signed: SignedInterBranchRouteAuthorizationV1,
+        expectedRootPublicKey: ByteArray,
+        expectedRootId: DomainId,
+        expectedRootDocumentDigest: PayloadDigest,
+    ): Boolean = InterBranchTransferCryptoV1.verifyRouteAuthorization(
+        signed, expectedRootPublicKey, expectedRootId, expectedRootDocumentDigest,
+    )
+
+    public fun verifyCommitSignature(
+        writerPublicKeyHex: String,
+        message: ByteArray,
+        signatureHex: String,
+    ): Boolean = InterBranchTransferCryptoV1.verifyCommitSignature(writerPublicKeyHex, message, signatureHex)
 }

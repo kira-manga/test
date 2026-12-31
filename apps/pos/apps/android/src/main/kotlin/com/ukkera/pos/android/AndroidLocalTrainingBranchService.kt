@@ -1,14 +1,9 @@
 package com.ukkera.pos.android
 
-import android.app.Notification
-import android.app.NotificationChannel
-import android.app.NotificationManager
-import android.app.PendingIntent
 import android.app.Service
 import android.content.ComponentCallbacks2
 import android.content.Context
 import android.content.Intent
-import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
 import com.ukkera.pos.security.LocalTrainingCompositionSlot
@@ -23,7 +18,7 @@ public class AndroidLocalTrainingBranchService : Service() {
     private val owned = mutableMapOf<LocalTrainingCompositionSlot, AndroidLocalTrainingSetupOwner>()
     override fun onCreate() {
         super.onCreate()
-        ensureChannel()
+        AndroidForegroundServiceNotice.ensureChannel(this, TRAINING_CHANNEL, R.string.training_master_channel)
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -65,35 +60,16 @@ public class AndroidLocalTrainingBranchService : Service() {
         super.onDestroy()
     }
 
-    private fun ensureChannel() {
-        if (Build.VERSION.SDK_INT < 26) return
-        val manager = getSystemService(NotificationManager::class.java)
-        manager.createNotificationChannel(NotificationChannel(TRAINING_CHANNEL,
-            getString(R.string.training_master_channel), NotificationManager.IMPORTANCE_LOW))
-    }
-
     private fun startNotice() {
         check(Build.VERSION.SDK_INT >= 24)
-        val entry = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        @Suppress("DEPRECATION")
-        val builder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, TRAINING_CHANNEL)
-        else Notification.Builder(this)
-        val notification = builder
-            .setSmallIcon(android.R.drawable.ic_menu_manage)
-            .setContentTitle(getString(R.string.training_master_title))
-            .setContentText(getString(R.string.training_master_text))
-            .setCategory(Notification.CATEGORY_SERVICE).setOngoing(true).setOnlyAlertOnce(true)
-            .setContentIntent(entry)
-            .apply {
-                if (Build.VERSION.SDK_INT >= 31) setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
-            }
-            .build()
-        if (Build.VERSION.SDK_INT >= 34) {
-            startForeground(TRAINING_NOTIFICATION, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
-        } else {
-            startForeground(TRAINING_NOTIFICATION, notification)
-        }
+        AndroidForegroundServiceNotice.startSpecialUseForeground(
+            service = this,
+            channelId = TRAINING_CHANNEL,
+            channelNameResId = R.string.training_master_channel,
+            notificationId = TRAINING_NOTIFICATION,
+            titleResId = R.string.training_master_title,
+            textResId = R.string.training_master_text,
+        )
     }
 
     private fun slotFrom(intent: Intent?): LocalTrainingCompositionSlot? {

@@ -458,19 +458,26 @@ internal object DesktopSetupWindowsPipe {
         }
     }
 
-    private class PipeConnection(private val handle: PipeHandle) : DesktopSetupIpcConnection {
+    internal class PipeConnection(private val handle: PipeHandle) : DesktopSetupIpcConnection {
         fun <T> withNativeHandle(block: (Pointer) -> T): T = handle.use(block)
         private val readBuffer = Memory(65536)
         private val writeBuffer = Memory(65536)
+        @Volatile private var closed = false
+        private var readFreed = false
+        private var writeFreed = false
 
         override val input: InputStream = object : InputStream() {
             override fun read(): Int { val one = ByteArray(1); return if (read(one, 0, 1) < 0) -1 else one[0].toInt() and 0xff }
             override fun read(b: ByteArray, off: Int, len: Int): Int {
                 if (len == 0) return 0
                 synchronized(readBuffer) {
+                    if (closed || readFreed) throw IOException("closed")
                     val count = minOf(len, readBuffer.size().toInt())
                     val read = handle.overlapped({ h, ov -> Win.kernel.ReadFile(h, readBuffer, count, null, ov) })
-                    if (read <= 0) { readBuffer.clear(); return -1 }
+                    if (read <= 0) {
+                        if (!readFreed) readBuffer.clear()
+                        return -1
+                    }
                     readBuffer.read(0, b, off, read)
                     readBuffer.clear(read.toLong())
                     return read
@@ -482,27 +489,42 @@ internal object DesktopSetupWindowsPipe {
         override val output: OutputStream = object : OutputStream() {
             override fun write(b: Int) = write(byteArrayOf(b.toByte()), 0, 1)
             override fun write(b: ByteArray, off: Int, len: Int) = synchronized(writeBuffer) {
+                if (closed || writeFreed) throw IOException("closed")
                 var offset = off
                 var remaining = len
                 try {
                     while (remaining > 0) {
+                        if (closed || writeFreed) throw IOException("closed")
                         val count = minOf(remaining, writeBuffer.size().toInt())
                         writeBuffer.write(0, b, offset, count)
                         val written = handle.overlapped({ h, ov -> Win.kernel.WriteFile(h, writeBuffer, count, null, ov) })
                         if (written <= 0) throw IOException("closed")
                         offset += written; remaining -= written
                     }
-                } finally { writeBuffer.clear() }
+                } finally {
+                    if (!writeFreed) writeBuffer.clear()
+                }
             }
             override fun close() = this@PipeConnection.close()
         }
 
         override fun close() {
-            try {
-                handle.close()
-            } finally {
-                synchronized(readBuffer) { runCatching { readBuffer.clear(); readBuffer.close() } }
-                synchronized(writeBuffer) { runCatching { writeBuffer.clear(); writeBuffer.close() } }
+            closed = true
+            // Only free native JNA buffers AFTER handle.close() confirms all overlapped I/O exited.
+            // If handle.close() times out or throws while I/O still holds readBuffer/writeBuffer,
+            // do not deadlock on their monitors or free memory still referenced by the kernel.
+            handle.close()
+            synchronized(readBuffer) {
+                if (!readFreed) {
+                    readFreed = true
+                    runCatching { readBuffer.clear(); readBuffer.close() }
+                }
+            }
+            synchronized(writeBuffer) {
+                if (!writeFreed) {
+                    writeFreed = true
+                    runCatching { writeBuffer.clear(); writeBuffer.close() }
+                }
             }
         }
     }

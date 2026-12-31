@@ -212,6 +212,7 @@ public class LocalPeripheralHardwareDriverBase(
     private val transport: LocalPeripheralByteTransport,
     initialConfig: LocalPeripheralStationConfig = LocalPeripheralStationConfig(),
     private val configStore: LocalPeripheralStationConfigStore? = null,
+    private val defaultScannerBaudRate: Int = 9600,
 ) : LocalPeripheralHardwareGateway {
 
     private val effectiveInitialConfig: LocalPeripheralStationConfig =
@@ -331,11 +332,15 @@ public class LocalPeripheralHardwareDriverBase(
     override public suspend fun readSerialScannerLine(): ScannerDecodeResultV1? {
         val current = mutableConfig.value
         if (!current.scannerEnabled || current.scannerProtocol != ScannerProtocolV1.SERIAL_ASCII_CDC) return null
-        val device = current.scannerSerialDevice.trim()
+        val (device, baudRate) = parseSerialDeviceAndBaud(current.scannerSerialDevice, defaultScannerBaudRate)
         if (device.isEmpty()) return null
-        return when (val raw = transport.readSerialLine(device, baudRate = 9600, timeoutMs = 2_000, pollCommand = null)) {
+        return when (val raw = transport.readSerialLine(device, baudRate = baudRate, timeoutMs = 2_000, pollCommand = null)) {
             is LocalSerialReadOutcome.Unavailable -> null
-            is LocalSerialReadOutcome.Line -> decodeSerialScannerChunk(raw.bytes).firstOrNull()
+            is LocalSerialReadOutcome.Line -> {
+                if (raw.bytes.isEmpty()) return null
+                val framed = ensureSerialTerminator(raw.bytes, current.scannerTerminator)
+                decodeSerialScannerChunk(framed).firstOrNull()
+            }
         }
     }
 
@@ -385,6 +390,40 @@ public class LocalPeripheralHardwareDriverBase(
     }
 
     private companion object {
+        fun parseSerialDeviceAndBaud(raw: String, fallbackBaud: Int): Pair<String, Int> {
+            val trimmed = raw.trim()
+            if (trimmed.isEmpty()) return "" to fallbackBaud
+            val atIndex = trimmed.lastIndexOf('@')
+            if (atIndex > 0 && atIndex < trimmed.lastIndex) {
+                val parsedBaud = trimmed.substring(atIndex + 1).toIntOrNull()
+                if (parsedBaud != null && parsedBaud in 300..921_600) {
+                    return trimmed.substring(0, atIndex).trim() to parsedBaud
+                }
+            }
+            return trimmed to fallbackBaud
+        }
+
+        fun ensureSerialTerminator(bytes: ByteArray, terminator: ScannerLineTerminatorV1): ByteArray {
+            val last = bytes.last().toInt() and 0xFF
+            val hasTerminator = when (terminator) {
+                ScannerLineTerminatorV1.CR -> last == 0x0D
+                ScannerLineTerminatorV1.LF -> last == 0x0A
+                ScannerLineTerminatorV1.TAB -> last == 0x09
+                ScannerLineTerminatorV1.CR_OR_LF -> last == 0x0D || last == 0x0A
+                ScannerLineTerminatorV1.CRLF ->
+                    bytes.size >= 2 && (bytes[bytes.lastIndex - 1].toInt() and 0xFF) == 0x0D && last == 0x0A
+            }
+            if (hasTerminator) return bytes
+            val suffix = when (terminator) {
+                ScannerLineTerminatorV1.CR -> byteArrayOf(0x0D)
+                ScannerLineTerminatorV1.LF,
+                ScannerLineTerminatorV1.CR_OR_LF -> byteArrayOf(0x0A)
+                ScannerLineTerminatorV1.TAB -> byteArrayOf(0x09)
+                ScannerLineTerminatorV1.CRLF -> byteArrayOf(0x0D, 0x0A)
+            }
+            return bytes + suffix
+        }
+
         fun buildSerialScannerDecoder(config: LocalPeripheralStationConfig): SerialAsciiScannerDecoderV1 =
             SerialAsciiScannerDecoderV1(
                 ScannerFramingConfigV1(

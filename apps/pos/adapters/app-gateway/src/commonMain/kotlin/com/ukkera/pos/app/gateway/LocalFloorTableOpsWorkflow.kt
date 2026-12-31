@@ -42,7 +42,8 @@ internal suspend fun readFloorTableStateForUi(
             is com.ukkera.pos.security.CompanyScope -> gs == scope.company()
         }
         scopeMatches &&
-            (grant.namedSubjectId == null || grant.namedSubjectId == tableId) &&
+            (grant.namedSubjectId == null || grant.namedSubjectId == access.view.actorId) &&
+            (grant.targetIds == null || tableId in grant.targetIds.orEmpty()) &&
             grant.permission == perm
     }
     val anyOwnerHint = matchingGrants.none { it.effect == com.ukkera.pos.security.GrantEffect.DENY } &&
@@ -137,7 +138,7 @@ internal suspend fun floorTableOpsForms(
                 choiceField(
                     LocalField.CURRENCY,
                     Currency.entries.map { LocalChoice(it.name, literal(it.name)) },
-                    initial = Currency.EGP.name,
+                    initial = access.branchCurrency.name,
                 ),
                 choiceField(
                     LocalField.CHANNEL,

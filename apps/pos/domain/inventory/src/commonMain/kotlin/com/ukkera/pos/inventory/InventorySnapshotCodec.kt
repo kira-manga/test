@@ -1,6 +1,8 @@
 package com.ukkera.pos.inventory
 
 import com.ukkera.pos.types.DomainId
+import com.ukkera.pos.types.JsonEnvelopeBounds
+import com.ukkera.pos.types.JsonEnvelopeViolation
 import com.ukkera.pos.types.Revision
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
@@ -95,55 +97,21 @@ private data class StoredInventoryEnvelope(
 
 /** Checks bytes, arrays, container count/depth and UTF-16 validity BEFORE recursive JSON parsing. */
 private fun boundInventoryJson(encoded: String) {
-    inventorySnapshotCheck(encoded.length <= InventorySnapshotCodec.MAX_ENCODED_BYTES, InventorySnapshotFailure.TOO_LARGE)
-    var bytes = 0
-    var index = 0
-    var quoted = false
-    var escaped = false
-    var containers = 0
-    val frames = mutableListOf<Pair<Char, Int>>()
-    while (index < encoded.length) {
-        val character = encoded[index]
-        val code = character.code
-        bytes += when {
-            code < 0x80 -> 1
-            code < 0x800 -> 2
-            code in 0xD800..0xDBFF -> {
-                inventorySnapshotCheck(index + 1 < encoded.length && encoded[index + 1].code in 0xDC00..0xDFFF,
-                    InventorySnapshotFailure.MALFORMED)
-                index++
-                4
-            }
-            code in 0xDC00..0xDFFF -> throw InventorySnapshotRejectedException(InventorySnapshotFailure.MALFORMED)
-            else -> 3
-        }
-        inventorySnapshotCheck(bytes <= InventorySnapshotCodec.MAX_ENCODED_BYTES, InventorySnapshotFailure.TOO_LARGE)
-        if (quoted) {
-            if (escaped) escaped = false
-            else if (character == '\\') escaped = true
-            else if (character == '"') quoted = false
-        } else when (character) {
-            '"' -> quoted = true
-            '{', '[' -> {
-                containers++
-                inventorySnapshotCheck(frames.size < InventorySnapshotCodec.MAX_JSON_DEPTH &&
-                    containers <= InventorySnapshotCodec.MAX_JSON_CONTAINERS, InventorySnapshotFailure.TOO_LARGE)
-                frames += character to 0
-            }
-            '}', ']' -> {
-                inventorySnapshotCheck(frames.isNotEmpty() && frames.last().first == if (character == '}') '{' else '[',
-                    InventorySnapshotFailure.MALFORMED)
-                frames.removeAt(frames.lastIndex)
-            }
-            ',' -> if (frames.isNotEmpty() && frames.last().first == '[') {
-                val count = frames.last().second + 1
-                inventorySnapshotCheck(count < InventorySnapshotCodec.MAX_ARRAY_ENTRIES, InventorySnapshotFailure.TOO_LARGE)
-                frames[frames.lastIndex] = '[' to count
-            }
-        }
-        index++
+    val violation = JsonEnvelopeBounds.check(
+        encoded = encoded,
+        maxUtf8Bytes = InventorySnapshotCodec.MAX_ENCODED_BYTES,
+        maxDepth = InventorySnapshotCodec.MAX_JSON_DEPTH,
+        maxArrayElements = InventorySnapshotCodec.MAX_ARRAY_ENTRIES,
+        maxContainers = InventorySnapshotCodec.MAX_JSON_CONTAINERS,
+    ) ?: return
+    val failure = when (violation) {
+        JsonEnvelopeViolation.MALFORMED_UTF16,
+        JsonEnvelopeViolation.INVALID_NESTING,
+        JsonEnvelopeViolation.INCOMPLETE_JSON,
+        -> InventorySnapshotFailure.MALFORMED
+        else -> InventorySnapshotFailure.TOO_LARGE
     }
-    inventorySnapshotCheck(!quoted && frames.isEmpty(), InventorySnapshotFailure.MALFORMED)
+    throw InventorySnapshotRejectedException(failure)
 }
 
 internal fun inventorySnapshotCheck(

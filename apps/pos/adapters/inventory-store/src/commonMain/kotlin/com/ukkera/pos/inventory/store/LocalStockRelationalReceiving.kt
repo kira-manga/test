@@ -949,18 +949,16 @@ internal suspend fun requireReceivingStockProducer(original: RetainedStreamedCom
     localStockCheck(original.identity.producer.command == LocalStockRelationalProfileV2.COMMAND &&
         stockReceivingOperation(request) == stock.operationId && LocalStockRelationalCommandsV2.encode(request) == original.normalized)
     val inputs = retainedReceivingInputs(original, authority, request)
-    val read = RetainedReceiptAccess(stock)
+    val observedSources = HashSet<StreamedSourceObservationV2>()
+    val read = RetainedReceiptAccess(stock) { observedSources += it }
     val plan = receiptPlan(inputs, read)
     requireScalarStockPlan(original, stock, plan, STOCK_RECEIVING_EFFECT_V2, inputs.input.receiptId)
     // Forward evaluation demanded every literal required source. Reverse evaluation accounts for
-    // EACH actual source by exact observation identity. Repeated bounded reads deliberately avoid
-    // a stock/history-sized Set; performance is unqualified until separate owner execution.
+    // EACH actual source by exact observation identity in a single pass.
     original.frames { frame ->
         val actual = (frame as? RetainedCommandFrameV2.Source)?.value ?: return@frames
         localStockCheck(actual !is StreamedSourceObservationV2.EstateMember && actual !is StreamedSourceObservationV2.EstateEnd)
-        var used = false
-        receiptPlan(inputs, RetainedReceiptAccess(stock) { if (it == actual) used = true })
-        localStockCheck(used, LocalStockFailure.STORAGE_INCONSISTENT)
+        localStockCheck(actual in observedSources, LocalStockFailure.STORAGE_INCONSISTENT)
     }
     stock.requireResources(plan.companionResources)
 }

@@ -114,8 +114,7 @@ internal suspend fun foodWorkflow(access: GatewayAccess, query: LocalWorkflowQue
             body = LocalFoodUiBody.Recipients(selected.orderId, selected.expectedOrderStorageRevision,
                 value.recipients.map { LocalFoodUiRecipient(it.actorId, it.label) }, value.financial?.let(::foodFinancialHandoff))
             next = value.nextRecipient?.let { selected.copy(after = it) }
-            forms = listOfNotNull(foodOfferSelectionForm(access, selected.orderId, selected.expectedOrderStorageRevision,
-                value.financial?.let(::foodFinancialHandoff)))
+            forms = emptyList()
         }
         is LocalFoodUiQuery.Incoming -> {
             val cut = foodDirectory(access, LocalFoodHandoffQueryV2.Incoming(selected.cursor?.let { LocalFoodHandoffCursorV2(it.phase, it.after) }))
@@ -294,10 +293,8 @@ internal suspend fun foodResponsibility(access: GatewayAccess, orderId: DomainId
     return FoodResponsibilityCut(reply, responsibility)
 }
 
-internal fun foodPageCoordinates(ids: List<DomainId>, after: DomainId?, next: DomainId?, maximum: Int) {
-    if (ids.size > maximum || ids.distinct().size != ids.size || ids != ids.sortedBy { it.value } ||
-        ids.any { after != null && it.value <= after.value } || next != null && (ids.isEmpty() || next != ids.last())) unavailable()
-}
+internal fun foodPageCoordinates(ids: List<DomainId>, after: DomainId?, next: DomainId?, maximum: Int) =
+    requireSortedPageCoordinates(ids, after, next, maximum)
 internal fun foodMissing(): Nothing = throw GatewayFailure(LocalServiceProblem.FOOD_TARGET_UNAVAILABLE)
 private fun foodService(service: LocalFoodServiceV1): LocalFoodUiService =
     LocalFoodUiService(service.channel.name, service.reference, service.seatNote)

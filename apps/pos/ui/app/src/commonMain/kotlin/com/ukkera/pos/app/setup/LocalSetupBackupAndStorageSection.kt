@@ -45,6 +45,7 @@ import com.ukkera.pos.app.ui.formatDisplayDateTime
 import com.ukkera.pos.app.ui.touchTarget
 import com.ukkera.pos.app.resources.*
 import com.ukkera.pos.app.ui.posResolvedText
+import com.ukkera.pos.app.ui.formatStorageBytes
 import com.ukkera.pos.app.ui.posText
 
 /**
@@ -518,26 +519,6 @@ public fun StorageMaintenanceSection(view: LocalSetupView, controller: LocalSetu
             }
         }
     }
-}
-
-private fun formatStorageBytes(bytes: Long, language: AppLanguage): String {
-    val safe = bytes.coerceAtLeast(0L)
-    val raw = when {
-        safe >= 1_073_741_824L -> {
-            val tenths = (safe * 10L + 536_870_912L) / 1_073_741_824L
-            "${tenths / 10}.${tenths % 10} GB"
-        }
-        safe >= 1_048_576L -> {
-            val tenths = (safe * 10L + 524_288L) / 1_048_576L
-            "${tenths / 10}.${tenths % 10} MB"
-        }
-        safe >= 1_024L -> {
-            val tenths = (safe * 10L + 512L) / 1_024L
-            "${tenths / 10}.${tenths % 10} KB"
-        }
-        else -> "$safe B"
-    }
-    return if (language == AppLanguage.ARABIC) BilingualRtlFormatting.isolateCode(raw) else raw
 }
 
 @Composable

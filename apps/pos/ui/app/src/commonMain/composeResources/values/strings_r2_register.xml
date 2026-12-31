@@ -46,8 +46,6 @@
     <string name="pos_register_r2_discount_applied_ar">الخصم</string>
     <string name="pos_register_r2_exact_payable_en">Exact payable</string>
     <string name="pos_register_r2_exact_payable_ar">المستحق الدقيق</string>
-    <string name="pos_register_r2_serial_id_required_label_en">Serial ID *</string>
-    <string name="pos_register_r2_serial_id_required_label_ar">معرّف الرقم التسلسلي *</string>
     <string name="pos_register_r2_serial_badge_en">Serial</string>
     <string name="pos_register_r2_serial_badge_ar">مسلسل</string>
     <string name="pos_register_r2_serial_badge_numbered_en">Serial #%1$s</string>

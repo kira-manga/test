@@ -12,8 +12,6 @@ import com.ukkera.pos.sales.store.LocalSalesChannel
 import com.ukkera.pos.security.*
 import com.ukkera.pos.types.*
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -26,6 +24,7 @@ public class LocalEndpointFoodConfigurationGateway(
     private val installed: LocalWorkflowInstallation,
 ) : LocalFoodConfigurationGateway {
     private val actions = Mutex()
+    private val accessRunner = LocalGatewayAccessRunner(endpoint, journal.owner, credentials, installed)
     override val configured: Boolean = true
     init { require(publications.trust.company == journal.owner.scope.company()) }
 
@@ -36,7 +35,7 @@ public class LocalEndpointFoodConfigurationGateway(
             LocalFoodConfigurationStatusResult.Available(LocalFoodConfigurationStatus(references, cut.reply.observedAt))
         } }
         catch (cancelled: CancellationException) { throw cancelled }
-        catch (failure: FoodPublicationFailure) { LocalFoodConfigurationStatusResult.Unavailable(failure.problem, failure.nativeReason) }
+        catch (failure: LocalPublicationFailure) { LocalFoodConfigurationStatusResult.Unavailable(failure.problem, failure.nativeReason) }
         catch (failure: GatewayFailure) { LocalFoodConfigurationStatusResult.Unavailable(failure.problem) }
         catch (failure: Exception) { logGatewayException("gateway.food_config", "status", failure); LocalFoodConfigurationStatusResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
     }
@@ -164,11 +163,13 @@ public class LocalEndpointFoodConfigurationGateway(
                                 "اكتمل توقيع الشركة. يفعّل طلب الموظف المنفصل الوصفة الدقيقة في هذا الفرع؛ لا يصرف مكونات أو مدفوعات أو مخرجات مطبخ.")))
                 }) { _ -> Unit }
         } catch (cancelled: CancellationException) { throw cancelled }
+        catch (failure: LocalPublicationFailure) {
+            publicationStageFailureResult("gateway.food_config", "stage_activation", operationId,
+                !enteredStageExact, failure.problem, failure.nativeReason)
+        }
         catch (failure: GatewayFailure) {
-            com.ukkera.pos.diagnostics.PosDiag.warn("gateway.food_config",
-                if (!enteredStageExact) "stage_activation_not_staged" else "stage_activation_uncertain",
-                fields = mapOf("problem" to failure.problem.name))
-            if (!enteredStageExact) LocalStageResult.NotStaged(failure.problem) else LocalStageResult.Uncertain(operationId)
+            publicationStageFailureResult("gateway.food_config", "stage_activation", operationId,
+                !enteredStageExact, failure.problem)
         }
         catch (failure: Exception) { logGatewayException("gateway.food_config", "stageActivation", failure); LocalStageResult.Uncertain(operationId) }
     }
@@ -288,7 +289,7 @@ public class LocalEndpointFoodConfigurationGateway(
         return when (reference.phase) {
             CompanyBusinessPublicationPhase.PREPARED -> reviewView(native(publications.review(id)))
             CompanyBusinessPublicationPhase.COMPLETED -> LocalFoodRecipeResult.Completed(completedView(native(publications.recover(id))))
-            CompanyBusinessPublicationPhase.SIGNING_INTENT -> throw FoodPublicationFailure(LocalServiceProblem.STORAGE_UNCERTAIN, SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
+            CompanyBusinessPublicationPhase.SIGNING_INTENT -> throw LocalPublicationFailure(LocalServiceProblem.STORAGE_UNCERTAIN, SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
         }
     }
 
@@ -410,45 +411,15 @@ public class LocalEndpointFoodConfigurationGateway(
     private suspend fun recipeResult(body: suspend (GatewayAccess) -> LocalFoodRecipeResult): LocalFoodRecipeResult {
         try { return withAccess(body) }
         catch (cancelled: CancellationException) { throw cancelled }
-        catch (failure: FoodPublicationFailure) { return LocalFoodRecipeResult.Unavailable(failure.problem, failure.nativeReason) }
+        catch (failure: LocalPublicationFailure) { return LocalFoodRecipeResult.Unavailable(failure.problem, failure.nativeReason) }
         catch (failure: GatewayFailure) { return LocalFoodRecipeResult.Unavailable(failure.problem) }
         catch (_: IllegalArgumentException) { return LocalFoodRecipeResult.Unavailable(LocalServiceProblem.INVALID_INPUT) }
         catch (_: ArithmeticException) { return LocalFoodRecipeResult.Unavailable(LocalServiceProblem.INVALID_INPUT) }
         catch (failure: Exception) { logGatewayException("gateway.food_config", "recipeResult", failure); return LocalFoodRecipeResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
     }
-    private suspend fun <T> withAccess(body: suspend (GatewayAccess) -> T): T {
-        currentCoroutineContext().ensureActive()
-        val lease = credentials.acquire() ?: throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
-        try {
-            if (!lease.isCurrent()) throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
-            val view = when (val current = lease.observeSession(endpoint)) {
-                is LocalSessionViewResult.Current -> current.view
-                LocalSessionViewResult.Denied -> throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
-                LocalSessionViewResult.Busy -> throw GatewayFailure(LocalServiceProblem.RETRY_LATER)
-                LocalSessionViewResult.Unavailable -> throw GatewayFailure(LocalServiceProblem.UNAVAILABLE)
-                LocalSessionViewResult.StorageUncertain -> throw GatewayFailure(LocalServiceProblem.STORAGE_UNCERTAIN)
-            }
-            if (!lease.isCurrent() || view.actorId != journal.owner.actorId || view.scope != journal.owner.scope || view.deviceId != journal.owner.deviceId)
-                throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
-            val access = GatewayAccess(endpoint, lease, view, installed)
-            val result = body(access)
-            access.checkCurrent()
-            return result
-        } finally { lease.destroy() }
-    }
-    private fun <T> native(result: LocalCompanyAuthorityResult<T>): T = when (result) {
-        is LocalCompanyAuthorityResult.Value -> result.value
-        is LocalCompanyAuthorityResult.Unavailable -> throw FoodPublicationFailure(when (result.nativeReason) {
-            SelfOwnedInstallationFailureV1.AUTHENTICATION_REFUSED -> LocalServiceProblem.DENIED
-            SelfOwnedInstallationFailureV1.THROTTLED, SelfOwnedInstallationFailureV1.BUSY, SelfOwnedInstallationFailureV1.CAPACITY_EXHAUSTED -> LocalServiceProblem.RETRY_LATER
-            SelfOwnedInstallationFailureV1.INVALID_INPUT -> LocalServiceProblem.INVALID_INPUT
-            SelfOwnedInstallationFailureV1.STATE_UNCERTAIN -> LocalServiceProblem.STORAGE_UNCERTAIN
-            else -> LocalServiceProblem.UNAVAILABLE
-        }, result.nativeReason)
-    }
-    private fun pending(entry: StoredClientIntentV1, allowed: Boolean): LocalPendingOperation = LocalPendingOperation(entry.operationId,
-        entry.localAction, entry.label.ui(), entry.summary.map { it.ui() }, allowed && entry.recorded == null && !entry.acknowledged,
-        entry.localPhase, entry.recorded?.let { if (it.committed) LocalRecordedDecision.APPLIED else LocalRecordedDecision.REJECTED })
+    private suspend fun <T> withAccess(body: suspend (GatewayAccess) -> T): T = accessRunner.withAccess(body = body)
+    private fun <T> native(result: LocalCompanyAuthorityResult<T>): T = unwrapNativePublication(result)
+    private fun pending(entry: StoredClientIntentV1, allowed: Boolean): LocalPendingOperation = pendingPublicationOperation(entry, allowed)
     private fun requestDigest(request: MutationRequest): String {
         val bytes = request.payload.copyBytes()
         try { return sha256(bytes).value } finally { bytes.fill(0) }
@@ -484,4 +455,3 @@ internal fun foodConfigurationTargetId(request: LocalFoodConfigurationRequestV1)
     is LocalFoodConfigurationRequestV1.Station -> request.station.id
     is LocalFoodConfigurationRequestV1.Route -> request.route.id
 }
-private class FoodPublicationFailure(val problem: LocalServiceProblem, val nativeReason: SelfOwnedInstallationFailureV1?) : Exception()

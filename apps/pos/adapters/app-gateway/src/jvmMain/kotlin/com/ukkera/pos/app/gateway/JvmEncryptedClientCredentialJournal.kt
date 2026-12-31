@@ -1,11 +1,8 @@
 package com.ukkera.pos.app.gateway
 
-import com.ukkera.pos.security.BranchScope
-import com.ukkera.pos.security.LocalLoginIdentifier
-import com.ukkera.pos.security.MonotonicMoment
-import com.ukkera.pos.security.OpaqueCredential
+import com.ukkera.pos.app.gateway.setup.ClientCredentialJournalCodec
+import com.ukkera.pos.app.gateway.setup.ClientCredentialJournalCodecProfile
 import com.ukkera.pos.security.PayloadDigest
-import com.ukkera.pos.security.SessionGeneration
 import com.ukkera.pos.security.sha256
 import com.ukkera.pos.types.DomainId
 import java.nio.ByteBuffer
@@ -283,117 +280,28 @@ private fun credentialReadFile(path: Path, maximum: Int): ByteArray {
 }
 
 /** Fixed bounded binary writer avoids immutable String encodings of credentials and wipes its backing array. */
-private fun encodeCredentials(state: StoredClientCredentials, owner: LocalClientDeviceIdentity,
-    journalId: DomainId, keyId: DomainId): ByteArray {
-    val buffer = ByteBuffer.allocate(MAX_CLIENT_CREDENTIAL_BYTES)
-    try {
-        buffer.putInt(state.formatVersion).putLong(state.revision)
-        buffer.identity(owner); buffer.id(journalId); buffer.id(keyId)
-        buffer.putInt(state.attempts.size)
-        for (attempt in state.attempts) {
-            buffer.id(attempt.id); buffer.text(attempt.login.value); buffer.binding(attempt.binding, state.formatVersion)
-            buffer.put(if (attempt.explicitDeviceMove) 1.toByte() else 0.toByte())
-        }
-        buffer.putInt(state.sessions.size)
-        for (session in state.sessions) {
-            buffer.id(session.localId); buffer.id(session.identity.actorId); buffer.text(session.login.value)
-            buffer.binding(session.binding, state.formatVersion); buffer.id(session.sessionId); buffer.putLong(session.generation.value)
-            buffer.moment(session.accessExpiresAt); buffer.moment(session.workExpiresAt); buffer.text(session.phase.name)
-            buffer.put(if (session.originalRevoked) 1.toByte() else 0.toByte())
-            session.access.useBytes { buffer.put(it) }; session.refresh.useBytes { buffer.put(it) }
-        }
-        buffer.putInt(state.enrollments.size)
-        for (entry in state.enrollments) buffer.text(journalJson.encodeToString(StoredClientEnrollmentV1.serializer(), entry))
-        if (state.formatVersion >= 2) {
-            buffer.putInt(state.administrations.size)
-            for (entry in state.administrations) buffer.text(journalJson.encodeToString(StoredClientAdministrationV1.serializer(), entry))
-        }
-        if (state.formatVersion >= 4) {
-            buffer.putInt(state.employeeCreations.size)
-            for (entry in state.employeeCreations) entry.copyWireBytes().useWiped { bytes ->
-                buffer.putInt(bytes.size); buffer.put(bytes)
-            }
-        }
-        return buffer.array().copyOf(buffer.position())
-    } finally { buffer.array().fill(0) }
-}
+private fun encodeCredentials(
+    state: StoredClientCredentials,
+    owner: LocalClientDeviceIdentity,
+    journalId: DomainId,
+    keyId: DomainId,
+): ByteArray = ClientCredentialJournalCodec.encode(
+    state = state,
+    owner = owner,
+    journalId = journalId,
+    keyId = keyId,
+    profile = ClientCredentialJournalCodecProfile.JVM_LEGACY,
+)
 
-private fun decodeCredentials(bytes: ByteArray, owner: LocalClientDeviceIdentity, journalId: DomainId, keyId: DomainId): StoredClientCredentials {
-    val sessions = ArrayList<StoredClientSessionV1>()
-    try {
-        val buffer = ByteBuffer.wrap(bytes)
-        val version = buffer.int
-        check(version in 1..4)
-        val revision = buffer.long
-        check(buffer.identity() == owner && buffer.id() == journalId && buffer.id() == keyId)
-        val attempts = List(buffer.count(MAX_CLIENT_AUTH_RECORDS)) {
-            StoredLoginAttemptV1(buffer.id(), LocalLoginIdentifier(buffer.text(256)), buffer.binding(version), buffer.flag())
-        }
-        repeat(buffer.count(MAX_CLIENT_AUTH_RECORDS - attempts.size)) {
-            val localId = buffer.id(); val actor = buffer.id(); val login = LocalLoginIdentifier(buffer.text(256))
-            val binding = buffer.binding(version); val sessionId = buffer.id(); val generation = SessionGeneration(buffer.long)
-            val accessExpires = buffer.moment(); val workExpires = buffer.moment()
-            val phase = StoredSessionPhaseV1.valueOf(buffer.text(32)); val revoked = buffer.flag()
-            var access: OpaqueCredential? = null
-            var refresh: OpaqueCredential? = null
-            try {
-                access = buffer.credential()
-                refresh = buffer.credential()
-                sessions += StoredClientSessionV1(localId, LocalClientIdentity(owner.scope, actor, owner.deviceId), login,
-                    binding, sessionId, generation, accessExpires, workExpires, phase, revoked,
-                    requireNotNull(access), requireNotNull(refresh))
-                access = null
-                refresh = null
-            } finally { access?.destroy(); refresh?.destroy() }
-        }
-        val enrollments = List(buffer.count(MAX_CLIENT_ENROLLMENTS)) {
-            journalJson.decodeFromString(StoredClientEnrollmentV1.serializer(), buffer.text(512 * 1024))
-        }
-        val administrations = if (version == 1) emptyList() else List(buffer.count(MAX_CLIENT_ADMINISTRATIONS)) {
-            journalJson.decodeFromString(StoredClientAdministrationV1.serializer(), buffer.text(MAX_CLIENT_ADMINISTRATION_BYTES))
-        }
-        val employeeCreations = if (version < 4) emptyList() else List(buffer.count(MAX_CLIENT_EMPLOYEE_CREATIONS)) {
-            val size = buffer.int
-            check(size in 1..MAX_CLIENT_EMPLOYEE_CREATION_BYTES && size <= buffer.remaining())
-            ByteArray(size).also(buffer::get).useWiped { StoredClientEmployeeCreationV1.decode(it, owner) }
-        }
-        check(!buffer.hasRemaining())
-        return StoredClientCredentials(revision, attempts, sessions, enrollments, administrations, version, employeeCreations).also {
-            it.validate(owner)
-            if (version >= 2) encodeCredentials(it, owner, journalId, keyId).useWiped { canonical -> check(canonical.contentEquals(bytes)) }
-        }
-    } catch (failure: Throwable) { sessions.forEach { it.destroy() }; throw failure }
-}
-
-private fun ByteBuffer.text(value: String) { value.encodeToByteArray(throwOnInvalidSequence = true).useWiped { putInt(it.size); put(it) } }
-private fun ByteBuffer.text(maximum: Int): String {
-    val count = int
-    check(count in 1..maximum && count <= remaining())
-    return ByteArray(count).also(::get).useWiped { it.decodeToString(throwOnInvalidSequence = true) }
-}
-private fun ByteBuffer.id(value: DomainId) { text(value.value) }
-private fun ByteBuffer.id(): DomainId = DomainId(text(64))
-private fun ByteBuffer.binding(value: LocalClientAuthenticationBinding, version: Int) {
-    if (version >= 3) {
-        put(value.credentialTagV3())
-        id(value.credentialIdV3())
-    } else {
-        check(version in 1..2 && value is LocalClientAuthenticationBinding.MasterServiceIncarnation)
-        id(value.serviceIncarnationId)
-    }
-}
-private fun ByteBuffer.binding(version: Int): LocalClientAuthenticationBinding =
-    if (version >= 3) credentialBindingV3(get(), id())
-    else {
-        check(version in 1..2)
-        LocalClientAuthenticationBinding.MasterServiceIncarnation(id())
-    }
-private fun ByteBuffer.identity(value: LocalClientDeviceIdentity) {
-    id(value.scope.organizationId); id(value.scope.companyId); id(value.scope.branchId); id(value.deviceId)
-}
-private fun ByteBuffer.identity(): LocalClientDeviceIdentity = LocalClientDeviceIdentity(BranchScope(id(), id(), id()), id())
-private fun ByteBuffer.moment(value: MonotonicMoment) { id(value.bootId); putLong(value.elapsedMillis) }
-private fun ByteBuffer.moment(): MonotonicMoment = MonotonicMoment(id(), long)
-private fun ByteBuffer.count(maximum: Int): Int = int.also { check(it in 0..maximum) }
-private fun ByteBuffer.flag(): Boolean = when (get().toInt()) { 0 -> false; 1 -> true; else -> error("client.credentials.flag") }
-private fun ByteBuffer.credential(): OpaqueCredential = ByteArray(52).also(::get).useWiped(::OpaqueCredential)
+private fun decodeCredentials(
+    bytes: ByteArray,
+    owner: LocalClientDeviceIdentity,
+    journalId: DomainId,
+    keyId: DomainId,
+): StoredClientCredentials = ClientCredentialJournalCodec.decode(
+    bytes = bytes,
+    owner = owner,
+    journalId = journalId,
+    keyId = keyId,
+    profile = ClientCredentialJournalCodecProfile.JVM_LEGACY,
+)

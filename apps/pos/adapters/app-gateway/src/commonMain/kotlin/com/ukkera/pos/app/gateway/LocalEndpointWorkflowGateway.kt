@@ -278,6 +278,16 @@ public class LocalEndpointWorkflowGateway(
     }
     private val approvalWorkflow = LocalActionApprovalWorkflow(actionApprovals, journal)
     private val documentDownloads = Mutex()
+    private val accessRunner = LocalGatewayAccessRunner(
+        endpoint = endpoint,
+        owner = journal.owner,
+        credentials = credentials,
+        installed = installed,
+        actionApprovalsBound = actionApprovals != null,
+        retainForReceipt = ::retainForTransportReceipt,
+        remotePhysicalInstallation = remotePhysicalInstallation,
+        branchCurrency = branchCurrency,
+    )
     private val readViews: LocalWorkflowReadViewCoordinator? = (endpoint as? LocalMasterChangesClient)?.let { client ->
         journal.readViews?.let { store -> LocalWorkflowReadViewCoordinator(client, store,
             installed.directoryProfile ?: LocalMasterRpcWorkflowProfile.LAN_BUSINESS,
@@ -1033,7 +1043,8 @@ public class LocalEndpointWorkflowGateway(
             CommandKey(entry.commandName, entry.commandVersion) == LocalRetailCustomerReceiptCodec.COMMAND)
             customerReceiptRecorded(entry, reply)
         if (entry.localAction == LocalAction.PAYMENT_CLASSIFICATION_CORRECT ||
-            CommandKey(entry.commandName, entry.commandVersion) == LocalPaymentCorrectionCodec.COMMAND)
+            CommandKey(entry.commandName, entry.commandVersion) == LocalPaymentCorrectionCodec.COMMAND ||
+            CommandKey(entry.commandName, entry.commandVersion) == LocalPaymentCorrectionCodecV2.COMMAND)
             validatePaymentCorrectionRecorded(entry, reply)
         directoryConfigurationProfile(entry.localAction)?.let {
             if (entry.isSupplierV2()) supplierConfigurationRecordedV2(entry, reply)
@@ -1154,102 +1165,11 @@ public class LocalEndpointWorkflowGateway(
     private suspend fun <T> withAccess(
         useAcquiredCurrent: (suspend (LocalWorkflowCredentialLease) -> LocalSessionViewResult.Current?)? = null,
         block: suspend (GatewayAccess) -> T,
-    ): T {
-        currentCoroutineContext().ensureActive()
-        val lease = credentials.acquire() ?: throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
-        try {
-            if (!lease.isCurrent()) throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
-            val acquired = useAcquiredCurrent?.invoke(lease)
-                ?: lease.takeAcquiredCurrent(endpoint)
-            val current = acquired ?: lease.observeSession(endpoint)
-            currentCoroutineContext().ensureActive()
-            if (!lease.isCurrent()) throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
-            val view = when (current) {
-                is LocalSessionViewResult.Current -> current.view
-                LocalSessionViewResult.Denied -> throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
-                LocalSessionViewResult.Busy -> throw GatewayFailure(LocalServiceProblem.RETRY_LATER)
-                LocalSessionViewResult.Unavailable -> throw GatewayFailure(LocalServiceProblem.UNAVAILABLE)
-                LocalSessionViewResult.StorageUncertain -> throw GatewayFailure(LocalServiceProblem.STORAGE_UNCERTAIN)
-            }
-            if (view.actorId != journal.owner.actorId || view.scope != journal.owner.scope || view.deviceId != journal.owner.deviceId)
-                throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
-            val access = GatewayAccess(endpoint, lease, view, installed, actionApprovals != null,
-                ::retainForTransportReceipt, remotePhysicalInstallation = remotePhysicalInstallation,
-                branchCurrency = branchCurrency)
-            val result = try { block(access) } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (failure: GatewayFailure) {
-                if (failure.problem in setOf(
-                        LocalServiceProblem.DENIED,
-                        LocalServiceProblem.SESSION_ENDED,
-                        LocalServiceProblem.UNAVAILABLE,
-                        LocalServiceProblem.STORAGE_UNCERTAIN,
-                        LocalServiceProblem.READ_RESTART_REQUIRED,
-                    )
-                ) {
-                    lease.invalidateCachedView()
-                }
-                if (acquired != null && failure.problem in setOf(
-                        LocalServiceProblem.DENIED,
-                        LocalServiceProblem.STORAGE_UNCERTAIN,
-                        LocalServiceProblem.UNAVAILABLE,
-                        LocalServiceProblem.READ_RESTART_REQUIRED,
-                    )
-                ) {
-                    when (val fresh = lease.observeSession(endpoint)) {
-                        LocalSessionViewResult.Denied -> throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
-                        is LocalSessionViewResult.Current -> {
-                            if (fresh.view.policy.revision != view.policy.revision ||
-                                fresh.view.generation != view.generation
-                            ) {
-                                throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
-                            }
-                        }
-                        LocalSessionViewResult.Busy -> throw GatewayFailure(LocalServiceProblem.RETRY_LATER)
-                        else -> Unit
-                    }
-                }
-                throw failure
-            } catch (failure: Exception) {
-                val isRpcUnauthorized = failure is dev.p2pkit.rpc.RpcFailure &&
-                    failure.kind == dev.p2pkit.rpc.RpcFailureKind.Unauthorized
-                lease.invalidateCachedView()
-                if (acquired != null) {
-                    when (val fresh = lease.observeSession(endpoint)) {
-                        LocalSessionViewResult.Denied -> throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
-                        is LocalSessionViewResult.Current -> {
-                            if (fresh.view.policy.revision != view.policy.revision ||
-                                fresh.view.generation != view.generation
-                            ) {
-                                throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
-                            }
-                            if (isRpcUnauthorized) {
-                                throw GatewayFailure(LocalServiceProblem.DENIED)
-                            }
-                        }
-                        LocalSessionViewResult.Busy -> {
-                            if (isRpcUnauthorized) throw GatewayFailure(LocalServiceProblem.RETRY_LATER)
-                        }
-                        else -> Unit
-                    }
-                } else if (isRpcUnauthorized) {
-                    throw GatewayFailure(LocalServiceProblem.DENIED)
-                }
-                throw failure
-            }
-            if (acquired != null && result is LocalOperationResult.Unresolved &&
-                result.problem == LocalServiceProblem.DENIED) {
-                lease.invalidateCachedView()
-                when (lease.observeSession(endpoint)) {
-                    LocalSessionViewResult.Denied -> throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
-                    LocalSessionViewResult.Busy -> throw GatewayFailure(LocalServiceProblem.RETRY_LATER)
-                    else -> Unit
-                }
-            }
-            access.checkCurrent()
-            return result
-        } finally { lease.destroy() }
-    }
+    ): T = accessRunner.withAccess(
+        useAcquiredCurrent = useAcquiredCurrent,
+        useTakeAcquired = true,
+        body = block,
+    )
 }
 
 internal class GatewayAccess(

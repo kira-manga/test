@@ -63,8 +63,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.ukkera.pos.app.resources.*
+import com.ukkera.pos.app.ui.posLocalText
 import com.ukkera.pos.app.ui.posResolvedText
 import com.ukkera.pos.app.ui.posText
+import org.jetbrains.compose.resources.StringResource
 
 /**
  * Master console from the UI process: setup and existing employee administration screens over
@@ -87,6 +89,7 @@ internal fun DesktopMasterConsole(
     var attempt by remember { mutableIntStateOf(0) }
     var controller by remember { mutableStateOf<DesktopRemoteSetupController?>(null) }
     var unavailable by remember { mutableStateOf(false) }
+    var disconnectedMidSession by remember { mutableStateOf(false) }
     var diagnostics by remember { mutableStateOf<com.ukkera.pos.app.setup.LocalMasterStartupDiagnostics?>(null) }
     var serviceAgentMessage by remember { mutableStateOf<com.ukkera.pos.app.LocalText?>(null) }
     var fixJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
@@ -101,6 +104,7 @@ internal fun DesktopMasterConsole(
         pairThisPc = false
         preferredAdminArea = null
         unavailable = false
+        disconnectedMidSession = false
         diagnostics = null
         controller?.close()
         controller = null
@@ -134,9 +138,10 @@ internal fun DesktopMasterConsole(
     DisposableEffect(Unit) { onDispose { controller?.close() } }
     val current = controller
     if (current == null) {
-        if (unavailable && slot != null) {
+        if (unavailable && slot != null && !disconnectedMidSession) {
             // Desktop client-only PC without a local Master service: launch the standalone
             // in-memory TrainingWorkspace instead of stranding Demo Mode on UNAVAILABLE.
+            // Never swap to an in-memory demo on mid-session disconnect of an active training Master.
             DesktopStandaloneDemoWorkspace(
                 key = slot,
                 language = language,
@@ -241,11 +246,14 @@ internal fun DesktopMasterConsole(
                 current.close()
                 // Probe diagnostics BEFORE clearing controller so exiting this branch cannot
                 // cancel the probe and leave the Start/Restart recovery action hidden.
-                diagnostics = withContext(Dispatchers.IO) {
-                    runCatching { DesktopMasterDiagnostics.probe() }
-                        .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
-                        .getOrNull()
+                if (slot == null) {
+                    diagnostics = withContext(Dispatchers.IO) {
+                        runCatching { DesktopMasterDiagnostics.probe() }
+                            .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
+                            .getOrNull()
+                    }
                 }
+                disconnectedMidSession = true
                 controller = null
                 unavailable = true
             }
@@ -292,6 +300,7 @@ internal fun DesktopMasterConsole(
                     },
                     preferredInitialArea = preferredAdminArea,
                     onPreferredInitialAreaConsumed = { preferredAdminArea = null },
+                    localSetupController = current,
                 )
             } else {
                 val view by current.state.collectAsState()
@@ -308,17 +317,39 @@ internal fun DesktopMasterConsole(
                                                 posText(Res.string.pos_platform_restart_the_master_service_after_upd_en, Res.string.pos_platform_restart_the_master_service_after_upd_ar),
                                                 style = MaterialTheme.typography.bodyMedium,
                                             )
-                                            if (Platform.isMac()) MacServiceAgentActions(
-                                                language = language,
-                                                actionScope = scope,
-                                                statusMessage = serviceAgentMessage,
-                                                onStatusMessage = { serviceAgentMessage = it },
-                                                onBeforeChange = {
-                                                    serviceAgentMessage = null
-                                                    current.close(); controller = null; employee = false
-                                                },
-                                            ) { attempt++ }
-                                            if (Platform.isLinux()) LinuxServiceAgentActions(
+                                            val serviceAgentOps = when {
+                                                Platform.isMac() -> DesktopServiceAgentSpec(
+                                                    diagPrefix = "mac_service",
+                                                    installLabelEn = Res.string.pos_platform_install_master_service_en,
+                                                    installLabelAr = Res.string.pos_platform_install_master_service_ar,
+                                                    uninstallLabelEn = Res.string.pos_platform_remove_master_service_en,
+                                                    uninstallLabelAr = Res.string.pos_platform_remove_master_service_ar,
+                                                    installFailedEn = Res.string.pos_diag_fix_autostart_failed_en,
+                                                    installFailedAr = Res.string.pos_diag_fix_autostart_failed_ar,
+                                                    uninstallFailedEn = Res.string.pos_diag_fix_autostart_uninstall_failed_en,
+                                                    uninstallFailedAr = Res.string.pos_diag_fix_autostart_uninstall_failed_ar,
+                                                    isInstalled = DesktopMacServiceAgent::isInstalled,
+                                                    install = DesktopMacServiceAgent::install,
+                                                    uninstall = DesktopMacServiceAgent::uninstall,
+                                                )
+                                                Platform.isLinux() -> DesktopServiceAgentSpec(
+                                                    diagPrefix = "linux_service",
+                                                    installLabelEn = Res.string.pos_platform_install_start_master_service_en,
+                                                    installLabelAr = Res.string.pos_platform_install_start_master_service_ar,
+                                                    uninstallLabelEn = Res.string.pos_platform_stop_remove_master_service_en,
+                                                    uninstallLabelAr = Res.string.pos_platform_stop_remove_master_service_ar,
+                                                    installFailedEn = Res.string.pos_diag_fix_autostart_failed_en,
+                                                    installFailedAr = Res.string.pos_diag_fix_autostart_failed_ar,
+                                                    uninstallFailedEn = Res.string.pos_diag_fix_autostart_uninstall_failed_en,
+                                                    uninstallFailedAr = Res.string.pos_diag_fix_autostart_uninstall_failed_ar,
+                                                    isInstalled = DesktopLinuxServiceAgent::isInstalled,
+                                                    install = DesktopLinuxServiceAgent::install,
+                                                    uninstall = DesktopLinuxServiceAgent::uninstall,
+                                                )
+                                                else -> null
+                                            }
+                                            if (serviceAgentOps != null) DesktopServiceAgentActions(
+                                                spec = serviceAgentOps,
                                                 language = language,
                                                 actionScope = scope,
                                                 statusMessage = serviceAgentMessage,
@@ -439,9 +470,25 @@ private fun DesktopStandaloneDemoWorkspace(
     )
 }
 
-/** macOS (test only): register or remove the per-user LaunchAgent that runs the service mode. */
+private class DesktopServiceAgentSpec(
+    val diagPrefix: String,
+    val installLabelEn: StringResource,
+    val installLabelAr: StringResource,
+    val uninstallLabelEn: StringResource,
+    val uninstallLabelAr: StringResource,
+    val installFailedEn: StringResource,
+    val installFailedAr: StringResource,
+    val uninstallFailedEn: StringResource,
+    val uninstallFailedAr: StringResource,
+    val isInstalled: () -> Boolean,
+    val install: () -> Result<Unit>,
+    val uninstall: () -> Result<Unit>,
+)
+
+/** Shared POSIX (macOS LaunchAgent / Linux systemd/background) Master service action row. */
 @Composable
-private fun MacServiceAgentActions(
+private fun DesktopServiceAgentActions(
+    spec: DesktopServiceAgentSpec,
     language: AppLanguage,
     actionScope: kotlinx.coroutines.CoroutineScope,
     statusMessage: com.ukkera.pos.app.LocalText?,
@@ -450,171 +497,64 @@ private fun MacServiceAgentActions(
     onChanged: () -> Unit,
 ) {
     val arabic = language == AppLanguage.ARABIC
-    var installed by remember { mutableStateOf<Boolean?>(null) }
-    var busy by remember { mutableStateOf(true) }
-    LaunchedEffect(Unit) {
-        installed = withContext(Dispatchers.IO) { DesktopMacServiceAgent.isInstalled() }
+    var installed by remember(spec.diagPrefix) { mutableStateOf<Boolean?>(null) }
+    var busy by remember(spec.diagPrefix) { mutableStateOf(true) }
+    LaunchedEffect(spec.diagPrefix) {
+        installed = withContext(Dispatchers.IO) { spec.isInstalled() }
         busy = false
     }
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    fun runServiceAction(
+        actionName: String,
+        failedEn: StringResource,
+        failedAr: StringResource,
+        operation: () -> Result<Unit>,
     ) {
-        if (installed != true) Button(
-            enabled = !busy && installed != null,
-            shape = RoundedCornerShape(10.dp),
-            onClick = {
-                if (busy) return@Button
-                busy = true
-                // Launch on parent actionScope so disposing this composable inside onBeforeChange()
-                // never cancels the install/uninstall coroutine mid-flight.
-                actionScope.launch {
-                    onBeforeChange()
-                    val outcome = withContext(Dispatchers.IO) {
-                        val error = DesktopMacServiceAgent.install().exceptionOrNull()
-                        if (error is kotlinx.coroutines.CancellationException) throw error
-                        error to DesktopMacServiceAgent.isInstalled()
-                    }
-                    val failure = outcome.first
-                    if (failure != null) {
-                        PosDiag.warn("desktop.master_console", "mac_service_install_failed", error = failure)
-                        onStatusMessage(
-                            com.ukkera.pos.app.LocalText(
-                                "Could not install the Master service. Check macOS permissions and retry.",
-                                "تعذر تثبيت خدمة الجهاز الرئيسي. تحقق من أذونات macOS وأعد المحاولة.",
-                            ),
-                        )
-                    } else {
-                        onStatusMessage(null)
-                    }
-                    installed = outcome.second
-                    busy = false
-                    onChanged()
-                }
-            },
-        ) { Text(posText(Res.string.pos_platform_install_master_service_en, Res.string.pos_platform_install_master_service_ar)) }
-        else OutlinedButton(
-            enabled = !busy,
-            shape = RoundedCornerShape(10.dp),
-            onClick = {
-                if (busy) return@OutlinedButton
-                busy = true
-                actionScope.launch {
-                    onBeforeChange()
-                    val outcome = withContext(Dispatchers.IO) {
-                        val error = DesktopMacServiceAgent.uninstall().exceptionOrNull()
-                        if (error is kotlinx.coroutines.CancellationException) throw error
-                        error to DesktopMacServiceAgent.isInstalled()
-                    }
-                    val failure = outcome.first
-                    if (failure != null) {
-                        PosDiag.warn("desktop.master_console", "mac_service_uninstall_failed", error = failure)
-                        onStatusMessage(
-                            com.ukkera.pos.app.LocalText(
-                                "Could not remove the Master service. Check macOS permissions and retry.",
-                                "تعذر إزالة خدمة الجهاز الرئيسي. تحقق من أذونات macOS وأعد المحاولة.",
-                            ),
-                        )
-                    } else {
-                        onStatusMessage(null)
-                    }
-                    installed = outcome.second
-                    busy = false
-                    onChanged()
-                }
-            },
-        ) { Text(posText(Res.string.pos_platform_remove_master_service_en, Res.string.pos_platform_remove_master_service_ar)) }
-        statusMessage?.let {
-            Text(if (arabic) it.arabic else it.english, style = MaterialTheme.typography.bodySmall)
+        if (busy) return
+        busy = true
+        // Launch on parent actionScope so disposing this composable inside onBeforeChange()
+        // never cancels the install/uninstall coroutine mid-flight.
+        actionScope.launch {
+            onBeforeChange()
+            val outcome = withContext(Dispatchers.IO) {
+                val error = operation().exceptionOrNull()
+                if (error is kotlinx.coroutines.CancellationException) throw error
+                error to spec.isInstalled()
+            }
+            val failure = outcome.first
+            if (failure != null) {
+                PosDiag.warn("desktop.master_console", "${spec.diagPrefix}_${actionName}_failed", error = failure)
+                onStatusMessage(
+                    posLocalText(
+                        failedEn,
+                        failedAr,
+                    ),
+                )
+            } else {
+                onStatusMessage(null)
+            }
+            installed = outcome.second
+            busy = false
+            onChanged()
         }
     }
-}
-
-/** Linux: install or remove the per-user systemd/background Master service. */
-@Composable
-private fun LinuxServiceAgentActions(
-    language: AppLanguage,
-    actionScope: kotlinx.coroutines.CoroutineScope,
-    statusMessage: com.ukkera.pos.app.LocalText?,
-    onStatusMessage: (com.ukkera.pos.app.LocalText?) -> Unit,
-    onBeforeChange: () -> Unit = {},
-    onChanged: () -> Unit,
-) {
-    val arabic = language == AppLanguage.ARABIC
-    var installed by remember { mutableStateOf<Boolean?>(null) }
-    var busy by remember { mutableStateOf(true) }
-    LaunchedEffect(Unit) {
-        installed = withContext(Dispatchers.IO) { DesktopLinuxServiceAgent.isInstalled() }
-        busy = false
-    }
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (installed != true) Button(
-            enabled = !busy && installed != null,
-            shape = RoundedCornerShape(10.dp),
-            onClick = {
-                if (busy) return@Button
-                busy = true
-                actionScope.launch {
-                    onBeforeChange()
-                    val outcome = withContext(Dispatchers.IO) {
-                        val error = DesktopLinuxServiceAgent.install().exceptionOrNull()
-                        if (error is kotlinx.coroutines.CancellationException) throw error
-                        error to DesktopLinuxServiceAgent.isInstalled()
-                    }
-                    val failure = outcome.first
-                    if (failure != null) {
-                        PosDiag.warn("desktop.master_console", "linux_service_install_failed", error = failure)
-                        onStatusMessage(
-                            com.ukkera.pos.app.LocalText(
-                                "Could not install or start the Master service. Check system service permissions and retry.",
-                                "تعذر تثبيت أو تشغيل خدمة الجهاز الرئيسي. تحقق من أذونات خدمات النظام وأعد المحاولة.",
-                            ),
-                        )
-                    } else {
-                        onStatusMessage(null)
-                    }
-                    installed = outcome.second
-                    busy = false
-                    onChanged()
-                }
-            },
-        ) { Text(posText(Res.string.pos_platform_install_start_master_service_en, Res.string.pos_platform_install_start_master_service_ar)) }
-        else OutlinedButton(
-            enabled = !busy,
-            shape = RoundedCornerShape(10.dp),
-            onClick = {
-                if (busy) return@OutlinedButton
-                busy = true
-                actionScope.launch {
-                    onBeforeChange()
-                    val outcome = withContext(Dispatchers.IO) {
-                        val error = DesktopLinuxServiceAgent.uninstall().exceptionOrNull()
-                        if (error is kotlinx.coroutines.CancellationException) throw error
-                        error to DesktopLinuxServiceAgent.isInstalled()
-                    }
-                    val failure = outcome.first
-                    if (failure != null) {
-                        PosDiag.warn("desktop.master_console", "linux_service_uninstall_failed", error = failure)
-                        onStatusMessage(
-                            com.ukkera.pos.app.LocalText(
-                                "Could not stop or remove the Master service. Check system service permissions and retry.",
-                                "تعذر إيقاف أو إزالة خدمة الجهاز الرئيسي. تحقق من أذونات خدمات النظام وأعد المحاولة.",
-                            ),
-                        )
-                    } else {
-                        onStatusMessage(null)
-                    }
-                    installed = outcome.second
-                    busy = false
-                    onChanged()
-                }
-            },
-        ) { Text(posText(Res.string.pos_platform_stop_remove_master_service_en, Res.string.pos_platform_stop_remove_master_service_ar)) }
+        if (installed != true) {
+            Button(
+                enabled = !busy && installed != null,
+                shape = RoundedCornerShape(10.dp),
+                onClick = { runServiceAction("install", spec.installFailedEn, spec.installFailedAr, spec.install) },
+            ) { Text(posText(spec.installLabelEn, spec.installLabelAr)) }
+        } else {
+            OutlinedButton(
+                enabled = !busy,
+                shape = RoundedCornerShape(10.dp),
+                onClick = { runServiceAction("uninstall", spec.uninstallFailedEn, spec.uninstallFailedAr, spec.uninstall) },
+            ) { Text(posText(spec.uninstallLabelEn, spec.uninstallLabelAr)) }
+        }
         statusMessage?.let {
             Text(if (arabic) it.arabic else it.english, style = MaterialTheme.typography.bodySmall)
         }

@@ -16,6 +16,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -87,6 +88,20 @@ internal fun LocalRoleTemplatesSection(
     var draftGrants by remember { mutableStateOf<List<BranchRoleGrantTemplateV1>>(emptyList()) }
     var draftValidationError by remember { mutableStateOf<String?>(null) }
     var lastSavedTemplateName by remember { mutableStateOf<String?>(null) }
+    var pendingSaveTemplateId by remember { mutableStateOf<DomainId?>(null) }
+
+    LaunchedEffect(ws.lastSavedTemplateId, state.working, ws.problem, ws.rejectedCode) {
+        val awaiting = pendingSaveTemplateId
+        if (awaiting != null && !state.working) {
+            if (ws.lastSavedTemplateId == awaiting && ws.problem == null && ws.rejectedCode == null) {
+                editorOpen = false
+                pendingSaveTemplateId = null
+            } else if (ws.problem != null || ws.rejectedCode != null) {
+                // Keep editor open so the manager does not lose edits on rejection/offline.
+                pendingSaveTemplateId = null
+            }
+        }
+    }
 
     // Inline grant-adder fields
     var selectedAction by remember { mutableStateOf(SecurityAction.ORDER_CREATE) }
@@ -115,6 +130,7 @@ internal fun LocalRoleTemplatesSection(
         maxAmountMajorText = minorUnitsToMajor(500_000L, resolvedCurrency.fractionDigits)
         targetIdsText = ""
         draftValidationError = null
+        pendingSaveTemplateId = null
         editorOpen = true
     }
 
@@ -332,14 +348,7 @@ internal fun LocalRoleTemplatesSection(
                     val limits = selectedAction.requiredLimits
                     if (selectedEffect == GrantEffect.ALLOW && limits != RequiredLimits.NONE) {
                         HorizontalDivider(color = Outline)
-                        val currencyOptions = remember(language) {
-                            Currency.entries.map { cur ->
-                                PosDropdownOption(
-                                    value = cur,
-                                    label = "${cur.name} — ${language.currencyLabel(cur)}",
-                                )
-                            }
-                        }
+                        val currencyOptions = remember(language) { currencyDropdownOptions(language) }
                         PosDropdownField(
                             selected = selectedCurrency,
                             options = currencyOptions,
@@ -552,8 +561,8 @@ internal fun LocalRoleTemplatesSection(
                                 )
                                 draftValidationError = null
                                 lastSavedTemplateName = trimmedName
+                                pendingSaveTemplateId = template.templateId
                                 controller.saveRoleTemplate(token, template, expectedRevision = existing?.revision)
-                                editorOpen = false
                             } catch (error: IllegalArgumentException) {
                                 PosDiag.warn(
                                     component = "RoleTemplateEditor",
@@ -571,7 +580,7 @@ internal fun LocalRoleTemplatesSection(
                         enabled = enabled && draftName.isNotBlank(),
                     )
                     OutlinedButton(
-                        onClick = { editorOpen = false; draftValidationError = null },
+                        onClick = { editorOpen = false; draftValidationError = null; pendingSaveTemplateId = null },
                         enabled = enabled,
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.touchTarget(),
@@ -626,8 +635,13 @@ internal fun LocalLiveEmployeePolicyEditorCard(
         if (customTemplates.isNotEmpty()) customTemplates else listOf(starterCashier, starterManager)
     }
     val enabled = !state.working && !state.passwordEntryOpen && !state.creationOwnsInput
-    var selectedTemplateId by remember(detail.account.actorId, selectableTemplates) {
+    var selectedTemplateId by remember(detail.account.actorId) {
         mutableStateOf(selectableTemplates.firstOrNull()?.templateId)
+    }
+    LaunchedEffect(selectableTemplates) {
+        if (selectedTemplateId == null || selectableTemplates.none { it.templateId == selectedTemplateId }) {
+            selectedTemplateId = selectableTemplates.firstOrNull()?.templateId
+        }
     }
     val selectedTemplate = selectableTemplates.firstOrNull { it.templateId == selectedTemplateId }
         ?: selectableTemplates.firstOrNull()

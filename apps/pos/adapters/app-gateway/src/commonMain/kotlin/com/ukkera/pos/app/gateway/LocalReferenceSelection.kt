@@ -12,10 +12,7 @@ internal suspend fun readLocalReferences(access: GatewayAccess, query: LocalRefe
     val after = query.after
     // Validate the complete page BEFORE filtering. An inactive page can still have a successor;
     // never use only displayed rows as its cursor or silently accept a repeated/backward range.
-    if (page.items.zipWithNext().any { (a, b) -> a.id.value >= b.id.value } ||
-        after != null && page.items.any { it.id.value <= after.value } ||
-        page.nextAfter != null && (query.exactId != null || page.nextAfter != page.items.lastOrNull()?.id) ||
-        query.exactId != null && (page.items.size > 1 || page.items.any { it.id != query.exactId })) unavailable()
+    requireSortedPageCoordinates(page.items.map { it.id }, after, page.nextAfter, 25, query.exactId)
     return LocalReferencePage(query, page.items.filter { it.active == true && it.id != query.source.excludedId }.map {
         LocalReferenceChoice(LocalRecordReference(query.source.kind, it.id, it.revision), names(it.names, it.id))
     }, page.nextAfter, readCut(cut.reply))

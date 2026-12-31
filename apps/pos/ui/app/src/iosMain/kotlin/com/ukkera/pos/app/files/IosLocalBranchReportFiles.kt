@@ -14,13 +14,10 @@ import com.ukkera.pos.app.LocalReportLinkOutcome
 import com.ukkera.pos.app.LocalReportNativeChoice
 import com.ukkera.pos.app.LocalReportReceiptDisk
 import com.ukkera.pos.app.LocalReportRecoveredPublication
-import com.ukkera.pos.app.MAX_LOCAL_REPORT_CSV_BYTES
 import com.ukkera.pos.app.fileFailure
-import com.ukkera.pos.app.useCleared
 import com.ukkera.pos.app.validLocalReportFileName
 import com.ukkera.pos.app.resources.*
 import com.ukkera.pos.app.ui.posCombinedBilingual
-import com.ukkera.pos.security.sha256
 import kotlin.coroutines.resume
 import kotlin.concurrent.AtomicReference
 import kotlinx.cinterop.BetaInteropApi
@@ -407,7 +404,7 @@ private class IosReportReceiptDisk private constructor(
     private var closureUncertain = false
 
     private fun resolve(relative: String): String {
-        check(relative.isEmpty() || relative.split('/').all { it.isNotEmpty() && it != "." && it != ".." && '\\' !in it })
+        validateReportRelativePath(relative)
         return if (relative.isEmpty()) root else "$root/$relative"
     }
 
@@ -427,7 +424,7 @@ private class IosReportReceiptDisk private constructor(
         val held = fstatInfo(lockFd)
         check(isRegularFile(held) && held.uid == uid && held.mode and 0x1FF == 0x180)
         check(iosIdentity(held) == keys["custody.lock"])
-        check(entries("", 3).toSet() == setOf("custody.lock", "receipts", "published"))
+        check(entries("", 3).toSet() == REQUIRED_REPORT_ROOT_ENTRIES)
         checkExcludedFromBackup(root)
     }
 
@@ -582,28 +579,21 @@ private class IosReportReceiptDisk private constructor(
         }
     } catch (_: Exception) { LocalReportLinkOutcome.UNCERTAIN }
 
-    override fun verifyPublished(receipt: LocalBranchReportFileReceipt): Boolean = try {
-        val at = resolve(published(receipt.fileName))
-        val original = resolve(spool(receipt.exportId))
-        privateFile(at, uid)
-        privateFile(original, uid)
-        val destination = iosStat(at)
-        check(iosIdentity(destination) == receipt.spoolIdentity)
-        check(iosIdentity(destination) == iosIdentity(iosStat(original)))
-        verifySpool(receipt)
-        val source = checkNotNull(receipt.source)
-        readBounded(published(receipt.fileName), MAX_LOCAL_REPORT_CSV_BYTES).useCleared {
-            check(it.size == source.byteCount && sha256(it).value == source.contentSha256)
+    override fun verifyPublished(receipt: LocalBranchReportFileReceipt): Boolean =
+        verifyPublishedCommon(receipt) {
+            val at = resolve(published(receipt.fileName))
+            val original = resolve(spool(receipt.exportId))
+            privateFile(at, uid)
+            privateFile(original, uid)
+            val destination = iosStat(at)
+            check(iosIdentity(destination) == receipt.spoolIdentity)
+            check(iosIdentity(destination) == iosIdentity(iosStat(original)))
         }
-        forceDirectory("published")
-        true
-    } catch (_: Exception) { false }
 
     override fun recoverPublication(receipt: LocalBranchReportFileReceipt): LocalReportRecoveredPublication =
         // This private app-sandbox hard link is the published object itself. There is no
         // second provider-admission boundary like Android DocumentsProvider.
-        if (verifyPublished(receipt)) LocalReportRecoveredPublication.ALREADY_PUBLISHED_VERIFIED
-        else LocalReportRecoveredPublication.NOT_VERIFIED
+        defaultRecoverPublication(receipt)
 
     fun close(): Boolean {
         if (closed) return !closureUncertain

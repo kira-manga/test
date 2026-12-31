@@ -1,12 +1,9 @@
 package com.ukkera.pos.app.gateway.setup
 
-import com.ukkera.pos.app.setup.LocalBusinessType
 import com.ukkera.pos.diagnostics.PosDiag
 import java.io.File
 import java.nio.ByteBuffer
-import java.nio.CharBuffer
 import java.nio.channels.FileChannel
-import java.nio.charset.CodingErrorAction
 import java.nio.file.FileSystems
 import java.nio.file.Files
 import java.nio.file.LinkOption
@@ -19,24 +16,18 @@ import java.nio.file.attribute.AclEntryType
 import java.nio.file.attribute.AclFileAttributeView
 import java.nio.file.attribute.PosixFilePermissions
 import java.security.SecureRandom
-import java.util.Base64
 import java.util.EnumSet
 import java.util.UUID
 import javax.crypto.Cipher
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
 
-private const val SECRET_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789"
 private val secureRandom = SecureRandom()
 
 internal actual fun generateRandomInternalSecret(length: Int): CharArray {
     val n = length.coerceAtLeast(24)
-    val bytes = ByteArray(n)
-    secureRandom.nextBytes(bytes)
-    return CharArray(n) { idx ->
-        val unsigned = bytes[idx].toInt() and 0xFF
-        SECRET_ALPHABET[unsigned % SECRET_ALPHABET.length]
-    }.also { bytes.fill(0) }
+    val bytes = ByteArray(n).also(secureRandom::nextBytes)
+    return LocalMasterHeadCustodyCodec.generateSecretFromRandomBytes(bytes)
 }
 
 /**
@@ -118,7 +109,15 @@ public class FileLocalMasterHeadCustody(
         FileSystems.getDefault().supportedFileAttributeViews().contains("posix")
 
     private fun ensureOwnerOnlyDirectory(dir: Path) {
-        if (Files.exists(dir, LinkOption.NOFOLLOW_LINKS)) return
+        if (Files.exists(dir, LinkOption.NOFOLLOW_LINKS)) {
+            check(Files.isDirectory(dir, LinkOption.NOFOLLOW_LINKS)) {
+                "Master head custody directory is not a regular directory: ${dir.fileName}"
+            }
+            if (isPosixSupported()) {
+                Files.setPosixFilePermissions(dir, PosixFilePermissions.fromString("rwx------"))
+            }
+            return
+        }
         if (isPosixSupported()) {
             val perms = PosixFilePermissions.fromString("rwx------")
             Files.createDirectories(dir, PosixFilePermissions.asFileAttribute(perms))
@@ -175,13 +174,7 @@ public class FileLocalMasterHeadCustody(
         }
     }
 
-    private data class Payload(
-        val headLogin: String,
-        val secret: CharArray,
-        val profile: LocalMasterQuickBranchProfile,
-    )
-
-    private fun readPayloadLocked(): Payload? {
+    private fun readPayloadLocked(): LocalMasterHeadCustodyPayload? {
         val targetPath = file.toPath().toAbsolutePath().normalize()
         if (!Files.exists(targetPath, LinkOption.NOFOLLOW_LINKS)) return null
         if (!Files.isRegularFile(targetPath, LinkOption.NOFOLLOW_LINKS)) {
@@ -189,6 +182,25 @@ public class FileLocalMasterHeadCustody(
                 component = "setup.head_custody",
                 event = "custody_not_regular_file",
                 fields = mapOf("file" to targetPath.fileName.toString()),
+            )
+            return null
+        }
+        val size = try {
+            Files.size(targetPath)
+        } catch (failure: Exception) {
+            PosDiag.error(
+                component = "setup.head_custody",
+                event = "custody_stat_failed",
+                fields = mapOf("file" to targetPath.fileName.toString()),
+                error = failure,
+            )
+            return null
+        }
+        if (size !in 1L..LocalMasterHeadCustodyCodec.MAX_CUSTODY_FILE_BYTES.toLong()) {
+            PosDiag.error(
+                component = "setup.head_custody",
+                event = "custody_size_out_of_bounds",
+                fields = mapOf("file" to targetPath.fileName.toString(), "bytes" to size.toString()),
             )
             return null
         }
@@ -270,117 +282,15 @@ public class FileLocalMasterHeadCustody(
         headLogin: String,
         headSecret: CharArray,
         profile: LocalMasterQuickBranchProfile,
-    ): ByteArray {
-        val secretBytes = encodeCharsToUtf8(headSecret)
-        val encodedSecretBytes = try {
-            Base64.getEncoder().encode(secretBytes)
-        } finally {
-            secretBytes.fill(0)
-        }
-        try {
-            val parts = arrayOf(
-                FORMAT_V2.encodeToByteArray(),
-                sanitize(headLogin).encodeToByteArray(),
-                encodedSecretBytes,
-                sanitize(profile.branchName).encodeToByteArray(),
-                profile.businessType.name.encodeToByteArray(),
-                sanitize(profile.currencyCode).encodeToByteArray(),
-                sanitize(profile.taxRatePercent).encodeToByteArray(),
-                sanitize(profile.ownerLogin).encodeToByteArray(),
-                sanitize(profile.ownerDisplayName).encodeToByteArray(),
-            )
-            var totalSize = 0
-            for (part in parts) totalSize += part.size + 1
-            val out = ByteArray(totalSize)
-            var offset = 0
-            for (part in parts) {
-                part.copyInto(out, offset)
-                offset += part.size
-                out[offset++] = '\n'.code.toByte()
-            }
-            return out
-        } finally {
-            encodedSecretBytes.fill(0)
-        }
-    }
+    ): ByteArray = LocalMasterHeadCustodyCodec.encodeBase64SecretPayload(
+        headLogin = headLogin,
+        headSecret = headSecret,
+        profile = profile,
+        formatHeader = LocalMasterHeadCustodyCodec.FORMAT_V2,
+    )
 
-    private fun parsePlain(bytes: ByteArray, expectedHeader: String): Payload? {
-        val ranges = splitByteLines(bytes)
-        if (ranges.size < 9) return null
-        fun decodeMeta(index: Int): String {
-            val (start, end) = ranges[index]
-            return String(bytes, start, end - start, Charsets.UTF_8)
-        }
-        if (decodeMeta(0) != expectedHeader) return null
-        val (secretStart, secretEnd) = ranges[2]
-        val encodedSlice = bytes.copyOfRange(secretStart, secretEnd)
-        val decodedBytes = try {
-            Base64.getDecoder().decode(encodedSlice)
-        } finally {
-            encodedSlice.fill(0)
-        }
-        val secretChars = try {
-            decodeUtf8ToChars(decodedBytes)
-        } finally {
-            decodedBytes.fill(0)
-        }
-        val type = LocalBusinessType.entries.firstOrNull { it.name == decodeMeta(4) } ?: LocalBusinessType.RETAIL
-        return Payload(
-            headLogin = decodeMeta(1),
-            secret = secretChars,
-            profile = LocalMasterQuickBranchProfile(
-                branchName = decodeMeta(3),
-                businessType = type,
-                currencyCode = decodeMeta(5).ifBlank { "EGP" },
-                taxRatePercent = decodeMeta(6).ifBlank { "0" },
-                ownerLogin = decodeMeta(7),
-                ownerDisplayName = decodeMeta(8),
-            ),
-        )
-    }
-
-    private fun splitByteLines(bytes: ByteArray): List<Pair<Int, Int>> {
-        var effectiveEnd = bytes.size
-        while (effectiveEnd > 0 && bytes[effectiveEnd - 1] == '\n'.code.toByte()) {
-            effectiveEnd--
-        }
-        val lines = ArrayList<Pair<Int, Int>>(10)
-        var start = 0
-        for (i in 0 until effectiveEnd) {
-            if (bytes[i] == '\n'.code.toByte()) {
-                lines.add(start to i)
-                start = i + 1
-            }
-        }
-        lines.add(start to effectiveEnd)
-        return lines
-    }
-
-    private fun encodeCharsToUtf8(chars: CharArray): ByteArray {
-        val byteBuffer = Charsets.UTF_8.newEncoder()
-            .onMalformedInput(CodingErrorAction.REPORT)
-            .onUnmappableCharacter(CodingErrorAction.REPORT)
-            .encode(CharBuffer.wrap(chars))
-        val out = ByteArray(byteBuffer.remaining())
-        byteBuffer.get(out)
-        if (byteBuffer.hasArray()) {
-            byteBuffer.array().fill(0)
-        }
-        return out
-    }
-
-    private fun decodeUtf8ToChars(bytes: ByteArray): CharArray {
-        val charBuffer = Charsets.UTF_8.newDecoder()
-            .onMalformedInput(CodingErrorAction.REPORT)
-            .onUnmappableCharacter(CodingErrorAction.REPORT)
-            .decode(ByteBuffer.wrap(bytes))
-        val out = CharArray(charBuffer.remaining())
-        charBuffer.get(out)
-        if (charBuffer.hasArray()) {
-            charBuffer.array().fill('\u0000')
-        }
-        return out
-    }
+    private fun parsePlain(bytes: ByteArray, expectedHeader: String): LocalMasterHeadCustodyPayload? =
+        LocalMasterHeadCustodyCodec.decodeBase64SecretPayload(bytes, expectedHeader)
 
     private fun isSealedV2(bytes: ByteArray): Boolean {
         if (bytes.size <= SEAL_HEADER_BYTES + GCM_IV_BYTES + GCM_TAG_BYTES) return false
@@ -519,9 +429,6 @@ public class FileLocalMasterHeadCustody(
         val method = clazz.getMethod("cryptUnprotectData", ByteArray::class.java)
         return method.invoke(null, protectedBytes) as ByteArray
     }
-
-    private fun sanitize(value: String): String =
-        value.replace('\n', ' ').replace('\r', ' ').trim()
 
     private companion object {
         const val TRANSFORMATION = "AES/GCM/NoPadding"

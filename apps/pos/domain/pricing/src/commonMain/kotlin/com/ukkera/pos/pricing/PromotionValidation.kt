@@ -19,19 +19,10 @@ internal fun freezePromotionRequest(input: PromotionSelectionRequest): Promotion
     bound(input.pricing.charges.size <= PricingProfiles.MAX_CHARGES && input.context.enteredCodes.size <= PromotionProfiles.MAX_RULES)
     bound(input.calculationGrants.automaticStackingPairs.size <= PromotionProfiles.MAX_RULES * (PromotionProfiles.MAX_RULES - 1) / 2)
     bound(input.calculationGrants.manualStackingGroupIds.size <= PromotionProfiles.MAX_RULES)
-    input.groups.forEach { bound(it.compatibleGroupIds.size <= PromotionProfiles.MAX_RULES) }
     input.portions.forEach { bound(it.categoryIds.size <= PromotionProfiles.MAX_CATEGORIES_PER_PORTION) }
     input.pricing.charges.filterIsInstance<PricingCharge.Percentage>().forEach { bound(it.eligiblePortionIds.size <= PromotionProfiles.MAX_PORTIONS) }
     input.manualDiscounts.forEach { bound(it.eligiblePortions.size <= PromotionProfiles.MAX_PORTIONS) }
-    input.rules.forEach { rule ->
-        bound(rule.eligibility.items.includedSkuIds.size <= 256 && rule.eligibility.items.includedCategoryIds.size <= 256 &&
-            rule.eligibility.items.excludedSkuIds.size <= 256 && rule.eligibility.channels.size <= 64)
-        when (val benefit = rule.benefit) {
-            is PromotionBenefit.QuantityTiers -> bound(benefit.tiers.size <= PromotionProfiles.MAX_RULES)
-            is PromotionBenefit.FixedPriceBundle -> bound(benefit.requirements.size <= PromotionProfiles.MAX_PORTIONS)
-            else -> Unit
-        }
-    }
+    validateGroupAndRuleBounds(input.groups, input.rules, "Promotion input exceeds its bounded profile")
     return input.copy(
         pricing = input.pricing.copy(lines = immutableList(input.pricing.lines), charges = immutableList(input.pricing.charges.map {
             if (it is PricingCharge.Percentage) it.copy(eligiblePortionIds = promotionIds(it.eligiblePortionIds)) else it
@@ -106,6 +97,7 @@ internal fun validatePromotionRequest(input: PromotionSelectionRequest) {
 public fun validatePromotionCampaign(groups: List<PromotionGroup>, rules: List<PromotionRule>, currency: Currency): Unit {
     promotionRequire(groups.size <= PromotionProfiles.MAX_RULES && rules.size <= PromotionProfiles.MAX_RULES,
         PromotionFailure.RESOURCE_LIMIT, "Promotion campaign exceeds bounded profile")
+    validateGroupAndRuleBounds(groups, rules, "Promotion campaign exceeds bounded profile")
     val groupMap = groups.associateBy { it.groupId }
     promotionRequire(groupMap.size == groups.size && rules.map { it.ruleId }.distinct().size == rules.size,
         PromotionFailure.INVALID_INPUT, "Duplicate promotion group or rule identity")
@@ -119,6 +111,30 @@ public fun validatePromotionCampaign(groups: List<PromotionGroup>, rules: List<P
     rules.forEach { rule ->
         promotionRequire(rule.groupId in groupMap, PromotionFailure.INVALID_INPUT, "Unknown promotion group", rule.ruleId)
         validatePromotionRule(rule, groupMap.getValue(rule.groupId), currency)
+    }
+}
+
+private fun validateGroupAndRuleBounds(groups: List<PromotionGroup>, rules: List<PromotionRule>, message: String) {
+    groups.forEach { group ->
+        promotionRequire(group.compatibleGroupIds.size <= PromotionProfiles.MAX_RULES, PromotionFailure.RESOURCE_LIMIT, message)
+    }
+    rules.forEach { rule ->
+        promotionRequire(
+            rule.eligibility.items.includedSkuIds.size <= 256 &&
+                rule.eligibility.items.includedCategoryIds.size <= 256 &&
+                rule.eligibility.items.excludedSkuIds.size <= 256 &&
+                rule.eligibility.channels.size <= 64,
+            PromotionFailure.RESOURCE_LIMIT,
+            message,
+            rule.ruleId,
+        )
+        when (val benefit = rule.benefit) {
+            is PromotionBenefit.QuantityTiers ->
+                promotionRequire(benefit.tiers.size <= PromotionProfiles.MAX_RULES, PromotionFailure.RESOURCE_LIMIT, message, rule.ruleId)
+            is PromotionBenefit.FixedPriceBundle ->
+                promotionRequire(benefit.requirements.size <= PromotionProfiles.MAX_PORTIONS, PromotionFailure.RESOURCE_LIMIT, message, rule.ruleId)
+            else -> Unit
+        }
     }
 }
 

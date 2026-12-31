@@ -91,6 +91,15 @@ public class LocalStockRelationalTransaction internal constructor(
             foodExposure = exposure
         }
         var count = 0L; var total = 0L; var deadline: UtcInstant? = null
+        val receivingAuthority = repository.optionalReceivingAuthority()
+        val allDemandSkuIds = if (receivingAuthority != null) {
+            demands.flatMapTo(HashSet()) { d -> d.lines.map { it.skuId } }
+        } else emptySet()
+        val hasAnyBulkOpeningConflict = allDemandSkuIds.isNotEmpty() &&
+            receivingAuthority?.currentBulkOpeningSliceConflictOwner(
+                view = read.view,
+                firstEntrySkuIds = allDemandSkuIds,
+            ) != null
         for (demand in demands) {
             localStockCheck(demandOrdinal < 32, LocalStockFailure.BOUND_EXCEEDED)
             val key = LocalStockRelationalProfileV2.reservationKey(demand.reservationId)
@@ -101,7 +110,7 @@ public class LocalStockRelationalTransaction internal constructor(
             var allocations = 0L
             for ((lineOrdinal, line) in demand.lines.withIndex()) {
                 val approved = requireStockAllocationAuthority(read, authority, line)
-                if (repository.optionalReceivingAuthority()?.currentBulkOpeningSliceConflictOwner(
+                if (hasAnyBulkOpeningConflict && receivingAuthority?.currentBulkOpeningSliceConflictOwner(
                         view = read.view,
                         firstEntrySkuIds = setOf(line.skuId),
                     ) != null

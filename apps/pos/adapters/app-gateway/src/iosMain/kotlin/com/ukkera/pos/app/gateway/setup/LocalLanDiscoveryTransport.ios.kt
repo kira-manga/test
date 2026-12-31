@@ -1,6 +1,7 @@
 package com.ukkera.pos.app.gateway.setup
 
 import com.ukkera.pos.app.setup.LocalLanPairingBeaconV1
+import com.ukkera.pos.diagnostics.PosDiag
 import kotlinx.cinterop.CPointer
 import kotlinx.cinterop.CPointerVar
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -25,11 +26,15 @@ import platform.darwin.freeifaddrs
 import platform.darwin.getifaddrs
 import platform.darwin.ifaddrs
 import platform.posix.AF_INET
+import platform.posix.EINTR
 import platform.posix.IFF_BROADCAST
 import platform.posix.IFF_LOOPBACK
 import platform.posix.IFF_UP
 import platform.posix.INADDR_ANY
+import platform.posix.POLLERR
+import platform.posix.POLLHUP
 import platform.posix.POLLIN
+import platform.posix.POLLNVAL
 import platform.posix.SOCK_DGRAM
 import platform.posix.SOL_SOCKET
 import platform.posix.SO_BROADCAST
@@ -37,6 +42,7 @@ import platform.posix.SO_REUSEADDR
 import platform.posix.SO_REUSEPORT
 import platform.posix.bind
 import platform.posix.close
+import platform.posix.errno
 import platform.posix.memset
 import platform.posix.poll
 import platform.posix.pollfd
@@ -209,7 +215,20 @@ internal actual fun startLanDiscoveryBroadcaster(
                     pfd.fd = listenFd
                     pfd.events = POLLIN.toShort()
                     pfd.revents = 0
-                    if (poll(pfd.ptr, 1u, 300) <= 0) continue
+                    val rc = poll(pfd.ptr, 1u, 300)
+                    if (rc == 0) continue
+                    if (rc < 0) {
+                        val err = errno
+                        if (err == EINTR) continue
+                        PosDiag.warn("ios.lan_discovery", "broadcaster_poll_error", fields = mapOf("errno" to err.toString()))
+                        break
+                    }
+                    val revents = pfd.revents.toInt()
+                    if ((revents and (POLLERR or POLLHUP or POLLNVAL)) != 0) {
+                        PosDiag.warn("ios.lan_discovery", "broadcaster_poll_revents_error", fields = mapOf("revents" to revents.toString()))
+                        break
+                    }
+                    if ((revents and POLLIN) == 0) continue
                     srcLen.value = sizeOf<sockaddr_in>().convert()
                     val n = buf.usePinned { pinned ->
                         recvfrom(listenFd, pinned.addressOf(0), buf.size.convert(), 0, src.ptr.reinterpret(), srcLen.ptr)
@@ -289,7 +308,20 @@ internal actual fun startLanDiscoveryScanner(
                     pfd.fd = fd
                     pfd.events = POLLIN.toShort()
                     pfd.revents = 0
-                    if (poll(pfd.ptr, 1u, 300) <= 0) continue
+                    val rc = poll(pfd.ptr, 1u, 300)
+                    if (rc == 0) continue
+                    if (rc < 0) {
+                        val err = errno
+                        if (err == EINTR) continue
+                        PosDiag.warn("ios.lan_discovery", "scanner_poll_error", fields = mapOf("errno" to err.toString()))
+                        break
+                    }
+                    val revents = pfd.revents.toInt()
+                    if ((revents and (POLLERR or POLLHUP or POLLNVAL)) != 0) {
+                        PosDiag.warn("ios.lan_discovery", "scanner_poll_revents_error", fields = mapOf("revents" to revents.toString()))
+                        break
+                    }
+                    if ((revents and POLLIN) == 0) continue
                     val n = buf.usePinned { pinned ->
                         recvfrom(fd, pinned.addressOf(0), buf.size.convert(), 0, null, null)
                     }.toInt()

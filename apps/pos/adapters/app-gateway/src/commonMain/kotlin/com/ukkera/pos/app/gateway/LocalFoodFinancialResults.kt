@@ -119,21 +119,8 @@ internal fun foodFinancialRecorded(entry: StoredClientIntentV1, reply: MutationR
 }
 
 /** Split long result metadata into bounded blocks, without dropping any recorded revision. */
-private fun foodFinancialRecordedRevisions(revisions: List<LocalFoodStorageRevisionV1>): List<LocalRecordValue> = buildList {
-    var block = ""
-    fun flush() {
-        if (block.isNotEmpty()) add(recordValue(text("Recorded storage generations", "مراجعات التخزين المسجلة"), literal(block)))
-        block = ""
-    }
-    revisions.forEach {
-        val line = "${it.kind} · \u2066${it.id.value}\u2069 · ${it.storageRevision.value}"
-        if (line.length > 2048) unavailable()
-        if (block.length + line.length + 1 > 2048) flush()
-        block += (if (block.isEmpty()) "" else "\n") + line
-    }
-    flush()
-    if (size > 31) unavailable()
-}
+private fun foodFinancialRecordedRevisions(revisions: List<LocalFoodStorageRevisionV1>): List<LocalRecordValue> =
+    formatFoodRecordedRevisions(revisions)
 
 private fun foodFinancialAppliedMessage(action: LocalAction): LocalText = when (action) {
     LocalAction.FOOD_BEGIN_COLLECTION -> text("Original food quote locked and unsent ingredients reserved. No money was collected and no ingredients were issued by this begin operation.",

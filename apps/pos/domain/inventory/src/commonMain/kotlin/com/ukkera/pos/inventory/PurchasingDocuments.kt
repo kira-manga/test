@@ -138,20 +138,25 @@ public enum class PurchaseDiscrepancyV1 {
 }
 
 /** No missing line or invoice-before-arrival is converted into a paid/approved amount. */
-public fun purchaseDiscrepancies(order: PurchaseOrderV1, invoice: PurchaseInvoiceV1): Set<PurchaseDiscrepancyV1> = buildSet {
-    if (invoice.charges.isNotEmpty()) add(PurchaseDiscrepancyV1.CHARGE_MATCH_REQUIRED)
-    for (line in invoice.lines) {
-        val original = order.lines.singleOrNull { it.allocationId == line.allocationId }
-        if (original == null) add(PurchaseDiscrepancyV1.ORDER_LINE_REQUIRED)
-        else addAll(purchaseLineDiscrepancies(original.goods, line.goods))
+public fun purchaseDiscrepancies(order: PurchaseOrderV1, invoice: PurchaseInvoiceV1): Set<PurchaseDiscrepancyV1> {
+    require(invoice.orderId == order.id && invoice.supplierId == order.supplierId) {
+        "Invoice (${invoice.orderId}, ${invoice.supplierId}) does not match order (${order.id}, ${order.supplierId})"
     }
-    for (original in order.lines) {
-        val quantities = invoice.lines.filter { it.allocationId == original.allocationId && it.goods.units == original.goods.units }
-        val maximum = original.goods.baseQuantity()
-        var total = maximum.copy(scaled = 0)
-        for (line in quantities) {
-            if (line.goods.baseQuantity() > maximum - total) { add(PurchaseDiscrepancyV1.QUANTITY_VARIANCE); break }
-            total += line.goods.baseQuantity()
+    return buildSet {
+        if (invoice.charges.isNotEmpty()) add(PurchaseDiscrepancyV1.CHARGE_MATCH_REQUIRED)
+        for (line in invoice.lines) {
+            val original = order.lines.singleOrNull { it.allocationId == line.allocationId }
+            if (original == null) add(PurchaseDiscrepancyV1.ORDER_LINE_REQUIRED)
+            else addAll(purchaseLineDiscrepancies(original.goods, line.goods))
+        }
+        for (original in order.lines) {
+            val quantities = invoice.lines.filter { it.allocationId == original.allocationId && it.goods.units == original.goods.units }
+            val maximum = original.goods.baseQuantity()
+            var total = maximum.copy(scaled = 0)
+            for (line in quantities) {
+                if (line.goods.baseQuantity() > maximum - total) { add(PurchaseDiscrepancyV1.QUANTITY_VARIANCE); break }
+                total += line.goods.baseQuantity()
+            }
         }
     }
 }

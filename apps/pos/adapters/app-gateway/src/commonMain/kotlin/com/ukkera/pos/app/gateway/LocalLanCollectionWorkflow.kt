@@ -5,7 +5,6 @@ import com.ukkera.pos.database.MutationReply
 import com.ukkera.pos.database.MutationRequest
 import com.ukkera.pos.database.StoredBytes
 import com.ukkera.pos.sales.store.*
-import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.Revision
 
 /** Existing normalized forms only; this does not install physical payment or reassignment. */
@@ -113,11 +112,11 @@ private fun validLanCollectionApplied(request: LocalCollectionStockRequestV2, re
             result.revisions.count { it.kind == workKind } == 2 &&
             has(orderKind, request.orderId, request.expectedOrderRevision.next())
         is LocalCollectionStockRequestV2.Begin -> result.action == LocalSalesAction.COLLECTION_LOCKED &&
-            result.documentId == request.collectionId && result.amount?.let { it.currency == Currency.EGP && it.minor >= 0 } == true &&
+            result.documentId == request.collectionId && result.amount?.let { it.minor >= 0 } == true &&
             result.revisions.size == 2 && has(orderKind, request.orderId, request.expectedOrderRevision.next()) &&
             has(collectionKind, request.collectionId, Revision(0))
         is LocalCollectionStockRequestV2.Finalize -> result.action == LocalSalesAction.SALE_FINALIZED &&
-            result.documentId == request.saleId && result.amount?.let { it.currency == Currency.EGP && it.minor >= 0 } == true &&
+            result.documentId == request.saleId && result.amount?.let { it.minor >= 0 } == true &&
             result.revisions.size == 5 && result.revisions.count { it.kind == workKind } == 1 &&
             has(orderKind, request.orderId, request.expectedOrderRevision.next()) &&
             has(collectionKind, request.collectionId, request.expectedCollectionRevision.next()) &&
@@ -131,7 +130,7 @@ private fun validLanCollectionApplied(request: LocalCollectionStockRequestV2, re
                 is LocalAtomicCounterPaymentV2.External -> 6
             }
             result.action == LocalSalesAction.SALE_FINALIZED &&
-                result.documentId == request.saleId && result.amount?.let { it.currency == Currency.EGP && it.minor >= 0 } == true &&
+                result.documentId == request.saleId && result.amount?.let { it.minor >= 0 } == true &&
                 result.revisions.size == expectedCount && result.revisions.count { it.kind == workKind } == 1 &&
                 has(orderKind, request.orderId, request.expectedOrderRevision.next()) &&
                 has(collectionKind, request.collectionId, Revision(0)) &&

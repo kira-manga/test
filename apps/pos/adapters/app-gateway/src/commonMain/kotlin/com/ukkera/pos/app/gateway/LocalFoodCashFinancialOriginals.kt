@@ -279,22 +279,7 @@ private fun foodCashFinancialDecision(outcome: FoodCashFinancialOutcome, committ
     }
 }
 
-private fun foodCashFinancialRevisionValues(rows: List<LocalFoodStorageRevisionV1>): List<LocalRecordValue> {
-    val blocks = mutableListOf<LocalRecordValue>()
-    var block = ""
-    fun flush() {
-        if (block.isNotEmpty()) blocks += recordValue(text("Recorded storage generations", "مراجعات التخزين المسجلة"), literal(block))
-        block = ""
-    }
-    for (row in rows) {
-        val line = "${row.kind} · \u2066${row.id.value}\u2069 · ${row.storageRevision.value}"
-        if (line.length > 2048) uncertainFoodCashFinancial()
-        if (block.length + line.length + 1 > 2048) flush()
-        block += (if (block.isEmpty()) "" else "\n") + line
-    }
-    flush()
-    if (blocks.size > 31) uncertainFoodCashFinancial()
-    return blocks
-}
+private fun foodCashFinancialRevisionValues(rows: List<LocalFoodStorageRevisionV1>): List<LocalRecordValue> =
+    formatFoodRecordedRevisions(rows, LocalServiceProblem.STORAGE_UNCERTAIN)
 
 private fun uncertainFoodCashFinancial(): Nothing = throw GatewayFailure(LocalServiceProblem.STORAGE_UNCERTAIN)

@@ -379,7 +379,11 @@ private class CapturedFoodSelection(
         val resolved = selected.map { (capture, price) -> ResolvedPriceLine(capture.selection.commercialLineId,
             capture.selection.portionId, price.company.revision, capture.selection.quantity, price.effectiveUnitPrice,
             price.company.inclusion, price.company.tax) }
-        val quote = try { OperationalPricingEngine.calculate(PricingRequest(snapshotId, Revision(0), Currency.EGP, resolved)) }
+        val currency = resolved.firstOrNull()?.unitPrice?.currency ?: Currency.EGP
+        if (resolved.any { it.unitPrice.currency != currency }) {
+            throw LocalSalesQuoteUnavailable(LocalSalesQuoteUnavailableReason.UNSUPPORTED_SELECTOR)
+        }
+        val quote = try { OperationalPricingEngine.calculate(PricingRequest(snapshotId, Revision(0), currency, resolved)) }
         catch (failure: PricingRejectedException) { throw LocalSalesQuoteUnavailable(
             if (failure.failure == PricingFailure.ARITHMETIC_OR_POSTING_LIMIT) LocalSalesQuoteUnavailableReason.CAPACITY_REQUIRED
             else LocalSalesQuoteUnavailableReason.UNSUPPORTED_SELECTOR) }

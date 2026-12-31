@@ -125,11 +125,19 @@ internal fun LocalPurchasingDocumentDraft.capture(file: LocalPurchasingDocumentS
     val original = file ?: return invalid(LocalPurchasingDocumentField.ORIGINAL_FILE, posResolvedText(AppLanguage.ENGLISH, Res.string.pos_workflow_choose_the_complete_original_jpeg_pn_en, Res.string.pos_workflow_choose_the_complete_original_jpeg_pn_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_workflow_choose_the_complete_original_jpeg_pn_en, Res.string.pos_workflow_choose_the_complete_original_jpeg_pn_ar))
     val byteLimit = if (kind == LocalPurchasingDocumentKind.ATTACHMENT) MAX_LOCAL_DOCUMENT_ATTACHMENT_BYTES
         else MAX_LOCAL_PURCHASING_DOCUMENT_FILE_BYTES
-    if (original.byteCount !in 1..byteLimit) return invalid(LocalPurchasingDocumentField.ORIGINAL_FILE,
-        if (kind == LocalPurchasingDocumentKind.ATTACHMENT) "Attachment must be 256 KB or smaller. Choose a smaller file."
-        else "Document file must be 512 KB or smaller. Choose a smaller file.",
-        if (kind == LocalPurchasingDocumentKind.ATTACHMENT) "يجب ألا يتجاوز حجم المرفق 256 كيلوبايت. اختر ملفًا أصغر."
-        else "يجب ألا يتجاوز حجم ملف المستند 512 كيلوبايت. اختر ملفًا أصغر.")
+    if (original.byteCount !in 1..byteLimit) return invalid(
+        LocalPurchasingDocumentField.ORIGINAL_FILE,
+        if (kind == LocalPurchasingDocumentKind.ATTACHMENT) {
+            posResolvedText(AppLanguage.ENGLISH, Res.string.pos_workflow_attachment_size_exceeded_256kb_en, Res.string.pos_workflow_attachment_size_exceeded_256kb_ar)
+        } else {
+            posResolvedText(AppLanguage.ENGLISH, Res.string.pos_workflow_document_size_exceeded_512kb_en, Res.string.pos_workflow_document_size_exceeded_512kb_ar)
+        },
+        if (kind == LocalPurchasingDocumentKind.ATTACHMENT) {
+            posResolvedText(AppLanguage.ARABIC, Res.string.pos_workflow_attachment_size_exceeded_256kb_en, Res.string.pos_workflow_attachment_size_exceeded_256kb_ar)
+        } else {
+            posResolvedText(AppLanguage.ARABIC, Res.string.pos_workflow_document_size_exceeded_512kb_en, Res.string.pos_workflow_document_size_exceeded_512kb_ar)
+        },
+    )
     if (!validLocalPurchasingDocumentFileName(original.originalFileName)) return invalid(LocalPurchasingDocumentField.ORIGINAL_FILE, posResolvedText(AppLanguage.ENGLISH, Res.string.pos_workflow_the_original_filename_is_unavailable_f3562e_en, Res.string.pos_workflow_the_original_filename_is_unavailable_f3562e_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_workflow_the_original_filename_is_unavailable_f3562e_en, Res.string.pos_workflow_the_original_filename_is_unavailable_f3562e_ar))
 
     val parent = if (kind == LocalPurchasingDocumentKind.ATTACHMENT) identifier(parentOriginalId)

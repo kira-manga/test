@@ -525,10 +525,16 @@ internal class AndroidSelfOwnedDataKeyMaterial(
                         cipher.updateAAD(binding)
                         val actual = cipher.doFinal(encrypted)
                         try { if (!AndroidP256Primitives.same(expected, actual)) keyFailure() } finally { actual.fill(0) }
+                    } catch (_: java.security.GeneralSecurityException) {
+                        keyFailure()
                     } finally { nonce.fill(0); encrypted.fill(0); expected.fill(0) }
                 }
                 SelfOwnedTargetKeyRoleV1.PEPPER -> {
-                    val actual = hmac(key, binding)
+                    val actual = try {
+                        hmac(key, binding)
+                    } catch (_: java.security.GeneralSecurityException) {
+                        keyFailure()
+                    }
                     try { if (!AndroidP256Primitives.same(proof, actual)) keyFailure() } finally { actual.fill(0) }
                 }
                 SelfOwnedTargetKeyRoleV1.TARGET_SIGNING -> keyFailure()

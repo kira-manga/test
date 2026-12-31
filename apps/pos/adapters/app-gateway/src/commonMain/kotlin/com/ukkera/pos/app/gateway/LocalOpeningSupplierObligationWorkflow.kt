@@ -32,13 +32,8 @@ internal suspend fun openingSupplierObligationWorkflow(access: GatewayAccess, qu
         throw GatewayFailure(LocalServiceProblem.PURCHASING_CAPACITY_REQUIRED)
     val entries = page.entries
     val nextAfter = page.nextAfter
-    if (entries.size > requested.limit || entries.map { it.id }.distinct().size != entries.size ||
-        entries.any { it.sourceDocumentMetadata.scope != access.view.scope } ||
-        entries.zipWithNext().any { (a, b) -> a.id.value >= b.id.value } ||
-        after != null && entries.any { it.id.value <= after.value } ||
-        reference != null && (entries.any { it.id != reference.id } || page.nextAfter != null) ||
-        nextAfter != null && ((after != null && nextAfter.value <= after.value) ||
-            entries.any { it.id.value > nextAfter.value })) unavailable()
+    requireSortedPageCoordinates(entries.map { it.id }, after, nextAfter, requested.limit, reference?.id, allowFilteredNextAfter = true)
+    if (entries.any { it.sourceDocumentMetadata.scope != access.view.scope }) unavailable()
     val records = entries.filter { query.search.isBlank() || it.id.value == query.search ||
         it.supplierId.value == query.search || it.sourceReference.contains(query.search, ignoreCase = true) }
         .map(::openingSupplierObligationRecord)

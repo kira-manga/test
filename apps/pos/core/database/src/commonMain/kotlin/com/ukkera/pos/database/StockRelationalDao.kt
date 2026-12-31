@@ -391,15 +391,19 @@ internal class StockRelationalDao(internal val loan: StockSqlLoan) {
             arguments += after.order
         }
         val rows = selectIndexPage(selection.table, where, arguments, selection.order.joinToString(","), STOCK_SQL_PAGE_V2).map { it.third }
+        val verifiedReservations = if (query is StockQueryV2.ReservingPositionMembers) HashSet<DomainId>() else null
         var previous = after?.order
         for (row in rows) {
-            if (query is StockQueryV2.ReservingPositionMembers) {
+            if (verifiedReservations != null) {
                 val member = row as? StockIndexRecordV2.Allocation ?: stockSqlUnavailableV2()
-                val reservation = index(AggregateKey(StockRelationalKindsV2.RESERVATION, member.reservationId))
-                    as? StockIndexRecordV2.Reservation
-                if (reservation?.retainsStockClaim != true) {
-                    loan.poison()
-                    stockSqlUnavailableV2()
+                if (member.reservationId !in verifiedReservations) {
+                    val reservation = index(AggregateKey(StockRelationalKindsV2.RESERVATION, member.reservationId))
+                        as? StockIndexRecordV2.Reservation
+                    if (reservation?.retainsStockClaim != true) {
+                        loan.poison()
+                        stockSqlUnavailableV2()
+                    }
+                    verifiedReservations.add(member.reservationId)
                 }
             }
             val order = order(query, row)

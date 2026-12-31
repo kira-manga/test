@@ -150,8 +150,9 @@ public class LocalConfigurationHandler(
             is LocalConfigurationRequestV1.ConfigureSupplier -> request.supplier.id to SecurityAction.SUPPLIER_ADMINISTRATION
             is LocalConfigurationRequestV1.ConfigureSalesRoute -> request.route.id to SecurityAction.WAREHOUSE_CONFIGURE
         }
-        val amount = (request as? LocalConfigurationRequestV1.ApproveReceiving)?.approval?.lines?.fold(Money(Currency.EGP, 0)) {
-            total, line -> total + line.maximumOwnedValue
+        val amount = (request as? LocalConfigurationRequestV1.ApproveReceiving)?.approval?.lines?.let { lines ->
+            val currency = lines.firstOrNull()?.maximumOwnedValue?.currency ?: Currency.EGP
+            lines.fold(Money(currency, 0)) { total, line -> total + line.maximumOwnedValue }
         }
         return listOf(AuthorizationRequirement(Permission(action, PermissionVerb.ADMINISTER), context.scope,
             ActionBinding(target, Revision(0), context.semanticDigest, context.operationId, "local.configuration.original"),
@@ -190,8 +191,10 @@ public class LocalConfigurationHandler(
         val old = view.aggregate(aggregateKey)
         val previous = old?.let { track(decodeRecord(view.scope, it)) }
         val revision = previous?.revision ?: Revision(0)
-        val amount = if (request is LocalConfigurationRequestV1.ApproveReceiving)
-            request.approval.lines.fold(Money(Currency.EGP, 0)) { total, line -> total + line.maximumOwnedValue } else null
+        val amount = if (request is LocalConfigurationRequestV1.ApproveReceiving) {
+            val currency = request.approval.lines.firstOrNull()?.maximumOwnedValue?.currency ?: Currency.EGP
+            request.approval.lines.fold(Money(currency, 0)) { total, line -> total + line.maximumOwnedValue }
+        } else null
         val required = AuthorizationRequirement(Permission(action, PermissionVerb.ADMINISTER), context.scope,
             ActionBinding(id, revision, context.semanticDigest, context.operationId, "local.configuration"),
             if (amount != null) LimitUse.Monetary(amount) else LimitUse.NotApplicable)
@@ -223,9 +226,10 @@ public class LocalConfigurationHandler(
                     (previous?.body as? ConfigurationBody.Sku)?.value)
                 sourceUnavailable = sourceUnavailable || product.sourceUnavailable
                 sourceResources += product.resources
-                priceHistory = prepareCompanyPriceHistory(view, context, request.publication, oldSku, signatures)
-                sourceResources += priceHistory!!.resources
-                claims += priceHistory!!.claims
+                val preparedPriceHistory = prepareCompanyPriceHistory(view, context, request.publication, oldSku, signatures)
+                priceHistory = preparedPriceHistory
+                sourceResources += preparedPriceHistory.resources
+                claims += preparedPriceHistory.claims
                 publicationKey = LocalConfigurationProfile.key(LocalConfigurationProfile.PUBLICATION, value.publicationId)
                 val alreadyInstalled = view.aggregate(publicationKey) != null
                 val identities = listOf("sku-code/${value.code}") + value.barcodes.map { "barcode/$it" }
@@ -237,7 +241,7 @@ public class LocalConfigurationHandler(
                     if (owner == null) claims += ClaimChange.Acquire(claim, value.skuId)
                 }
                 rejection = localCompanySkuPreparationRejection(value, oldSku, publicationAuthenticated,
-                    units.rejection, priceHistory!!.rejection, alreadyInstalled, identifierOwners, product.rejection)
+                    units.rejection, preparedPriceHistory.rejection, alreadyInstalled, identifierOwners, product.rejection)
                 ConfigurationBody.Sku(request.publication)
             }
             is LocalConfigurationRequestV1.ConfigureWarehouse -> {
@@ -335,7 +339,7 @@ public class LocalConfigurationHandler(
                 if (sourceUnavailable) PreparedMutationAdmissionRestriction.SOURCE_UNAVAILABLE else null
             override fun evaluate(authorization: AuthorizedAction, recordedAt: UtcInstant): ProposedOutcome {
                 check(authorization.isBoundTo(required, context.originalActorId))
-                if (rejection != null) return reject(rejection!!)
+                rejection?.let { return reject(it) }
                 if (configurationStorageCapacityRequired(old, cursorRow))
                     return reject("configuration.capacity_required")
                 if (request is LocalConfigurationRequestV1.ApproveReceiving && request.approval.validUntil?.let { recordedAt >= it } == true) {
@@ -543,14 +547,15 @@ public class LocalConfigurationRepository(
 }
 
 private data class VerifiedPublicationSignatureKey(
-    val publicationId: DomainId,
-    val payloadSha256: PayloadDigest,
-    val authorityKeyDigest: PayloadDigest,
+    val authorityRoot: String,
+    val signed: LocalSignedSkuV1,
 )
 
 /**
  * Bounded, thread-safe LRU cache for verified immutable company publication signatures.
- * Keys bind `(publicationId, payloadSha256, authorityKeyDigest)` and cache positive verifications only.
+ * Keys bind `(authorityRoot, signed)` via structural value equality on the complete immutable
+ * [LocalSignedSkuV1] (definition, signingKeyId, signatureHex), skipping canonical JSON
+ * serialization and SHA-256 hashing on cache hits while caching positive verifications only.
  */
 internal class VerifiedCompanyPublicationSignatureCache(
     private val signatures: CompanyPublicationSignatureVerifier,
@@ -560,26 +565,21 @@ internal class VerifiedCompanyPublicationSignatureCache(
     private val entries = LinkedHashMap<VerifiedPublicationSignatureKey, Unit>()
 
     suspend fun verify(signed: LocalSignedSkuV1): Boolean {
+        val authorityRoot = (signatures as? NativeCompanyPublicationSignatureVerifier)?.authorityFingerprint
+            ?: "verifier:${signatures::class.simpleName ?: "anonymous"}"
+        val cacheKey = VerifiedPublicationSignatureKey(authorityRoot, signed)
+        val cached = mutex.withLock {
+            if (entries.remove(cacheKey) != null) {
+                entries[cacheKey] = Unit
+                true
+            } else {
+                false
+            }
+        }
+        if (cached) return true
         val definition = signed.definition
         val bytes = LocalConfigurationCodec.canonicalPublication(definition)
         return try {
-            val payloadSha = sha256(bytes)
-            val authorityRoot = (signatures as? NativeCompanyPublicationSignatureVerifier)?.authorityFingerprint
-                ?: "verifier:${signatures::class.simpleName ?: "anonymous"}"
-            val authorityKeyDigest = sha256(
-                "$authorityRoot/${definition.company.organizationId.value}/${definition.company.companyId.value}/${signed.signingKeyId.value}/${signed.signatureHex}"
-                    .encodeToByteArray(),
-            )
-            val cacheKey = VerifiedPublicationSignatureKey(definition.publicationId, payloadSha, authorityKeyDigest)
-            val cached = mutex.withLock {
-                if (entries.remove(cacheKey) != null) {
-                    entries[cacheKey] = Unit
-                    true
-                } else {
-                    false
-                }
-            }
-            if (cached) return true
             val verified = signatures.verify(definition.company, signed.signingKeyId, bytes, signed.signatureHex)
             if (verified) {
                 mutex.withLock {
@@ -601,12 +601,8 @@ internal class VerifiedCompanyPublicationSignatureCache(
 private const val CONFIGURATION_AGGREGATE_BATCH_SIZE: Int = 100
 private const val CONFIGURATION_SEARCH_SCAN_LIMIT: Int = 2_000
 
-private suspend fun resolveDefaultSellingUnitPrice(
-    view: CommandReadView,
-    sku: LocalPublishedSkuV1,
-): UnitPrice? {
-    if (sku.prices.isEmpty()) return null
-    val selectedRule = sku.prices.minWithOrNull(
+private fun selectDefaultSellingPriceRule(sku: LocalPublishedSkuV1): LocalPriceV1? =
+    sku.prices.minWithOrNull(
         compareBy<LocalPriceV1>(
             { if (it.channel == null) 0 else if (it.channel == "COUNTER") 1 else 2 },
             { it.minimumQuantity.scaled },
@@ -614,7 +610,13 @@ private suspend fun resolveDefaultSellingUnitPrice(
             { -it.effectiveFrom.value.toEpochMilliseconds() },
             { it.ruleId.value },
         ),
-    ) ?: return null
+    )
+
+private suspend fun resolveDefaultSellingUnitPrice(
+    view: CommandReadView,
+    sku: LocalPublishedSkuV1,
+): UnitPrice? {
+    val selectedRule = selectDefaultSellingPriceRule(sku) ?: return null
     val override = runCatching { readBranchPrice(view, sku.skuId, selectedRule.ruleId) }.getOrNull()
     return override?.change?.unitPrice ?: selectedRule.unitPrice
 }
@@ -785,6 +787,28 @@ private class ConfigurationReadHandler(private val signatureCache: VerifiedCompa
                 }
             }
         }
+        val priceView: CommandReadView = if (records.size > 1 && records.any { it.second.body is ConfigurationBody.Sku }) {
+            val wrapped = com.ukkera.pos.inventory.store.storeBatchReadView(view, CONFIGURATION_AGGREGATE_BATCH_SIZE)
+            val prefetcher = wrapped as com.ukkera.pos.inventory.store.LocalReadBatchPrefetcher
+            val companyScope = view.scope.company()
+            val headIds = records.mapNotNull { (_, rec) ->
+                val sku = (rec.body as? ConfigurationBody.Sku)?.value?.definition ?: return@mapNotNull null
+                val rule = selectDefaultSellingPriceRule(sku) ?: return@mapNotNull null
+                priceContextId(companyScope, sku.skuId, rule.ruleId)
+            }
+            if (headIds.isNotEmpty()) {
+                prefetcher.prefetchAggregates(LocalPricingProfile.OVERRIDE_CURRENT, headIds)
+                val eventIds = headIds.mapNotNull { headId ->
+                    val row = prefetcher.cachedAggregate(LocalPricingProfile.key(LocalPricingProfile.OVERRIDE_CURRENT, headId))
+                        ?: return@mapNotNull null
+                    runCatching { decodeValue(row.payload, BranchPriceHeadV1.serializer()).eventId }.getOrNull()
+                }
+                if (eventIds.isNotEmpty()) {
+                    prefetcher.prefetchAggregates(LocalPricingProfile.HISTORY_EVENT, eventIds)
+                }
+            }
+            wrapped
+        } else view
         val values = records.map { (row, record) ->
             val names = when (val body = record.body) {
                 is ConfigurationBody.Sku -> body.value.definition.names
@@ -802,9 +826,9 @@ private class ConfigurationReadHandler(private val signatureCache: VerifiedCompa
                 is ConfigurationBody.Basis, is ConfigurationBody.CatalogCursor -> null
             }
             val skuDef = (record.body as? ConfigurationBody.Sku)?.value?.definition
-            val defaultUnitPrice = skuDef?.let { resolveDefaultSellingUnitPrice(view, it) }
+            val defaultUnitPrice = skuDef?.let { resolveDefaultSellingUnitPrice(priceView, it) }
             val defaultPriceMinor = defaultUnitPrice?.let { price ->
-                runCatching { price.amount.toScaledLongExact(2) }.getOrNull()
+                runCatching { price.amount.toScaledLongExact(price.currency.fractionDigits) }.getOrNull()
             }
             LocalConfigurationListItemV1(
                 id = record.id,

@@ -15,6 +15,7 @@ public class IosDeviceProtectedLocalStorage(
     private val storageKey: IosSelfOwnedStorageKey,
     private val requireCurrentLifetime: () -> Boolean,
     override val protectionStatus: KeyProtectionStatus = KeyProtectionStatus.QUALIFIED_SUPERVISED_SERVICE_CONTEXT,
+    private val expectedScope: BranchScope? = null,
 ) : BatchedDeviceProtectedLocalStorage {
     init {
         require(expectedReference.keyId == storageKey.keyId) {
@@ -28,6 +29,9 @@ public class IosDeviceProtectedLocalStorage(
         plaintext: ByteArray,
     ): LocalSealResult {
         if (reference != expectedReference) return LocalSealResult.Unavailable(ProtectedKeyFailure.KEY_UNAVAILABLE)
+        if (expectedScope != null && binding.key.scope != expectedScope) {
+            return LocalSealResult.Unavailable(ProtectedKeyFailure.CORRUPT_PROTECTED_STATE)
+        }
         if (!requireCurrentLifetime()) return LocalSealResult.Unavailable(ProtectedKeyFailure.KEY_UNAVAILABLE)
         return try {
             binding.requirePlaintextSize(plaintext.size)
@@ -67,18 +71,35 @@ public class IosDeviceProtectedLocalStorage(
         expected: ProtectedLocalBinding,
         sealed: SealedLocalRecord,
     ): LocalOpenResult {
-        if (reference != expectedReference || sealed.keyReference != reference || sealed.binding != expected) {
+        if (reference != expectedReference) {
+            return LocalOpenResult.Unavailable(ProtectedKeyFailure.KEY_UNAVAILABLE)
+        }
+        if ((expectedScope != null && expected.key.scope != expectedScope) ||
+            sealed.keyReference != reference ||
+            sealed.binding != expected ||
+            sealed.formatVersion != ProtectedLocalStorageFormat.FORMAT_VERSION ||
+            sealed.algorithm != ProtectedLocalStorageFormat.ALGORITHM ||
+            sealed.ciphertextAndTagSize !in (1 + ProtectedLocalStorageFormat.TAG_BYTES)..
+                (expected.table.maximumPlaintextBytes + ProtectedLocalStorageFormat.TAG_BYTES)
+        ) {
             return LocalOpenResult.Unavailable(ProtectedKeyFailure.CORRUPT_PROTECTED_STATE)
         }
         if (!requireCurrentLifetime()) return LocalOpenResult.Unavailable(ProtectedKeyFailure.KEY_UNAVAILABLE)
-        val nonce = sealed.copyNonce()
-        val ciphertextAndTag = sealed.copyCiphertextAndTag()
-        val combined = ByteArray(nonce.size + ciphertextAndTag.size)
-        val aad = expected.aad(reference)
+        var nonce: ByteArray? = null
+        var ciphertextAndTag: ByteArray? = null
+        var combined: ByteArray? = null
+        var aad: ByteArray? = null
         return try {
-            nonce.copyInto(combined, 0)
-            ciphertextAndTag.copyInto(combined, nonce.size)
-            val plaintext = storageKey.open(combined, aad)
+            val n = sealed.copyNonce().also { nonce = it }
+            if (n.size != ProtectedLocalStorageFormat.NONCE_BYTES) {
+                return LocalOpenResult.Unavailable(ProtectedKeyFailure.CORRUPT_PROTECTED_STATE)
+            }
+            val ct = sealed.copyCiphertextAndTag().also { ciphertextAndTag = it }
+            val joined = ByteArray(n.size + ct.size).also { combined = it }
+            n.copyInto(joined, 0)
+            ct.copyInto(joined, n.size)
+            val expectedAad = expected.aad(reference).also { aad = it }
+            val plaintext = storageKey.open(joined, expectedAad)
             try {
                 if (!requireCurrentLifetime()) return LocalOpenResult.Unavailable(ProtectedKeyFailure.KEY_UNAVAILABLE)
                 expected.requirePlaintextSize(plaintext.size)
@@ -91,10 +112,10 @@ public class IosDeviceProtectedLocalStorage(
         } catch (_: Exception) {
             LocalOpenResult.Unavailable(ProtectedKeyFailure.CORRUPT_PROTECTED_STATE)
         } finally {
-            nonce.fill(0)
-            ciphertextAndTag.fill(0)
-            combined.fill(0)
-            aad.fill(0)
+            nonce?.fill(0)
+            ciphertextAndTag?.fill(0)
+            combined?.fill(0)
+            aad?.fill(0)
         }
     }
 
@@ -105,8 +126,11 @@ public class IosDeviceProtectedLocalStorage(
         if (reference != expectedReference) return LocalBatchOpenResult.Unavailable(ProtectedKeyFailure.KEY_UNAVAILABLE)
         val selected = selections.toList()
         if (selected.size !in 1..4) return LocalBatchOpenResult.Unavailable(ProtectedKeyFailure.CORRUPT_PROTECTED_STATE)
-        if (selected.any { sel ->
-                sel.sealed.keyReference != reference || sel.sealed.binding != sel.expected ||
+        val batchScope = selected.first().expected.key.scope
+        if ((expectedScope != null && batchScope != expectedScope) ||
+            selected.any { sel ->
+                sel.expected.key.scope != batchScope ||
+                    sel.sealed.keyReference != reference || sel.sealed.binding != sel.expected ||
                     sel.sealed.formatVersion != ProtectedLocalStorageFormat.FORMAT_VERSION ||
                     sel.sealed.algorithm != ProtectedLocalStorageFormat.ALGORITHM ||
                     sel.sealed.ciphertextAndTagSize !in (1 + ProtectedLocalStorageFormat.TAG_BYTES)..
@@ -121,17 +145,27 @@ public class IosDeviceProtectedLocalStorage(
         return try {
             for (sel in selected) {
                 val nonce = sel.sealed.copyNonce()
-                val ciphertextAndTag = sel.sealed.copyCiphertextAndTag()
-                val combined = ByteArray(nonce.size + ciphertextAndTag.size)
+                var ciphertextAndTag: ByteArray? = null
+                var combined: ByteArray? = null
+                var aad: ByteArray? = null
                 try {
-                    nonce.copyInto(combined, 0)
-                    ciphertextAndTag.copyInto(combined, nonce.size)
+                    if (nonce.size != ProtectedLocalStorageFormat.NONCE_BYTES) {
+                        return LocalBatchOpenResult.Unavailable(ProtectedKeyFailure.CORRUPT_PROTECTED_STATE)
+                    }
+                    val ct = sel.sealed.copyCiphertextAndTag().also { ciphertextAndTag = it }
+                    val joined = ByteArray(nonce.size + ct.size).also { combined = it }
+                    nonce.copyInto(joined, 0)
+                    ct.copyInto(joined, nonce.size)
+                    val expectedAad = sel.expected.aad(reference).also { aad = it }
+                    prepared += Triple(joined, expectedAad, sel.expected.table.maximumPlaintextBytes)
+                    combined = null
+                    aad = null
                 } finally {
                     nonce.fill(0)
-                    ciphertextAndTag.fill(0)
+                    ciphertextAndTag?.fill(0)
+                    combined?.fill(0)
+                    aad?.fill(0)
                 }
-                val aad = sel.expected.aad(reference)
-                prepared += Triple(combined, aad, sel.expected.table.maximumPlaintextBytes)
             }
             val opened = storageKey.openBatch(prepared)
             plaintexts = opened
@@ -162,20 +196,33 @@ public class IosDeviceProtectedLocalStorage(
         if (reference != expectedReference) return LocalBatchSealResult.Unavailable(ProtectedKeyFailure.KEY_UNAVAILABLE)
         val selected = selections.toList()
         if (selected.size !in 1..4) return LocalBatchSealResult.Unavailable(ProtectedKeyFailure.CORRUPT_PROTECTED_STATE)
+        val batchScope = selected.first().binding.key.scope
+        if ((expectedScope != null && batchScope != expectedScope) ||
+            selected.any { sel ->
+                sel.binding.key.scope != batchScope ||
+                    sel.size !in 1..sel.binding.table.maximumPlaintextBytes
+            }
+        ) {
+            return LocalBatchSealResult.Unavailable(ProtectedKeyFailure.CORRUPT_PROTECTED_STATE)
+        }
         if (!requireCurrentLifetime()) return LocalBatchSealResult.Unavailable(ProtectedKeyFailure.KEY_UNAVAILABLE)
         val prepared = ArrayList<Triple<ByteArray, ByteArray, Int>>(selected.size)
         var sealedEnvelopes: List<ByteArray>? = null
         return try {
             for (sel in selected) {
-                val plain = sel.copyPlaintext()
+                var plain: ByteArray? = sel.copyPlaintext()
+                var aad: ByteArray? = null
                 try {
-                    sel.binding.requirePlaintextSize(plain.size)
-                } catch (failure: Throwable) {
-                    plain.fill(0)
-                    throw failure
+                    val p = checkNotNull(plain)
+                    sel.binding.requirePlaintextSize(p.size)
+                    val expectedAad = sel.binding.aad(reference).also { aad = it }
+                    prepared += Triple(p, expectedAad, sel.binding.table.maximumPlaintextBytes)
+                    plain = null
+                    aad = null
+                } finally {
+                    plain?.fill(0)
+                    aad?.fill(0)
                 }
-                val aad = sel.binding.aad(reference)
-                prepared += Triple(plain, aad, sel.binding.table.maximumPlaintextBytes)
             }
             val envelopes = storageKey.sealBatch(prepared)
             sealedEnvelopes = envelopes

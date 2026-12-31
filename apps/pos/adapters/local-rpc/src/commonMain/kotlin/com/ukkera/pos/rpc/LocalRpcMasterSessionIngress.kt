@@ -112,8 +112,19 @@ internal class LocalRpcMasterSessionIngress(
     private val ownsRegistration: Boolean = true,
     private val selfRegistrationHandler: LocalRpcSelfRegistrationHandler? = null,
 ) {
-    private val authenticationIngress = LocalRpcMasterAuthenticationIngress(registration, cleanupScope, parent, ownsRegistration)
-    private val physicalOriginalIngress = LocalRpcMasterPhysicalOriginalIngress(registration, cleanupScope, parent)
+    private val authenticationIngress = LocalRpcMasterAuthenticationIngress(
+        registration = registration,
+        cleanupScope = cleanupScope,
+        parent = parent,
+        ownsRegistration = ownsRegistration,
+        startOwnCleanupJob = false,
+    )
+    private val physicalOriginalIngress = LocalRpcMasterPhysicalOriginalIngress(
+        registration = registration,
+        cleanupScope = cleanupScope,
+        parent = parent,
+        startOwnCleanupJob = false,
+    )
     private val selfRegistrationIngress = selfRegistrationHandler?.let {
         LocalRpcMasterSelfRegistrationIngress(registration, it, ::isRetired)
     }
@@ -132,6 +143,8 @@ internal class LocalRpcMasterSessionIngress(
         onPeriodicReap = {
             businessRequestCustody.reap()
             currentIdentityRequestCustody.reap()
+            authenticationIngress.reapPeriodic()
+            physicalOriginalIngress.reapPeriodic()
             try {
                 selfRegistrationIngress?.reapExpired()
             } catch (cancelled: CancellationException) {
@@ -302,32 +315,27 @@ internal class LocalRpcMasterSessionIngress(
 
     private fun isRetired(): Boolean = sessionRegistry.isRetired()
 
-    suspend fun closeOwned() = withContext(NonCancellable) {
-        deny()
-        // Denial alone cannot stop output whose authorization already returned true.
-        // Await the exact SDK session cutoff before waiting for any owned callback.
-        if (ownsRegistration) {
-            registration.awaitSessionRevocation()
-        } else {
-            // Local denial prevents further entry publication. Every scope that could
-            // already have escaped an authenticate callback is now in this exact list.
-            // Candidates not published here are refused and revoked by their retained
-            // callback before drain can complete; they cannot authorize an SDK output.
-            sessionRegistry.snapshotActiveSessions().forEach { registration.revokeApplicationSession(it) }
-        }
-        sessionRegistry.stopCleanupJob()
-        authenticationIngress.closeOwned()
-        physicalOriginalIngress.closeOwned()
-        selfRegistrationIngress?.closeOwned()
-        sessionRegistry.awaitCallbacksDrained()
-        currentIdentityRequestCustody.destroyAfterDrain()
-        sessionRegistry.retireAllBindingsAndClear {
-            changesFamilies.removeAllRevoked()
-            businessOperations.removeAllRevoked()
-            physicalAndCreationIngress.removeAllRevoked()
-            businessRequestCustody.destroyAfterDrain()
-        }
-    }
+    suspend fun closeOwned() = closeOwnedSessionsAndChildren(
+        deny = ::deny,
+        ownsRegistration = ownsRegistration,
+        awaitSessionRevocation = { registration.awaitSessionRevocation() },
+        snapshotActiveSessions = { sessionRegistry.snapshotActiveSessions() },
+        revokeSession = { registration.revokeApplicationSession(it) },
+        stopCleanupJob = { sessionRegistry.stopCleanupJob() },
+        closeAuthentication = { authenticationIngress.closeOwned() },
+        closePhysicalOriginal = { physicalOriginalIngress.closeOwned() },
+        closeSelfRegistration = selfRegistrationIngress?.let { ingress -> { ingress.closeOwned() } },
+        awaitCallbacksDrained = { sessionRegistry.awaitCallbacksDrained() },
+        destroyCurrentIdentityCustody = { currentIdentityRequestCustody.destroyAfterDrain() },
+        retireBindingsAndClear = {
+            sessionRegistry.retireAllBindingsAndClear {
+                changesFamilies.removeAllRevoked()
+                businessOperations.removeAllRevoked()
+                physicalAndCreationIngress.removeAllRevoked()
+            }
+        },
+        destroyBusinessCustody = { businessRequestCustody.destroyAfterDrain() },
+    )
 
     private suspend fun <T> withCallback(
         refuse: () -> T,
@@ -413,9 +421,10 @@ internal class LocalRpcMasterSessionIngress(
             }
             bearer?.destroy()
             withContext(NonCancellable) {
-                authContext?.unretained?.let { binding ->
+                val activeContext = authContext
+                activeContext?.unretained?.let { binding ->
                     try {
-                        val candidate = authContext?.unretainedScope
+                        val candidate = activeContext.unretainedScope
                         if (candidate == null) {
                             binding.releaseUnpublishedApplicationSession()
                         } else {
@@ -675,15 +684,13 @@ internal class LocalRpcMasterSessionIngress(
         context: RpcAuthenticationContext,
         request: LocalMasterRpcOwnedRequestV1,
         access: LocalMasterRpcBusinessAccess,
-        procedureNameOverride: String? = null,
-        requestBinding: PayloadDigest? = null,
     ): RpcAuthorizationScope? {
         if (!request.claimForCallback()) return null
         return withCallback({ null }, cleanup = {
             request.destroy(); request.awaitCleanup(); businessRequestCustody.reap()
         }) {
             withAuthenticationAdmission(context) {
-                authenticateBusinessOwned(context, request, access, procedureNameOverride ?: procedureName(access), requestBinding)
+                authenticateBusinessOwned(context, request, access, procedureName(access))
             }
         }
     }
@@ -694,7 +701,6 @@ internal class LocalRpcMasterSessionIngress(
         request: LocalMasterRpcOwnedRequestV1,
         access: LocalMasterRpcBusinessAccess,
         procedure: String,
-        requestBinding: PayloadDigest?,
     ): RpcAuthorizationScope? = authenticateScopedPeer(
         context = context,
         captureEpoch = true,
@@ -745,7 +751,7 @@ internal class LocalRpcMasterSessionIngress(
         }
         if (!allowed) return@authenticateScopedPeer null
         auth.stage = LocalMasterRpcReadStage.SELECTOR_FAMILY
-        val operation = businessOperations.admit(resolved.base.session, access, procedure, requestBinding)
+        val operation = businessOperations.admit(resolved.base.session, access, procedure, requestBinding = null)
             ?: return@authenticateScopedPeer null
         auth.stage = LocalMasterRpcReadStage.SCOPED_BINDING
         // LAN operation admission binds the exact request and freshly checked original
@@ -1532,8 +1538,6 @@ internal class LocalRpcMasterSessionIngress(
         received: LocalMasterRpcBusinessAccess,
         call: suspend (LocalGatewayCredentials, LocalMasterRpcRegisteredPeer, RpcApplicationSession) -> T,
         capture: (DomainId, T) -> R,
-        procedureNameOverride: String? = null,
-        requestBinding: PayloadDigest? = null,
     ): RpcReply<R, LocalMasterClientRpcErrorV1> {
         if (!request.claimForCallback()) return businessUnavailable()
         return withCallback({ businessUnavailable() }, cleanup = {
@@ -1542,7 +1546,7 @@ internal class LocalRpcMasterSessionIngress(
             businessRequestCustody.reap()
         }) {
             val startMark = kotlin.time.TimeSource.Monotonic.markNow()
-            val procName = procedureNameOverride ?: procedureName(received)
+            val procName = procedureName(received)
             var failedError: Throwable? = null
             try {
                 val entry = sessionRegistry.findFirst(requireActive = true) {
@@ -1556,8 +1560,8 @@ internal class LocalRpcMasterSessionIngress(
                 val original = operation.access
                 // The fixed typed handler registration selects the procedure. RpcCallContext
                 // carries the SDK-authorized scope, not procedure name/version metadata.
-                if (received.profile != profile || operation.procedure != (procedureNameOverride ?: procedureName(received)) ||
-                    operation.requestBinding != requestBinding || !sameBusinessAccess(original, received) ||
+                if (received.profile != profile || operation.procedure != procName ||
+                    operation.requestBinding != null || !sameBusinessAccess(original, received) ||
                     entry.businessBearerDigest != request.useBearer(::sha256) || !entry.peer.isCurrent()
                 ) {
                     reportLocalMasterRpcReadFailure(LocalMasterRpcReadStage.AUTHORIZATION_SCOPE, IllegalStateException())

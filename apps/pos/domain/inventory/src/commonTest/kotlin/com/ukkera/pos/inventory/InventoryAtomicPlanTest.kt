@@ -145,7 +145,7 @@ class InventoryAtomicPlanTest {
         val value = returned.effects.filterIsInstance<InventoryEffect.Valuation>().single().plan
         assertEquals(money(5_000), value.originalValueDelta)
         assertEquals(money(1_200), value.linkedAdjustment!!.heldDelta)
-        assertEquals(money(-1_200), value.linkedAdjustment!!.consumedDelta)
+        assertEquals(money(-1_200), value.linkedAdjustment.consumedDelta)
         assertEquals(money(52_700), returned.nextSnapshot.pool(pool)!!.value.carryingValue)
     }
 

@@ -163,7 +163,7 @@ class KitchenInventoryTest {
         val valuePlan = cancellation.effects.filterIsInstance<InventoryEffect.Valuation>().single().plan
         assertEquals(money(12_500), valuePlan.originalValueDelta)
         assertEquals(money(3_000), valuePlan.linkedAdjustment!!.heldDelta)
-        assertEquals(money(-3_000), valuePlan.linkedAdjustment!!.consumedDelta)
+        assertEquals(money(-3_000), valuePlan.linkedAdjustment.consumedDelta)
         assertEquals(money(62_000), cancellation.nextSnapshot.pool(pool)!!.value.carryingValue)
         assertEquals(money(12_500), issue.originalValue)
     }

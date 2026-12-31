@@ -554,7 +554,7 @@ data class LocalWorkflowQuery(
     init {
         require(search.length <= 256 && (cursor == null || cursor.length <= 512))
         require(pricePreview == null || workflow == LocalWorkflow.CATALOG && reference?.kind == LocalRecordKind.SKU &&
-            reference?.id == pricePreview.skuId && cursor == null)
+            reference.id == pricePreview.skuId && cursor == null)
         require(branchReport == null || workflow == LocalWorkflow.REPORTS)
         require(food == null || food.canAppearIn(workflow))
         require(purchasing == null || workflow == LocalWorkflow.PURCHASING)
@@ -811,8 +811,10 @@ interface LocalWorkflowGateway {
     /** Caller owns the password. Implementations copy before suspension and clear every owned copy.
      * Confirmed approval ID/digest must be durable before any issuance. Unknown issuance is lookup-only. */
     suspend fun issueActionApproval(operationId: OperationId, confirmationDigest: com.ukkera.pos.security.PayloadDigest,
-        approverLogin: String, approverPassword: CharArray): LocalActionApprovalResult =
-        LocalActionApprovalResult.Unavailable(operationId, LocalServiceProblem.NOT_IMPLEMENTED)
+        approverLogin: String, approverPassword: CharArray): LocalActionApprovalResult {
+        approverPassword.fill('\u0000')
+        return LocalActionApprovalResult.Unavailable(operationId, LocalServiceProblem.NOT_IMPLEMENTED)
+    }
     /** Recover the original approval ID/digest. Observed absence never permits reissuance or renewal. */
     suspend fun lookupActionApproval(operationId: OperationId): LocalActionApprovalResult =
         LocalActionApprovalResult.Unavailable(operationId, LocalServiceProblem.NOT_IMPLEMENTED)

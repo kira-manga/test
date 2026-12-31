@@ -1,22 +1,19 @@
 package com.ukkera.pos.android
 
 import android.app.Service
-import android.app.Notification
-import android.app.NotificationChannel
-import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.ComponentCallbacks2
 import android.content.Intent
-import android.content.pm.ServiceInfo
 import android.os.Binder
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.Process
+import com.ukkera.pos.app.gateway.setup.LocalMasterLaunchRecord
 import com.ukkera.pos.app.setup.LocalSetupController
 import com.ukkera.pos.diagnostics.PosDiag
 import com.ukkera.pos.security.AndroidNativeKeyPolicy
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -46,6 +43,8 @@ public class AndroidLocalBranchService : Service() {
     private val main = Handler(Looper.getMainLooper())
     private val binder = SetupBinder()
     private var owned: Slot? = null
+    private var serviceStarted = false
+    private var serviceDestroyed = false
     private lateinit var wakeLocks: AndroidMasterHostingWakeLockOwner
 
     override fun onCreate() {
@@ -80,7 +79,10 @@ public class AndroidLocalBranchService : Service() {
             fields = mapOf("action" to (intent?.action ?: "null"), "hasOwned" to (owned != null).toString()),
         )
         when (intent?.action) {
-            ACTION_RETAIN_SETUP -> owned?.owner?.reopenRetainedMaster()
+            ACTION_RETAIN_SETUP -> {
+                synchronized(processGate) { serviceStarted = true }
+                owned?.owner?.reopenRetainedMaster()
+            }
             // Disposal/relaunch plumbing only: this is not employee lifecycle authority and
             // must never publish an authorized STOP intent. The authenticated UI ingress owns STOP.
             ACTION_RETIRE_SETUP -> retireOwnedSlot(intentional = false)
@@ -115,6 +117,7 @@ public class AndroidLocalBranchService : Service() {
     override fun onDestroy() {
         PosDiag.info("android.service", "service_destroy")
         PosDiag.flushNow()
+        synchronized(processGate) { serviceDestroyed = true }
         if (::wakeLocks.isInitialized) wakeLocks.release()
         retireOwnedSlot()
         super.onDestroy()
@@ -148,6 +151,7 @@ public class AndroidLocalBranchService : Service() {
         val slot = synchronized(processGate) {
             val current = owned ?: return
             if (retained !== current || (current.retiring && !intentional)) return
+            current.explicitServiceDisposal = true
             current
         }
         slot.owner.requestRetirement(intentional)
@@ -155,16 +159,59 @@ public class AndroidLocalBranchService : Service() {
 
     /** Called synchronously before native denial/drain, including owner-internal retirement. */
     private fun beforeOwnerRetirement(owner: AndroidLocalSetupOwner, completion: Deferred<Unit>) {
-        val slot = synchronized(processGate) {
+        val (slot, mayHotSwapStopped) = synchronized(processGate) {
             val current = checkNotNull(owned)
             check(retained === current && current.service === this && current.owner === owner && !current.retiring)
             current.retiring = true
             published.value = null
-            current
+            current to (!current.explicitServiceDisposal && serviceStarted && !serviceDestroyed)
         }
         completion.invokeOnCompletion { failure ->
             if (::wakeLocks.isInitialized) wakeLocks.release()
             if (failure == null) {
+                if (mayHotSwapStopped &&
+                    runCatching { owner.launchRecord.read() == LocalMasterLaunchRecord.Read.Stopped }.getOrDefault(false)
+                ) {
+                    // Authenticated STOP completed cleanly on a started UI-attached service:
+                    // hot-swap a fresh stopped-state owner so MainActivity immediately presents
+                    // Restore/Resume without stranding on UNAVAILABLE (#858 F-03 parity).
+                    val replacementInstalled = AtomicBoolean(false)
+                    val replacement = runCatching {
+                        AndroidLocalSetupOwner(
+                            application = application,
+                            beforeRetirement = { ownerRef, ownerCompletion ->
+                                if (replacementInstalled.get()) {
+                                    beforeOwnerRetirement(ownerRef, ownerCompletion)
+                                }
+                            },
+                            beforeClientHosting = ::startLocalHostingNotice,
+                        )
+                    }.onFailure { err ->
+                        PosDiag.warn("android.service", "stopped_replacement_owner_failed", error = err)
+                    }.getOrNull()
+                    if (replacement != null) {
+                        val installed = synchronized(processGate) {
+                            if (!serviceDestroyed && retained === slot) {
+                                val nextSlot = Slot(this, replacement)
+                                retained = nextSlot
+                                owned = nextSlot
+                                published.value = nextSlot.owner.controller
+                                replacementInstalled.set(true)
+                                true
+                            } else {
+                                false
+                            }
+                        }
+                        if (installed) {
+                            PosDiag.info("android.service", "owner_replaced_after_authenticated_stop")
+                            replacement.reopenRetainedMaster()
+                            main.post { stopForeground(STOP_FOREGROUND_REMOVE) }
+                            return@invokeOnCompletion
+                        } else {
+                            runCatching { replacement.requestRetirement(intentional = false) }
+                        }
+                    }
+                }
                 synchronized(processGate) {
                     // Successful completion is the actual coordinator/native close result,
                     // not an Activity teardown, canceled waiter, receipt or health Boolean.
@@ -185,31 +232,20 @@ public class AndroidLocalBranchService : Service() {
     /** Explicit visible-user connection only. No secret, company or employee data in the notice. */
     private fun startLocalHostingNotice() {
         check(Build.VERSION.SDK_INT >= AndroidNativeKeyPolicy.MINIMUM_ANDROID_API && ownsPublishedSlot())
-        val manager = getSystemService(NotificationManager::class.java)
-        if (Build.VERSION.SDK_INT >= 26) {
-            manager.createNotificationChannel(NotificationChannel(HOSTING_CHANNEL,
-                getString(R.string.local_master_channel), NotificationManager.IMPORTANCE_LOW))
-        }
-        val entry = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        @Suppress("DEPRECATION")
-        val builder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, HOSTING_CHANNEL)
-            else Notification.Builder(this)
-        val notification = builder
-            .setSmallIcon(android.R.drawable.ic_menu_manage)
-            .setContentTitle(getString(R.string.local_master_title))
-            .setContentText(getString(R.string.local_master_text))
-            .setCategory(Notification.CATEGORY_SERVICE).setOngoing(true).setOnlyAlertOnce(true)
-            .setContentIntent(entry)
-            .apply { if (Build.VERSION.SDK_INT >= 31) setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE) }
-            .build()
-        if (Build.VERSION.SDK_INT >= 34) startForeground(HOSTING_NOTIFICATION, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
-        else startForeground(HOSTING_NOTIFICATION, notification)
+        AndroidForegroundServiceNotice.startSpecialUseForeground(
+            service = this,
+            channelId = HOSTING_CHANNEL,
+            channelNameResId = R.string.local_master_channel,
+            notificationId = HOSTING_NOTIFICATION,
+            titleResId = R.string.local_master_title,
+            textResId = R.string.local_master_text,
+        )
         if (::wakeLocks.isInitialized) wakeLocks.acquire()
     }
 
     private class Slot(val service: AndroidLocalBranchService, val owner: AndroidLocalSetupOwner) {
         var retiring = false
+        var explicitServiceDisposal = false
     }
 
     public companion object {

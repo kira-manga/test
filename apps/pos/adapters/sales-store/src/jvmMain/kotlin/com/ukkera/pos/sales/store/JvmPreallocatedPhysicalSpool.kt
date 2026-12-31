@@ -258,64 +258,28 @@ internal fun jvmAcquirePhysicalNativeInternal(directory: Path, spec: PhysicalNat
     return result
 }
 
-private const val JVM_PHYSICAL_SPOOL_FILE: String = "allocation.native-v1.enc"
-internal class JvmPhysicalSpoolBusy : Exception()
-
-/** A non-evicting in-process ownership guard, NEVER a physical-capacity or lifetime authority. */
-internal class JvmPhysicalSpoolProcessOwner private constructor(private val directoryIdentity: String) {
-    fun requireCurrent() { check(owners[directoryIdentity] === this) }
-    fun release(): Boolean = owners.remove(directoryIdentity, this)
-
-    companion object {
-        private val owners = ConcurrentHashMap<String, JvmPhysicalSpoolProcessOwner>()
-        fun acquire(directoryIdentity: String): JvmPhysicalSpoolProcessOwner {
-            val owner = JvmPhysicalSpoolProcessOwner(directoryIdentity)
-            if (owners.putIfAbsent(directoryIdentity, owner) != null) throw JvmPhysicalSpoolBusy()
-            return owner
-        }
-    }
-}
+internal typealias JvmPhysicalSpoolBusy = JcaPhysicalSpoolBusy
+internal typealias JvmPhysicalSpoolProcessOwner = JcaPhysicalSpoolProcessOwner
 
 private class JvmPhysicalSpoolFile(
     private val directory: Path,
     private val directoryHandle: JvmSpoolDirectoryHandle,
     private val fileIo: JvmSpoolFileIo,
-    private val processOwner: JvmPhysicalSpoolProcessOwner,
+    processOwner: JvmPhysicalSpoolProcessOwner,
     private val native: LocalPhysicalSpoolNativeIdentity,
-    private var initializing: Boolean,
-    private val layout: PhysicalNativeLayoutV1,
+    initializing: Boolean,
+    layout: PhysicalNativeLayoutV1,
     private val namespace: JvmPhysicalJournalNamespace?,
     private val filename: String,
     private val maxGenerations: Int = LocalPhysicalJournalFormatV1.MAX_CATALOGUE_GENERATIONS,
     private val requireFullCensus: () -> Boolean = { true },
-) : PhysicalSpoolFile {
-    private val mutex = ReentrantLock()
-    private val closed = AtomicBoolean(false)
-    private val retired = AtomicBoolean(false)
+) : AbstractJcaPhysicalSpoolFile(processOwner, layout, initializing) {
     private val processId = ProcessHandle.current().pid()
     private val relative = directory.fileSystem.getPath(filename)
-    private var cleanupResult: LocalPhysicalSpoolClose? = null
-    private val leaseDenials = ConcurrentHashMap<PhysicalSpoolLease, () -> Unit>()
 
-    override fun <T> access(block: () -> T): PhysicalSpoolAccess<T> {
-        if (closed.get() || retired.get()) return PhysicalSpoolAccess.Held
-        if (!mutex.tryLock()) return PhysicalSpoolAccess.Busy
-        // Full namespace/identity custody is proven at the outermost access boundaries and around
-        // every force. Nested accesses and the IO chunks inside one access keep the in-process
-        // owner/lock/descriptor checks; their IO goes through the already proven locked descriptor.
-        val outermost = mutex.holdCount == 1
-        return try {
-            if (outermost) current() else held()
-            val value = block()
-            if (outermost) current() else held()
-            PhysicalSpoolAccess.Value(value)
-        } catch (failure: Exception) {
-            com.ukkera.pos.database.reportLocalMasterRpcReadFailure(
-                com.ukkera.pos.database.LocalMasterRpcReadStage.PHYSICAL_NATIVE_FILE_ACCESS, failure)
-            retired.set(true)
-            denyLeases()
-            PhysicalSpoolAccess.Held
-        } finally { mutex.unlock() }
+    override fun onAccessFailure(failure: Exception) {
+        com.ukkera.pos.database.reportLocalMasterRpcReadFailure(
+            com.ukkera.pos.database.LocalMasterRpcReadStage.PHYSICAL_NATIVE_FILE_ACCESS, failure)
     }
 
     override fun initialize(bytes: ByteArray) {
@@ -327,61 +291,33 @@ private class JvmPhysicalSpoolFile(
             if (pos > 0L) current()
         }
         initializing = false
-        force()
+        // Flush file data AND inode metadata (size/permissions) on CREATE_NEW before syncing parent dir.
+        current()
+        fileIo.forceFileWithMetadata()
+        current()
         fileIo.forceDirectory()
     }
 
-    override fun read(offset: Int, size: Int): ByteArray {
-        layout.range(offset, size)
-        return readRange(offset, size)
+    override fun readBytesAt(bytes: ByteArray, offset: Long) {
+        fileIo.readAll(bytes, offset) { held() }
     }
 
-    override fun readCatalogueEntries(firstSlot: Int, count: Int): ByteArray {
-        val offset = layout.catalogueEntryOffset(firstSlot, count)
-        return readRange(offset, count * LocalPhysicalJournalFormatV1.CELL_BYTES)
-    }
-
-    override fun readJournalCapacity(region: PhysicalJournalCapacityRegion): ByteArray {
-        check(layout == PhysicalNativeLayoutV1.JOURNAL)
-        return readRange(region.first.offset, region.byteLength)
-    }
-
-    private fun readRange(offset: Int, size: Int): ByteArray {
-        io()
-        check(!initializing)
-        val bytes = ByteArray(size)
-        var transferred = false
-        try {
-            fileIo.readAll(bytes, offset.toLong()) { held() }
-            io()
-            transferred = true
-            return bytes
-        } finally { if (!transferred) bytes.fill(0) }
-    }
-
-    override fun overwrite(offset: Int, bytes: ByteArray) {
-        layout.range(offset, bytes.size, writable = true)
-        io()
-        check(!initializing)
-        fileIo.writeAll(bytes, offset.toLong()) { held() }
-        io()
+    override fun writeBytesAt(bytes: ByteArray, offset: Long) {
+        fileIo.writeAll(bytes, offset) { held() }
     }
 
     override fun force() {
         current()
         check(!initializing)
-        // File creation already synced directory in initialize(); fixed-size in-place cell
-        // overwrites never alter size/extents or directory entries, so fdatasync/fsync on the
-        // file descriptor provides the complete crash-durability barrier.
+        // File creation already synced metadata + directory in initialize(); fixed-size in-place cell
+        // overwrites never alter size/extents or directory entries, so fdatasync on the file
+        // descriptor provides the complete crash-durability barrier.
         fileIo.forceFile()
         current()
     }
 
-    /** IO inside an access already proven by [current] at its outermost boundary needs only [held]. */
-    private fun io() = if (mutex.isHeldByCurrentThread) held() else current()
-
     /** In-process ownership: owner registration, open descriptors and the exclusive whole-file lock. */
-    private fun held() {
+    override fun held() {
         processOwner.requireCurrent()
         check(!closed.get() && !retired.get() && !Thread.currentThread().isInterrupted && ProcessHandle.current().pid() == processId)
         fileIo.requireHeld()
@@ -392,7 +328,7 @@ private class JvmPhysicalSpoolFile(
      * census. One realpath of the leaf proves every ancestor prefix canonical; each component is then
      * stat'ed once (no-follow) and owners compare by numeric uid/gid (no passwd/NSS lookups).
      */
-    private fun current() {
+    override fun current() {
         held()
         check(directory.toRealPath() == directory)
         val chain = jvmSpoolChain(directory)
@@ -418,60 +354,10 @@ private class JvmPhysicalSpoolFile(
             directoryHandle.verifyEntries(directory, layout, filename, create = false, maxGenerations = maxGenerations)
     }
 
-    override fun capture(onRetirement: () -> Unit): PhysicalSpoolLease? {
-        var candidate: PhysicalSpoolLease? = null
-        var transferred = false
-        var failure: Throwable? = null
-        try {
-            val result = access {
-                val lease = object : PhysicalSpoolLease {
-                    private val released = AtomicBoolean(false)
-                    override fun release() { if (released.compareAndSet(false, true)) leaseDenials.remove(this) }
-                }
-                // Retain ownership before registration and before access constructs Value.
-                // Failure at either later step must release this exact memory registration.
-                candidate = lease
-                leaseDenials[lease] = onRetirement
-                lease
-            }
-            if (result is PhysicalSpoolAccess.Value) {
-                val lease = result.value
-                check(lease === candidate)
-                transferred = true
-                return lease
-            }
-            return null
-        } catch (caught: Throwable) {
-            failure = caught
-            throw caught
-        } finally {
-            if (!transferred) cleanupUntransferredPhysicalSpoolCapture(candidate, onRetirement, failure)
-        }
-    }
-
-    private fun denyLeases() {
-        leaseDenials.values.forEach { deny -> try { deny() } catch (_: Exception) { retired.set(true) } }
-    }
-
-    override fun canCloseArchivedFile(): Boolean =
-        !closed.get() && !retired.get() && !mutex.isLocked && leaseDenials.isEmpty()
-
-    override fun close(): LocalPhysicalSpoolClose {
-        closed.set(true) // publication/admission stops before waiting for native IO, not after it
-        denyLeases()
-        mutex.lock()
-        try {
-            cleanupResult?.let { return it }
-            if (leaseDenials.isNotEmpty()) return LocalPhysicalSpoolClose.HELD
-            var complete = fileIo.closeIo()
-            complete = jvmSpoolCleanup { directoryHandle.close() } && complete
-            // Uncertain close retains the process claim permanently; no eviction/automatic repair.
-            if (complete) complete = processOwner.release()
-            return (if (complete) LocalPhysicalSpoolClose.CLOSED else LocalPhysicalSpoolClose.HELD).also {
-                cleanupResult = it
-                if (!complete) retired.set(true)
-            }
-        } finally { mutex.unlock() }
+    override fun closeNativeResources(): Boolean {
+        var complete = fileIo.closeIo()
+        complete = jvmSpoolCleanup { directoryHandle.close() } && complete
+        return complete
     }
 }
 
@@ -635,6 +521,7 @@ private sealed interface JvmSpoolFileIo {
     fun readAll(bytes: ByteArray, position: Long, onChunk: () -> Unit)
     fun writeAll(bytes: ByteArray, position: Long, onChunk: (Long) -> Unit)
     fun forceFile()
+    fun forceFileWithMetadata()
     fun forceDirectory()
     fun closeIo(): Boolean
 
@@ -681,6 +568,7 @@ private sealed interface JvmSpoolFileIo {
         }
 
         override fun forceFile() { checkNotNull(channel).force(false) }
+        override fun forceFileWithMetadata() { checkNotNull(channel).force(true) }
         override fun forceDirectory() { checkNotNull(directoryChannel).force(true) }
 
         override fun closeIo(): Boolean {
@@ -730,6 +618,7 @@ private sealed interface JvmSpoolFileIo {
         }
 
         override fun forceFile() { fileHandle.fsyncFile() }
+        override fun forceFileWithMetadata() { fileHandle.fsyncFile() }
         override fun forceDirectory() { anchor.fsyncDirectory() }
 
         override fun closeIo(): Boolean {

@@ -183,7 +183,7 @@ internal class RoomRuntimeHistoryOwner private constructor(
                     authority = originalAuthority,
                     installationId = installationId,
                     now = now,
-                    hasActiveHolds = false,
+                    hasActiveHolds = checkpointAdmissionHeld || original.record.pending != null,
                     alreadyArchivedThroughSequence = alreadyArchivedThroughSequence,
                     policy = policy,
                 ).status
@@ -226,7 +226,7 @@ internal class RoomRuntimeHistoryOwner private constructor(
             authority = originalAuthority,
             installationId = installationId,
             now = now,
-            hasActiveHolds = false,
+            hasActiveHolds = checkpointAdmissionHeld || original.record.pending != null,
             backupCoverage = backupCoverage,
             verifier = verifier,
             archiveSegmentSink = archiveSegmentSink,

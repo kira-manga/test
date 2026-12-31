@@ -125,7 +125,7 @@ private fun androidAcquirePhysicalNative(context: Context, spec: PhysicalNativeF
     var fileDescriptor: FileDescriptor? = null
     var stream: FileOutputStream? = null
     var fileLock: FileLock? = null
-    var processOwner: AndroidPhysicalSpoolProcessOwner? = null
+    var processOwner: JcaPhysicalSpoolProcessOwner? = null
     var nativeFile: AndroidPhysicalSpoolFile? = null
     var transferred = false
     var closureUncertain = false
@@ -156,7 +156,7 @@ private fun androidAcquirePhysicalNative(context: Context, spec: PhysicalNativeF
         // Prevent a second local open/close from dropping this process's existing POSIX lock.
         // Generation files intentionally share one installed leaf, so the claim is per directory
         // AND canonical filename rather than per directory alone.
-        val processClaim = AndroidPhysicalSpoolProcessOwner.acquire(androidSpoolIdentity(capturedDirectory) + ":" + spec.filename)
+        val processClaim = JcaPhysicalSpoolProcessOwner.acquire(androidSpoolIdentity(capturedDirectory) + ":" + spec.filename)
         processOwner = processClaim
         val file = File(directory, spec.filename)
         val beforeFile = if (create) null else Os.lstat(file.path)
@@ -170,8 +170,8 @@ private fun androidAcquirePhysicalNative(context: Context, spec: PhysicalNativeF
         val owner = FileOutputStream(openedFd)
         stream = owner
         val lock = try { owner.channel.tryLock(0L, Long.MAX_VALUE, false) }
-        catch (_: OverlappingFileLockException) { throw AndroidPhysicalSpoolBusy() }
-            ?: throw AndroidPhysicalSpoolBusy()
+        catch (_: OverlappingFileLockException) { throw JcaPhysicalSpoolBusy() }
+            ?: throw JcaPhysicalSpoolBusy()
         fileLock = lock
         val capturedFile = Os.fstat(openedFd)
         androidSpoolPrivateFile(capturedFile, processUid)
@@ -189,7 +189,7 @@ private fun androidAcquirePhysicalNative(context: Context, spec: PhysicalNativeF
             catalogueOriginal, legacyOriginal)
         result = PhysicalNativeOpenV1.Opened(PhysicalNativeOwnedFileV1(native, owned, cipher))
         transferred = result is PhysicalNativeOpenV1.Opened
-    } catch (_: AndroidPhysicalSpoolBusy) {
+    } catch (_: JcaPhysicalSpoolBusy) {
         result = PhysicalNativeOpenV1.Busy
     } catch (failure: Exception) {
         closureUncertain = failure is AndroidNativeFiles.ClosureUncertainException ||
@@ -324,25 +324,8 @@ private fun androidProvePhysicalAnchor(owner: LocalPhysicalCatalogueBinding, nat
         } finally { root.wipeSecrets() }
     }
 
-private const val ANDROID_PHYSICAL_SPOOL_FILE: String = "allocation.native-v1.enc"
 private const val ANDROID_PHYSICAL_SPOOL_CIPHER_PROVIDER: String = "AndroidKeyStoreBCWorkaround"
 private const val ANDROID_PHYSICAL_SPOOL_NAMESPACE: String = "android-spool-namespace/v2"
-private class AndroidPhysicalSpoolBusy : Exception()
-
-/** Stops cooperating duplicate local opens; not durable capacity, supervision or rogue-UID fencing. */
-private class AndroidPhysicalSpoolProcessOwner private constructor(private val directoryIdentity: String) {
-    fun requireCurrent() { check(owners[directoryIdentity] === this) }
-    fun release(): Boolean = owners.remove(directoryIdentity, this)
-
-    companion object {
-        private val owners = ConcurrentHashMap<String, AndroidPhysicalSpoolProcessOwner>()
-        fun acquire(directoryIdentity: String): AndroidPhysicalSpoolProcessOwner {
-            val owner = AndroidPhysicalSpoolProcessOwner(directoryIdentity)
-            if (owners.putIfAbsent(directoryIdentity, owner) != null) throw AndroidPhysicalSpoolBusy()
-            return owner
-        }
-    }
-}
 
 private class AndroidPhysicalSpoolFile(
     private val application: Application,
@@ -352,41 +335,21 @@ private class AndroidPhysicalSpoolFile(
     private val descriptor: FileDescriptor,
     private val stream: FileOutputStream,
     private val fileLock: FileLock,
-    private val processOwner: AndroidPhysicalSpoolProcessOwner,
+    processOwner: JcaPhysicalSpoolProcessOwner,
     private val native: LocalPhysicalSpoolNativeIdentity,
-    private var initializing: Boolean,
-    private val layout: PhysicalNativeLayoutV1,
+    initializing: Boolean,
+    layout: PhysicalNativeLayoutV1,
     private val filename: String,
-) : PhysicalSpoolFile {
-    private val mutex = ReentrantLock()
-    private val closed = AtomicBoolean(false)
-    private val retired = AtomicBoolean(false)
+) : AbstractJcaPhysicalSpoolFile(processOwner, layout, initializing) {
     private val processId = Process.myPid()
     private val processUid = Process.myUid()
     private val directory = namespace.allocationDirectory.file
     private val file = File(directory, filename)
-    private var cleanupResult: LocalPhysicalSpoolClose? = null
     private var closureUncertain = false
-    private val leaseDenials = ConcurrentHashMap<PhysicalSpoolLease, () -> Unit>()
 
-    override fun <T> access(block: () -> T): PhysicalSpoolAccess<T> {
-        if (closed.get() || retired.get()) return PhysicalSpoolAccess.Held
-        if (!mutex.tryLock()) return PhysicalSpoolAccess.Busy
-        // Full custody at the outermost access boundaries (and around every force); nested accesses
-        // and the IO chunks inside one access keep the in-process owner/lock/descriptor checks.
-        val outermost = mutex.holdCount == 1
-        return try {
-            if (outermost) current() else held()
-            val value = block()
-            if (outermost) current() else held()
-            PhysicalSpoolAccess.Value(value)
-        } catch (failure: Exception) {
-            if (failure is AndroidNativeFiles.ClosureUncertainException ||
-                failure.suppressed.any { it is AndroidNativeFiles.ClosureUncertainException }) closureUncertain = true
-            retired.set(true)
-            denyLeases()
-            PhysicalSpoolAccess.Held
-        } finally { mutex.unlock() }
+    override fun onAccessFailure(failure: Exception) {
+        if (failure is AndroidNativeFiles.ClosureUncertainException ||
+            failure.suppressed.any { it is AndroidNativeFiles.ClosureUncertainException }) closureUncertain = true
     }
 
     override fun initialize(bytes: ByteArray) {
@@ -410,52 +373,24 @@ private class AndroidPhysicalSpoolFile(
         force()
     }
 
-    override fun read(offset: Int, size: Int): ByteArray {
-        layout.range(offset, size)
-        return readRange(offset, size)
-    }
-
-    override fun readCatalogueEntries(firstSlot: Int, count: Int): ByteArray {
-        val offset = layout.catalogueEntryOffset(firstSlot, count)
-        return readRange(offset, count * LocalPhysicalJournalFormatV1.CELL_BYTES)
-    }
-
-    override fun readJournalCapacity(region: PhysicalJournalCapacityRegion): ByteArray {
-        check(layout == PhysicalNativeLayoutV1.JOURNAL)
-        return readRange(region.first.offset, region.byteLength)
-    }
-
-    private fun readRange(offset: Int, size: Int): ByteArray {
-        io()
-        check(!initializing)
-        val bytes = ByteArray(size)
-        var transferred = false
-        try {
-            var count = 0
-            while (count < size) {
-                held()
-                val read = Os.pread(descriptor, bytes, count, size - count, offset.toLong() + count)
-                check(read in 1..(size - count))
-                count += read
-            }
-            io()
-            transferred = true
-            return bytes
-        } finally { if (!transferred) bytes.fill(0) }
-    }
-
-    override fun overwrite(offset: Int, bytes: ByteArray) {
-        layout.range(offset, bytes.size, writable = true)
-        io()
-        check(!initializing)
+    override fun readBytesAt(bytes: ByteArray, offset: Long) {
         var count = 0
         while (count < bytes.size) {
             held()
-            val written = Os.pwrite(descriptor, bytes, count, bytes.size - count, offset.toLong() + count)
+            val read = Os.pread(descriptor, bytes, count, bytes.size - count, offset + count)
+            check(read in 1..(bytes.size - count))
+            count += read
+        }
+    }
+
+    override fun writeBytesAt(bytes: ByteArray, offset: Long) {
+        var count = 0
+        while (count < bytes.size) {
+            held()
+            val written = Os.pwrite(descriptor, bytes, count, bytes.size - count, offset + count)
             check(written in 1..(bytes.size - count))
             count += written
         }
-        io()
     }
 
     override fun force() {
@@ -466,11 +401,8 @@ private class AndroidPhysicalSpoolFile(
         current()
     }
 
-    /** IO inside an access already proven by [current] at its outermost boundary needs only [held]. */
-    private fun io() = if (mutex.isHeldByCurrentThread) held() else current()
-
     /** In-process ownership: owner registration, process identity, open descriptors and the exclusive lock. */
-    private fun held() {
+    override fun held() {
         processOwner.requireCurrent()
         check(!closed.get() && !retired.get() && !Thread.currentThread().isInterrupted &&
             Process.myPid() == processId && Process.myUid() == processUid)
@@ -481,7 +413,7 @@ private class AndroidPhysicalSpoolFile(
     }
 
     /** Full custody: [held] plus the named namespace, directory/file identity, owner, size and leaf census. */
-    private fun current() {
+    override fun current() {
         held()
         namespace.requireCurrent(application, processUid)
         check(native.directoryIdentity == namespace.identity)
@@ -509,59 +441,13 @@ private class AndroidPhysicalSpoolFile(
         androidSpoolEntries(directory, layout, filename, create = false)
     }
 
-    override fun capture(onRetirement: () -> Unit): PhysicalSpoolLease? {
-        var candidate: PhysicalSpoolLease? = null
-        var transferred = false
-        var failure: Throwable? = null
-        try {
-            val result = access {
-                val lease = object : PhysicalSpoolLease {
-                    private val released = AtomicBoolean(false)
-                    override fun release() { if (released.compareAndSet(false, true)) leaseDenials.remove(this) }
-                }
-                // Retain ownership before registration and before access constructs Value.
-                // Failure at either later step must release this exact memory registration.
-                candidate = lease
-                leaseDenials[lease] = onRetirement
-                lease
-            }
-            if (result is PhysicalSpoolAccess.Value) {
-                val lease = result.value
-                check(lease === candidate)
-                transferred = true
-                return lease
-            }
-            return null
-        } catch (caught: Throwable) {
-            failure = caught
-            throw caught
-        } finally {
-            if (!transferred) cleanupUntransferredPhysicalSpoolCapture(candidate, onRetirement, failure)
-        }
-    }
-
-    private fun denyLeases() {
-        leaseDenials.values.forEach { deny -> try { deny() } catch (_: Exception) { retired.set(true) } }
-    }
-
-    override fun close(): LocalPhysicalSpoolClose {
-        closed.set(true)
-        denyLeases()
-        mutex.lock() // ownership cleanup must wait for native calls; dispatch cancellation is not fencing
-        try {
-            cleanupResult?.let { return it }
-            if (leaseDenials.isNotEmpty()) return LocalPhysicalSpoolClose.HELD
-            var complete = !closureUncertain
-            complete = androidSpoolCleanup { if (fileLock.isValid) fileLock.release() } && complete
-            complete = androidSpoolCleanup { stream.close() } && complete
-            complete = androidSpoolCleanup { AndroidNativeFiles.close(descriptor) } && complete
-            complete = androidSpoolCleanup { AndroidNativeFiles.close(directoryDescriptor) } && complete
-            if (complete) complete = processOwner.release()
-            return (if (complete) LocalPhysicalSpoolClose.CLOSED else LocalPhysicalSpoolClose.HELD).also {
-                cleanupResult = it
-                if (!complete) retired.set(true)
-            }
-        } finally { mutex.unlock() }
+    override fun closeNativeResources(): Boolean {
+        var complete = !closureUncertain
+        complete = androidSpoolCleanup { if (fileLock.isValid) fileLock.release() } && complete
+        complete = androidSpoolCleanup { stream.close() } && complete
+        complete = androidSpoolCleanup { AndroidNativeFiles.close(descriptor) } && complete
+        complete = androidSpoolCleanup { AndroidNativeFiles.close(directoryDescriptor) } && complete
+        return complete
     }
 }
 

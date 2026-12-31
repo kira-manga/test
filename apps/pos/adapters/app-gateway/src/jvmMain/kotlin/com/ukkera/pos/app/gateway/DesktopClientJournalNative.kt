@@ -246,7 +246,7 @@ internal class DesktopClientJournalNative(
         val path = directory.resolve(name)
         createPrivateFile(path).use { channel ->
             writeAll(channel, bytes, 0)
-            channel.force(false)
+            channel.force(true)
         }
         syncDirectory(directory)
         val after = stamp(path)
@@ -273,7 +273,7 @@ internal class DesktopClientJournalNative(
             val prefix = readExact(owned, created.size.toInt())
             try { known(prefix.indices.all { prefix[it] == ciphertext[it] }) } finally { prefix.fill(0) }
             writeAll(owned, ciphertext, created.size.toInt())
-            owned.force(false)
+            owned.force(true)
         }
         syncDirectory(directory)
         val written = stamp(temporary)

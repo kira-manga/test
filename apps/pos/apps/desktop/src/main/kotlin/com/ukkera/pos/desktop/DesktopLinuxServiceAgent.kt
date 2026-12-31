@@ -101,7 +101,7 @@ internal object DesktopLinuxServiceAgent {
     private fun logFile(): Path = LinuxDesktopFiles.dataRoot().resolve("master-service.log")
 
     private fun systemdUserAvailable(): Boolean = runCatching {
-        val (code, _) = DesktopMacServiceAgent.runBoundedProcess(
+        val (code, _) = DesktopProcessRunner.runBoundedProcess(
             listOf("systemctl", "--user", "show-environment"),
             timeoutMillis = 5_000L,
             maxOutputChars = 256,
@@ -110,7 +110,7 @@ internal object DesktopLinuxServiceAgent {
     }.getOrDefault(false)
 
     private fun systemctl(vararg args: String): Pair<Int, String> =
-        DesktopMacServiceAgent.runBoundedProcess(
+        DesktopProcessRunner.runBoundedProcess(
             listOf("systemctl", "--user") + args,
             timeoutMillis = 35_000L,
             maxOutputChars = 400,
@@ -207,26 +207,74 @@ internal object DesktopLinuxServiceAgent {
         raw.decodeToString().split('\u0000').filter { it.isNotEmpty() }
     }.getOrDefault(emptyList())
 
+    /**
+     * Records the real `--service` daemon PID + start time when running outside `systemd --user`
+     * (no `INVOCATION_ID`), so `setsid` wrapper forks never leave an exited wrapper PID on disk.
+     */
+    internal fun recordCurrentServicePidIfDirectFallback() {
+        if (!Platform.isLinux() || !System.getenv("INVOCATION_ID").isNullOrBlank()) return
+        val current = ProcessHandle.current()
+        val startMillis = current.info().startInstant().orElse(null)?.toEpochMilli()
+            ?: System.currentTimeMillis()
+        runCatching {
+            LinuxDesktopFiles.writeAtomicOwnerOnlyFile(
+                pidFile(),
+                encodePidRecord(PidRecord(current.pid(), startMillis)),
+            )
+        }
+    }
+
+    internal fun clearCurrentServicePidIfMatching() {
+        if (!Platform.isLinux() || !System.getenv("INVOCATION_ID").isNullOrBlank()) return
+        val path = pidFile()
+        runCatching {
+            val raw = LinuxDesktopFiles.readOwnerOnlyRegularFileIfPresent(path, MAX_PID_FILE_BYTES) ?: return
+            val record = decodePidRecord(raw) ?: return
+            if (record.pid == ProcessHandle.current().pid()) {
+                Files.deleteIfExists(path)
+            }
+        }
+    }
+
     private fun startDirectFallback(command: List<String>) {
         if (isDirectFallbackAlive()) return
         val log = logFile()
         // Pre-create 0600 log file via O_NOFOLLOW | O_CLOEXEC | O_CREAT (verified fstat + ACL-free).
         LinuxDesktopFiles.prepareOwnerOnlyRegularFile(log)
-        val launchCommand = listOf("/usr/bin/setsid", "/bin/setsid")
+        val setsidPath = listOf("/usr/bin/setsid", "/bin/setsid")
             .firstOrNull { Files.isExecutable(Path.of(it)) }
-            ?.let { setsid -> listOf(setsid, "--") + command }
-            ?: command
+        val launchCommand = setsidPath?.let { setsid -> listOf(setsid, "--") + command } ?: command
         val process = ProcessBuilder(launchCommand)
             .redirectInput(ProcessBuilder.Redirect.from(File("/dev/null")))
             .redirectErrorStream(true)
             .redirectOutput(ProcessBuilder.Redirect.appendTo(log.toFile()))
             .start()
-        val startMillis = process.info().startInstant().orElse(null)?.toEpochMilli()
-            ?: System.currentTimeMillis()
-        LinuxDesktopFiles.writeAtomicOwnerOnlyFile(
-            pidFile(),
-            encodePidRecord(PidRecord(process.pid(), startMillis)),
-        )
+        if (setsidPath == null) {
+            // Direct child without setsid wrapper: Process.pid() is the actual --service daemon PID.
+            val startMillis = process.info().startInstant().orElse(null)?.toEpochMilli()
+                ?: System.currentTimeMillis()
+            LinuxDesktopFiles.writeAtomicOwnerOnlyFile(
+                pidFile(),
+                encodePidRecord(PidRecord(process.pid(), startMillis)),
+            )
+        } else {
+            // When launched via setsid from a process-group leader, setsid forks and exits while
+            // the grandchild --service records its own real PID via recordCurrentServicePidIfDirectFallback().
+            // If setsid exec'd directly without forking (process still alive and matches --service),
+            // record it once we confirm it did not fork away.
+            val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(1_500L)
+            while (System.nanoTime() < deadline) {
+                if (isDirectFallbackAlive()) return
+                Thread.sleep(50L)
+            }
+            val startMillis = process.info().startInstant().orElse(null)?.toEpochMilli()
+            if (startMillis != null && matchesOwnedServiceProcess(process.toHandle(), startMillis)) {
+                LinuxDesktopFiles.writeAtomicOwnerOnlyFile(
+                    pidFile(),
+                    encodePidRecord(PidRecord(process.pid(), startMillis)),
+                )
+            }
+        }
     }
 
     private fun stopDirectFallback() {

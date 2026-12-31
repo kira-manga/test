@@ -109,11 +109,11 @@ internal class SetupQuickStoreCoordinator(
         ) {
             ownerPassword.fill('\u0000')
         }
-        fun approveEmployeeEnrollment(reviewId: DomainId, headSecret: CharArray)
-        fun approveEmployeePolicy(reviewId: DomainId, headSecret: CharArray)
-        fun approveDeviceAdmission(reviewId: DomainId, headSecret: CharArray)
+        fun approveEmployeeEnrollment(reviewId: DomainId, headSecret: CharArray, managerAuthGate: SetupManagerAuthGate? = null)
+        fun approveEmployeePolicy(reviewId: DomainId, headSecret: CharArray, managerAuthGate: SetupManagerAuthGate? = null)
+        fun approveDeviceAdmission(reviewId: DomainId, headSecret: CharArray, managerAuthGate: SetupManagerAuthGate? = null)
         fun canOrchestrateLanDeviceAcceptLocked(): Boolean
-        fun runOrchestratedLanDeviceAccept(reviewId: DomainId, secret: CharArray)
+        fun runOrchestratedLanDeviceAccept(reviewId: DomainId, secret: CharArray, managerAuthGate: SetupManagerAuthGate? = null)
     }
 
     private var cachedQuickProfileLoaded = false
@@ -128,6 +128,14 @@ internal class SetupQuickStoreCoordinator(
     fun markCustodyMissingLocked() {
         cachedHasCustody = false
         cachedQuickProfileLoaded = true
+    }
+
+    /** Clears in-memory custody/profile cache on role reset so stale Master metadata cannot leak. */
+    fun clearCachedStateLocked() {
+        cachedQuickProfile = null
+        cachedHasCustody = false
+        cachedQuickProfileLoaded = false
+        quickProfileRefreshInFlight = false
     }
 
     fun saveHeadCustodyCached(
@@ -510,7 +518,7 @@ internal class SetupQuickStoreCoordinator(
             managerCredentials = managerCredentials,
             missingEvent = "approve_employee_enrollment_custody_missing",
             approveEvent = "approve_employee_enrollment_with_custody",
-        ) { secret -> host.approveEmployeeEnrollment(reviewId, secret) }
+        ) { secret, authGate -> host.approveEmployeeEnrollment(reviewId, secret, authGate) }
     }
 
     fun approveEmployeePolicyWithCustody(
@@ -523,7 +531,7 @@ internal class SetupQuickStoreCoordinator(
             managerCredentials = managerCredentials,
             missingEvent = "approve_employee_policy_custody_missing",
             approveEvent = "approve_employee_policy_with_custody",
-        ) { secret -> host.approveEmployeePolicy(reviewId, secret) }
+        ) { secret, authGate -> host.approveEmployeePolicy(reviewId, secret, authGate) }
     }
 
     fun approveDeviceAdmissionWithCustody(
@@ -536,12 +544,12 @@ internal class SetupQuickStoreCoordinator(
             managerCredentials = managerCredentials,
             missingEvent = "approve_device_custody_missing",
             approveEvent = "approve_device_with_custody",
-        ) { secret ->
+        ) { secret, authGate ->
             val canOrchestrateLanFastPath = withSetupLock(gate) { host.canOrchestrateLanDeviceAcceptLocked() }
             if (canOrchestrateLanFastPath) {
-                host.runOrchestratedLanDeviceAccept(reviewId, secret)
+                host.runOrchestratedLanDeviceAccept(reviewId, secret, authGate)
             } else {
-                host.approveDeviceAdmission(reviewId, secret)
+                host.approveDeviceAdmission(reviewId, secret, authGate)
             }
         }
     }
@@ -552,7 +560,7 @@ internal class SetupQuickStoreCoordinator(
         managerCredentials: LocalSetupManagerCredentials?,
         missingEvent: String,
         approveEvent: String,
-        onSecret: (CharArray) -> Unit,
+        onSecret: (CharArray, SetupManagerAuthGate?) -> Unit,
     ) {
         val verifier = managerAuthVerifier
         if (managerCredentials != null && verifier == null) {
@@ -565,53 +573,9 @@ internal class SetupQuickStoreCoordinator(
             withSetupLock(gate) { problemLocked(LocalSetupProblem.AUTHENTICATION_REFUSED) }
             return
         }
-        if (verifier != null) {
-            if (withSetupLock(gate) { isRetiringLocked() }) {
-                managerCredentials?.clear()
-                return
-            }
-            val job = scope.launch {
-                val authorized = try {
-                    verifier(requiredAction, managerCredentials)
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (failure: Throwable) {
-                    PosDiag.warn(
-                        "setup.coordinator",
-                        "custody_manager_auth_failed",
-                        fields = mapOf("reviewId" to reviewId.value, "action" to requiredAction.name),
-                        error = failure,
-                    )
-                    false
-                } finally {
-                    managerCredentials?.clear()
-                }
-                if (withSetupLock(gate) { isRetiringLocked() }) return@launch
-                if (!authorized) {
-                    PosDiag.warn(
-                        "setup.coordinator",
-                        "custody_manager_auth_denied",
-                        fields = mapOf("reviewId" to reviewId.value, "action" to requiredAction.name),
-                    )
-                    withSetupLock(gate) { problemLocked(LocalSetupProblem.AUTHENTICATION_REFUSED) }
-                    return@launch
-                }
-                executeWithCustodySecret(reviewId, missingEvent, approveEvent, onSecret)
-            }
-            job.invokeOnCompletion { managerCredentials?.clear() }
-            return
-        }
-        executeWithCustodySecret(reviewId, missingEvent, approveEvent, onSecret)
-    }
-
-    private fun executeWithCustodySecret(
-        reviewId: DomainId,
-        missingEvent: String,
-        approveEvent: String,
-        onSecret: (CharArray) -> Unit,
-    ) {
         val secret = headCustody.readHeadSecretCopy()
         if (secret == null) {
+            managerCredentials?.clear()
             PosDiag.warn("setup.coordinator", missingEvent, fields = mapOf("reviewId" to reviewId.value))
             withSetupLock(gate) {
                 markCustodyMissingLocked()
@@ -619,11 +583,66 @@ internal class SetupQuickStoreCoordinator(
             }
             return
         }
-        PosDiag.info("setup.coordinator", approveEvent, fields = mapOf("reviewId" to reviewId.value))
+        val authGate = if (verifier != null) {
+            val ownedCredentials = managerCredentials?.let { creds ->
+                try {
+                    LocalSetupManagerCredentials(creds.login, creds.copyPassword())
+                } finally {
+                    creds.clear()
+                }
+            }
+            SetupManagerAuthGate(
+                verifyBlock = {
+                    val authorized = try {
+                        verifier(requiredAction, ownedCredentials)
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (failure: Throwable) {
+                        PosDiag.warn(
+                            "setup.coordinator",
+                            "custody_manager_auth_failed",
+                            fields = mapOf("reviewId" to reviewId.value, "action" to requiredAction.name),
+                            error = failure,
+                        )
+                        false
+                    } finally {
+                        ownedCredentials?.clear()
+                    }
+                    if (!continueWork()) return@SetupManagerAuthGate false
+                    if (!authorized) {
+                        PosDiag.warn(
+                            "setup.coordinator",
+                            "custody_manager_auth_denied",
+                            fields = mapOf("reviewId" to reviewId.value, "action" to requiredAction.name),
+                        )
+                        withSetupLock(gate) { problemLocked(LocalSetupProblem.AUTHENTICATION_REFUSED) }
+                        return@SetupManagerAuthGate false
+                    }
+                    PosDiag.info("setup.coordinator", approveEvent, fields = mapOf("reviewId" to reviewId.value))
+                    true
+                },
+                clearBlock = { ownedCredentials?.clear() },
+            )
+        } else {
+            PosDiag.info("setup.coordinator", approveEvent, fields = mapOf("reviewId" to reviewId.value))
+            null
+        }
         try {
-            onSecret(secret)
+            onSecret(secret, authGate)
         } finally {
             secret.fill('\u0000')
         }
     }
+}
+
+/**
+ * Serialized Manager authorization gate executed inside `start()` prior to any custody-backed
+ * native approval mutation. Guarantees credential wiping on all outcomes.
+ */
+internal class SetupManagerAuthGate(
+    private val verifyBlock: suspend () -> Boolean,
+    private val clearBlock: () -> Unit,
+) {
+    suspend fun verify(): Boolean = verifyBlock()
+    fun clear() = clearBlock()
 }

@@ -46,7 +46,7 @@ public data class LocalBulkOpeningSliceInputV1(
 ) {
     init {
         quantity.requirePositive()
-        require(ownedValue.currency == Currency.EGP && ownedValue.minor >= 0L)
+        require(ownedValue.minor >= 0L)
         require(disposition == LocalReceiptDisposition.RELEASED || disposition == LocalReceiptDisposition.QUARANTINE)
         require((serialId == null) == (serialCode == null))
     }
@@ -1303,9 +1303,11 @@ private fun evaluateRecordChunkOutcome(
         ) {
             return refuse(LocalBulkOpeningRefusalV1.RECEIPT_VERIFICATION_FAILED, "Receipt slice mismatch on ${slice.sourceId.value}")
         }
-        verifiedMinor += expectedVal.minor
+        verifiedMinor = checkedAddNonNegative(verifiedMinor, expectedVal.minor)
+            ?: return refuse(LocalBulkOpeningRefusalV1.RECEIPT_VERIFICATION_FAILED, "Receipt total value overflow")
     }
-    val committedValue = Money(Currency.EGP, verifiedMinor)
+    val chunkCurrency = expectedChunkView.slices.firstOrNull()?.ownedValue?.currency ?: nextReady.chunkTotalValue.currency
+    val committedValue = Money(chunkCurrency, verifiedMinor)
     if (committedValue != nextReady.chunkTotalValue) {
         return refuse(LocalBulkOpeningRefusalV1.RECEIPT_VERIFICATION_FAILED, "Receipt total value mismatch")
     }
@@ -1405,6 +1407,32 @@ public class LocalBulkOpeningCommandHandler(
         val costReq = bulkOpeningCostRequirement(context.scope, req)
         val resources = bulkOpeningResources(request, context.originalActorId)
         val planSources = if (request is LocalBulkOpeningRequestV1.PlanBatch) {
+            val allSourceIds = request.slices.mapTo(HashSet(request.slices.size)) { it.sourceId }
+            val allSerialIds = request.slices.mapNotNullTo(HashSet()) { it.serialId }
+            val allSerialCodes = request.slices.mapNotNullTo(HashSet()) { it.serialCode }
+            val allSkuIds = request.slices.mapTo(HashSet()) { it.skuId }
+            val chunkIndexBySource = request.slices
+                .sortedWith(compareBy({ it.allocationId.value }, { it.sourceId.value }))
+                .mapIndexed { idx, slice -> slice.sourceId to (idx / ResumableBulkOpeningPlanner.MAX_POSITIVE_SLICES_PER_CHUNK) }
+                .toMap()
+            val allLineIds = request.slices.mapNotNullTo(HashSet(request.slices.size)) { slice ->
+                chunkIndexBySource[slice.sourceId]?.let { chunkIdx ->
+                    productionStockEventId("opening-batch-line", "${request.batchId.value}/$chunkIdx/${slice.sourceId.value}")
+                }
+            }
+            val anyPendingSliceConflict = findBulkOpeningSliceConflictOwner(
+                view = view,
+                sourceIds = allSourceIds,
+                lineIds = allLineIds,
+                serialIds = allSerialIds,
+                serialCodes = allSerialCodes,
+                excludeBatchId = request.batchId,
+            ) != null
+            val anyPendingFirstEntryConflict = allSkuIds.isNotEmpty() && findBulkOpeningSliceConflictOwner(
+                view = view,
+                firstEntrySkuIds = allSkuIds,
+                excludeBatchId = request.batchId,
+            ) != null
             loadPlanSources(
                 scope = context.scope,
                 request = request,
@@ -1428,17 +1456,17 @@ public class LocalBulkOpeningCommandHandler(
                         lotId = slice.lotId,
                         serialId = slice.serialId,
                         serialCode = slice.serialCode,
-                    ) || findBulkOpeningSliceConflictOwner(
+                    ) || (anyPendingSliceConflict && findBulkOpeningSliceConflictOwner(
                         view = view,
                         sourceIds = setOf(slice.sourceId),
                         lineIds = setOfNotNull(lineId),
                         serialIds = setOfNotNull(slice.serialId),
                         serialCodes = setOfNotNull(slice.serialCode),
                         excludeBatchId = request.batchId,
-                    ) != null
+                    ) != null)
                 },
                 hasPlannedFirstEntryConflict = { skuId ->
-                    findBulkOpeningSliceConflictOwner(
+                    anyPendingFirstEntryConflict && findBulkOpeningSliceConflictOwner(
                         view = view,
                         firstEntrySkuIds = setOf(skuId),
                         excludeBatchId = request.batchId,

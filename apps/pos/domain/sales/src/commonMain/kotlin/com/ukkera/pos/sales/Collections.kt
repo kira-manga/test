@@ -721,8 +721,7 @@ private fun sameAllocations(first: List<com.ukkera.pos.inventory.StockAllocation
     first.size == second.size && first.associateBy { it.allocationId } == second.associateBy { it.allocationId }
 
 private fun sameQuote(first: PricingSnapshot, second: PricingSnapshot): Boolean =
-    first.snapshotId == second.snapshotId && first.revision == second.revision && first.profile == second.profile &&
-        first.payable == second.payable && first.components == second.components && first.lines == second.lines
+    StoredPricingSnapshotCodec.sameSnapshot(first, second)
 
 /** Immutable matrix: component rows and original tender columns each conserve exactly. */
 private fun allocateOriginalTenders(quote: PricingSnapshot, payments: List<PaymentRecord>): List<OriginalComponentTenderAllocation> {

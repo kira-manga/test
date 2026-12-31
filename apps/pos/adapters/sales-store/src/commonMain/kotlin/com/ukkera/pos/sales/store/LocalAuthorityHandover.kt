@@ -425,9 +425,10 @@ internal fun proposeAuthorityHandover(
                 updatedAt = recordedAt,
             )
             val others = view.delegates.filterNot { it.delegateActorId == request.delegateActorId }
+            if (others.size >= 64) return authorityRefuse("delegate_capacity_exceeded")
             val next = view.copy(
                 revision = view.revision.next(),
-                delegates = (others + updatedDelegate).takeLast(64),
+                delegates = others + updatedDelegate,
                 updatedAt = recordedAt,
             )
             applyView(row.stored.revision, next)
@@ -437,6 +438,7 @@ internal fun proposeAuthorityHandover(
             if (request.purposeTag.isBlank() || request.purposeTag.length > 64) return authorityRefuse("evidence_purpose_required")
             val existing = view.attestedEvidence.find { it.ref.evidenceId == request.evidenceRef.evidenceId }
             if (existing != null && existing.ref != request.evidenceRef) return authorityRefuse("IDENTITY_CONFLICT")
+            if (existing == null && view.attestedEvidence.size >= 256) return authorityRefuse("evidence_capacity_exceeded")
             val nextEvidence = if (existing != null) view.attestedEvidence else (
                 view.attestedEvidence + LocalAttestedRecoveryEvidenceV1(
                     ref = request.evidenceRef,
@@ -444,12 +446,12 @@ internal fun proposeAuthorityHandover(
                     attestedBy = actorId,
                     attestedAt = recordedAt,
                 )
-            ).takeLast(256)
+            )
             applyView(row.stored.revision, view.copy(revision = view.revision.next(), attestedEvidence = nextEvidence, updatedAt = recordedAt))
         }
         is LocalAuthorityHandoverRequestV1.PreparePlannedHandover -> {
             val (row, view) = requireExisting(request.expectedRevision) ?: return authorityRefuse("authority_revision_conflict")
-            if (!hasActiveDelegate(view, request.proposal.approvingActorId)) {
+            if (request.proposal.approvingActorId != actorId || !hasActiveDelegate(view, request.proposal.approvingActorId)) {
                 return authorityRefuse("named_recovery_delegate_required")
             }
             val machine = AuthorityLifecycleMachine(durableEvidenceVerifier(scope.branchId, view.attestedEvidence), UnqualifiedPhysicalRecoveryGate)
@@ -481,7 +483,10 @@ internal fun proposeAuthorityHandover(
             if (existingSeal != null && existingSeal.ref != request.proposal.sealRecord) {
                 return authorityRefuse("IDENTITY_CONFLICT")
             }
-            val nextEvidence = if (existingSeal != null) view.attestedEvidence else (view.attestedEvidence + sealAttestation).takeLast(256)
+            if (existingSeal == null && view.attestedEvidence.size >= 256) {
+                return authorityRefuse("evidence_capacity_exceeded")
+            }
+            val nextEvidence = if (existingSeal != null) view.attestedEvidence else view.attestedEvidence + sealAttestation
             applyView(
                 row.stored.revision,
                 view.copy(
@@ -515,7 +520,7 @@ internal fun proposeAuthorityHandover(
         }
         is LocalAuthorityHandoverRequestV1.IssueEmergency -> {
             val (row, view) = requireExisting(request.expectedRevision) ?: return authorityRefuse("authority_revision_conflict")
-            if (!hasActiveDelegate(view, request.proposal.approvingActorId)) {
+            if (request.proposal.approvingActorId != actorId || !hasActiveDelegate(view, request.proposal.approvingActorId)) {
                 return authorityRefuse("named_recovery_delegate_required")
             }
             val machine = AuthorityLifecycleMachine(durableEvidenceVerifier(scope.branchId, view.attestedEvidence), UnqualifiedPhysicalRecoveryGate)
@@ -567,18 +572,21 @@ internal fun proposeAuthorityHandover(
                 registeredBy = actorId,
                 registeredAt = recordedAt,
             )
+            if (view.returningDevices.size >= 64) {
+                return authorityRefuse("returning_device_capacity_exceeded")
+            }
             applyView(
                 row.stored.revision,
                 view.copy(
                     revision = view.revision.next(),
-                    returningDevices = (view.returningDevices + record).takeLast(64),
+                    returningDevices = view.returningDevices + record,
                     updatedAt = recordedAt,
                 ),
             )
         }
         is LocalAuthorityHandoverRequestV1.ResolveOldDeviceDivergence -> {
             val (row, view) = requireExisting(request.expectedRevision) ?: return authorityRefuse("authority_revision_conflict")
-            if (!hasActiveDelegate(view, request.approvingDelegateActorId)) {
+            if (request.approvingDelegateActorId != actorId || !hasActiveDelegate(view, request.approvingDelegateActorId)) {
                 return authorityRefuse("named_recovery_delegate_required")
             }
             if (request.resolutionNote.isBlank() || request.resolutionNote.length > 256) {
@@ -661,10 +669,9 @@ public class LocalAuthorityHandoverReadHandler : MasterReadHandler {
         val binding = ActionBinding(query.recordId, Revision(0), context.semanticDigest, null, "authority.handover.read")
         val required = listOf(
             AuthorizationRequirement(
-                Permission(SecurityAction.ORDER_READ, PermissionVerb.PERFORM),
+                Permission(SecurityAction.DEVICE_ADMINISTRATION, PermissionVerb.PERFORM),
                 context.scope,
                 binding,
-                owner = OwnerConstraint.OwnerPrivate(context.actorId),
             ),
         )
         return object : PreparedRead() {

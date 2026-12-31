@@ -139,11 +139,11 @@ class Wave4HardeningTest {
                 override fun activeOperationalTargetLocked(): SetupQuickStoreCoordinator.OperationalTargetHandle? = null
                 override suspend fun presentInstallationResult(outcome: LocalMasterInstallationOutcome) = Unit
                 override suspend fun attachReopenedCohostClient(): Boolean = false
-                override fun approveEmployeeEnrollment(reviewId: DomainId, headSecret: CharArray) = Unit
-                override fun approveEmployeePolicy(reviewId: DomainId, headSecret: CharArray) = Unit
-                override fun approveDeviceAdmission(reviewId: DomainId, headSecret: CharArray) = Unit
+                override fun approveEmployeeEnrollment(reviewId: DomainId, headSecret: CharArray, managerAuthGate: SetupManagerAuthGate?) = Unit
+                override fun approveEmployeePolicy(reviewId: DomainId, headSecret: CharArray, managerAuthGate: SetupManagerAuthGate?) = Unit
+                override fun approveDeviceAdmission(reviewId: DomainId, headSecret: CharArray, managerAuthGate: SetupManagerAuthGate?) = Unit
                 override fun canOrchestrateLanDeviceAcceptLocked(): Boolean = false
-                override fun runOrchestratedLanDeviceAccept(reviewId: DomainId, secret: CharArray) = Unit
+                override fun runOrchestratedLanDeviceAccept(reviewId: DomainId, secret: CharArray, managerAuthGate: SetupManagerAuthGate?) = Unit
             },
         )
 

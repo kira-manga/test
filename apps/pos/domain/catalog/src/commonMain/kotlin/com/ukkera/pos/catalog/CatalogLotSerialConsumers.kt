@@ -6,6 +6,7 @@ import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.OperationId
 import com.ukkera.pos.types.Quantity
 import com.ukkera.pos.types.UtcInstant
+import com.ukkera.pos.types.pow10
 
 /**
  * Lot/expiry/quarantine/FEFO and serial identity purchase->sale->return catalog consumers (#139 / LF-CAT-05, LF-CAT-06).
@@ -135,7 +136,31 @@ public object CatalogLotConsumer {
         }
         val excluded = linkedMapOf<DomainId, LotConsumerFailure>()
         val eligible = mutableListOf<CatalogLotStockRecord>()
-        for (lot in lots.filter { it.skuId == skuId }) {
+        val seenLotIds = HashSet<DomainId>()
+        var expectedWarehouseId: DomainId? = null
+        for (lot in lots) {
+            if (lot.skuId != skuId) continue
+            if (!seenLotIds.add(lot.lotId)) {
+                return FefoSelectionResult.Rejected(
+                    LotConsumerFailure.INVALID_QUANTITY,
+                    detail = "Duplicate lotId ${lot.lotId} in FEFO lot input for SKU $skuId",
+                )
+            }
+            if (expectedWarehouseId == null) {
+                expectedWarehouseId = lot.warehouseId
+            } else if (lot.warehouseId != expectedWarehouseId) {
+                return FefoSelectionResult.Rejected(
+                    LotConsumerFailure.INVALID_QUANTITY,
+                    detail = "FEFO lot selection requires uniform warehouseId across lots for SKU $skuId",
+                )
+            }
+            val avail = lot.availableUnreservedBaseQuantity
+            if (avail.unitId != sku.baseUnitId || avail.scale != sku.quantityScale || avail.scaled < 0L) {
+                return FefoSelectionResult.Rejected(
+                    LotConsumerFailure.INVALID_QUANTITY,
+                    detail = "Lot ${lot.lotId} quantity unit/scale does not match SKU $skuId base unit/scale",
+                )
+            }
             when {
                 lot.status == LotStatus.RECALLED || lot.status == LotStatus.BLOCKED ->
                     excluded[lot.lotId] = LotConsumerFailure.LOT_RECALLED_OR_BLOCKED
@@ -145,7 +170,7 @@ public object CatalogLotConsumer {
                     excluded[lot.lotId] = LotConsumerFailure.EXPIRY_REQUIRED_BUT_MISSING
                 lot.expiryAt != null && lot.expiryAt <= at ->
                     excluded[lot.lotId] = LotConsumerFailure.LOT_EXPIRED
-                lot.availableUnreservedBaseQuantity.scaled > 0L -> eligible += lot
+                avail.scaled > 0L -> eligible += lot
             }
         }
         eligible.sortWith(compareBy<CatalogLotStockRecord>({ it.expiryAt == null }, { it.expiryAt }, { it.lotId.value }))
@@ -282,6 +307,9 @@ public object CatalogSerialConsumer {
         saleOperationId: OperationId,
         soldAt: UtcInstant,
     ): SerialTransitionResult {
+        if (provenance.company != catalog.definition.scope) {
+            return SerialTransitionResult.Rejected(SerialConsumerFailure.WRONG_COMPANY, "Serial company mismatch")
+        }
         val sku = catalog.index.skus[provenance.skuId]
         if (sku == null || !isSellable(catalog.index, sku)) {
             return SerialTransitionResult.Rejected(SerialConsumerFailure.SKU_NOT_FOUND_OR_UNSELLABLE, "SKU ${provenance.skuId} is unsellable")
@@ -324,11 +352,5 @@ public object CatalogSerialConsumer {
                 returnedAt = returnedAt,
             ),
         )
-    }
-
-    private fun pow10(scale: Int): Long {
-        var acc = 1L
-        repeat(scale) { acc *= 10L }
-        return acc
     }
 }

@@ -12,112 +12,49 @@ import java.awt.Window
  * Master or prove native database/key/transport retirement. Trusted dependencies supply those
  * owners separately; the default application remains unconfigured.
  */
-class DesktopAppHost private constructor(composition: Composition) : AutoCloseable {
-    val runtime: UkkeraRuntime = composition.runtime
-    private val reports = composition.reports
-    private val documents = composition.documents
-    private var reportBinding: AutoCloseable? = null
-    private var documentBinding: AutoCloseable? = null
-    private var bindingOwner: Any? = null
-    private var closed = false
-    private var closing = false
-    private var reportOwnerRetired = false
-    private var documentOwnerRetired = false
+class DesktopAppHost private constructor(
+    private val core: LocalPresentationHostCore<DesktopLocalBranchReportFiles, DesktopLocalPurchasingDocumentFiles>,
+) : AutoCloseable {
+    val runtime: UkkeraRuntime get() = core.runtime
 
     constructor(dependencies: AppDependencies) : this(compose(dependencies))
 
     /** Only disposal of the exact current window attachment can release its bindings. */
     fun bind(window: Window): AutoCloseable {
-        check(EventQueue.isDispatchThread() && !closed)
+        check(EventQueue.isDispatchThread() && !core.closed)
         val owner = Any()
-        var attaching = false
-        try {
-            endBindings()
-            bindingOwner = owner
-            attaching = true
-            reportBinding = reports?.bind(window)
-            documentBinding = documents?.bind(window)
-        } catch (failure: Throwable) {
-            val cleanup = LocalSessionCleanup()
-            cleanup.attempt { throw failure }
-            // endBindings already attempted both old peers. Retain a failed old
-            // holder without repeating that close; release any newly bound peers.
-            if (attaching) cleanup.attempt { endBindings() }
-            cleanup.attempt { runtime.lock(runtime.navigator.token()) }
-            cleanup.throwIfFailed()
-            throw failure
-        }
+        core.bind(
+            owner = owner,
+            bindReports = { it.bind(window) },
+            bindDocuments = { it.bind(window) },
+            bindDocumentsFirst = false,
+        )
         return AutoCloseable {
             check(EventQueue.isDispatchThread())
-            if (bindingOwner === owner) endBindings()
+            core.endBindingsIfOwner(owner)
         }
-    }
-
-    private fun endBindings() {
-        val cleanup = LocalSessionCleanup()
-        cleanup.attempt { reportBinding?.close(); reportBinding = null }
-        cleanup.attempt { documentBinding?.close(); documentBinding = null }
-        if (reportBinding == null && documentBinding == null) bindingOwner = null
-        cleanup.throwIfFailed()
     }
 
     override fun close() {
-        check(EventQueue.isDispatchThread() && !closing)
-        closed = true // Fence new presentation before attempting independent negative cleanup.
-        closing = true
-        try {
-            val cleanup = LocalSessionCleanup()
-            cleanup.attempt { endBindings() }
-            cleanup.attempt { runtime.close() }
-            if (!reportOwnerRetired) cleanup.attempt {
-                reports?.close()
-                reportOwnerRetired = true
-            }
-            if (!documentOwnerRetired) cleanup.attempt {
-                documents?.close()
-                documentOwnerRetired = true
-            }
-            // Failed holders remain for an explicit retry; returned peers are not reopened.
-            cleanup.throwIfFailed()
-        } finally { closing = false }
+        check(EventQueue.isDispatchThread() && !core.closing)
+        core.close(closeRuntimeFirst = true)
     }
 
-    private data class Composition(
-        val runtime: UkkeraRuntime,
-        val reports: DesktopLocalBranchReportFiles?,
-        val documents: DesktopLocalPurchasingDocumentFiles?,
-    )
-
     private companion object {
-        fun compose(dependencies: AppDependencies): Composition {
-            require(dependencies.platform.family == PlatformFamily.DESKTOP)
-            var reports: DesktopLocalBranchReportFiles? = null
-            var documents: DesktopLocalPurchasingDocumentFiles? = null
-            try {
-                if (dependencies.branchReportFiles === UnavailableLocalBranchReportFiles)
-                    reports = DesktopLocalBranchReportFiles(if (dependencies.compositionMode == LocalSetupCompositionMode.TRAINING)
-                        DesktopLocalBranchReportStorageV1.TRAINING else DesktopLocalBranchReportStorageV1.LIVE)
-                if (dependencies.documentFiles === UnavailableLocalPurchasingDocumentFiles)
-                    documents = DesktopLocalPurchasingDocumentFiles()
-                val routeCheckpointStore = if (
-                    dependencies.compositionMode == LocalSetupCompositionMode.LIVE &&
-                    dependencies.routeCheckpointStore === NoOpPrivateRouteCheckpointStore
-                ) DesktopPrivateRouteCheckpointStore() else dependencies.routeCheckpointStore
-                val runtime = UkkeraRuntime(dependencies.copy(
-                    branchReportFiles = reports ?: dependencies.branchReportFiles,
-                    documentFiles = documents ?: dependencies.documentFiles,
-                    routeCheckpointStore = routeCheckpointStore,
-                    mediaLoader = dependencies.mediaLoader,
-                ))
-                return Composition(runtime, reports, documents)
-            } catch (failure: Throwable) {
-                val cleanup = LocalSessionCleanup()
-                cleanup.attempt { throw failure }
-                cleanup.attempt { reports?.close() }
-                cleanup.attempt { documents?.close() }
-                cleanup.throwIfFailed()
-                throw failure
-            }
-        }
+        fun compose(
+            dependencies: AppDependencies,
+        ): LocalPresentationHostCore<DesktopLocalBranchReportFiles, DesktopLocalPurchasingDocumentFiles> =
+            composeLocalPresentationHost(
+                dependencies = dependencies,
+                expectedFamily = PlatformFamily.DESKTOP,
+                createReports = { mode ->
+                    DesktopLocalBranchReportFiles(
+                        if (mode == LocalSetupCompositionMode.TRAINING) DesktopLocalBranchReportStorageV1.TRAINING
+                        else DesktopLocalBranchReportStorageV1.LIVE,
+                    )
+                },
+                createDocuments = ::DesktopLocalPurchasingDocumentFiles,
+                createRouteCheckpointStore = ::DesktopPrivateRouteCheckpointStore,
+            )
     }
 }

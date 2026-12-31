@@ -42,8 +42,6 @@ import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import com.ukkera.pos.app.AppDependencies
 import com.ukkera.pos.app.DesktopAppHost
-import com.ukkera.pos.app.LocalLanConnectionBannerState
-import com.ukkera.pos.app.LocalLanConnectionBannerStatus
 import com.ukkera.pos.app.PlatformCapabilities
 import com.ukkera.pos.app.PlatformFamily
 import com.ukkera.pos.app.UkkeraApp
@@ -55,9 +53,9 @@ import com.ukkera.pos.app.resources.*
 import com.ukkera.pos.app.setup.LocalEntryScreen
 import com.ukkera.pos.app.setup.LocalSetupConnectionPhase
 import com.ukkera.pos.app.setup.LocalSetupConnectionScreen
-import com.ukkera.pos.app.setup.LocalSetupLanRole
-import com.ukkera.pos.app.setup.LocalSetupLanStatus
 import com.ukkera.pos.app.setup.LocalSetupScreen
+import com.ukkera.pos.app.setup.defaultAppLanguageForTag
+import com.ukkera.pos.app.setup.toLanConnectionBannerState
 import com.ukkera.pos.app.ui.AppLanguage
 import com.ukkera.pos.app.ui.BrandTeal
 import com.ukkera.pos.app.ui.CanvasBg
@@ -212,11 +210,7 @@ internal fun runUkkeraDesktop(dependencies: AppDependencies, args: Array<String>
     )
 
 internal fun defaultDesktopLanguage(): AppLanguage =
-    if (java.util.Locale.getDefault().language.equals("ar", ignoreCase = true)) {
-        AppLanguage.ARABIC
-    } else {
-        AppLanguage.ENGLISH
-    }
+    defaultAppLanguageForTag(java.util.Locale.getDefault().toLanguageTag())
 
 private fun runUkkeraDesktopShell(
     args: Array<String>,
@@ -517,21 +511,14 @@ private fun DesktopReadyShell(
         DesktopEntryRoute.EMPLOYEE -> {
             val setupController = remember(composition) { composition?.setup() }
             val desktopLan = setupController?.state?.collectAsState()?.value?.lan
-            val clientBanner = when {
-                desktopLan?.role != LocalSetupLanRole.CLIENT -> LocalLanConnectionBannerState()
-                desktopLan.status == LocalSetupLanStatus.CONNECTING -> LocalLanConnectionBannerState(
-                    LocalLanConnectionBannerStatus.RECONNECTING, desktopLan.endpoint?.address, desktopLan.endpoint?.port)
-                desktopLan.status == LocalSetupLanStatus.UNAVAILABLE -> LocalLanConnectionBannerState(
-                    LocalLanConnectionBannerStatus.OFFLINE, desktopLan.endpoint?.address, desktopLan.endpoint?.port)
-                else -> LocalLanConnectionBannerState()
-            }
             UkkeraApp(
                 runtime,
                 onExitRequest = { choose(DesktopEntryRoute.CHOICE) },
                 onLocalSetupRequest = { choose(DesktopEntryRoute.SETUP) },
                 onMasterServiceRequest = composition?.let { { trainingSlot = null; choose(DesktopEntryRoute.MASTER) } },
-                lanConnectionBanner = clientBanner,
+                lanConnectionBanner = desktopLan.toLanConnectionBannerState(),
                 onRetryLanReconnect = setupController?.let { ctrl -> { ctrl.recoverLanClient() } },
+                localSetupController = setupController,
             )
         }
     }

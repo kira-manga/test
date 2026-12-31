@@ -122,18 +122,9 @@ internal fun foodCheckForms(access: GatewayAccess, body: LocalFoodUiBody.Check):
                 it.fulfillment == LocalFoodFulfillment.NOT_HANDED_OVER && it.preparation in setOf(LocalFoodPreparation.NOT_SENT,
                 LocalFoodPreparation.QUEUED, LocalFoodPreparation.PREPARING, LocalFoodPreparation.READY)
         }, extra = listOf(foodReasonField()))
-        if (order.portionCount > 0 && (order.collectionId == null || body.financial != null))
-            foodOfferSelectionForm(access, order.orderId, order.orderStorageRevision, body.financial)?.let { result += it }
     } else if ((order.collectionId == null || body.financial != null) && access.allow(LocalAction.FOOD_CANCEL_HANDOFF, order.orderId)) result += form(LocalAction.FOOD_CANCEL_HANDOFF,
         base + idField(LocalField.HANDOFF_ID, order.handoffId) + foodHandoffFinancialFields(body.financial), foodHandoffNotice())
     return result
-}
-
-/** The UI fills the read-only recipient only after an actual eligible-recipient selection. */
-internal fun foodOfferSelectionForm(access: GatewayAccess, orderId: DomainId, revision: Revision,
-    financial: LocalFoodUiFinancial? = null): LocalActionForm? {
-    // Hidden while backend handoff-offer hold remains in place so waiters never see a dead form.
-    return null
 }
 
 internal fun foodHandoffFinancialFields(value: LocalFoodUiFinancial?): List<LocalFormField> = value?.let {

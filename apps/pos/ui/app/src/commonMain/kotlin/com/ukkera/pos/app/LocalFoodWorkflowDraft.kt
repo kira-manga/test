@@ -333,8 +333,5 @@ internal fun LocalFormDraft.foodServingCount(): Int? {
 internal fun LocalDraftValue.foodServingCount(): Int? = normalizeLocalNumber(text)
     .singleOrNull()?.takeIf { it in '1'..'8' }?.let { it - '0' }
 
-internal fun foodFixedDecimal(scaled: Long, scale: Int): String {
-    val signed = scaled.toString()
-    val digits = signed.removePrefix("-").padStart(scale + 1, '0')
-    return (if (signed.startsWith('-')) "-" else "") + if (scale == 0) digits else digits.dropLast(scale) + "." + digits.takeLast(scale)
-}
+internal fun foodFixedDecimal(scaled: Long, scale: Int): String =
+    com.ukkera.pos.app.ui.formatFixedDecimal(scaled, scale)

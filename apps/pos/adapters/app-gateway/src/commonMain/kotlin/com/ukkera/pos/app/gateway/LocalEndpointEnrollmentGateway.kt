@@ -20,12 +20,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
@@ -96,9 +92,9 @@ public class LocalEndpointEnrollmentGateway private constructor(
             else offerings == null && enrollmentConnections == null)
     }
     private val closed = MutableStateFlow(false)
-    private val busy = MutableStateFlow(false)
     private val workJob = SupervisorJob()
     private val work = CoroutineScope(workJob + dispatcher)
+    private val worker = SingleFlightOwnedWorker(work, closed, "gateway.enroll", maxConcurrent = 1)
 
     override public suspend fun status(): LocalEnrollmentStatus = try {
         credentials.requests.withLock { snapshot { state ->
@@ -262,33 +258,12 @@ public class LocalEndpointEnrollmentGateway private constructor(
         credentials.replace(before.revision, next) == JournalWrite.DURABLE
 
     /** Cancellation of a screen only cancels delivery, not the already durably staged ceremony. */
-    private suspend fun ownedCall(password: CharArray?, block: suspend () -> LocalEnrollmentResult): LocalEnrollmentResult {
-        val replies = Channel<LocalEnrollmentResult>(1)
-        var started = false
-        var admitted = false
-        try {
-            currentCoroutineContext().ensureActive()
-            if (closed.value || !busy.compareAndSet(false, true)) return LocalEnrollmentResult.Unresolved
-            admitted = true
-            val job = work.launch {
-                val result = try { block() }
-                catch (cancelled: CancellationException) { throw cancelled }
-                catch (e: Exception) {
-                    PosDiag.warn("gateway.enroll", "owned_call_exception", error = e)
-                    LocalEnrollmentResult.Unresolved
-                }
-                replies.trySend(result)
-            }
-            started = true
-            job.invokeOnCompletion { password?.fill('\u0000'); busy.value = false; replies.close() }
-            return replies.receive()
-        } catch (cancelled: CancellationException) { throw cancelled }
-        catch (failure: Exception) { logGatewayException("gateway.enrollment", "ownedCall", failure); return LocalEnrollmentResult.Unresolved }
-        finally {
-            replies.cancel()
-            if (!started) { password?.fill('\u0000'); if (admitted) busy.value = false }
-        }
-    }
+    private suspend fun ownedCall(password: CharArray?, block: suspend () -> LocalEnrollmentResult): LocalEnrollmentResult =
+        worker.run(
+            unavailable = { LocalEnrollmentResult.Unresolved },
+            finished = { password?.fill('\u0000') },
+            block = block,
+        )
 
     public fun close() { if (closed.compareAndSet(false, true)) work.cancel() }
 

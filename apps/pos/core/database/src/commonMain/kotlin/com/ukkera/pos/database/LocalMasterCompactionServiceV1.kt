@@ -116,6 +116,7 @@ internal data class CompactionInspectionSnapshotV1(
     val status: LocalMasterCompactionStatusV1,
     val eligibility: CompactionEligibilityWindowV1,
     val journalBounds: Pair<Long, Long>?,
+    val recoveryAdmission: RecoveryAdmissionState?,
 )
 
 private data class CompactionOperationalGuardsV1(
@@ -150,7 +151,7 @@ internal object LocalMasterCompactionSupportV1 {
         authority: AuthorityIdentity,
         installationId: DomainId,
         now: UtcInstant,
-        hasActiveHolds: Boolean,
+        hasActiveHolds: Boolean = false,
         alreadyArchivedThroughSequence: Long? = null,
         policy: BranchOperationalCompactionPolicyV1 = BranchOperationalCompactionPolicyV1(),
     ): LocalMasterCompactionStatusV1 = database.useReaderConnection { connection ->
@@ -175,10 +176,15 @@ internal object LocalMasterCompactionSupportV1 {
         authority: AuthorityIdentity,
         installationId: DomainId,
         now: UtcInstant,
-        hasActiveHolds: Boolean,
+        hasActiveHolds: Boolean = false,
         alreadyArchivedThroughSequence: Long? = null,
         policy: BranchOperationalCompactionPolicyV1 = BranchOperationalCompactionPolicyV1(),
     ): CompactionInspectionSnapshotV1 {
+        val recoveryAdmission = readRecoveryAdmissionOnConnection(connection, scope)
+        val effectiveHasActiveHolds = hasActiveHolds ||
+            recoveryAdmission == null ||
+            recoveryAdmission.holds.isNotEmpty() ||
+            recoveryAdmission.obligations.isNotEmpty()
         val executor = MasterHistoryCompactionExecutorV1(policy = policy, verifier = RefuseAllVerifier)
         val window = executor.computeEligibilityOnConnection(
             connection = connection,
@@ -252,7 +258,7 @@ internal object LocalMasterCompactionSupportV1 {
             retentionDays = policy.retentionProfile.effectiveRetentionWindowDays,
             minimumCursorLagPositions = policy.minimumCursorLagPositions,
             minimumCursorLagBytes = policy.minimumCursorLagBytes,
-            hasActiveHolds = hasActiveHolds,
+            hasActiveHolds = effectiveHasActiveHolds,
             openReservationCount = openReservations,
             openOrderOrCollectionCount = openOrdersOrCollections,
             installationId = installationId,
@@ -264,6 +270,7 @@ internal object LocalMasterCompactionSupportV1 {
             status = status,
             eligibility = effectiveWindow,
             journalBounds = journalBounds,
+            recoveryAdmission = recoveryAdmission,
         )
     }
 
@@ -273,7 +280,7 @@ internal object LocalMasterCompactionSupportV1 {
         authority: AuthorityIdentity,
         installationId: DomainId,
         now: UtcInstant,
-        hasActiveHolds: Boolean,
+        hasActiveHolds: Boolean = false,
         backupCoverage: LocalVerifiedBackupCoverageV1?,
         verifier: RecoveryEvidenceVerifier,
         archiveSegmentSink: LocalCompactedArchiveSinkV1?,
@@ -314,7 +321,7 @@ internal object LocalMasterCompactionSupportV1 {
         authority: AuthorityIdentity,
         installationId: DomainId,
         now: UtcInstant,
-        hasActiveHolds: Boolean,
+        hasActiveHolds: Boolean = false,
         backupCoverage: LocalVerifiedBackupCoverageV1?,
         verifier: RecoveryEvidenceVerifier,
         archiveSegmentSink: LocalCompactedArchiveSinkV1?,
@@ -342,7 +349,8 @@ internal object LocalMasterCompactionSupportV1 {
             is CompactionReadLoanResult.Value -> loan.value
         }
         val status = inspection.status
-        if (hasActiveHolds) {
+        val inspectedAdmission = inspection.recoveryAdmission
+        if (status.hasActiveHolds || inspectedAdmission == null) {
             return LocalMasterCompactionOutcomeV1.Refused(
                 reason = CompactionRefusalReasonV1.HELD_OR_OBLIGATED_RANGE.name,
                 status = status,
@@ -447,7 +455,6 @@ internal object LocalMasterCompactionSupportV1 {
             visibleCheckpoint = checkpoint,
             evidence = lookupEv,
         )
-        val admission = RecoveryAdmissionState.initiallyProvisioned(scope.branchId)
         val internalEvidence = setOf(localEv, tailEv, genesisEv, lookupEv)
         val combinedVerifier = RecoveryEvidenceVerifier { assertion ->
             if (assertion.branchId != scope.branchId || assertion.evidence.isEmpty()) {
@@ -463,15 +470,20 @@ internal object LocalMasterCompactionSupportV1 {
         }
 
         val executor = MasterHistoryCompactionExecutorV1(policy = policy, verifier = combinedVerifier)
-        val (bundle, guards) = when (
+        val (bundle, guards, latestAdmission) = when (
             val loan = readLoan.read { connection ->
+                val currentAdmission = readRecoveryAdmissionOnConnection(connection, scope)
+                val currentHeld = currentAdmission == null ||
+                    currentAdmission.holds.isNotEmpty() ||
+                    currentAdmission.obligations.isNotEmpty()
                 val operationalGuards = inspectOperationalGuardsOnConnection(
                     connection = connection,
                     scope = scope,
                     authority = authority,
                     eligibleLastSequence = eligibleRange.last.value,
                 )
-                val readBundle = if (operationalGuards.hasOpenOperationalRecords ||
+                val readBundle = if (currentHeld ||
+                    operationalGuards.hasOpenOperationalRecords ||
                     operationalGuards.hasOpenCustodyOrShift ||
                     operationalGuards.hasActiveRemedyOrClaim
                 ) {
@@ -489,13 +501,20 @@ internal object LocalMasterCompactionSupportV1 {
                         range = eligibleRange,
                     )
                 }
-                readBundle to operationalGuards
+                Triple(readBundle, operationalGuards, currentAdmission)
             }
         ) {
             CompactionReadLoanResult.Busy -> return LocalMasterCompactionOutcomeV1.Busy
             CompactionReadLoanResult.Unavailable -> return LocalMasterCompactionOutcomeV1.Unavailable
             is CompactionReadLoanResult.Value -> loan.value
         }
+        if (latestAdmission == null || latestAdmission.holds.isNotEmpty() || latestAdmission.obligations.isNotEmpty()) {
+            return LocalMasterCompactionOutcomeV1.Refused(
+                reason = CompactionRefusalReasonV1.HELD_OR_OBLIGATED_RANGE.name,
+                status = status.copy(hasActiveHolds = true),
+            )
+        }
+        val admission = latestAdmission
         if (bundle.hasOpenOperationalRecords || guards.hasOpenCustodyOrShift || guards.hasActiveRemedyOrClaim) {
             return LocalMasterCompactionOutcomeV1.Refused(
                 reason = CompactionRefusalReasonV1.OPEN_CUSTODY_OR_REMEDY_ACTIVE.name,
@@ -548,6 +567,19 @@ internal object LocalMasterCompactionSupportV1 {
             is MasterPhysicalCompactionOutcomeV1.Refused ->
                 LocalMasterCompactionOutcomeV1.Refused(outcome.reason.name, status)
         }
+    }
+
+    private suspend fun readRecoveryAdmissionOnConnection(
+        connection: Transactor,
+        scope: BranchScope,
+    ): RecoveryAdmissionState? {
+        val raw = connection.usePrepared("SELECT recoveryJson FROM branch_authority WHERE scope = ?") { stmt ->
+            stmt.bindText(1, scope.storageKey())
+            if (stmt.step() && !stmt.isNull(0)) stmt.getText(0) else null
+        } ?: return null
+        return runCatching {
+            Json.decodeFromString(RecoveryAdmissionState.serializer(), raw)
+        }.getOrNull()?.takeIf { it.branchId == scope.branchId }
     }
 
     private suspend fun countOpenReservationsOnConnection(

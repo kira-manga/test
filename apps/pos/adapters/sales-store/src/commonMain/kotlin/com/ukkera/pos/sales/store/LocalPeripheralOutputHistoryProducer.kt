@@ -36,7 +36,12 @@ public class LocalPeripheralOutputHistoryProducer : RuntimeHistoryBusinessProduc
                 command.claim(LocalPeripheralOutputCodec.reprintClaim(request.parentJobId, request.reprintSequence))
             else -> null
         }
-        command.requireRequirement(peripheralOutputAuthorizationRequirement(command.scope, request, command.actorId, command.operationId, command.semanticDigest))
+        val targetJobCreator = ((currentRecord?.value ?: parentJobRecord?.value) as? PeripheralOutputStoredBodyV1.Job)?.view?.createdBy
+        command.requireRequirement(
+            peripheralOutputAuthorizationRequirement(
+                command.scope, request, command.actorId, command.operationId, command.semanticDigest, targetJobCreator,
+            ),
+        )
         val outcome = proposePeripheralOutput(
             command.scope, command.actorId, request,
             currentRecord, routeRecord, parentJobRecord, existingClaimOwner, command.recordedAt,

@@ -3,10 +3,6 @@ package com.ukkera.pos.app.setup
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -16,7 +12,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
 import com.ukkera.pos.app.ui.ExpandableDetailsSection
 import com.ukkera.pos.app.ui.PosPrimaryButton
 import com.ukkera.pos.app.ui.ReviewField
@@ -128,14 +123,6 @@ private fun nameError(value: String, required: Boolean): String? = when {
     value.trim().any { it.code < 32 || it.code == 127 } -> posText(Res.string.pos_setup_remove_control_characters_en, Res.string.pos_setup_remove_control_characters_ar)
     else -> null
 }
-
-private val SETUP_LOGIN_REGEX = Regex("[a-z][a-z0-9._-]{2,63}")
-
-@Composable
-private fun loginError(value: String, required: Boolean): String? =
-    if ((required || value.isNotEmpty()) && !SETUP_LOGIN_REGEX.matches(value))
-        posText(Res.string.pos_setup_use_3_64_characters_a_z_0_9_starting_en, Res.string.pos_setup_use_3_64_characters_a_z_0_9_starting_ar)
-    else null
 
 @Composable
 internal fun passwordError(value: String, min: Int = 12): String? =

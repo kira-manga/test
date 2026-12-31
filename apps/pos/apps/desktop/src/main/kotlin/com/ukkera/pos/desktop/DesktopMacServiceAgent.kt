@@ -7,7 +7,6 @@ import java.nio.file.LinkOption
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 import java.nio.file.attribute.PosixFilePermissions
-import java.util.concurrent.TimeUnit
 
 /**
  * macOS (test-only) per-user LaunchAgent that keeps the Master service mode of this app running
@@ -128,56 +127,11 @@ internal object DesktopMacServiceAgent {
     }
 
     private fun launchctl(vararg arguments: String): Pair<Int, String> =
-        runBoundedProcess(listOf("/bin/launchctl") + arguments, timeoutMillis = 30_000L, maxOutputChars = 400)
+        DesktopProcessRunner.runBoundedProcess(listOf("/bin/launchctl") + arguments, timeoutMillis = 30_000L, maxOutputChars = 400)
 
-    /**
-     * Runs [command] with one deadline measured from process start, draining merged stdout/stderr
-     * concurrently while retaining at most [maxOutputChars] so neither silent stalls nor noisy
-     * output can bypass the deadline or exhaust memory.
-     */
     internal fun runBoundedProcess(
         command: List<String>,
         timeoutMillis: Long = 30_000L,
         maxOutputChars: Int = 400,
-    ): Pair<Int, String> {
-        val process = ProcessBuilder(command).redirectErrorStream(true).start()
-        val captured = StringBuilder(minOf(maxOutputChars, 4096))
-        val drainer = Thread({
-            runCatching {
-                process.inputStream.bufferedReader(Charsets.UTF_8).use { reader ->
-                    val chunk = CharArray(256)
-                    while (true) {
-                        val count = reader.read(chunk)
-                        if (count < 0) break
-                        val remaining = maxOutputChars - captured.length
-                        if (remaining > 0) {
-                            captured.append(chunk, 0, minOf(count, remaining))
-                        }
-                    }
-                }
-            }
-        }, "ukkera-bounded-process-drain").apply {
-            isDaemon = true
-            start()
-        }
-        val finished = try {
-            process.waitFor(timeoutMillis, TimeUnit.MILLISECONDS)
-        } catch (interrupted: InterruptedException) {
-            process.destroyForcibly()
-            runCatching { process.waitFor(5, TimeUnit.SECONDS) }
-            runCatching { process.inputStream.close() }
-            runCatching { drainer.join(1_000L) }
-            Thread.currentThread().interrupt()
-            throw interrupted
-        }
-        if (!finished) {
-            process.destroyForcibly()
-            runCatching { process.waitFor(5, TimeUnit.SECONDS) }
-            runCatching { process.inputStream.close() }
-            runCatching { drainer.join(1_000L) }
-            error("${command.firstOrNull() ?: "process"} timed out after ${timeoutMillis}ms")
-        }
-        runCatching { drainer.join(2_000L) }
-        return process.exitValue() to captured.toString().trim()
-    }
+    ): Pair<Int, String> = DesktopProcessRunner.runBoundedProcess(command, timeoutMillis, maxOutputChars)
 }

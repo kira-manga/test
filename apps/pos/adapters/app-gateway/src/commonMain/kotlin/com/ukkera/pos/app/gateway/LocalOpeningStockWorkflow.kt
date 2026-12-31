@@ -99,10 +99,8 @@ private suspend fun openingBasisDirectory(access: GatewayAccess, query: LocalWor
 private suspend fun openingBasisRead(access: GatewayAccess, id: DomainId? = null, after: DomainId? = null): ConfigurationCut {
     val cut = configurationRead(access, LocalConfigurationQueryV1(LocalConfigurationProfile.BASIS, id = id, after = after, limit = 16))
     val page = cut.page
-    if (page.items.zipWithNext().any { (a, b) -> a.id.value >= b.id.value } ||
-        after != null && page.items.any { it.id.value <= after.value } ||
-        page.nextAfter != null && page.nextAfter != page.items.lastOrNull()?.id ||
-        id == null && page.detail != null || id != null && (after != null || page.nextAfter != null || page.items.size > 1 || page.items.any { it.id != id })) unavailable()
+    requireSortedPageCoordinates(page.items.map { it.id }, after, page.nextAfter, 16, id)
+    if (id == null && page.detail != null || id != null && after != null) unavailable()
     if (id != null) {
         val detail = page.detail
         if (detail == null) { if (page.items.isNotEmpty()) unavailable() }

@@ -17,6 +17,7 @@ import platform.Foundation.NSApplicationSupportDirectory
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSRecursiveLock
 import platform.Foundation.NSUserDomainMask
+import kotlin.coroutines.cancellation.CancellationException
 
 /** Observed official P2pKit `RpcPlatform.ios()` transport identity facts captured during SDK acquisition. */
 public data class IosFreshDevicePairingSdkFacts(
@@ -920,6 +921,7 @@ public class IosFreshDevicePairingTarget private constructor(
                 }
             }
         } catch (failure: Throwable) {
+            if (failure is CancellationException) throw failure
             LocalOriginalPairingTargetResult.Unavailable(refusalReason(failure))
         }
 
@@ -929,6 +931,7 @@ public class IosFreshDevicePairingTarget private constructor(
         try {
             LocalOriginalPairingTargetResult.Value(recoverApprovedMaster(originalPairingActionId))
         } catch (failure: Throwable) {
+            if (failure is CancellationException) throw failure
             LocalOriginalPairingTargetResult.Unavailable(refusalReason(failure))
         }
 
@@ -1284,9 +1287,13 @@ public class IosFreshDevicePairingTarget private constructor(
             appIdGroup: String? = expectedTarget.appIdGroup,
         ): Boolean {
             val targetBinding = withContext(Dispatchers.Main.immediate) {
-                runCatching {
+                try {
                     acceptProductionIosTargetBindingOrFail(expectedTarget, allowEstablishMarker = false)
-                }.getOrNull()
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Throwable) {
+                    null
+                }
             } ?: return false
             return withContext(Dispatchers.IO) {
                 purgeUnlinkedInternal(

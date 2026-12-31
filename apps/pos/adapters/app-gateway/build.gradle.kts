@@ -37,7 +37,7 @@ kotlin {
     applyDefaultHierarchyTemplate()
     sourceSets {
         // Shared JVM desktop + Android code (client journal engine and LAN composition).
-        val jcaMain by creating { dependsOn(commonMain.get()) }
+        val jcaMain = create("jcaMain") { dependsOn(commonMain.get()) }
         jvmMain.get().dependsOn(jcaMain)
         androidMain.get().dependsOn(jcaMain)
         commonMain.dependencies {
@@ -178,7 +178,7 @@ tasks.named<Test>("jvmTest") {
         "pos.capacity.enforceProvisionalTargets",
         "pos.capacity.minCashiers",
     ).forEach { prop ->
-        val value = System.getProperty(prop)
+        val value = providers.systemProperty(prop).orNull
         inputs.property("sysProp.$prop", value ?: "")
         if (value != null) {
             systemProperty(prop, value)

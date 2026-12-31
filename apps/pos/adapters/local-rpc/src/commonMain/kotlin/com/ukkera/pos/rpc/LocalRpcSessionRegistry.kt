@@ -12,20 +12,16 @@ import dev.p2pkit.rpc.RpcApplicationSession
 import dev.p2pkit.rpc.RpcAuthorizationScope
 import dev.p2pkit.rpc.RpcPhysicalSession
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
 
 /** One-shot handler-verified projection cut for LAN_BUSINESS Success fast-path (#901). */
 internal class VerifiedChangesCut(
@@ -83,14 +79,18 @@ internal class LocalRpcSessionRegistry(
     private val onExpiredSession: suspend (RpcApplicationSession) -> Unit,
 ) {
     private val gate = Mutex()
-    private val retired = MutableStateFlow(false)
     private val entries = mutableListOf<LocalRpcSessionEntry>()
     private val maintenanceGate = Mutex()
-    private var callbacks = 0
-    private val drained = CompletableDeferred<Unit>()
     private val failedCleanups = mutableListOf<LocalRpcIdentityBinding>()
-    private val callbackSlots = Semaphore(maxCallbacks)
     private var cleanupFailure: Throwable? = null
+    private val callbackGate = RpcCallbackGate(
+        maxCallbacks = maxCallbacks,
+        isRetired = { !parent.isActive },
+        onCleanupFailure = { failure ->
+            cleanupFailure = failure
+            onCleanupFailure()
+        },
+    )
 
     private val cleanupJob: Job = cleanupScope.launch(start = CoroutineStart.LAZY) {
         try {
@@ -117,48 +117,18 @@ internal class LocalRpcSessionRegistry(
     }
 
     fun markRetired() {
-        retired.value = true
+        callbackGate.markRetired()
     }
 
     // Cleanup has its own lifetime so it survives application cancellation. Callback
     // authority does not: consult the actual retained application Job synchronously.
-    fun isRetired(): Boolean = retired.value || !parent.isActive
+    fun isRetired(): Boolean = callbackGate.isLocallyRetired() || !parent.isActive
 
     suspend fun <T> withCallback(
         refuse: () -> T,
         cleanup: suspend () -> Unit = {},
         work: suspend () -> T,
-    ): T {
-        var acquired = false
-        var accepted = false
-        try {
-            acquired = callbackSlots.tryAcquire()
-            if (!acquired) return refuse()
-            accepted = gate.withLock {
-                if (isRetired()) false else {
-                    callbacks++
-                    true
-                }
-            }
-            return if (accepted) work() else refuse()
-        } finally {
-            withContext(NonCancellable) {
-                try {
-                    cleanup()
-                } catch (failure: Throwable) {
-                    cleanupFailure = failure
-                    onCleanupFailure()
-                    throw failure
-                } finally {
-                    if (accepted) gate.withLock {
-                        callbacks--
-                        if (retired.value && callbacks == 0) drained.complete(Unit)
-                    }
-                    if (acquired) callbackSlots.release()
-                }
-            }
-        }
-    }
+    ): T = callbackGate.withCallback(refuse = refuse, cleanup = cleanup, work = work)
 
     suspend fun discardExpiredEntries() = maintenanceGate.withLock {
         val expired = gate.withLock {
@@ -226,9 +196,8 @@ internal class LocalRpcSessionRegistry(
     }
 
     suspend fun awaitCallbacksDrained() {
-        gate.withLock { if (callbacks == 0) drained.complete(Unit) }
         // RPC closes links but does not join application callbacks. Drain our exact owned work.
-        drained.await()
+        callbackGate.awaitDrained()
     }
 
     suspend fun retireAllBindingsAndClear(onAfterRetire: suspend () -> Unit) {

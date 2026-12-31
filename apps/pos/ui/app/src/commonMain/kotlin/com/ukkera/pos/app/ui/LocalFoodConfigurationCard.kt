@@ -1370,15 +1370,16 @@ private fun FoodSetupSku(value: LocalFoodSkuSource) {
 }
 @Composable
 private fun FoodSetupField(title: String, value: String, maximum: Int, enabled: Boolean, decimal: Boolean = false, change: (String) -> Unit) {
-    OutlinedTextField(value, { if (enabled && it.length <= maximum) change(it) }, label = { Text(title) }, enabled = enabled,
-        singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = if (decimal) KeyboardType.Decimal else KeyboardType.Text),
-        modifier = Modifier.fillMaxWidth())
+    PosTextField(
+        value = value,
+        label = title,
+        onChange = { if (enabled) change(it) },
+        keyboard = if (decimal) KeyboardType.Decimal else KeyboardType.Text,
+        enabled = enabled,
+        maxLength = maximum,
+    )
 }
 @Composable
 private fun FoodSetupCheck(label: String, checked: Boolean, enabled: Boolean, change: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).touchTarget().toggleable(checked, enabled = enabled, role = Role.Checkbox, onValueChange = change),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Checkbox(checked, onCheckedChange = null, enabled = enabled)
-        Text(label, modifier = Modifier.weight(1f))
-    }
+    PosCheckboxRow(label = label, checked = checked, onCheckedChange = change, enabled = enabled)
 }

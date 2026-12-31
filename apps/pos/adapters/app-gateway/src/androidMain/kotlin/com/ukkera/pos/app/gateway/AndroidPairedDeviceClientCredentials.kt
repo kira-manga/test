@@ -2,6 +2,7 @@ package com.ukkera.pos.app.gateway
 
 import android.app.Application
 import com.ukkera.pos.rpc.AndroidOriginalRpcClientOwner
+import com.ukkera.pos.rpc.LocalOriginalRpcAuthenticationSource
 import com.ukkera.pos.security.PairedDeviceCredentialJournalCustody
 import com.ukkera.pos.security.LocalPairedDeviceCredentialJournalAction
 import java.util.concurrent.atomic.AtomicReference
@@ -52,7 +53,10 @@ public class AndroidPairedDeviceClientCredentials private constructor(
      * handshake independently obtains fresh Master Current with the live sign-in bearer;
      * current(identity) never enrolls or reads RETAINED tokens. This cannot add actor custody
      * to a credential-only acquisition after its native source was transferred/closed. */
-    public fun actorIntentSource(rpc: AndroidOriginalRpcClientOwner): LocalAuthenticatedClientIntentJournalSource? {
+    public fun actorIntentSource(rpc: AndroidOriginalRpcClientOwner): LocalAuthenticatedClientIntentJournalSource? =
+        actorIntentSource(rpc as LocalOriginalRpcAuthenticationSource)
+
+    public fun actorIntentSource(rpc: LocalOriginalRpcAuthenticationSource): LocalAuthenticatedClientIntentJournalSource? {
         if (!isCurrent()) return null
         val ledger = actorAllocationOwner?.actorAllocationJournal ?: return null
         val action = actorIntentAction ?: return null
@@ -73,8 +77,15 @@ public class AndroidPairedDeviceClientCredentials private constructor(
     }
 
     /** SAME actual selected-original RPC plus genuine successful actor-native custody. */
-    public suspend fun remotePhysicalBinding(rpc: AndroidOriginalRpcClientOwner,
-        endpoint: com.ukkera.pos.rpc.LocalRpcRemoteDirectoryClient): LocalRemoteRetailPhysicalBinding? {
+    public suspend fun remotePhysicalBinding(
+        rpc: AndroidOriginalRpcClientOwner,
+        endpoint: com.ukkera.pos.rpc.LocalRpcRemoteDirectoryClient,
+    ): LocalRemoteRetailPhysicalBinding? = remotePhysicalBinding(rpc as LocalOriginalRpcAuthenticationSource, endpoint)
+
+    public suspend fun remotePhysicalBinding(
+        rpc: LocalOriginalRpcAuthenticationSource,
+        endpoint: com.ukkera.pos.rpc.LocalRpcRemoteDirectoryClient,
+    ): LocalRemoteRetailPhysicalBinding? {
         val source = actorIntentSource(rpc) as? PairedDeviceActorIntentSource ?: return null
         val owners = synchronized(actorGate) {
             if (!isCurrent()) null else remotePhysical ?: PairedDeviceRemotePhysicalOwners(source, ::isCurrent,

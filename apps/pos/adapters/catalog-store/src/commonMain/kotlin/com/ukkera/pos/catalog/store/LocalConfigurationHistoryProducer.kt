@@ -67,8 +67,10 @@ internal class LocalConfigurationHistoryProducer(private val signatures: Company
             command.aggregateSource(key)?.row else command.aggregate(key)
         val previous = before?.let { track(decodeRecord(command.scope, it)) }
         val revision = previous?.revision ?: Revision(0)
-        val amount = if (request is LocalConfigurationRequestV1.ApproveReceiving)
-            request.approval.lines.fold(Money(Currency.EGP, 0)) { sum, line -> sum + line.maximumOwnedValue } else null
+        val amount = if (request is LocalConfigurationRequestV1.ApproveReceiving) {
+            val currency = request.approval.lines.firstOrNull()?.maximumOwnedValue?.currency ?: Currency.EGP
+            request.approval.lines.fold(Money(currency, 0)) { sum, line -> sum + line.maximumOwnedValue }
+        } else null
         command.requireRequirement(AuthorizationRequirement(Permission(action, PermissionVerb.ADMINISTER), command.scope,
             ActionBinding(id, revision, command.semanticDigest, command.operationId, "local.configuration"),
             if (amount != null) LimitUse.Monetary(amount) else LimitUse.NotApplicable))

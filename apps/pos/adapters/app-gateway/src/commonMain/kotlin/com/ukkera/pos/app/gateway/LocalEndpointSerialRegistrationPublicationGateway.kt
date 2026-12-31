@@ -26,6 +26,7 @@ internal class LocalEndpointSerialRegistrationPublicationGateway(
     private val serial: LocalMasterSerialPublications,
 ) : LocalSerialRegistrationPublicationGateway {
     private val actions = Mutex()
+    private val accessRunner = LocalGatewayAccessRunner(endpoint, journal.owner, credentials, installed)
     // Correlation only. Master/native always authenticate the original and current actor.
     private val originIds = mutableMapOf<DomainId, DomainId>()
     override val configured = true
@@ -52,6 +53,7 @@ internal class LocalEndpointSerialRegistrationPublicationGateway(
             fresh.checkCurrent()
             LocalSerialPublicationStatusResult.Available(LocalSerialPublicationStatus(references, source))
         } } catch (cancelled: CancellationException) { throw cancelled }
+        catch (failure: LocalPublicationFailure) { LocalSerialPublicationStatusResult.Unavailable(failure.problem) }
         catch (failure: GatewayFailure) { LocalSerialPublicationStatusResult.Unavailable(failure.problem) }
         catch (_: IllegalArgumentException) { LocalSerialPublicationStatusResult.Unavailable(LocalServiceProblem.INVALID_INPUT) }
         catch (failure: Exception) { logGatewayException("gateway.serial_reg", "status", failure); LocalSerialPublicationStatusResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
@@ -120,7 +122,7 @@ internal class LocalEndpointSerialRegistrationPublicationGateway(
                 if (output.originalActionId != review.action.originalActionId || completed.publication.preview != exact) unavailable()
                 completed
             } catch (cancelled: CancellationException) { throw cancelled }
-            catch (failure: SerialPublicationFailure) { LocalSerialPublicationResult.Unavailable(failure.problem, failure.reason) }
+            catch (failure: LocalPublicationFailure) { LocalSerialPublicationResult.Unavailable(failure.problem, failure.nativeReason) }
             catch (failure: GatewayFailure) { LocalSerialPublicationResult.Unavailable(failure.problem) }
             catch (_: IllegalArgumentException) { LocalSerialPublicationResult.Unavailable(LocalServiceProblem.INVALID_INPUT) }
             catch (failure: Exception) { logGatewayException("gateway.serial_reg", "approve", failure); LocalSerialPublicationResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
@@ -198,6 +200,11 @@ internal class LocalEndpointSerialRegistrationPublicationGateway(
                 }
             }
         } } catch (cancelled: CancellationException) { throw cancelled }
+        catch (failure: LocalPublicationFailure) {
+            if (writeStarted) LocalStageResult.Uncertain(operationId,
+                failure.problem.takeIf { it == LocalServiceProblem.DENIED || it == LocalServiceProblem.SESSION_ENDED })
+            else LocalStageResult.NotStaged(failure.problem)
+        }
         catch (failure: GatewayFailure) {
             if (writeStarted) LocalStageResult.Uncertain(operationId,
                 failure.problem.takeIf { it == LocalServiceProblem.DENIED || it == LocalServiceProblem.SESSION_ENDED })
@@ -356,43 +363,15 @@ internal class LocalEndpointSerialRegistrationPublicationGateway(
             value
         }
     } catch (cancelled: CancellationException) { throw cancelled }
-    catch (failure: SerialPublicationFailure) { LocalSerialPublicationResult.Unavailable(failure.problem, failure.reason) }
+    catch (failure: LocalPublicationFailure) { LocalSerialPublicationResult.Unavailable(failure.problem, failure.nativeReason) }
     catch (failure: GatewayFailure) { LocalSerialPublicationResult.Unavailable(failure.problem) }
     catch (_: IllegalArgumentException) { LocalSerialPublicationResult.Unavailable(LocalServiceProblem.INVALID_INPUT) }
     catch (failure: Exception) { logGatewayException("gateway.serial_reg", "result", failure); LocalSerialPublicationResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
 
-    private suspend fun <T> withAccess(body: suspend (GatewayAccess) -> T): T {
-        currentCoroutineContext().ensureActive()
-        val lease = credentials.acquire() ?: throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
-        try { val access = current(lease); val result = body(access); access.checkCurrent(); return result }
-        finally { lease.destroy() }
-    }
-    private suspend fun current(lease: LocalWorkflowCredentialLease): GatewayAccess {
-        if (!lease.isCurrent()) throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
-        val view = when (val result = lease.observeSession(endpoint)) {
-            is LocalSessionViewResult.Current -> result.view
-            LocalSessionViewResult.Denied -> throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
-            LocalSessionViewResult.Busy -> throw GatewayFailure(LocalServiceProblem.RETRY_LATER)
-            LocalSessionViewResult.Unavailable -> throw GatewayFailure(LocalServiceProblem.UNAVAILABLE)
-            LocalSessionViewResult.StorageUncertain -> throw GatewayFailure(LocalServiceProblem.STORAGE_UNCERTAIN)
-        }
-        if (!lease.isCurrent() || view.actorId != journal.owner.actorId || view.scope != journal.owner.scope || view.deviceId != journal.owner.deviceId) throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
-        return GatewayAccess(endpoint, lease, view, installed)
-    }
-    private fun <T> native(result: LocalCompanyAuthorityResult<T>): T = when (result) {
-        is LocalCompanyAuthorityResult.Value -> result.value
-        is LocalCompanyAuthorityResult.Unavailable -> throw SerialPublicationFailure(when (result.nativeReason) {
-            SelfOwnedInstallationFailureV1.AUTHENTICATION_REFUSED -> LocalServiceProblem.DENIED
-            SelfOwnedInstallationFailureV1.THROTTLED, SelfOwnedInstallationFailureV1.BUSY, SelfOwnedInstallationFailureV1.CAPACITY_EXHAUSTED -> LocalServiceProblem.RETRY_LATER
-            SelfOwnedInstallationFailureV1.INVALID_INPUT -> LocalServiceProblem.INVALID_INPUT
-            SelfOwnedInstallationFailureV1.STATE_UNCERTAIN -> LocalServiceProblem.STORAGE_UNCERTAIN
-            else -> LocalServiceProblem.UNAVAILABLE
-        }, result.nativeReason)
-    }
-    private fun pending(entry: StoredClientIntentV1, allowed: Boolean) = LocalPendingOperation(entry.operationId, entry.localAction,
-        entry.label.ui(), entry.summary.map { it.ui() }, allowed && entry.recorded == null && !entry.acknowledged,
-        entry.localPhase, entry.recorded?.let { if (it.committed) LocalRecordedDecision.APPLIED else LocalRecordedDecision.REJECTED })
+    private suspend fun <T> withAccess(body: suspend (GatewayAccess) -> T): T = accessRunner.withAccess(body = body)
+    private suspend fun current(lease: LocalWorkflowCredentialLease): GatewayAccess = accessRunner.currentAccess(lease)
+    private fun <T> native(result: LocalCompanyAuthorityResult<T>): T = unwrapNativePublication(result)
+    private fun pending(entry: StoredClientIntentV1, allowed: Boolean) = pendingPublicationOperation(entry, allowed)
 }
 
 private data class SerialNativeCut(val generation: Long, val registrations: List<LocalSignedSerialRegistrationV1>, val skus: List<LocalSignedSkuV1>)
-private class SerialPublicationFailure(val problem: LocalServiceProblem, val reason: SelfOwnedInstallationFailureV1?) : Exception()

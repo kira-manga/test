@@ -50,7 +50,7 @@ internal suspend fun branchReportWorkflow(access: GatewayAccess, query: LocalWor
         val reply = access.read(
             LocalBranchSummaryCodec.read(
                 LocalBranchSummaryQueryV1(
-                    currency = Currency.EGP,
+                    currency = access.branchCurrency,
                     maxDocumentsPerSection = 500,
                     wholePeriod = true,
                     periodFromInclusive = selection.periodFromInclusive,
@@ -61,7 +61,7 @@ internal suspend fun branchReportWorkflow(access: GatewayAccess, query: LocalWor
         if (selection.expectedBranchRevision != null && selection.expectedBranchRevision != reply.branchRevision)
             throw GatewayFailure(LocalServiceProblem.REPORT_RESTART_REQUIRED)
         val summary = LocalBranchSummaryCodec.decode(reply.payload)
-        if (summary.branchId != access.view.scope.branchId || summary.currency != Currency.EGP || !summary.wholePeriod || summary.truncated ||
+        if (summary.branchId != access.view.scope.branchId || summary.currency != access.branchCurrency || !summary.wholePeriod || summary.truncated ||
             summary.periodFromInclusive != selection.periodFromInclusive ||
             summary.periodThroughExclusive != selection.periodThroughExclusive) unavailable()
         access.checkCurrent()
@@ -157,7 +157,7 @@ internal suspend fun branchReportWorkflow(access: GatewayAccess, query: LocalWor
         page.nextAfter != null && page.nextAfter != page.rows.lastOrNull()?.id ||
         selectedReport && (page.after != null || page.nextAfter != null || page.rows.size != 1 ||
             page.rows.single().id != selection.selectedSaleId)) unavailable()
-    validateBranchReportRows(section, page.rows, reply.observedAt, profile)
+    validateBranchReportRows(section, page.rows, reply.observedAt, profile, access.branchCurrency)
     val documents = page.rows.map { row ->
         LocalBranchReportDocument(
             id = row.id,
@@ -206,7 +206,8 @@ internal fun currentReportProfile(section: LocalBranchReportSectionV1): LocalBra
     }
 
 internal fun validateBranchReportRows(section: LocalBranchReportSectionV1, rows: List<LocalBranchReportRowV1>,
-    observedAt: UtcInstant, profile: LocalBranchReportProjectionV1? = null) {
+    observedAt: UtcInstant, profile: LocalBranchReportProjectionV1? = null,
+    expectedCurrency: Currency = Currency.EGP) {
     val validProfile = when (profile) {
         null -> section != LocalBranchReportSectionV1.PAYMENT_CORRECTIONS && section != LocalBranchReportSectionV1.RETAIL_TENDER_BREAKDOWNS
         LocalBranchReportProjectionV1.FOOD_REFUND_PAYOUT_V2 -> section == LocalBranchReportSectionV1.FOOD_REFUND_OBLIGATIONS
@@ -232,7 +233,7 @@ internal fun validateBranchReportRows(section: LocalBranchReportSectionV1, rows:
                 row.amounts.singleOrNull { it.metric == LocalBranchReportMetricV1.REFUND_DUE }?.amount?.minor == 0L
             if (completion != returnCompletionStatus(stockStatus, refundSettled)) unavailable()
         }
-        if (row.amounts.any { it.metric !in allowed || it.amount.currency != Currency.EGP }) unavailable()
+        if (row.amounts.any { it.metric !in allowed || it.amount.currency != expectedCurrency }) unavailable()
         reportStatus(section, row.status, profile) // Export cannot bypass the closed status family.
         val fields = row.amounts.map { it.metric }.toSet()
         val metadataValid = when (section) {
@@ -461,7 +462,7 @@ private data class ReportTenderBucketKey(val kind: String, val tenderId: DomainI
  * Positive-payment conservation/overflow checks ran before mapping. Never infer absent zeros,
  * combine pages, revise the original close or merge different configured tender identities.
  */
-private fun reportTenderBuckets(payments: List<LocalBranchReportRetailTenderPaymentV3>,
+internal fun reportTenderBuckets(payments: List<LocalBranchReportRetailTenderPaymentV3>,
     reconciled: Boolean): List<LocalBranchReportTenderBucket> {
     val grouped = payments.groupBy { payment ->
         val tender = if (reconciled) payment.reconciledClassification else payment.originalClassification
@@ -469,7 +470,8 @@ private fun reportTenderBuckets(payments: List<LocalBranchReportRetailTenderPaym
     }
     val keys = grouped.keys.sortedWith(compareBy<ReportTenderBucketKey> { it.kind }.thenBy { it.tenderId?.value ?: "" })
     return keys.map { key ->
-        val amount = grouped.getValue(key).fold(Money(Currency.EGP, 0)) { total, payment -> total + payment.amount }
+        val items = grouped.getValue(key)
+        val amount = items.fold(Money(items.first().amount.currency, 0)) { total, payment -> total + payment.amount }
         LocalBranchReportTenderBucket(reportClassificationLabel(key.kind), key.tenderId, amount)
     }
 }

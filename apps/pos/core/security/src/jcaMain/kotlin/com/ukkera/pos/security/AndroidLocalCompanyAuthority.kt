@@ -403,7 +403,7 @@ internal class AndroidLocalCompanyAuthority(
                 owner.requireOriginalRetirement(retirement)
                 state = registry.retainCompanyState(state.replaceClaim(claim.copy(retirementEvidence = SelfOwnedOctetsV1(evidence))), keys)
                 claim = requireInstallationClaim(state, snapshot, retirement.facts)
-            } else if (claim.retirementEvidence?.same(evidence) != true) selfOwnedFail(SelfOwnedInstallationFailureV1.CONFLICT)
+            } else if (!claim.retirementEvidence.same(evidence)) selfOwnedFail(SelfOwnedInstallationFailureV1.CONFLICT)
             val tombstone = LocalCompanyAuthorityWireV1.encodeRetiredInstallationClaim(requireBootstrap(), claim)
             val tombstoneDigest = try { PayloadDigest(AndroidP256Primitives.hashHex(tombstone)) } finally { tombstone.fill(0) }
             owner.requireOriginalRetirement(retirement)

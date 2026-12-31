@@ -61,7 +61,12 @@ public object IosLocalSetupNativeLanNetworks {
                                 (ipBytes[i].toInt() and maskBytes[i].toInt()).toByte()
                             }.joinToString(".") { (it.toInt() and 0xff).toString() } + "/$prefix"
                             if (runCatching { OrganizationLan(listOf(netText), ifName, ipText, 0) }.isSuccess) {
-                                results += LocalSetupLanNetwork(ifName, ipText, netText)
+                                results += LocalSetupLanNetwork(
+                                    interfaceName = ifName,
+                                    localAddress = ipText,
+                                    subnet = netText,
+                                    isVirtual = isVirtualInterface(ifName),
+                                )
                             }
                         }
                     }
@@ -80,16 +85,19 @@ public object IosLocalSetupNativeLanNetworks {
         }
     }
 
+    private fun isVirtualInterface(name: String): Boolean =
+        name.startsWith("utun") ||
+            name.startsWith("awdl") ||
+            name.startsWith("anpi") ||
+            name.startsWith("bridge") ||
+            name.startsWith("llw") ||
+            name.startsWith("pdp_ip") ||
+            name.startsWith("ap")
+
     private fun interfaceRank(name: String): Int = when {
         name == "en0" -> 0
         name.startsWith("en") -> 1
-        name.startsWith("awdl") ||
-            name.startsWith("ap") ||
-            name.startsWith("anpi") ||
-            name.startsWith("bridge") ||
-            name.startsWith("utun") ||
-            name.startsWith("llw") ||
-            name.startsWith("pdp_ip") -> 3
+        isVirtualInterface(name) -> 3
         else -> 2
     }
 

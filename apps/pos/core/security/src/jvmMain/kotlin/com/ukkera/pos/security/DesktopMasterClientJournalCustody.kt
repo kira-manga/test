@@ -370,7 +370,6 @@ public class DesktopMasterClientJournalCustody private constructor(
         private const val MAX_HEADS_FILE_BYTES = 16_384
         private val HEAD_SLOTS = listOf("head-0", "head-1")
         private val HEADS_MAGIC = byteArrayOf('U'.code.toByte(), 'K'.code.toByte(), 'H'.code.toByte(), '2'.code.toByte())
-        private val SLOTS = listOf(DATA_SLOT, "head-0", "head-1")
         private val UUID = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
         private fun lowerHex(c: Char): Boolean = c in '0'..'9' || c in 'a'..'f'
         private fun sha256(value: String): ByteArray = MessageDigest.getInstance("SHA-256").digest(value.encodeToByteArray())
@@ -393,7 +392,7 @@ public class DesktopMasterClientJournalCustody private constructor(
             val existing = files.observe(parent)
             if (existing == null) files.createDirectory(parent)
             val observed = files.observe(parent) ?: selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
-            desktopKnown(observed.kind == DesktopEntryKind.DIRECTORY && observed.owner == files.ownerName)
+            desktopKnown(observed.kind == DesktopEntryKind.DIRECTORY && observed.owner == files.ownerName && observed.ownerOnly)
             val volume = files.openDirectory(parent).let { handle -> try { files.volumeUuid(handle) } finally { handle.close() } }
             val encoded = SelfOwnedInstalledIdentityWireV2.encodeTarget(target.target)
             val digest = try { hex(MessageDigest.getInstance("SHA-256").digest(encoded)) } finally { encoded.fill(0) }

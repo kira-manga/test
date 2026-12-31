@@ -14,6 +14,7 @@ import com.ukkera.pos.security.SessionGeneration
 import com.ukkera.pos.security.sha256
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.OperationId
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.NonCancellable
@@ -348,6 +349,7 @@ public class IosEncryptedClientIntentJournal private constructor(
                             createExclusiveArchive(operationId, sealed)
                         }
                     }
+                    check(state.manifest.archivedCount < Long.MAX_VALUE) { "client.archive.count_overflow" }
                     val nextManifest = state.manifest.next(
                         entries = state.manifest.entries.filterNot { it.operationId == operationId },
                         archivedCount = state.manifest.archivedCount + 1L,
@@ -1442,15 +1444,34 @@ public class IosEncryptedClientCredentialJournal private constructor(
     private val ioMutex: Mutex = Mutex()
     private var closed: Boolean = false
 
-    override internal suspend fun read(): JournalRead<StoredClientCredentials> = withContext(Dispatchers.IO) {
-        ioMutex.withLock {
-            if (closed) return@withLock JournalRead.Unavailable
-            try {
-                namespace.assertContinuity()
-                JournalRead.Value(readState())
-            } catch (_: Throwable) {
-                JournalRead.Unavailable
+    override internal suspend fun read(): JournalRead<StoredClientCredentials> {
+        var snapshot: StoredClientCredentials? = null
+        var handedOff = false
+        try {
+            val result = withContext(Dispatchers.IO) {
+                ioMutex.withLock {
+                    if (closed) return@withLock JournalRead.Unavailable
+                    try {
+                        namespace.assertContinuity()
+                        JournalRead.Value(readState().also { snapshot = it })
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (failure: Throwable) {
+                        com.ukkera.pos.diagnostics.PosDiag.warn(
+                            component = "ios.client.credential_journal",
+                            event = "read_failed",
+                            error = failure,
+                        )
+                        JournalRead.Unavailable
+                    }
+                }
             }
+            // Mark handed off only AFTER the cancellable IO-to-caller dispatch succeeds so
+            // cancellation while resuming destroys decoded 52-byte OpaqueCredential tokens.
+            handedOff = result is JournalRead.Value
+            return result
+        } finally {
+            if (!handedOff) snapshot?.destroy()
         }
     }
 
@@ -1785,267 +1806,31 @@ private data class IosLegacyCredentialOwnerMarkerV1(
     }
 }
 
-private const val IOS_CREDENTIAL_FORMAT_V1 = 0x49434331 // "ICC1"
-private const val IOS_CREDENTIAL_FORMAT_V2 = 0x49434332 // "ICC2"
-private const val IOS_CREDENTIAL_FORMAT_V3 = 0x49434333 // "ICC3"
-private const val IOS_CREDENTIAL_FORMAT_V4 = 0x49434334 // "ICC4"
-
-private class IosBinaryWriter(private val maxBytes: Int) {
-    private val buf = ByteArray(maxBytes)
-    private var pos = 0
-
-    fun putByte(v: Byte) { check(pos + 1 <= maxBytes); buf[pos++] = v }
-    fun putInt(v: Int) {
-        check(pos + 4 <= maxBytes)
-        buf[pos++] = ((v ushr 24) and 0xff).toByte()
-        buf[pos++] = ((v ushr 16) and 0xff).toByte()
-        buf[pos++] = ((v ushr 8) and 0xff).toByte()
-        buf[pos++] = (v and 0xff).toByte()
-    }
-    fun putLong(v: Long) {
-        putInt((v ushr 32).toInt())
-        putInt((v and 0xffffffffL).toInt())
-    }
-    fun putBytes(bytes: ByteArray) {
-        check(pos + bytes.size <= maxBytes)
-        bytes.copyInto(buf, pos)
-        pos += bytes.size
-    }
-    fun putText(value: String) {
-        value.encodeToByteArray(throwOnInvalidSequence = true).useWiped { raw ->
-            putInt(raw.size)
-            putBytes(raw)
-        }
-    }
-    fun putId(id: DomainId) = putText(id.value)
-    fun putIdentity(owner: LocalClientDeviceIdentity) {
-        putId(owner.scope.organizationId)
-        putId(owner.scope.companyId)
-        putId(owner.scope.branchId)
-        putId(owner.deviceId)
-    }
-    fun putMoment(moment: MonotonicMoment) {
-        putId(moment.bootId)
-        putLong(moment.elapsedMillis)
-    }
-    fun putBinding(binding: LocalClientAuthenticationBinding, version: Int) {
-        if (version >= 3) {
-            putByte(binding.credentialTagV3())
-            putId(binding.credentialIdV3())
-        } else {
-            val master = binding as? LocalClientAuthenticationBinding.MasterServiceIncarnation
-                ?: error("iOS credential format v$version cannot encode remote binding")
-            putId(master.serviceIncarnationId)
-        }
-    }
-    fun copyResult(): ByteArray = buf.copyOf(pos)
-    fun wipe() { buf.fill(0) }
-}
-
-private class IosBinaryReader(private val buf: ByteArray) {
-    private var pos = 0
-    val remaining: Int get() = buf.size - pos
-    fun hasRemaining(): Boolean = pos < buf.size
-
-    fun readByte(): Byte { check(remaining >= 1); return buf[pos++] }
-    fun readFlag(): Boolean = when (readByte().toInt()) {
-        0 -> false
-        1 -> true
-        else -> error("client.credentials.flag")
-    }
-    fun readInt(): Int {
-        check(remaining >= 4)
-        val v = ((buf[pos].toInt() and 0xff) shl 24) or
-            ((buf[pos + 1].toInt() and 0xff) shl 16) or
-            ((buf[pos + 2].toInt() and 0xff) shl 8) or
-            (buf[pos + 3].toInt() and 0xff)
-        pos += 4
-        return v
-    }
-    fun readLong(): Long {
-        val hi = readInt().toLong() and 0xffffffffL
-        val lo = readInt().toLong() and 0xffffffffL
-        return (hi shl 32) or lo
-    }
-    fun readCount(max: Int): Int {
-        val n = readInt()
-        check(n in 0..max)
-        return n
-    }
-    fun readBytes(len: Int): ByteArray {
-        check(len in 0..remaining)
-        val out = buf.copyOfRange(pos, pos + len)
-        pos += len
-        return out
-    }
-    fun readText(max: Int): String {
-        val size = readInt()
-        check(size in 1..max && size <= remaining)
-        return readBytes(size).useWiped { it.decodeToString(throwOnInvalidSequence = true) }
-    }
-    fun readId(): DomainId = DomainId(readText(36))
-    fun readIdentity(): LocalClientDeviceIdentity =
-        LocalClientDeviceIdentity(BranchScope(readId(), readId(), readId()), readId())
-    fun readMoment(): MonotonicMoment = MonotonicMoment(readId(), readLong())
-    fun readBinding(version: Int): LocalClientAuthenticationBinding =
-        if (version >= 3) credentialBindingV3(readByte(), readId())
-        else LocalClientAuthenticationBinding.MasterServiceIncarnation(readId())
-    fun readToken(): OpaqueCredential = readBytes(52).useWiped(::OpaqueCredential)
-}
-
 private fun encodeIosCredentials(
     state: StoredClientCredentials,
     owner: LocalClientDeviceIdentity,
     journalId: DomainId,
     keyId: DomainId,
-): ByteArray {
-    state.validate(owner)
-    val out = IosBinaryWriter(MAX_CLIENT_CREDENTIAL_BYTES)
-    try {
-        out.putInt(when (state.formatVersion) {
-            1 -> IOS_CREDENTIAL_FORMAT_V1
-            2 -> IOS_CREDENTIAL_FORMAT_V2
-            3 -> IOS_CREDENTIAL_FORMAT_V3
-            4 -> IOS_CREDENTIAL_FORMAT_V4
-            else -> error("client.credentials.format")
-        })
-        out.putLong(state.revision)
-        out.putIdentity(owner)
-        out.putId(journalId)
-        out.putId(keyId)
-        out.putInt(state.attempts.size)
-        for (attempt in state.attempts) {
-            out.putId(attempt.id)
-            out.putText(attempt.login.value)
-            out.putBinding(attempt.binding, state.formatVersion)
-            out.putByte(if (attempt.explicitDeviceMove) 1 else 0)
-        }
-        out.putInt(state.sessions.size)
-        for (session in state.sessions) {
-            out.putId(session.localId)
-            out.putId(session.identity.actorId)
-            out.putText(session.login.value)
-            out.putBinding(session.binding, state.formatVersion)
-            out.putId(session.sessionId)
-            out.putLong(session.generation.value)
-            out.putMoment(session.accessExpiresAt)
-            out.putMoment(session.workExpiresAt)
-            out.putText(when (session.phase) {
-                StoredSessionPhaseV1.RETAINED -> "RETAINED"
-                StoredSessionPhaseV1.REFRESH_PENDING -> "REFRESH_PENDING"
-                StoredSessionPhaseV1.REVOCATION_PENDING -> "REVOCATION_PENDING"
-            })
-            out.putByte(if (session.originalRevoked) 1 else 0)
-            session.access.useBytes { check(it.size == 52); out.putBytes(it) }
-            session.refresh.useBytes { check(it.size == 52); out.putBytes(it) }
-        }
-        out.putInt(state.enrollments.size)
-        for (entry in state.enrollments) {
-            out.putText(journalJson.encodeToString(StoredClientEnrollmentV1.serializer(), entry))
-        }
-        if (state.formatVersion >= 2) {
-            out.putInt(state.administrations.size)
-            for (entry in state.administrations) {
-                out.putText(journalJson.encodeToString(StoredClientAdministrationV1.serializer(), entry))
-            }
-        }
-        if (state.formatVersion >= 4) {
-            out.putInt(state.employeeCreations.size)
-            for (entry in state.employeeCreations) entry.copyWireBytes().useWiped { bytes ->
-                out.putInt(bytes.size)
-                out.putBytes(bytes)
-            }
-        }
-        return out.copyResult()
-    } finally {
-        out.wipe()
-    }
-}
+): ByteArray = com.ukkera.pos.app.gateway.setup.ClientCredentialJournalCodec.encode(
+    state = state,
+    owner = owner,
+    journalId = journalId,
+    keyId = keyId,
+    profile = com.ukkera.pos.app.gateway.setup.ClientCredentialJournalCodecProfile.IOS,
+)
 
 private fun decodeIosCredentials(
     bytes: ByteArray,
     owner: LocalClientDeviceIdentity,
     journalId: DomainId,
     keyId: DomainId,
-): StoredClientCredentials {
-    check(bytes.size in 1..MAX_CLIENT_CREDENTIAL_BYTES)
-    val sessions = ArrayList<StoredClientSessionV1>()
-    try {
-        val input = IosBinaryReader(bytes)
-        val version = when (input.readInt()) {
-            IOS_CREDENTIAL_FORMAT_V1 -> 1
-            IOS_CREDENTIAL_FORMAT_V2 -> 2
-            IOS_CREDENTIAL_FORMAT_V3 -> 3
-            IOS_CREDENTIAL_FORMAT_V4 -> 4
-            else -> error("client.credentials.format")
-        }
-        val revision = input.readLong()
-        check(revision >= 0L && input.readIdentity() == owner && input.readId() == journalId && input.readId() == keyId)
-        val attempts = List(input.readCount(MAX_CLIENT_AUTH_RECORDS)) {
-            StoredLoginAttemptV1(
-                input.readId(),
-                LocalLoginIdentifier(input.readText(256)),
-                input.readBinding(version),
-                input.readFlag(),
-            )
-        }
-        repeat(input.readCount(MAX_CLIENT_AUTH_RECORDS - attempts.size)) {
-            val localId = input.readId()
-            val actor = input.readId()
-            val login = LocalLoginIdentifier(input.readText(256))
-            val binding = input.readBinding(version)
-            val session = input.readId()
-            val generation = SessionGeneration(input.readLong())
-            val accessExpiry = input.readMoment()
-            val workExpiry = input.readMoment()
-            val phase = when (input.readText(32)) {
-                "RETAINED" -> StoredSessionPhaseV1.RETAINED
-                "REFRESH_PENDING" -> StoredSessionPhaseV1.REFRESH_PENDING
-                "REVOCATION_PENDING" -> StoredSessionPhaseV1.REVOCATION_PENDING
-                else -> error("client.credentials.phase")
-            }
-            val revoked = input.readFlag()
-            var access: OpaqueCredential? = null
-            var refresh: OpaqueCredential? = null
-            try {
-                access = input.readToken()
-                refresh = input.readToken()
-                sessions.add(
-                    StoredClientSessionV1(
-                        localId,
-                        LocalClientIdentity(owner.scope, actor, owner.deviceId),
-                        login, binding, session, generation, accessExpiry, workExpiry,
-                        phase, revoked, requireNotNull(access), requireNotNull(refresh),
-                    ),
-                )
-                access = null
-                refresh = null
-            } finally {
-                access?.destroy()
-                refresh?.destroy()
-            }
-        }
-        val enrollments = List(input.readCount(MAX_CLIENT_ENROLLMENTS)) {
-            journalJson.decodeFromString(StoredClientEnrollmentV1.serializer(), input.readText(512 * 1024))
-        }
-        val administrations = if (version == 1) emptyList() else List(input.readCount(MAX_CLIENT_ADMINISTRATIONS)) {
-            journalJson.decodeFromString(StoredClientAdministrationV1.serializer(), input.readText(MAX_CLIENT_ADMINISTRATION_BYTES))
-        }
-        val employeeCreations = if (version < 4) emptyList() else List(input.readCount(MAX_CLIENT_EMPLOYEE_CREATIONS)) {
-            val size = input.readInt()
-            check(size in 1..MAX_CLIENT_EMPLOYEE_CREATION_BYTES && size <= input.remaining)
-            input.readBytes(size).useWiped { StoredClientEmployeeCreationV1.decode(it, owner) }
-        }
-        check(!input.hasRemaining())
-        val state = StoredClientCredentials(revision, attempts, sessions, enrollments, administrations, version, employeeCreations)
-        state.validate(owner)
-        encodeIosCredentials(state, owner, journalId, keyId).useWiped { check(it.contentEquals(bytes)) }
-        return state
-    } catch (failure: Throwable) {
-        sessions.forEach { it.destroy() }
-        throw failure
-    }
-}
+): StoredClientCredentials = com.ukkera.pos.app.gateway.setup.ClientCredentialJournalCodec.decode(
+    bytes = bytes,
+    owner = owner,
+    journalId = journalId,
+    keyId = keyId,
+    profile = com.ukkera.pos.app.gateway.setup.ClientCredentialJournalCodecProfile.IOS,
+)
 
 private fun com.ukkera.pos.security.BranchScope.canonicalKey(): String =
     "${organizationId.value}/${companyId.value}/${branchId.value}"

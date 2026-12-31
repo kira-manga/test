@@ -23,6 +23,8 @@ import kotlinx.cinterop.usePinned
 import kotlinx.cinterop.value
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import platform.Foundation.NSApplicationSupportDirectory
 import platform.Foundation.NSData
@@ -279,7 +281,7 @@ internal class IosPeripheralByteTransport(
             "iOS serial scale/scanner bridge is not attached; use EAN-13 printed scale labels or HID keyboard-wedge scanner.",
         )
 
-    private fun sendOverPosixTcpSocket(
+    private suspend fun sendOverPosixTcpSocket(
         host: String,
         port: Int,
         payload: ByteArray,
@@ -300,11 +302,13 @@ internal class IosPeripheralByteTransport(
         }
         val firstResult = resPtr.value!!
         var fd = -1
+        var writeShutDown = false
         try {
             val connectDeadline = TimeSource.Monotonic.markNow() + connectTimeoutMs.milliseconds
             var cursor: kotlinx.cinterop.CPointer<addrinfo>? = firstResult
             var lastConnectErr = 0
             while (cursor != null) {
+                currentCoroutineContext().ensureActive()
                 val remainingBeforeAttempt = (-connectDeadline.elapsedNow()).inWholeMilliseconds
                 if (remainingBeforeAttempt <= 0L) break
                 val ai = cursor.pointed
@@ -332,6 +336,7 @@ internal class IosPeripheralByteTransport(
                     }
                     var pollRc = 0
                     while (true) {
+                        currentCoroutineContext().ensureActive()
                         val remainingMs = (-connectDeadline.elapsedNow()).inWholeMilliseconds.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
                         if (remainingMs <= 0) {
                             pollRc = 0
@@ -376,15 +381,22 @@ internal class IosPeripheralByteTransport(
                     "Could not connect to TCP printer $host:$port (errno=$lastConnectErr).",
                 )
             }
-            val tv = alloc<timeval>().apply {
-                tv_sec = (writeTimeoutMs / 1000).convert()
-                tv_usec = ((writeTimeoutMs % 1000) * 1000).convert()
-            }
-            setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, tv.ptr, sizeOf<timeval>().convert())
-
+            val writeDeadline = kotlin.time.TimeSource.Monotonic.markNow() + writeTimeoutMs.milliseconds
+            val tv = alloc<timeval>()
             var offset = 0
             payload.usePinned { pinned ->
                 while (offset < payload.size) {
+                    currentCoroutineContext().ensureActive()
+                    val remainingMs = (-writeDeadline.elapsedNow()).inWholeMilliseconds
+                    if (remainingMs <= 0L) {
+                        return LocalPeripheralActionResult.Uncertain(
+                            LocalPeripheralUncertainCause.LOST_RESPONSE,
+                            "TCP write timed out after $offset/${payload.size} bytes to $host:$port.",
+                        )
+                    }
+                    tv.tv_sec = (remainingMs / 1000L).convert()
+                    tv.tv_usec = ((remainingMs % 1000L) * 1000L).convert()
+                    setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, tv.ptr, sizeOf<timeval>().convert())
                     val written = send(fd, pinned.addressOf(offset), (payload.size - offset).convert(), 0).toInt()
                     if (written < 0) {
                         val err = errno
@@ -410,10 +422,11 @@ internal class IosPeripheralByteTransport(
                 }
             }
             shutdown(fd, SHUT_WR)
+            writeShutDown = true
             LocalPeripheralActionResult.Acknowledged("TCP $host:$port", offset)
         } finally {
             if (fd >= 0) {
-                shutdown(fd, SHUT_WR)
+                if (!writeShutDown) shutdown(fd, SHUT_WR)
                 close(fd)
             }
             freeaddrinfo(firstResult)

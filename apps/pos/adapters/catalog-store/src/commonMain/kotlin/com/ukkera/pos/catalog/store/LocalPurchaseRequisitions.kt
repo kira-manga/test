@@ -583,7 +583,6 @@ private suspend fun loadConfigurePlanningRuleSourcesFrom(
 
 private suspend fun loadSubmitSourcesFrom(
     scope: BranchScope,
-    configuration: LocalConfigurationRepository,
     request: LocalPurchaseRequisitionRequestV1.Submit,
     readAgg: suspend (AggregateKey) -> StoredAggregate?,
     readClaim: suspend (ClaimKey) -> DomainId?,
@@ -1470,7 +1469,6 @@ public class LocalPurchaseRequisitionCommandHandler internal constructor(
             try {
                 loadSubmitSourcesFrom(
                     context.scope,
-                    configuration,
                     request,
                     { view.aggregate(it) },
                     { view.claim(it) },
@@ -1723,7 +1721,6 @@ public class LocalPurchaseRequisitionHistoryProducer(
                 val sources = try {
                     loadSubmitSourcesFrom(
                         command.scope,
-                        configuration,
                         request,
                         { command.aggregateSource(it)?.row },
                         { command.claim(it) },

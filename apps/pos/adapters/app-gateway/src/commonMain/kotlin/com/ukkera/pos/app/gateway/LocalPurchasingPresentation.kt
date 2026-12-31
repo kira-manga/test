@@ -240,7 +240,7 @@ private fun chargeSummary(charge: PurchaseChargeV1): LocalRecordValue = summaryG
     summaryField(LocalField.NET_AMOUNT, moneyText(charge.net).english), summaryField(LocalField.TAX_AMOUNT, moneyText(charge.taxAmount).english)))
 
 internal fun summaryField(field: LocalField, value: String?): Pair<LocalText, LocalText> = fieldLabel(field) to optionalSummary(value)
-private fun optionalSummary(value: String?): LocalText = value?.let(::literal) ?: text("ABSENT", "غير موجود")
+internal fun optionalSummary(value: String?): LocalText = value?.let(::literal) ?: text("ABSENT", "غير موجود")
 internal fun summaryGroup(label: LocalText, values: List<Pair<LocalText, LocalText>>): LocalRecordValue = recordValue(label,
     text(values.joinToString("\n") { "${it.first.english}: ${it.second.english}" },
         values.joinToString("\n") { "${it.first.arabic}: ${it.second.arabic}" }))

@@ -254,3 +254,128 @@ internal class AndroidCompanyCustodyV1(
     private fun pairing(approval: SelfOwnedCompanyHeadApproval) =
         (approval as? SelfOwnedCompanyHeadApproval.PairingV1)?.value ?: selfOwnedFail(SelfOwnedInstallationFailureV1.AUTHENTICATION_REFUSED)
 }
+
+/**
+ * Shared independent registry/root/head/proof join for device-pairing head consent used by both
+ * Android V1 ([AndroidLocalInstallerAuthentication]) and Desktop V2 ([SelfOwnedDesktopCompanyCustodyV2]).
+ */
+internal fun verifyDevicePairingConsentCore(
+    record: NativeDevicePairingRecordV1,
+    state: SelfOwnedCompanyStateView,
+    environment: SelfOwnedOriginalEnvironment,
+    work: AndroidOwnedInstallationWork,
+    requireIssuance: () -> Unit,
+    readDevicePairings: () -> NativeDevicePairingStateV1?,
+    companyOriginal: () -> SelfOwnedCompanyBootstrapView?,
+    rootFingerprint: () -> String,
+) {
+    environment.requireCurrent(); work.requireActive(); requireIssuance()
+    if (record.phase !in setOf(
+            LocalDevicePairingPhase.HEAD_CONSENT_INTENT,
+            LocalDevicePairingPhase.SIGNING_INTENT,
+            LocalDevicePairingPhase.APPROVED,
+        )
+    ) selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
+    val retained = readDevicePairings()?.records?.singleOrNull { it.body.originalActionId == record.body.originalActionId }
+        ?: selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
+    if (retained != record) selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
+    val original = companyOriginal() ?: selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
+    val origin = record.body.origin
+    val prepared = record.body.preparedHead
+    val consent = record.consent ?: selfOwnedFail(SelfOwnedInstallationFailureV1.AUTHENTICATION_REFUSED)
+    val account = state.head
+    val rootBytes = state.original.root.copyWireBytes()
+    val rootDigest = try { sha256(rootBytes) } finally { rootBytes.fill(0) }
+    val action = NativeDevicePairingWireV1.actionMessage(record)
+    val digest = try { sha256(action) } finally { action.fill(0) }
+    if (origin.rootId != original.original.rootId ||
+        origin.rootKeyId != original.original.key(SelfOwnedNativeKeyRoleV1.ROOT).keyId ||
+        origin.rootDocumentDigest != rootDigest ||
+        origin.foundingActionId != original.original.actionId ||
+        origin.headAuthorityId != original.headAuthorityId ||
+        origin.headEnrollmentId != original.headEnrollmentId ||
+        origin.rootFingerprint != rootFingerprint() ||
+        consent.actionDigest != digest ||
+        !account.enabled ||
+        account.headAuthorityId != origin.headAuthorityId ||
+        account.headEnrollmentId != origin.headEnrollmentId ||
+        account.accountRevision != prepared.accountRevision ||
+        account.credentialRevision != prepared.credentialRevision ||
+        account.name != prepared.headName ||
+        account.login != prepared.headLogin ||
+        account.accountRevision != consent.accountRevision ||
+        account.credentialRevision != consent.credentialRevision ||
+        state.original.revision < consent.retainedRevision ||
+        environment.bootCount != prepared.osBootCount ||
+        environment.bootCount != consent.osBootCount ||
+        work.clock() < consent.observation.moment.elapsedMillis ||
+        work.clock() >= consent.deadlineElapsedMillis
+    ) selfOwnedFail(SelfOwnedInstallationFailureV1.AUTHENTICATION_REFUSED)
+    val proofBytes = (record.possession ?: selfOwnedFail(SelfOwnedInstallationFailureV1.AUTHENTICATION_REFUSED)).copyBytes()
+    val proof = try { LocalDevicePairingPossession.decode(proofBytes) } finally { proofBytes.fill(0) }
+    val challenge = LocalDevicePairingChallenge.fromNative(record.body)
+    val message = NativeDevicePairingWireV1.possessionMessage(challenge)
+    val point = record.body.requested().target.copyPublicPoint()
+    val signature = proof.copySignature()
+    try {
+        if (!JvmP256Primitives.verify(point, message, signature)) {
+            selfOwnedFail(SelfOwnedInstallationFailureV1.AUTHENTICATION_REFUSED)
+        }
+    } finally {
+        message.fill(0); point.fill(0); signature.fill(0)
+    }
+}
+
+/**
+ * Shared independent original/head/ledger join for explicit unsigned device-pairing disposition
+ * used by both Android V1 and Desktop V2.
+ */
+internal fun verifyDevicePairingKnownUnsignedCore(
+    record: NativeDevicePairingRecordV1,
+    environment: SelfOwnedOriginalEnvironment,
+    work: AndroidOwnedInstallationWork,
+    requireIssuance: () -> Unit,
+    readDevicePairings: () -> NativeDevicePairingStateV1?,
+    companyOriginal: () -> SelfOwnedCompanyBootstrapView?,
+    companyState: () -> SelfOwnedCompanyStateView?,
+    rootFingerprint: () -> String,
+): SelfOwnedCompanyStateView {
+    environment.requireCurrent(); work.requireActive(); requireIssuance()
+    if (record.phase !in setOf(
+            LocalDevicePairingPhase.PREPARED,
+            LocalDevicePairingPhase.TARGET_PROVED,
+            LocalDevicePairingPhase.HEAD_CONSENT_INTENT,
+            LocalDevicePairingPhase.UNSIGNED_RETIREMENT_SIGNING_INTENT,
+        ) || record.approvedHead != null || record.rootEndorsement.size != 0 || record.retirementEndorsement.size != 0
+    ) selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
+    val retained = readDevicePairings()?.records?.singleOrNull { it.body.originalActionId == record.body.originalActionId }
+        ?: selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
+    if (retained != record) selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
+    val original = companyOriginal() ?: selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
+    val state = companyState() ?: selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
+    val account = state.head
+    val origin = record.body.origin
+    if (account.reservationId != null || state.original.installers.any { it.reservationId != null }) {
+        selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
+    }
+    val root = state.original.root.copyWireBytes()
+    val digest = try { sha256(root) } finally { root.fill(0) }
+    if (origin.rootId != original.original.rootId ||
+        origin.rootKeyId != original.original.key(SelfOwnedNativeKeyRoleV1.ROOT).keyId ||
+        origin.rootDocumentDigest != digest ||
+        origin.foundingActionId != original.original.actionId ||
+        origin.headAuthorityId != original.headAuthorityId ||
+        origin.headEnrollmentId != original.headEnrollmentId ||
+        account.headAuthorityId != origin.headAuthorityId ||
+        account.headEnrollmentId != origin.headEnrollmentId ||
+        origin.rootFingerprint != rootFingerprint()
+    ) selfOwnedFail(SelfOwnedInstallationFailureV1.CONFLICT)
+    record.unsignedDisposition?.let {
+        if (it.retainedRevision > state.original.revision ||
+            it.accountRevision != account.accountRevision ||
+            it.credentialRevision != account.credentialRevision ||
+            it.osBootCount != environment.bootCount
+        ) selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
+    }
+    return state
+}

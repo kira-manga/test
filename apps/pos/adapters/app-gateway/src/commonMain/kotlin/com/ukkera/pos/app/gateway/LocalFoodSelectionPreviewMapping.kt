@@ -25,6 +25,7 @@ internal suspend fun previewLocalFoodSelection(access: GatewayAccess, input: Loc
         values.finish()
         LocalFoodSelectionPreviewCodecV1.read(selected.request)
     } catch (_: IllegalArgumentException) { invalid() }
+    catch (_: ArithmeticException) { invalid() }
     val selected = LocalFoodCodecV1.decode(request.payload)
     val orderId = when (selected) {
         is LocalFoodRequestV1.Create -> selected.orderId

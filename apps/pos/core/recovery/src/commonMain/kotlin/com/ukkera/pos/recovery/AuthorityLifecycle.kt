@@ -82,7 +82,7 @@ public data class PlannedHandover(
         require(listOfNotNull(drain?.binding, seal?.binding, activation?.binding, completion?.binding, abort?.binding)
             .all { it == preparation.binding })
         require(activation == null || (activation.finalCheckpoint == seal?.finalCheckpoint &&
-            activation.durableOldSealEvidence == seal?.sealRecord))
+            activation.durableOldSealEvidence == seal.sealRecord))
         when (phase) {
             HandoverPhase.PREPARING -> require(drain == null && seal == null && activation == null && completion == null && abort == null)
             HandoverPhase.DRAINING -> require(drain != null && seal == null && activation == null && completion == null && abort == null)

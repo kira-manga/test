@@ -1,21 +1,19 @@
 package com.ukkera.pos.android
 
 import android.app.Application
+import android.os.Process
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.system.ErrnoException
 import android.system.Os
 import android.system.OsConstants
-import android.util.Base64
 import com.ukkera.pos.app.gateway.setup.LocalMasterHeadCustody
+import com.ukkera.pos.app.gateway.setup.LocalMasterHeadCustodyCodec
+import com.ukkera.pos.app.gateway.setup.LocalMasterHeadCustodyPayload
 import com.ukkera.pos.app.gateway.setup.LocalMasterQuickBranchProfile
-import com.ukkera.pos.app.setup.LocalBusinessType
 import com.ukkera.pos.diagnostics.PosDiag
 import java.io.File
 import java.io.IOException
-import java.nio.ByteBuffer
-import java.nio.CharBuffer
-import java.nio.charset.CodingErrorAction
 import java.security.KeyStore
 import java.util.UUID
 import javax.crypto.Cipher
@@ -25,8 +23,8 @@ import javax.crypto.spec.GCMParameterSpec
 
 /**
  * Android API 24+ safe, AndroidKeyStore AES-256-GCM sealed Master head custody stored under
- * `application.noBackupFilesDir`. Avoids `java.nio.file` and `java.util.Base64` (which require
- * API 26+) and encrypts the head secret at rest with a non-exportable KeyStore AES-256-GCM key.
+ * `application.noBackupFilesDir`. Uses `Os.lstat` + `O_NOFOLLOW` + bounded reads and encrypts
+ * the head secret at rest with a non-exportable KeyStore AES-256-GCM key.
  */
 internal class AndroidMasterHeadCustody(
     private val application: Application,
@@ -41,7 +39,7 @@ internal class AndroidMasterHeadCustody(
 
     override fun hasHeadCustody(): Boolean = synchronized(lock) {
         val payload = readPayloadLocked() ?: return@synchronized false
-        payload.secret.fill('\u0000')
+        payload.clear()
         true
     }
 
@@ -51,7 +49,12 @@ internal class AndroidMasterHeadCustody(
         profile: LocalMasterQuickBranchProfile,
     ) {
         synchronized(lock) {
-            val plain = encodePayloadBytes(headLogin, headSecret, profile)
+            val plain = LocalMasterHeadCustodyCodec.encodeBase64SecretPayload(
+                headLogin = headLogin,
+                headSecret = headSecret,
+                profile = profile,
+                formatHeader = LocalMasterHeadCustodyCodec.FORMAT_V2,
+            )
             try {
                 val sealed = seal(plain)
                 try {
@@ -68,8 +71,11 @@ internal class AndroidMasterHeadCustody(
 
     override fun readHeadLogin(): String? = synchronized(lock) {
         val payload = readPayloadLocked() ?: return@synchronized null
-        payload.secret.fill('\u0000')
-        payload.headLogin
+        try {
+            payload.headLogin
+        } finally {
+            payload.clear()
+        }
     }
 
     override fun readHeadSecretCopy(): CharArray? = synchronized(lock) {
@@ -78,8 +84,11 @@ internal class AndroidMasterHeadCustody(
 
     override fun readBranchProfile(): LocalMasterQuickBranchProfile? = synchronized(lock) {
         val payload = readPayloadLocked() ?: return@synchronized null
-        payload.secret.fill('\u0000')
-        payload.profile
+        try {
+            payload.profile
+        } finally {
+            payload.clear()
+        }
     }
 
     override fun clear() {
@@ -89,35 +98,11 @@ internal class AndroidMasterHeadCustody(
         }
     }
 
-    private data class Payload(
-        val headLogin: String,
-        val secret: CharArray,
-        val profile: LocalMasterQuickBranchProfile,
-    )
-
-    private fun readPayloadLocked(): Payload? {
-        if (storageFile.exists()) {
-            if (!storageFile.isFile) {
-                PosDiag.error(
-                    component = "setup.head_custody.android",
-                    event = "custody_not_regular_file",
-                    fields = mapOf("file" to storageFile.name),
-                )
-                return null
-            }
-            val raw = try {
-                storageFile.readBytes()
-            } catch (failure: Exception) {
-                PosDiag.error(
-                    component = "setup.head_custody.android",
-                    event = "custody_read_failed",
-                    fields = mapOf("file" to storageFile.name),
-                    error = failure,
-                )
-                return null
-            }
+    private fun readPayloadLocked(): LocalMasterHeadCustodyPayload? {
+        val sealedRaw = readCustodyFileBounded(storageFile)
+        if (sealedRaw != null) {
             val plain = try {
-                open(raw)
+                open(sealedRaw)
             } catch (failure: Exception) {
                 PosDiag.error(
                     component = "setup.head_custody.android",
@@ -127,10 +112,13 @@ internal class AndroidMasterHeadCustody(
                 )
                 return null
             } finally {
-                raw.fill(0)
+                sealedRaw.fill(0)
             }
             return try {
-                parsePlain(plain, expectedHeader = FORMAT_V2) ?: run {
+                LocalMasterHeadCustodyCodec.decodeBase64SecretPayload(
+                    bytes = plain,
+                    expectedHeader = LocalMasterHeadCustodyCodec.FORMAT_V2,
+                ) ?: run {
                     PosDiag.error(
                         component = "setup.head_custody.android",
                         event = "custody_corrupt_payload",
@@ -143,186 +131,118 @@ internal class AndroidMasterHeadCustody(
             }
         }
         // Transparent one-time migration from legacy plaintext v1 file if present.
-        if (legacyFile.exists()) {
-            if (!legacyFile.isFile) {
+        val legacyRaw = readCustodyFileBounded(legacyFile) ?: return null
+        val parsed = try {
+            LocalMasterHeadCustodyCodec.decodeBase64SecretPayload(
+                bytes = legacyRaw,
+                expectedHeader = LocalMasterHeadCustodyCodec.FORMAT_V1,
+            )
+        } finally {
+            legacyRaw.fill(0)
+        }
+        if (parsed == null) {
+            PosDiag.error(
+                component = "setup.head_custody.android",
+                event = "custody_corrupt_payload",
+                fields = mapOf("file" to legacyFile.name, "format" to "v1"),
+            )
+            return null
+        }
+        runCatching {
+            val copy = parsed.secret.copyOf()
+            try {
+                saveHeadCustody(parsed.headLogin, copy, parsed.profile)
+            } finally {
+                copy.fill('\u0000')
+            }
+        }.onFailure { failure ->
+            PosDiag.warn(
+                component = "setup.head_custody.android",
+                event = "custody_v1_upgrade_failed",
+                fields = mapOf("file" to legacyFile.name),
+                error = failure,
+            )
+        }
+        return parsed
+    }
+
+    /**
+     * Reads a custody file safely without following symlinks (`Os.lstat` + `O_NOFOLLOW`),
+     * validating regular-file type, owner UID, and bounded file size up to
+     * [LocalMasterHeadCustodyCodec.MAX_CUSTODY_FILE_BYTES].
+     */
+    private fun readCustodyFileBounded(file: File): ByteArray? {
+        val stat = try {
+            Os.lstat(file.path)
+        } catch (missing: ErrnoException) {
+            if (missing.errno == OsConstants.ENOENT) return null
+            PosDiag.error(
+                component = "setup.head_custody.android",
+                event = "custody_read_failed",
+                fields = mapOf("file" to file.name),
+                error = missing,
+            )
+            return null
+        }
+        if (!OsConstants.S_ISREG(stat.st_mode) || stat.st_uid != Process.myUid()) {
+            PosDiag.error(
+                component = "setup.head_custody.android",
+                event = "custody_not_regular_file",
+                fields = mapOf("file" to file.name),
+            )
+            return null
+        }
+        if (stat.st_size !in 1L..LocalMasterHeadCustodyCodec.MAX_CUSTODY_FILE_BYTES.toLong()) {
+            PosDiag.error(
+                component = "setup.head_custody.android",
+                event = "custody_size_out_of_bounds",
+                fields = mapOf("file" to file.name, "size" to stat.st_size.toString()),
+            )
+            return null
+        }
+        val descriptor = try {
+            Os.open(file.path, OsConstants.O_RDONLY or OsConstants.O_NOFOLLOW, 0)
+        } catch (failure: Exception) {
+            PosDiag.error(
+                component = "setup.head_custody.android",
+                event = "custody_read_failed",
+                fields = mapOf("file" to file.name),
+                error = failure,
+            )
+            return null
+        }
+        var buffer: ByteArray? = null
+        return try {
+            val opened = Os.fstat(descriptor)
+            if (!OsConstants.S_ISREG(opened.st_mode) ||
+                opened.st_uid != Process.myUid() ||
+                opened.st_dev != stat.st_dev ||
+                opened.st_ino != stat.st_ino ||
+                opened.st_size !in 1L..LocalMasterHeadCustodyCodec.MAX_CUSTODY_FILE_BYTES.toLong()
+            ) {
                 PosDiag.error(
                     component = "setup.head_custody.android",
                     event = "custody_not_regular_file",
-                    fields = mapOf("file" to legacyFile.name),
+                    fields = mapOf("file" to file.name),
                 )
                 return null
             }
-            val raw = try {
-                legacyFile.readBytes()
-            } catch (failure: Exception) {
-                PosDiag.error(
-                    component = "setup.head_custody.android",
-                    event = "custody_read_failed",
-                    fields = mapOf("file" to legacyFile.name),
-                    error = failure,
-                )
-                return null
-            }
-            val parsed = try {
-                parsePlain(raw, expectedHeader = FORMAT_V1)
-            } finally {
-                raw.fill(0)
-            }
-            if (parsed == null) {
-                PosDiag.error(
-                    component = "setup.head_custody.android",
-                    event = "custody_corrupt_payload",
-                    fields = mapOf("file" to legacyFile.name, "format" to "v1"),
-                )
-                return null
-            }
-            runCatching {
-                val copy = parsed.secret.copyOf()
-                try {
-                    saveHeadCustody(parsed.headLogin, copy, parsed.profile)
-                } finally {
-                    copy.fill('\u0000')
-                }
-            }.onFailure { failure ->
-                PosDiag.warn(
-                    component = "setup.head_custody.android",
-                    event = "custody_v1_upgrade_failed",
-                    fields = mapOf("file" to legacyFile.name),
-                    error = failure,
-                )
-            }
-            return parsed
-        }
-        return null
-    }
-
-    private fun encodePayloadBytes(
-        headLogin: String,
-        headSecret: CharArray,
-        profile: LocalMasterQuickBranchProfile,
-    ): ByteArray {
-        val secretBytes = encodeCharsToUtf8(headSecret)
-        val encodedSecretBytes = try {
-            Base64.encode(secretBytes, Base64.NO_WRAP)
-        } finally {
-            secretBytes.fill(0)
-        }
-        try {
-            val parts = arrayOf(
-                FORMAT_V2.encodeToByteArray(),
-                sanitize(headLogin).encodeToByteArray(),
-                encodedSecretBytes,
-                sanitize(profile.branchName).encodeToByteArray(),
-                profile.businessType.name.encodeToByteArray(),
-                sanitize(profile.currencyCode).encodeToByteArray(),
-                sanitize(profile.taxRatePercent).encodeToByteArray(),
-                sanitize(profile.ownerLogin).encodeToByteArray(),
-                sanitize(profile.ownerDisplayName).encodeToByteArray(),
+            val bytes = ByteArray(opened.st_size.toInt())
+            buffer = bytes
+            AndroidPrivateFileStoreHelper.readExactWithEintrRetry(descriptor, bytes)
+            buffer = null
+            bytes
+        } catch (failure: Exception) {
+            buffer?.fill(0)
+            PosDiag.error(
+                component = "setup.head_custody.android",
+                event = "custody_read_failed",
+                fields = mapOf("file" to file.name),
+                error = failure,
             )
-            var totalSize = 0
-            for (part in parts) totalSize += part.size + 1
-            val out = ByteArray(totalSize)
-            var offset = 0
-            for (part in parts) {
-                part.copyInto(out, offset)
-                offset += part.size
-                out[offset++] = '\n'.code.toByte()
-            }
-            return out
-        } finally {
-            encodedSecretBytes.fill(0)
-        }
-    }
-
-    private fun parsePlain(bytes: ByteArray, expectedHeader: String): Payload? = try {
-        val ranges = splitByteLines(bytes)
-        if (ranges.size < 9) {
             null
-        } else {
-            fun decodeMeta(index: Int): String {
-                val (start, end) = ranges[index]
-                return String(bytes, start, end - start, Charsets.UTF_8)
-            }
-            if (decodeMeta(0) != expectedHeader) {
-                null
-            } else {
-                val (secretStart, secretEnd) = ranges[2]
-                val encodedSlice = bytes.copyOfRange(secretStart, secretEnd)
-                val decodedBytes = try {
-                    Base64.decode(encodedSlice, Base64.DEFAULT)
-                } finally {
-                    encodedSlice.fill(0)
-                }
-                val secretChars = try {
-                    decodeUtf8ToChars(decodedBytes)
-                } finally {
-                    decodedBytes.fill(0)
-                }
-                val type = LocalBusinessType.entries.firstOrNull { it.name == decodeMeta(4) } ?: LocalBusinessType.RETAIL
-                Payload(
-                    headLogin = decodeMeta(1),
-                    secret = secretChars,
-                    profile = LocalMasterQuickBranchProfile(
-                        branchName = decodeMeta(3),
-                        businessType = type,
-                        currencyCode = decodeMeta(5).ifBlank { "EGP" },
-                        taxRatePercent = decodeMeta(6).ifBlank { "0" },
-                        ownerLogin = decodeMeta(7),
-                        ownerDisplayName = decodeMeta(8),
-                    ),
-                )
-            }
-        }
-    } catch (_: Exception) {
-        null
-    }
-
-    private fun splitByteLines(bytes: ByteArray): List<Pair<Int, Int>> {
-        var effectiveEnd = bytes.size
-        while (effectiveEnd > 0 && bytes[effectiveEnd - 1] == '\n'.code.toByte()) {
-            effectiveEnd--
-        }
-        val lines = ArrayList<Pair<Int, Int>>(10)
-        var start = 0
-        for (i in 0 until effectiveEnd) {
-            if (bytes[i] == '\n'.code.toByte()) {
-                lines.add(start to i)
-                start = i + 1
-            }
-        }
-        lines.add(start to effectiveEnd)
-        return lines
-    }
-
-    private fun encodeCharsToUtf8(chars: CharArray): ByteArray {
-        val byteBuffer = Charsets.UTF_8.newEncoder()
-            .onMalformedInput(CodingErrorAction.REPORT)
-            .onUnmappableCharacter(CodingErrorAction.REPORT)
-            .encode(CharBuffer.wrap(chars))
-        return try {
-            val out = ByteArray(byteBuffer.remaining())
-            byteBuffer.get(out)
-            out
         } finally {
-            if (byteBuffer.hasArray()) {
-                byteBuffer.array().fill(0)
-            }
-        }
-    }
-
-    private fun decodeUtf8ToChars(bytes: ByteArray): CharArray {
-        val charBuffer = Charsets.UTF_8.newDecoder()
-            .onMalformedInput(CodingErrorAction.REPORT)
-            .onUnmappableCharacter(CodingErrorAction.REPORT)
-            .decode(ByteBuffer.wrap(bytes))
-        return try {
-            val out = CharArray(charBuffer.remaining())
-            charBuffer.get(out)
-            out
-        } finally {
-            if (charBuffer.hasArray()) {
-                charBuffer.array().fill('\u0000')
-            }
+            runCatching { Os.close(descriptor) }
         }
     }
 
@@ -371,7 +291,7 @@ internal class AndroidMasterHeadCustody(
     }
 
     private fun aad(): ByteArray =
-        "$FORMAT_V2|${application.packageName}|$namespaceSuffix".encodeToByteArray()
+        "${LocalMasterHeadCustodyCodec.FORMAT_V2}|${application.packageName}|$namespaceSuffix".encodeToByteArray()
 
     private fun writeAtomic(target: File, data: ByteArray) {
         val parent = target.parentFile ?: error("Missing noBackupFilesDir")
@@ -417,16 +337,11 @@ internal class AndroidMasterHeadCustody(
         }
     }
 
-    private fun sanitize(value: String): String =
-        value.replace('\n', ' ').replace('\r', ' ').trim()
-
     private companion object {
         const val ANDROID_KEYSTORE = "AndroidKeyStore"
         const val TRANSFORMATION = "AES/GCM/NoPadding"
         const val SEAL_VERSION: Byte = 2
         const val GCM_IV_BYTES = 12
         const val GCM_TAG_BYTES = 16
-        const val FORMAT_V1 = "ukkera.master-head-custody/v1"
-        const val FORMAT_V2 = "ukkera.master-head-custody/v2"
     }
 }

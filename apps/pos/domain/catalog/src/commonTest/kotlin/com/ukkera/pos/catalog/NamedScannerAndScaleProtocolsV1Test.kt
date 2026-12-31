@@ -138,6 +138,20 @@ class NamedScannerAndScaleProtocolsV1Test {
         val c1Results = decoder.feed("0012\u008534\r\n".encodeToByteArray())
         assertEquals(1, c1Results.size)
         assertEquals(ScannerDecodeFailureV1.INVALID_CHARACTER, assertIs<ScannerDecodeResultV1.Rejected>(c1Results[0]).reason)
+
+        // Multi-byte UTF-8 prefix/suffix sizes are accounted in bytes so a full maxPayloadLength scan succeeds.
+        val utf8Decoder = SerialAsciiScannerDecoderV1(
+            ScannerFramingConfigV1(
+                protocol = ScannerProtocolV1.SERIAL_ASCII_CDC,
+                prefix = "«",
+                suffix = "»",
+                terminator = ScannerLineTerminatorV1.CRLF,
+                maxPayloadLength = 8,
+            ),
+        )
+        val utf8Framed = utf8Decoder.feed("«00123456»\r\n".encodeToByteArray())
+        assertEquals(1, utf8Framed.size)
+        assertEquals("00123456", assertIs<ScannerDecodeResultV1.Decoded>(utf8Framed[0]).barcode.original)
     }
 
     @Test

@@ -104,9 +104,13 @@ internal class DesktopOriginalSigningV2(
     override fun clearVerifiedObservations() {
         synchronized(cacheGate) {
             clearGeneration.incrementAndGet()
+            verifiedOriginalSource = null
             verifiedJournalObservation = null
             verifiedOriginalBinding?.point?.fill(0)
             verifiedOriginalBinding = null
+        }
+        synchronized(verifiedGenesisSignatures) {
+            verifiedGenesisSignatures.clear()
         }
     }
 
@@ -878,11 +882,17 @@ internal class DesktopOriginalDataKeysV2(
             when (role) {
                 SelfOwnedTargetKeyRoleV1.STORAGE -> {
                     if (proof.size != 61 || proof[0].toInt() != 1) keyFailure()
+                    val nonce = proof.copyOfRange(1, 13)
+                    val ciphertext = proof.copyOfRange(13, 61)
                     val expected = JvmP256Primitives.hash(binding)
-                    val actual = try { custody.openAes(alias(original, role), binding, proof.copyOfRange(1, 13), proof.copyOfRange(13, 61)) }
-                    catch (failure: SelfOwnedFailureV1) { expected.fill(0); throw failure }
-                    catch (_: Exception) { expected.fill(0); keyFailure() }
-                    try { if (!JvmP256Primitives.same(expected, actual)) keyFailure() } finally { expected.fill(0); actual.fill(0) }
+                    try {
+                        val actual = try { custody.openAes(alias(original, role), binding, nonce, ciphertext) }
+                        catch (failure: SelfOwnedFailureV1) { throw failure }
+                        catch (_: Exception) { keyFailure() }
+                        try { if (!JvmP256Primitives.same(expected, actual)) keyFailure() } finally { actual.fill(0) }
+                    } finally {
+                        nonce.fill(0); ciphertext.fill(0); expected.fill(0)
+                    }
                 }
                 SelfOwnedTargetKeyRoleV1.PEPPER -> {
                     val actual = custody.hmac(alias(original, role), binding)
@@ -894,6 +904,18 @@ internal class DesktopOriginalDataKeysV2(
     }
 
     override fun clearTransientSessionMaterial() {
+        cachedStorageProof?.let { sp ->
+            cachedStorageProof = null
+            sp.binding.fill(0)
+            sp.nonce.fill(0)
+            sp.ciphertext.fill(0)
+            sp.expectedHash.fill(0)
+        }
+        cachedPepperProof?.let { pp ->
+            cachedPepperProof = null
+            pp.binding.fill(0)
+            pp.expectedProof.fill(0)
+        }
         custody.clearTransientSessionMaterial()
     }
 

@@ -196,14 +196,6 @@ public object MacInstalledApplicationIdentity {
         }
     }
 
-    /**
-     * Fast continuity recheck for an already full-bundle-verified Master service process without
-     * re-hashing the ~200 MB JRE/JAR bundle resources.
-     */
-    internal fun captureServiceContinuity(expected: SelfOwnedMacServiceIdentityV2):
-        SelfOwnedInstalledIdentityResultV2<SelfOwnedMacServiceIdentityV2> =
-        captureServiceWithResourcePolicy(expected, validateResources = false)
-
     private fun captureServiceWithResourcePolicy(
         expected: SelfOwnedMacServiceIdentityV2,
         validateResources: Boolean,

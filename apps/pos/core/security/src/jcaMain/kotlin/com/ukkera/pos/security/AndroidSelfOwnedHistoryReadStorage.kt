@@ -777,7 +777,7 @@ internal class AndroidSelfOwnedHistoryReadStorage(
                 completedOrdinarySettlementRead = verifyClosedBody != null && selected != null &&
                     observed == NativeHistoryPendingRoomSqlCut.CHILD_PRESENT_WITNESSED
                 if (stablePendingRead && observed == NativeHistoryPendingRoomSqlCut.PARENT_PRESENT &&
-                    pendingOriginal?.record?.pending?.ordinarySubmission == NativeOrdinaryRoomSubmission.RESERVED)
+                    pendingOriginal.record.pending?.ordinarySubmission == NativeOrdinaryRoomSubmission.RESERVED)
                     closedUnsubmittedParent = pendingOriginal
                 recoveryReadAndCloseCompleted = true
                 val completion = ActualPagerClose.fromActuallyClosed(this, observed, selected)

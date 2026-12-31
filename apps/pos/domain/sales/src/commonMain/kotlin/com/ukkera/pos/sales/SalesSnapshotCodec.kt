@@ -4,6 +4,8 @@ import com.ukkera.pos.pricing.StoredPricingSnapshotCodec
 import com.ukkera.pos.security.BranchScope
 import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.DomainId
+import com.ukkera.pos.types.JsonEnvelopeBounds
+import com.ukkera.pos.types.JsonEnvelopeViolation
 import com.ukkera.pos.types.Revision
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
@@ -350,59 +352,24 @@ internal fun <T> decodeSnapshot(
 ): T = decodeSnapshotWithVersion(encoded, expected, kind, serializer, requiredVersion).state
 
 private fun boundSnapshot(encoded: String) {
-    val length = encoded.length
-    snapshotCheck(length <= SalesSnapshotCodec.MAX_ENCODED_BYTES, SalesSnapshotFailure.TOO_LARGE)
     // Check UTF-8 length, surrogate validity, nesting depth, and array bounds in a single
     // allocation-free pass before recursive parsing; quoted embedded pricing has its own owned bounds.
-    val frameKinds = CharArray(48)
-    val frameCounts = IntArray(48)
-    var depth = 0
-    var utf8Bytes = 0
-    var quoted = false
-    var escaped = false
-    var i = 0
-    while (i < length) {
-        val character = encoded[i++]
-        val code = character.code
-        utf8Bytes += when {
-            code < 0x80 -> 1
-            code < 0x800 -> 2
-            character.isHighSurrogate() -> {
-                snapshotCheck(i < length && encoded[i].isLowSurrogate(), SalesSnapshotFailure.MALFORMED)
-                i++
-                4
-            }
-            character.isLowSurrogate() -> throw SalesSnapshotRejectedException(SalesSnapshotFailure.MALFORMED)
-            else -> 3
-        }
-        snapshotCheck(utf8Bytes <= SalesSnapshotCodec.MAX_ENCODED_BYTES, SalesSnapshotFailure.TOO_LARGE)
-        if (quoted) {
-            if (escaped) escaped = false
-            else if (character == '\\') escaped = true
-            else if (character == '"') quoted = false
-        } else when (character) {
-            '"' -> quoted = true
-            '{', '[' -> {
-                snapshotCheck(depth < 48, SalesSnapshotFailure.TOO_LARGE)
-                frameKinds[depth] = character
-                frameCounts[depth] = 0
-                depth++
-            }
-            '}', ']' -> {
-                snapshotCheck(depth > 0 && frameKinds[depth - 1] == if (character == ']') '[' else '{',
-                    SalesSnapshotFailure.MALFORMED)
-                depth--
-            }
-            ',' -> if (depth > 0 && frameKinds[depth - 1] == '[') {
-                val next = frameCounts[depth - 1] + 1
-                // All OUTER sales arrays have domain bounds <=1,024. Check before
-                // constructing DTO/object graphs; quoted pricing is checked by its owner.
-                snapshotCheck(next < 1_024, SalesSnapshotFailure.TOO_LARGE)
-                frameCounts[depth - 1] = next
-            }
-        }
+    val violation = JsonEnvelopeBounds.check(
+        encoded = encoded,
+        maxUtf8Bytes = SalesSnapshotCodec.MAX_ENCODED_BYTES,
+        maxDepth = 48,
+        // All OUTER sales arrays have domain bounds <=1,024. Check before
+        // constructing DTO/object graphs; quoted pricing is checked by its owner.
+        maxArrayElements = 1_024,
+    ) ?: return
+    val failure = when (violation) {
+        JsonEnvelopeViolation.MALFORMED_UTF16,
+        JsonEnvelopeViolation.INVALID_NESTING,
+        JsonEnvelopeViolation.INCOMPLETE_JSON,
+        -> SalesSnapshotFailure.MALFORMED
+        else -> SalesSnapshotFailure.TOO_LARGE
     }
-    snapshotCheck(depth == 0 && !quoted, SalesSnapshotFailure.MALFORMED)
+    throw SalesSnapshotRejectedException(failure)
 }
 
 internal fun snapshotCheck(condition: Boolean, failure: SalesSnapshotFailure = SalesSnapshotFailure.INCONSISTENT_STATE) {

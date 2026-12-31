@@ -295,62 +295,25 @@ public class MasterHistoryCompactionExecutorV1(
         val epoch = authority.epoch.value
         val cutoffMillis = now.value.toEpochMilliseconds() - policy.retentionProfile.effectiveRetentionWindowMillis
 
-        data class SeqRow(
-            val sequence: Long,
-            val operationId: String,
-            val committedAt: String,
-            val envelopeBytes: Long,
-            val resultBytes: Long,
-        )
-
-        val rows = connection.usePrepared(
+        // O(1) index-only bounds check: avoid materializing the journal when empty or within
+        // the mandatory minimumCursorLagPositions trailing window (4,096 positions).
+        val bounds = connection.usePrepared(
             """
-            SELECT j.sequence, j.operationId, o.committedAt, length(j.envelope), length(o.result)
+            SELECT MIN(j.sequence), MAX(j.sequence)
             FROM journal_envelope j
             JOIN operation_result o
               ON o.scope = j.scope AND o.operationId = j.operationId
             WHERE j.scope = ? AND j.epoch = ?
-            ORDER BY j.sequence ASC
             """.trimIndent(),
         ) { stmt ->
             stmt.bindText(1, scopeKey)
             stmt.bindLong(2, epoch)
-            buildList {
-                while (stmt.step()) {
-                    add(
-                        SeqRow(
-                            sequence = stmt.getLong(0),
-                            operationId = stmt.getText(1),
-                            committedAt = stmt.getText(2),
-                            envelopeBytes = stmt.getLong(3),
-                            resultBytes = stmt.getLong(4),
-                        ),
-                    )
-                }
-            }
-        }
-        val pendingOutboxOpIds = if (ignoreStoreSyncOutbox) {
-            connection.usePrepared(
-                "SELECT DISTINCT operationId FROM outbox_intent WHERE scope = ? AND kind != ?",
-            ) { stmt ->
-                stmt.bindText(1, scopeKey)
-                stmt.bindText(2, SYNC_JOB)
-                buildSet {
-                    while (stmt.step()) add(stmt.getText(0))
-                }
-            }
-        } else {
-            connection.usePrepared(
-                "SELECT DISTINCT operationId FROM outbox_intent WHERE scope = ?",
-            ) { stmt ->
-                stmt.bindText(1, scopeKey)
-                buildSet {
-                    while (stmt.step()) add(stmt.getText(0))
-                }
-            }
+            if (stmt.step() && !stmt.isNull(0) && !stmt.isNull(1)) {
+                stmt.getLong(0) to stmt.getLong(1)
+            } else null
         }
 
-        if (rows.isEmpty()) {
+        if (bounds == null) {
             return CompactionEligibilityWindowV1(
                 headSequence = 0L,
                 positionProtectedFloor = 1L,
@@ -364,47 +327,139 @@ public class MasterHistoryCompactionExecutorV1(
             )
         }
 
-        val headSequence = rows.last().sequence
+        val (firstSequence, headSequence) = bounds
         // Protect minimumCursorLagPositions + 1 trailing sequences (headSequence - minimumCursorLagPositions..headSequence)
         // so a client presenting lag == minimumCursorLagPositions still finds its previous.sequence anchor row.
         val positionProtectedFloor = (headSequence - policy.minimumCursorLagPositions).coerceAtLeast(1L)
 
-        // Walk backward from headSequence to protect the full >= 4 MiB trailing journal_envelope window.
-        var tailBytes = 0L
-        var byteProtectedFloor = rows.first().sequence
-        for (idx in rows.lastIndex downTo 0) {
-            tailBytes += rows[idx].envelopeBytes
-            byteProtectedFloor = rows[idx].sequence
-            if (tailBytes >= policy.minimumCursorLagBytes) break
-        }
-        if (tailBytes < policy.minimumCursorLagBytes) {
-            byteProtectedFloor = rows.first().sequence
+        if (headSequence <= policy.minimumCursorLagPositions || positionProtectedFloor <= firstSequence) {
+            val openFloor = openRecordSequenceFloor ?: firstSequence
+            val effective = minOf(positionProtectedFloor, firstSequence, openFloor)
+            return CompactionEligibilityWindowV1(
+                headSequence = headSequence,
+                positionProtectedFloor = positionProtectedFloor,
+                byteProtectedFloor = firstSequence,
+                ageProtectedFloor = firstSequence,
+                openRecordProtectedFloor = openFloor,
+                effectiveProtectedFloor = effective,
+                eligibleRange = null,
+                eligibleOperationCount = 0L,
+                eligibleRawBytes = 0L,
+            )
         }
 
-        // First sequence whose committedAt is within the >= 90-day hot window (cannot be pruned).
-        var ageProtectedFloor = headSequence + 1L
-        for (row in rows) {
-            val committedMillis = UtcInstant.parseCanonical(row.committedAt).value.toEpochMilliseconds()
-            if (committedMillis > cutoffMillis) {
-                ageProtectedFloor = row.sequence
-                break
+        // Stream backward from headSequence to protect the full >= 4 MiB trailing journal_envelope window
+        // without materializing the entire journal into heap.
+        var tailBytes = 0L
+        var byteProtectedFloor = firstSequence
+        connection.usePrepared(
+            """
+            SELECT j.sequence, length(j.envelope)
+            FROM journal_envelope j
+            JOIN operation_result o
+              ON o.scope = j.scope AND o.operationId = j.operationId
+            WHERE j.scope = ? AND j.epoch = ?
+            ORDER BY j.sequence DESC
+            """.trimIndent(),
+        ) { stmt ->
+            stmt.bindText(1, scopeKey)
+            stmt.bindLong(2, epoch)
+            while (stmt.step()) {
+                val seq = stmt.getLong(0)
+                tailBytes += stmt.getLong(1)
+                byteProtectedFloor = seq
+                if (tailBytes >= policy.minimumCursorLagBytes) break
+            }
+        }
+        if (tailBytes < policy.minimumCursorLagBytes) {
+            byteProtectedFloor = firstSequence
+        }
+
+        val tailProtectedFloor = minOf(positionProtectedFloor, byteProtectedFloor)
+
+        // Stream forward only within j.sequence < tailProtectedFloor to find the first row
+        // whose committedAt is within the >= 90-day hot window (cannot be pruned).
+        var ageProtectedFloor = tailProtectedFloor
+        if (tailProtectedFloor > firstSequence) {
+            connection.usePrepared(
+                """
+                SELECT j.sequence, o.committedAt
+                FROM journal_envelope j
+                JOIN operation_result o
+                  ON o.scope = j.scope AND o.operationId = j.operationId
+                WHERE j.scope = ? AND j.epoch = ? AND j.sequence < ?
+                ORDER BY j.sequence ASC
+                """.trimIndent(),
+            ) { stmt ->
+                stmt.bindText(1, scopeKey)
+                stmt.bindLong(2, epoch)
+                stmt.bindLong(3, tailProtectedFloor)
+                while (stmt.step()) {
+                    val seq = stmt.getLong(0)
+                    val committedMillis = UtcInstant.parseCanonical(stmt.getText(1)).value.toEpochMilliseconds()
+                    if (committedMillis > cutoffMillis) {
+                        ageProtectedFloor = seq
+                        break
+                    }
+                }
             }
         }
 
-        val protectedIdStrings = protectedOperationIds.mapTo(HashSet()) { it.value }.apply {
-            addAll(pendingOutboxOpIds)
-        }
         var openFloor = openRecordSequenceFloor ?: (headSequence + 1L)
-        for (row in rows) {
-            if (row.operationId in protectedIdStrings && row.sequence < openFloor) {
-                openFloor = row.sequence
-                break
+        val candidateUpperBound = minOf(tailProtectedFloor, ageProtectedFloor, openFloor)
+        if (candidateUpperBound > firstSequence) {
+            val outboxFloor = if (ignoreStoreSyncOutbox) {
+                connection.usePrepared(
+                    """
+                    SELECT MIN(j.sequence)
+                    FROM journal_envelope j
+                    JOIN outbox_intent oi
+                      ON oi.scope = j.scope AND oi.operationId = j.operationId
+                    WHERE j.scope = ? AND j.epoch = ? AND oi.kind != ? AND j.sequence < ?
+                    """.trimIndent(),
+                ) { stmt ->
+                    stmt.bindText(1, scopeKey)
+                    stmt.bindLong(2, epoch)
+                    stmt.bindText(3, SYNC_JOB)
+                    stmt.bindLong(4, candidateUpperBound)
+                    if (stmt.step() && !stmt.isNull(0)) stmt.getLong(0) else null
+                }
+            } else {
+                connection.usePrepared(
+                    """
+                    SELECT MIN(j.sequence)
+                    FROM journal_envelope j
+                    JOIN outbox_intent oi
+                      ON oi.scope = j.scope AND oi.operationId = j.operationId
+                    WHERE j.scope = ? AND j.epoch = ? AND j.sequence < ?
+                    """.trimIndent(),
+                ) { stmt ->
+                    stmt.bindText(1, scopeKey)
+                    stmt.bindLong(2, epoch)
+                    stmt.bindLong(3, candidateUpperBound)
+                    if (stmt.step() && !stmt.isNull(0)) stmt.getLong(0) else null
+                }
+            }
+            if (outboxFloor != null && outboxFloor < openFloor) {
+                openFloor = outboxFloor
+            }
+            for (opId in protectedOperationIds) {
+                val seq = connection.usePrepared(
+                    "SELECT sequence FROM journal_envelope WHERE scope = ? AND epoch = ? AND operationId = ?",
+                ) { stmt ->
+                    stmt.bindText(1, scopeKey)
+                    stmt.bindLong(2, epoch)
+                    stmt.bindText(3, opId.value)
+                    if (stmt.step() && !stmt.isNull(0)) stmt.getLong(0) else null
+                }
+                if (seq != null && seq < openFloor) {
+                    openFloor = seq
+                }
             }
         }
 
         val effectiveProtectedFloor = minOf(positionProtectedFloor, byteProtectedFloor, ageProtectedFloor, openFloor)
-        val eligibleRows = rows.filter { it.sequence < effectiveProtectedFloor }
-        if (eligibleRows.isEmpty()) {
+        if (effectiveProtectedFloor <= firstSequence) {
             return CompactionEligibilityWindowV1(
                 headSequence = headSequence,
                 positionProtectedFloor = positionProtectedFloor,
@@ -418,9 +473,38 @@ public class MasterHistoryCompactionExecutorV1(
             )
         }
 
-        val firstSeq = eligibleRows.first().sequence
-        val lastSeq = eligibleRows.last().sequence
-        val totalRawBytes = eligibleRows.sumOf { it.envelopeBytes + it.resultBytes }
+        val stats = connection.usePrepared(
+            """
+            SELECT MIN(j.sequence), MAX(j.sequence), COUNT(*),
+                   COALESCE(SUM(length(j.envelope) + length(o.result)), 0)
+            FROM journal_envelope j
+            JOIN operation_result o
+              ON o.scope = j.scope AND o.operationId = j.operationId
+            WHERE j.scope = ? AND j.epoch = ? AND j.sequence < ?
+            """.trimIndent(),
+        ) { stmt ->
+            stmt.bindText(1, scopeKey)
+            stmt.bindLong(2, epoch)
+            stmt.bindLong(3, effectiveProtectedFloor)
+            if (stmt.step() && !stmt.isNull(0) && !stmt.isNull(1)) {
+                longArrayOf(stmt.getLong(0), stmt.getLong(1), stmt.getLong(2), stmt.getLong(3))
+            } else null
+        }
+
+        if (stats == null || stats[2] <= 0L) {
+            return CompactionEligibilityWindowV1(
+                headSequence = headSequence,
+                positionProtectedFloor = positionProtectedFloor,
+                byteProtectedFloor = byteProtectedFloor,
+                ageProtectedFloor = ageProtectedFloor,
+                openRecordProtectedFloor = openFloor,
+                effectiveProtectedFloor = effectiveProtectedFloor,
+                eligibleRange = null,
+                eligibleOperationCount = 0L,
+                eligibleRawBytes = 0L,
+            )
+        }
+
         return CompactionEligibilityWindowV1(
             headSequence = headSequence,
             positionProtectedFloor = positionProtectedFloor,
@@ -428,9 +512,9 @@ public class MasterHistoryCompactionExecutorV1(
             ageProtectedFloor = ageProtectedFloor,
             openRecordProtectedFloor = openFloor,
             effectiveProtectedFloor = effectiveProtectedFloor,
-            eligibleRange = SequenceRange(JournalSequence(firstSeq), JournalSequence(lastSeq)),
-            eligibleOperationCount = eligibleRows.size.toLong(),
-            eligibleRawBytes = totalRawBytes,
+            eligibleRange = SequenceRange(JournalSequence(stats[0]), JournalSequence(stats[1])),
+            eligibleOperationCount = stats[2],
+            eligibleRawBytes = stats[3],
         )
     }
 

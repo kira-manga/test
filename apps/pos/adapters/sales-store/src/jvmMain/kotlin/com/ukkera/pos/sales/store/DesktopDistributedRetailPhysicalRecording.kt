@@ -10,15 +10,8 @@ import com.ukkera.pos.security.DesktopPairedDevicePhysicalJournalCustody
 import com.ukkera.pos.security.DesktopPairedDevicePhysicalStorageKind
 import com.ukkera.pos.security.LocalMasterSdkProfileV1
 import com.ukkera.pos.security.LocalTrainingSdkProfileV1
-import com.ukkera.pos.security.MacClientJournalKeyStore
-import com.ukkera.pos.security.MacDesktopFiles
-import com.ukkera.pos.security.MacInstalledApplicationIdentity
 import com.ukkera.pos.security.PairedDeviceCredentialJournalCustody
-import com.ukkera.pos.security.SelfOwnedInstalledIdentityResultV2
 import com.ukkera.pos.security.SelfOwnedKeyProtectionV1
-import com.ukkera.pos.security.SelfOwnedMacUiIdentityV2
-import com.ukkera.pos.security.SelfOwnedWindowsPackagedAppIdentityV2
-import com.ukkera.pos.security.WindowsClientJournalKeyStore
 import com.ukkera.pos.security.WindowsDesktopFiles
 import com.ukkera.pos.security.WindowsPrivateClientPhysicalDirectory
 import com.ukkera.pos.types.DomainId
@@ -130,40 +123,6 @@ internal sealed class DistributedDesktopPhysicalKeys {
     abstract fun encrypt(name: String, aad: ByteArray, plain: ByteArray): Pair<ByteArray, ByteArray>
     abstract fun decrypt(name: String, nonce: ByteArray, sealed: ByteArray, aad: ByteArray): ByteArray
     abstract fun directory(path: Path): DistributedDesktopPhysicalDirectory
-
-    class WindowsClient(val expected: SelfOwnedWindowsPackagedAppIdentityV2) : DistributedDesktopPhysicalKeys() {
-        private var held: WindowsClientJournalKeyStore? = null
-        private fun store(): WindowsClientJournalKeyStore = held ?: WindowsClientJournalKeyStore.open(expected).also { held = it }
-        override val parent: Path get() = Paths.get(checkNotNull(System.getenv("LOCALAPPDATA")), "Packages",
-            expected.packageFamilyName, "LocalState").toAbsolutePath().normalize()
-        override val storageProfile = LocalPhysicalSpoolStorageProfileV1.JVM_WINDOWS_NTFS_FULL_WRITE_FLUSH_V1
-        override fun requireCurrent() { WindowsDesktopFiles.currentUserSid(expected) }
-        override fun createKey(name: String) = store().createKey(name)
-        override fun keyNames(prefix: String): List<String> = store().keyNames(prefix)
-        override fun inspectKey(name: String): String = store().inspectKey(name)
-        override fun encrypt(name: String, aad: ByteArray, plain: ByteArray) = store().encrypt(name, aad, plain)
-        override fun decrypt(name: String, nonce: ByteArray, sealed: ByteArray, aad: ByteArray) = store().decrypt(name, nonce, sealed, aad)
-        override fun directory(path: Path): DistributedDesktopPhysicalDirectory =
-            DistributedDesktopPhysicalDirectory.Windows(WindowsPrivateClientPhysicalDirectory.reserve(expected, path))
-    }
-
-    class MacClient(val expected: SelfOwnedMacUiIdentityV2) : DistributedDesktopPhysicalKeys() {
-        private var held: MacClientJournalKeyStore? = null
-        private fun store(): MacClientJournalKeyStore = held ?: MacClientJournalKeyStore.open().also { held = it }
-        override val parent: Path get() = Paths.get(checkNotNull(System.getProperty("user.home")), "Library",
-            "Application Support", MacDesktopFiles.BUNDLE_ID).toAbsolutePath().normalize()
-        override val storageProfile = LocalPhysicalSpoolStorageProfileV1.JVM_POSIX_FULL_WRITE_FORCE_V1
-        override fun requireCurrent() {
-            check(MacInstalledApplicationIdentity.verifyUiContinuity(expected) is SelfOwnedInstalledIdentityResultV2.Data)
-        }
-        override fun createKey(name: String) = store().createKey(name)
-        override fun keyNames(prefix: String): List<String> = store().keyNames(prefix)
-        override fun inspectKey(name: String): String = store().inspectKey(name)
-        override fun encrypt(name: String, aad: ByteArray, plain: ByteArray) = store().encrypt(name, aad, plain)
-        override fun decrypt(name: String, nonce: ByteArray, sealed: ByteArray, aad: ByteArray) = store().decrypt(name, nonce, sealed, aad)
-        override fun directory(path: Path): DistributedDesktopPhysicalDirectory =
-            DistributedDesktopPhysicalDirectory.Desktop(DesktopPhysicalDirectoryOwner.reserveMacClient(expected, path))
-    }
 
     class PairedClient(private val custody: DesktopPairedDevicePhysicalJournalCustody) : DistributedDesktopPhysicalKeys() {
         override val parent: Path get() = custody.parentDirectory

@@ -21,8 +21,15 @@ kotlin {
     }
     iosArm64()
     iosSimulatorArm64()
+    applyDefaultHierarchyTemplate()
+    compilerOptions.freeCompilerArgs.add("-Xexpect-actual-classes")
 
     sourceSets {
+        val jcaMain = create("jcaMain") {
+            dependsOn(commonMain.get())
+        }
+        jvmMain.get().dependsOn(jcaMain)
+        androidMain.get().dependsOn(jcaMain)
         commonMain.dependencies {
             api(libs.serialization.json)
             api(libs.datetime)

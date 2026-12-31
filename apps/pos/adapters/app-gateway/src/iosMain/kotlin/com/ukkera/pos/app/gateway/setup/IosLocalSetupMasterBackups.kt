@@ -3,6 +3,7 @@
 package com.ukkera.pos.app.gateway.setup
 
 import com.ukkera.pos.database.CompactedArchiveSegmentV1
+import com.ukkera.pos.diagnostics.PosDiag
 import com.ukkera.pos.recovery.store.IosFileMasterBackupVault
 import com.ukkera.pos.recovery.store.IosFileMasterRestoreTarget
 import com.ukkera.pos.recovery.store.IosFileMasterStateSnapshot
@@ -24,6 +25,7 @@ import kotlinx.cinterop.ptr
 import kotlinx.cinterop.toKString
 import kotlinx.cinterop.usePinned
 import kotlinx.cinterop.value
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.NonCancellable
@@ -162,7 +164,14 @@ public class IosFileCompactedArchiveCustody(
                 val tmpPath = "$directoryPath/.tmp-$name-${DomainId.random().value}"
                 val encoded = json.encodeToString(CompactedArchiveSegmentV1.serializer(), segment).encodeToByteArray()
                 val fd = openWithEintr(tmpPath, O_WRONLY or O_CREAT or O_EXCL or O_NOFOLLOW, S_IRUSR or S_IWUSR)
-                if (fd < 0) return@withContext false
+                if (fd < 0) {
+                    PosDiag.warn(
+                        component = "ios.setup.compacted_archive",
+                        event = "persist_open_temp_failed",
+                        fields = mapOf("file" to name, "errno" to errno.toString()),
+                    )
+                    return@withContext false
+                }
                 var fdClosed = false
                 try {
                     var written = 0
@@ -184,15 +193,35 @@ public class IosFileCompactedArchiveCustody(
                     check(rename(tmpPath, targetPath) == 0)
                     syncDir(directoryPath)
                     true
-                } catch (_: Throwable) {
+                } catch (cancelled: CancellationException) {
                     if (!fdClosed) {
                         fdClosed = true
                         close(fd)
                     }
                     unlink(tmpPath)
+                    throw cancelled
+                } catch (failure: Throwable) {
+                    if (!fdClosed) {
+                        fdClosed = true
+                        close(fd)
+                    }
+                    unlink(tmpPath)
+                    PosDiag.warn(
+                        component = "ios.setup.compacted_archive",
+                        event = "persist_write_failed",
+                        fields = mapOf("file" to name),
+                        error = failure,
+                    )
                     false
                 }
-            } catch (_: Throwable) {
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Throwable) {
+                PosDiag.warn(
+                    component = "ios.setup.compacted_archive",
+                    event = "persist_failed",
+                    error = failure,
+                )
                 false
             }
         }
@@ -206,12 +235,22 @@ public class IosFileCompactedArchiveCustody(
                 if (!name.startsWith(prefix) || !name.endsWith(".json")) continue
                 val full = "$directoryPath/$name"
                 if (!isRegularFile(full)) continue
-                val segment = runCatching {
+                val segment = try {
                     val text = readSmallText(full)
                     val decoded = json.decodeFromString(CompactedArchiveSegmentV1.serializer(), text)
                     decoded.verifyAndDecompress()
                     decoded
-                }.getOrNull() ?: continue
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: Throwable) {
+                    PosDiag.warn(
+                        component = "ios.setup.compacted_archive",
+                        event = "segment_verify_failed",
+                        fields = mapOf("file" to name),
+                        error = failure,
+                    )
+                    null
+                } ?: continue
                 if (segment.authority.epoch.value == authorityEpoch) {
                     if (highest == null || segment.lastSequence > highest!!) {
                         highest = segment.lastSequence

@@ -283,14 +283,15 @@ private suspend fun foodReportRow(view: CommandReadView, recipes: TransactionFoo
         value.saleId?.let { requireFoodReportPaid(view, value, it) }
         requireFoodReportCancellation(view, value)
         val payments = value.attempts.mapNotNull { it.payment }
+        val currency = value.quote.payable.currency
         LocalBranchReportRowV1(id, value.revision, value.orderId, value.cashSessionId, value.status.name,
             pendingCount = value.attempts.count { it.status in setOf(AttemptStatus.AWAITING_ATTESTATION, AttemptStatus.OUTCOME_UNKNOWN) },
             amounts = listOfNotNull(
                 amount(LocalBranchReportMetricV1.LOCKED_PAYABLE, value.quote.payable),
                 amount(LocalBranchReportMetricV1.ACTUAL_COLLECTIONS, value.collected),
                 amount(LocalBranchReportMetricV1.REMAINING_COLLECTION, value.remaining),
-                amount(LocalBranchReportMetricV1.CASH_COLLECTIONS, payments.filter { it.tender == Tender.Cash }.map { it.amount }.sumMoney(Currency.EGP)),
-                amount(LocalBranchReportMetricV1.EXTERNAL_COLLECTIONS, payments.filter { it.tender is Tender.External }.map { it.amount }.sumMoney(Currency.EGP))),
+                amount(LocalBranchReportMetricV1.CASH_COLLECTIONS, payments.filter { it.tender == Tender.Cash }.map { it.amount }.sumMoney(currency)),
+                amount(LocalBranchReportMetricV1.EXTERNAL_COLLECTIONS, payments.filter { it.tender is Tender.External }.map { it.amount }.sumMoney(currency))),
             storageRevision = cut.row.row.revision)
     }
     LocalBranchReportSectionV1.FOOD_PAID_SALES -> {
@@ -301,13 +302,14 @@ private suspend fun foodReportRow(view: CommandReadView, recipes: TransactionFoo
         requireFoodReportPaid(view, original.value, id)
         requireFoodReportCancellation(view, original.value)
         val batches = sale.quote.batches.map { it.quote }
+        val currency = batches.firstOrNull()?.currency ?: sale.quote.payable.currency
         LocalBranchReportRowV1(id, Revision(paid.envelope.revision.value - 1), sale.orderId,
             sale.collection.cashSessionId, "PAID_DOCUMENT",
             amounts = listOfNotNull(
-                amount(LocalBranchReportMetricV1.PAID_DOCUMENT_TOTAL_BEFORE_DISCOUNTS, batches.map { it.beforeDiscountPayable }.sumMoney(Currency.EGP)),
-                amount(LocalBranchReportMetricV1.ADVERTISED_DISCOUNT, batches.map { it.advertisedDiscount }.sumMoney(Currency.EGP)),
+                amount(LocalBranchReportMetricV1.PAID_DOCUMENT_TOTAL_BEFORE_DISCOUNTS, batches.map { it.beforeDiscountPayable }.sumMoney(currency)),
+                amount(LocalBranchReportMetricV1.ADVERTISED_DISCOUNT, batches.map { it.advertisedDiscount }.sumMoney(currency)),
                 amount(LocalBranchReportMetricV1.PAID_DOCUMENT_TOTAL, sale.quote.payable)) +
-                componentAmounts(Currency.EGP, batches.flatMap { it.components }.map { it.kind to it.posted }, includeAbsentKinds = false),
+                componentAmounts(currency, batches.flatMap { it.components }.map { it.kind to it.posted }, includeAbsentKinds = false),
             storageRevision = paid.row.revision, finalizedAt = sale.finalizedAt)
     }
     LocalBranchReportSectionV1.FOOD_REFUND_OBLIGATIONS -> {

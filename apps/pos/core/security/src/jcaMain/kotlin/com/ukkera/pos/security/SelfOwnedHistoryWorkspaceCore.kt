@@ -1074,14 +1074,21 @@ internal open class SelfOwnedHistoryWorkspaceCore(
                 known(platform.observeOrNull(scratch) == null)
             }
             for (descriptor in descriptors.toList().asReversed()) closeDescriptor(descriptor)
-            // Keys are never persisted. Drop provider references; JVM erasure is not claimed.
-            encryptionKey = null; indexKey = null; workspaceHmac = null
+            state = State.CLOSED
+        } catch (failure: Throwable) { state = State.UNKNOWN; work.nativeClosureUnknown(); throw failure }
+        finally {
+            // Keys are never persisted. Reset/remove ThreadLocal cipher & HMAC state and destroy keys best-effort.
+            try { workspaceHmac?.reset() } catch (_: Exception) { /* best effort cleanup */ }
+            workspaceHmac = null
+            historyAesGcm.remove()
+            try { (encryptionKey as? javax.security.auth.Destroyable)?.destroy() } catch (_: Exception) { /* best effort cleanup */ }
+            try { (indexKey as? javax.security.auth.Destroyable)?.destroy() } catch (_: Exception) { /* best effort cleanup */ }
+            encryptionKey = null; indexKey = null
             workspaceId?.fill(0); workspaceId = null
             noncePrefix?.fill(0); noncePrefix = null
             keyTokenPrefix?.fill(0); keyTokenPrefix = null
             aadPrefix?.fill(0); aadPrefix = null
-            state = State.CLOSED
-        } catch (failure: Throwable) { state = State.UNKNOWN; work.nativeClosureUnknown(); throw failure }
+        }
     }
 
     private fun closeDescriptor(descriptor: SelfOwnedHistoryWorkspaceHandle) {

@@ -360,7 +360,25 @@ public object CatalogCsvImporter {
             )
         }
         val headers = table.first().map { it.trim() }
-        val headerIndex = headers.withIndex().associate { (i, h) -> h to i }
+        val headerIndex = LinkedHashMap<String, Int>(headers.size * 2)
+        val duplicateHeaderIssues = mutableListOf<CatalogCsvRowIssue>()
+        for ((i, h) in headers.withIndex()) {
+            if (headerIndex.put(h, i) != null) {
+                duplicateHeaderIssues += CatalogCsvRowIssue(
+                    rowNumber = 1,
+                    code = CatalogCsvRowIssueCode.MALFORMED_CSV_ROW,
+                    column = h.ifEmpty { null },
+                    detail = "Duplicate CSV column header '$h'",
+                )
+            }
+        }
+        if (duplicateHeaderIssues.isNotEmpty()) {
+            return CatalogCsvImportPreview(
+                importId, def.scope, def.revision, contentDigest, table.size - 1, emptyList(),
+                duplicateHeaderIssues,
+                def.skus.size,
+            )
+        }
         val dataRows = table.drop(1)
         if (dataRows.size > def.bounds.maxEntities) {
             return CatalogCsvImportPreview(

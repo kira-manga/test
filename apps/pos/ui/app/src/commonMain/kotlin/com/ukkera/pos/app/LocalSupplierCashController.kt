@@ -213,7 +213,7 @@ internal class LocalSupplierCashController(
         val supplier = try { DomainId(state.value.supplierId) } catch (_: IllegalArgumentException) { invalid(); return }
         val invoice = if (state.value.invoiceId.isEmpty()) null else try { DomainId(state.value.invoiceId) }
             catch (_: IllegalArgumentException) { invalid(); return }
-        val amount = parseRetailMoney(state.value.payout, Currency.EGP)
+        val amount = parseRetailMoney(state.value.payout, session.display.branchCurrency)
         if (amount == null || amount.minor <= 0L || !supplierReason(state.value.reason)) { invalid(); return }
         prepare(LocalRetailPhysicalRequest.SupplierCash(supplier, invoice, amount, state.value.reason), LocalRetailPhysicalKind.SUPPLIER_CASH_OUT)
     }
@@ -245,15 +245,35 @@ internal class LocalSupplierCashController(
         prepare(LocalRetailPhysicalRequest.SupplierSupervisorReview(id), LocalRetailPhysicalKind.SUPERVISOR_REVIEW)
     }
 
-    private fun currentReview(): LocalRetailPhysicalProgress? = state.value.progress?.takeIf {
+    fun reviewOriginal(value: LocalRetailPhysicalProgress, token: NavigationToken) {
+        if (!editable(token) || !displayed(value)) return
+        val review = validReview(value) ?: return
+        val id = review.originalRecordingOperationId ?: return
+        prepare(LocalRetailPhysicalRequest.SupplierSupervisorReview(id), LocalRetailPhysicalKind.SUPERVISOR_REVIEW)
+    }
+
+    private fun validReview(value: LocalRetailPhysicalProgress?): LocalRetailPhysicalProgress? = value?.takeIf {
         supplierProgress(it) && it.state == LocalRetailDurableState.SUPERVISOR_REVIEW_RECORDED &&
             it.originalRecordingOperationId != null && it.reviewDisplay?.recordingOperationId == it.originalRecordingOperationId &&
             it.reviewDisplay?.resolutionOperationId == it.resolutionOperationId
     }
 
+    private fun currentReview(): LocalRetailPhysicalProgress? = validReview(state.value.progress)
+
+    fun canPrepareSupervisedApplication(value: LocalRetailPhysicalProgress, phase: LocalRetailObservationPhase): Boolean =
+        validReview(value)?.let {
+            if (phase == LocalRetailObservationPhase.ORIGINAL) !it.originalApplied else it.originalApplied && it.resolutionRecorded
+        } == true
+
     fun canPrepareSupervisedApplication(phase: LocalRetailObservationPhase): Boolean = currentReview()?.let {
         if (phase == LocalRetailObservationPhase.ORIGINAL) !it.originalApplied else it.originalApplied && it.resolutionRecorded
     } == true
+
+    fun supervisorApply(value: LocalRetailPhysicalProgress, phase: LocalRetailObservationPhase, token: NavigationToken) {
+        if (!editable(token) || !displayed(value) || !canPrepareSupervisedApplication(value, phase)) return
+        val review = validReview(value) ?: return
+        prepare(LocalRetailPhysicalRequest.SupplierSupervisorApply(review.operationId, phase), LocalRetailPhysicalKind.APPLICATION)
+    }
 
     fun supervisorApply(phase: LocalRetailObservationPhase, token: NavigationToken) {
         if (!editable(token) || !canPrepareSupervisedApplication(phase)) return
@@ -384,6 +404,7 @@ internal class LocalSupplierCashController(
         update(state.value.copy(instruction = null, capture = captured, progress = null,
             operationId = exact.display.recordingOperationId, recoveryId = exact.display.recordingOperationId.value,
             observation = LocalSupplierObservationDraft(), notice = null, problem = null))
+        runtime.notifyPendingChanged()
         // Native custody independently owns retention/intake. No enqueue, auto-Apply or new ID.
     }
 
@@ -417,6 +438,7 @@ internal class LocalSupplierCashController(
                     if (result.operationId != saved.operationId) { unavailable(LocalServiceProblem.UNAVAILABLE); return@run }
                     update(state.value.copy(selected = null, saved = state.value.saved.filterNot { it.operationId == saved.operationId }, pendingLoaded = false,
                         notice = posLocalText(Res.string.pos_workflow_client_result_acknowledged_only_supp_en, Res.string.pos_workflow_client_result_acknowledged_only_supp_ar)))
+                    runtime.notifyPendingChanged()
                 }
                 is LocalAcknowledgementResult.Unresolved -> unavailable(result.problem)
             }
@@ -485,6 +507,7 @@ internal class LocalSupplierCashController(
                 update(state.value.copy(preview = null, selected = value,
                     saved = state.value.saved.map { if (it.operationId == value.operationId) value else it }, operationId = value.operationId,
                     progress = null, problem = null, pendingLoaded = false))
+                runtime.notifyPendingChanged()
             }
             is LocalRetailPhysicalReply.Progress -> {
                 val value = reply.value
@@ -493,6 +516,7 @@ internal class LocalSupplierCashController(
                 update(state.value.copy(progress = value.copy(reviewValues = value.reviewValues.toList()), operationId = value.operationId, problem = null,
                     selected = state.value.selected?.let { if (it.operationId == value.operationId && recorded) it.copy(dispatched = true, recorded = true) else it },
                     observation = LocalSupplierObservationDraft()))
+                runtime.notifyPendingChanged()
             }
             is LocalRetailPhysicalReply.Saved -> {
                 if (reply.values.any { !supplierSaved(it) } || reply.values.map { it.operationId }.distinct().size != reply.values.size ||
@@ -517,7 +541,7 @@ internal class LocalSupplierCashController(
         value.financialKind == LocalRetailFinancialKind.SUPPLIER_CASH && !(value.isPhysicalStart && value.requiresNativeRetention) && value.summary.size <= 32
     private fun supplierDisplay(value: LocalRetailInstructionDisplay): Boolean = value.subject == LocalPaymentSubject.SUPPLIER &&
         value.kind == LocalRetailPhysicalKind.SUPPLIER_CASH_OUT && value.tender == "CASH" && !value.requiresTerminal && !value.requiresReference &&
-        value.amount.currency == Currency.EGP && value.amount.minor > 0L &&
+        value.amount.currency == session.display.branchCurrency && value.amount.minor > 0L &&
         setOf(value.operationId, value.recordingOperationId, value.resolutionOperationId).size == 3
     private fun supplierProgress(value: LocalRetailPhysicalProgress): Boolean = value.subject == LocalPaymentSubject.SUPPLIER &&
         value.financialKind == LocalRetailFinancialKind.SUPPLIER_CASH && value.state !in setOf(LocalRetailDurableState.COLLECTION_PREPARED,
@@ -578,11 +602,6 @@ private fun supplierReason(value: String): Boolean = value.length in 1..128 && v
 /** Literal signed decimal evidence, including foreign/unsupported precision. Never a payout default. */
 internal fun parseSupplierObservedAmount(currencyIdentifier: String, amount: String): LocalSupplierObservedAmount? {
     if (amount.length !in 1..96) return null
-    val normalized = amount.map { character -> when (character) {
-        in '٠'..'٩' -> '0' + (character - '٠')
-        in '۰'..'۹' -> '0' + (character - '۰')
-        '٫' -> '.'
-        else -> character
-    } }.joinToString("")
+    val normalized = com.ukkera.pos.app.ui.normalizeNumericInput(amount)
     return try { LocalSupplierObservedAmount(currencyIdentifier, normalized) } catch (_: IllegalArgumentException) { null }
 }

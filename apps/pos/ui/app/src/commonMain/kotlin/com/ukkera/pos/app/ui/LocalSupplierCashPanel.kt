@@ -182,7 +182,16 @@ internal fun LocalSupplierCashPanel(
                 RetailInput(state.invoiceId, posText(Res.string.pos_workflow_posted_invoice_id_leave_empty_for_pa_en, Res.string.pos_workflow_posted_invoice_id_leave_empty_for_pa_ar), ready) {
                     controller.changeInput(LocalSupplierInput.INVOICE_ID, it, token)
                 }
-                RetailInput(state.payout, posText(Res.string.pos_workflow_today_s_cash_payout_egp_en, Res.string.pos_workflow_today_s_cash_payout_egp_ar), ready, decimal = true) {
+                RetailInput(
+                    state.payout,
+                    posText(
+                        Res.string.pos_r2_currency_cash_payout_en,
+                        Res.string.pos_r2_currency_cash_payout_ar,
+                        language.currencyLabel(branchCurrency),
+                    ),
+                    ready,
+                    decimal = true,
+                ) {
                     controller.changeInput(LocalSupplierInput.PAYOUT, it, token)
                 }
                 RetailInput(state.reason, posText(Res.string.pos_workflow_payout_reason_code_letters_digits_en, Res.string.pos_workflow_payout_reason_code_letters_digits_ar), ready, ltr = false) {
@@ -228,14 +237,14 @@ internal fun LocalSupplierCashPanel(
                 if (value.state == LocalRetailDurableState.SUPERVISOR_REVIEW_RECORDED) {
                     value.originalActorId?.let { IdentifierText(posText(Res.string.pos_workflow_original_paying_custodian_en, Res.string.pos_workflow_original_paying_custodian_ar), it.value) }
                     value.recordingActorId?.let { IdentifierText(posText(Res.string.pos_workflow_actual_observation_recorder_en, Res.string.pos_workflow_actual_observation_recorder_ar), it.value) }
-                    for (phase in LocalRetailObservationPhase.entries) if (controller.canPrepareSupervisedApplication(phase)) {
-                        OutlinedButton(onClick = { controller.supervisorApply(phase, token) }, enabled = ready, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
+                    for (phase in LocalRetailObservationPhase.entries) if (controller.canPrepareSupervisedApplication(value, phase)) {
+                        OutlinedButton(onClick = { controller.supervisorApply(value, phase, token) }, enabled = ready, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
                             Text(if (phase == LocalRetailObservationPhase.ORIGINAL)
                                 posText(Res.string.pos_workflow_apply_original_outcome_en, Res.string.pos_workflow_apply_original_outcome_ar)
                             else posText(Res.string.pos_workflow_apply_resolved_outcome_en, Res.string.pos_workflow_apply_resolved_outcome_ar))
                         }
                     }
-                    OutlinedButton(onClick = { controller.reviewOriginal(token, fresh = true) }, enabled = ready, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
+                    OutlinedButton(onClick = { controller.reviewOriginal(value, token) }, enabled = ready, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
                         Text(posText(Res.string.pos_workflow_review_again_en, Res.string.pos_workflow_review_again_ar))
                     }
                 }
@@ -379,11 +388,8 @@ private fun SupplierObservationEditor(
                 change(LocalSupplierInput.ACTUAL_AMOUNT, it)
             }
             val currencyOptions = remember(language, draft.actualCurrency) {
-                val base = Currency.entries.map { currency ->
-                    PosDropdownOption(
-                        value = currency.name,
-                        label = "${currency.name} · ${language.currencyLabel(currency)}",
-                    )
+                val base = currencyDropdownOptions(language).map { opt ->
+                    PosDropdownOption(value = opt.value.name, label = opt.label)
                 }
                 if (draft.actualCurrency.isNotBlank() && Currency.entries.none { it.name == draft.actualCurrency }) {
                     listOf(PosDropdownOption(draft.actualCurrency, draft.actualCurrency)) + base

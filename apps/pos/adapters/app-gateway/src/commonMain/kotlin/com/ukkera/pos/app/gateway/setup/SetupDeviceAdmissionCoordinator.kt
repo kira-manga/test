@@ -38,25 +38,32 @@ internal class SetupDeviceAdmissionCoordinator(private val host: SetupCoordinato
         val originals: List<LocalDevicePairingReference>,
     )
 
-    fun runOrchestratedLanDeviceAccept(reviewId: DomainId, secret: CharArray) {
+    fun runOrchestratedLanDeviceAccept(
+        reviewId: DomainId,
+        secret: CharArray,
+        managerAuthGate: SetupManagerAuthGate? = null,
+    ) {
         // Orchestrated single-flow Master Accept for active LAN pairing: runs every genuine native
         // step and durable journal marker in exact order (approve -> admit -> lookup -> publish to
         // LAN courier) in ONE operation without 5 UI/IPC round-trips or 450ms BUSY lookup stalls.
-        host.start(LocalSetupWork.APPROVING_DEVICE_ADMISSION, setOf(LocalSetupPhase.DEVICE_ADMISSION)) {
-            val target = requireDeviceAdmissionTarget()
-            val client = requireNotNull(target.localClient)
-            val original = requireNotNull(target.deviceAdmissionOriginal)
-            val selected = requireNotNull(host.view.deviceAdmission)
-            requireOriginal(
-                selected.reviewId == reviewId && selected.originalActionId == original.actionId &&
-                    selected.stage == LocalSetupDeviceAdmissionStage.HEAD_REVIEW && selected.requested === original.requested &&
-                    !original.headAttemptEntered && !original.admissionAttemptEntered,
-            )
-            require(secret.size in 12..256)
-            val head = secret.copyOf()
-            try {
-                setupOperation(clear = { head.fill('\u0000') }) {
-                    val totalMark = TimeSource.Monotonic.markNow()
+        var handedToOperation = false
+        try {
+            host.start(LocalSetupWork.APPROVING_DEVICE_ADMISSION, setOf(LocalSetupPhase.DEVICE_ADMISSION)) {
+                val target = requireDeviceAdmissionTarget()
+                val client = requireNotNull(target.localClient)
+                val original = requireNotNull(target.deviceAdmissionOriginal)
+                val selected = requireNotNull(host.view.deviceAdmission)
+                requireOriginal(
+                    selected.reviewId == reviewId && selected.originalActionId == original.actionId &&
+                        selected.stage == LocalSetupDeviceAdmissionStage.HEAD_REVIEW && selected.requested === original.requested &&
+                        !original.headAttemptEntered && !original.admissionAttemptEntered,
+                )
+                require(secret.size in 12..256)
+                val head = secret.copyOf()
+                try {
+                    setupOperation(clear = { head.fill('\u0000'); managerAuthGate?.clear() }) {
+                        if (managerAuthGate != null && !managerAuthGate.verify()) return@setupOperation
+                        val totalMark = TimeSource.Monotonic.markNow()
                     // 1. Genuine Company Head consent & root endorsement.
                     val approveMark = TimeSource.Monotonic.markNow()
                     val inventory = deviceAdmissionInventory(target, client) ?: return@setupOperation
@@ -231,11 +238,15 @@ internal class SetupDeviceAdmissionCoordinator(private val host: SetupCoordinato
                             "totalMs" to totalMark.elapsedNow().inWholeMilliseconds.toString(),
                         ),
                     )
-                }
+                }.also { handedToOperation = true }
             } catch (failure: Throwable) {
                 head.fill('\u0000')
                 throw failure
             }
+            }
+        } finally {
+            secret.fill('\u0000')
+            if (!handedToOperation) managerAuthGate?.clear()
         }
     }
 
@@ -280,7 +291,12 @@ internal class SetupDeviceAdmissionCoordinator(private val host: SetupCoordinato
         }
     }
 
-    fun approveDeviceAdmission(reviewId: DomainId, headSecret: CharArray) {
+    fun approveDeviceAdmission(
+        reviewId: DomainId,
+        headSecret: CharArray,
+        managerAuthGate: SetupManagerAuthGate? = null,
+    ) {
+        var handedToOperation = false
         try {
             host.start(LocalSetupWork.APPROVING_DEVICE_ADMISSION, setOf(LocalSetupPhase.DEVICE_ADMISSION)) {
                 val target = requireDeviceAdmissionTarget()
@@ -295,7 +311,8 @@ internal class SetupDeviceAdmissionCoordinator(private val host: SetupCoordinato
                 require(headSecret.size in 12..256)
                 val head = headSecret.copyOf()
                 try {
-                    setupOperation(clear = { head.fill('\u0000') }) {
+                    setupOperation(clear = { head.fill('\u0000'); managerAuthGate?.clear() }) {
+                        if (managerAuthGate != null && !managerAuthGate.verify()) return@setupOperation
                         val inventory = deviceAdmissionInventory(target, client) ?: return@setupOperation
                         requireDeviceAdmissionEffectInventory(target, original, inventory)
                         val reference = inventory.originals.single { it.originalActionId == original.actionId }
@@ -327,10 +344,13 @@ internal class SetupDeviceAdmissionCoordinator(private val host: SetupCoordinato
                                 deviceAdmissionAuthorityFailure(result, original)
                             }
                         }
-                    }
+                    }.also { handedToOperation = true }
                 } catch (failure: Throwable) { head.fill('\u0000'); throw failure }
             }
-        } finally { headSecret.fill('\u0000') }
+        } finally {
+            headSecret.fill('\u0000')
+            if (!handedToOperation) managerAuthGate?.clear()
+        }
     }
 
     fun admitApprovedDevice(reviewId: DomainId) {

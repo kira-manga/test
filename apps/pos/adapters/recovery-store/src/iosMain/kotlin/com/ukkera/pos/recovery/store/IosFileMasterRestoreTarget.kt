@@ -2,8 +2,8 @@
 
 package com.ukkera.pos.recovery.store
 
+import androidx.sqlite.SQLiteConnection
 import com.ukkera.pos.types.DomainId
-import kotlin.coroutines.cancellation.CancellationException
 import platform.posix.close
 import platform.posix.errno
 import platform.posix.fsync
@@ -20,202 +20,108 @@ public class IosFileMasterRestoreTarget(
 ) : MasterRestoreTarget, MasterHeldCandidateReceiptInspector {
     init { require(directoryPath.startsWith("/")) { "Restore directory must be absolute" } }
 
-    override suspend fun condition(): MasterRestoreTargetCondition = iosIo { inspectCondition() }
+    private fun joinPath(vararg segments: String): String =
+        if (segments.isEmpty()) directoryPath else "$directoryPath/${segments.joinToString("/")}"
 
-    override suspend fun readUnreceiptedHeldCandidateRecord(): ByteArray? = iosIo {
-        if (!iosIsDirectory(directoryPath)) return@iosIo null
-        val names = listIosDirectoryNames(directoryPath)
-        val recognizedTop = names.all { name ->
-            iosIsDirectory("$directoryPath/$name") && (name == CANDIDATE || name == QUARANTINE)
-        }
-        if (!recognizedTop) return@iosIo null
-        val candidateDir = "$directoryPath/$CANDIDATE"
-        if (!iosIsDirectory(candidateDir)) return@iosIo null
-        val dbPath = "$candidateDir/$DATABASE"
-        val heldPath = "$candidateDir/$HELD"
-        val receiptPath = "$candidateDir/$MIGRATION_RECORD_FILE"
-        val commitPath = "$candidateDir/${IosSqliteHeldCandidateMigrationRunner.MIGRATION_COMMIT_FILE}"
-        if (!iosIsRegularFile(dbPath) || !iosIsRegularFile(heldPath) ||
-            (iosPathExists(receiptPath) && !iosPathExists(commitPath))
-        ) {
-            return@iosIo null
-        }
-        val size = iosFileSize(heldPath)
-        if (size !in 1L..MAX_HELD_RECORD_BYTES) return@iosIo null
-        readIosFileBytes(heldPath, MAX_HELD_RECORD_BYTES.toInt())
-    }
+    private fun joinList(segments: List<String>): String =
+        if (segments.isEmpty()) directoryPath else "$directoryPath/${segments.joinToString("/")}"
 
-    override suspend fun abandonedStageIds(): List<String> = iosIo {
-        if (!iosIsDirectory(directoryPath)) return@iosIo emptyList()
-        listIosDirectoryNames(directoryPath)
-            .filter { it.startsWith(STAGE_PREFIX) && iosIsDirectory("$directoryPath/$it") }
-            .map { it.removePrefix(STAGE_PREFIX) }
-            .sorted()
-    }
+    private val delegate = CommonFileMasterRestoreTarget(
+        ops = object : RestoreTargetFileOps {
+            override suspend fun <T> runIo(block: () -> T): T = iosIo { block() }
+            override fun rootExists(): Boolean = iosPathExists(directoryPath)
+            override fun rootIsDirectory(): Boolean = iosIsDirectory(directoryPath)
+            override fun listRootEntryNames(): List<String> = listIosDirectoryNames(directoryPath)
+            override fun childExists(vararg segments: String): Boolean = iosPathExists(joinPath(*segments))
+            override fun childIsDirectory(vararg segments: String): Boolean = iosIsDirectory(joinPath(*segments))
+            override fun childIsRegularFile(vararg segments: String): Boolean = iosIsRegularFile(joinPath(*segments))
+            override fun confirmChildAbsentNoFollow(vararg segments: String): Boolean = !iosPathExists(joinPath(*segments))
+            override fun childFileSize(vararg segments: String): Long = iosFileSize(joinPath(*segments))
+            override fun readChildBytes(maxBytes: Int, vararg segments: String): ByteArray =
+                readIosFileBytes(joinPath(*segments), maxBytes)
 
-    override suspend fun quarantineAbandonedStages(): List<String> = iosIo {
-        if (inspectCondition() != MasterRestoreTargetCondition.ABANDONED_STAGE) return@iosIo emptyList()
-        val stages = listIosDirectoryNames(directoryPath)
-            .filter { it.startsWith(STAGE_PREFIX) && iosIsDirectory("$directoryPath/$it") }
-            .sorted()
-        if (stages.isEmpty()) return@iosIo emptyList()
-        val quarantineRoot = "$directoryPath/$QUARANTINE"
-        ensureIosPrivateDirectory(quarantineRoot)
-        val moved = mutableListOf<String>()
-        for (stageName in stages) {
-            val stagePath = "$directoryPath/$stageName"
-            val stageId = stageName.removePrefix(STAGE_PREFIX).ifBlank { "unknown" }
-            val refusalPath = "$stagePath/refusal.txt"
-            if (!iosPathExists(refusalPath)) {
-                writeIosPrivateFileAtomic(
-                    refusalPath,
-                    (INTERRUPTED_STAGE_MARKER + "\n").encodeToByteArray(),
-                    replaceExisting = false,
-                )
-            }
-            var n = 0
-            var targetName: String
-            var targetPath: String
-            do {
-                targetName = "$stageId-interrupted-${n++}"
-                targetPath = "$quarantineRoot/$targetName"
-            } while (iosPathExists(targetPath))
-            check(rename(stagePath, targetPath) == 0) { "Failed to quarantine abandoned stage (errno=$errno)" }
-            syncIosDirectory(quarantineRoot)
-            syncIosDirectory(directoryPath)
-            moved += targetName
-        }
-        moved
-    }
-
-    private fun inspectCondition(): MasterRestoreTargetCondition {
-        if (!iosPathExists(directoryPath)) return MasterRestoreTargetCondition.FRESH
-        if (!iosIsDirectory(directoryPath)) return MasterRestoreTargetCondition.OCCUPIED
-        val names = listIosDirectoryNames(directoryPath)
-        if (names.isEmpty()) return MasterRestoreTargetCondition.FRESH
-        val nameSet = names.toSet()
-        if (nameSet == setOf(QUARANTINE) && iosIsDirectory("$directoryPath/$QUARANTINE")) {
-            return MasterRestoreTargetCondition.QUARANTINED
-        }
-        val hasCandidate = CANDIDATE in nameSet
-        val onlyQuarantineAndStages = !hasCandidate && names.all { name ->
-            (name == QUARANTINE && iosIsDirectory("$directoryPath/$name")) ||
-                (name.startsWith(STAGE_PREFIX) && iosIsDirectory("$directoryPath/$name"))
-        }
-        val hasStage = names.any { it.startsWith(STAGE_PREFIX) && iosIsDirectory("$directoryPath/$it") }
-        return if (onlyQuarantineAndStages && hasStage) {
-            MasterRestoreTargetCondition.ABANDONED_STAGE
-        } else {
-            MasterRestoreTargetCondition.OCCUPIED
-        }
-    }
-
-    override suspend fun beginStage(backupId: DomainId): MasterRestoreStage = iosIo {
-        ensureIosPrivateDirectory(directoryPath)
-        val stagePath = "$directoryPath/$STAGE_PREFIX${backupId.value}"
-        check(!iosPathExists(stagePath))
-        ensureIosPrivateDirectory(stagePath)
-        val dbPath = "$stagePath/$DATABASE"
-        val fd = openNoFollowCreateExclusive(dbPath)
-        try {
-            excludeIosPathFromBackup(dbPath)
-        } catch (failure: Throwable) {
-            close(fd)
-            unlink(dbPath)
-            rmdir(stagePath)
-            throw failure
-        }
-        object : MasterRestoreStage {
-            private var fdClosed = false
-
-            private fun closeFdChecked() {
-                if (!fdClosed) {
-                    fdClosed = true
-                    check(close(fd) == 0) { "close failed on restore stage (errno=$errno)" }
-                }
+            override fun ensurePrivateDirectory(vararg segments: String) {
+                ensureIosPrivateDirectory(joinPath(*segments))
             }
 
-            private fun closeFdBestEffort() {
-                if (!fdClosed) {
-                    fdClosed = true
-                    close(fd)
-                }
+            override fun writeChildAtomic(bytes: ByteArray, replaceExisting: Boolean, vararg segments: String) {
+                writeIosPrivateFileAtomic(joinPath(*segments), bytes, replaceExisting = replaceExisting)
             }
 
-            private fun finishWrite() {
-                if (!fdClosed) {
-                    try {
-                        check(fsync(fd) == 0) { "fsync failed on restore stage (errno=$errno)" }
-                        closeFdChecked()
-                    } catch (failure: Throwable) {
-                        closeFdBestEffort()
-                        throw failure
-                    }
-                }
+            override fun durableRename(
+                sourceSegments: List<String>,
+                targetSegments: List<String>,
+                replaceExisting: Boolean,
+            ) {
+                val src = joinList(sourceSegments)
+                val dst = joinList(targetSegments)
+                if (!replaceExisting) check(!iosPathExists(dst)) { "Restore target already exists" }
+                excludeIosPathFromBackup(src)
+                check(rename(src, dst) == 0) { "Failed to durably rename restore entry (errno=$errno)" }
+                val dstParent = parentPath(dst)
+                syncIosDirectory(dstParent)
+                val srcParent = parentPath(src)
+                if (srcParent != dstParent) syncIosDirectory(srcParent)
             }
 
-            override suspend fun append(bytes: ByteArray) = iosIo {
-                check(!fdClosed)
-                writeAllToFd(fd, bytes)
-            }
-
-            override suspend fun observe(): MasterRestoredObservation {
-                iosIo { finishWrite() }
-                val (bytes, sha) = IosFileMasterStateSnapshot.measure(dbPath)
-                return iosIo {
-                    var integrity = false
-                    var version = -1
-                    var identity = ""
-                    try {
-                        openIosImmutableReadOnly(dbPath).use { conn ->
-                            integrity = conn.queryText("PRAGMA integrity_check") == "ok"
-                            version = conn.queryLong("PRAGMA main.user_version").toInt()
-                            identity = conn.queryText("SELECT identity_hash FROM room_master_table WHERE id=42")
-                        }
-                    } catch (cancelled: CancellationException) {
-                        throw cancelled
-                    } catch (_: Throwable) {
-                        // Leave default unverified observation values so caller quarantines cleanly.
-                    }
-                    MasterRestoredObservation(bytes, sha, integrity, version, identity)
-                }
-            }
-
-            override suspend fun installHeld(heldRecord: ByteArray) = iosIo {
-                finishWrite()
-                writeIosPrivateFileAtomic("$stagePath/$HELD", heldRecord, replaceExisting = false)
-                val candidatePath = "$directoryPath/$CANDIDATE"
-                check(!iosPathExists(candidatePath)) { "Held candidate already exists" }
-                excludeIosPathFromBackup(stagePath)
-                check(rename(stagePath, candidatePath) == 0) { "Failed to promote HELD candidate (errno=$errno)" }
-                syncIosDirectory(directoryPath)
-            }
-
-            override suspend fun quarantine(reason: MasterRestoreRefusal) = iosIo {
+            override fun openStageWriter(stageName: String, dbName: String): RestoreStageWriter {
+                val stagePath = "$directoryPath/$stageName"
+                ensureIosPrivateDirectory(stagePath)
+                val dbPath = "$stagePath/$dbName"
+                val fd = openNoFollowCreateExclusive(dbPath)
                 try {
-                    finishWrite()
-                } catch (cancelled: CancellationException) {
-                    closeFdBestEffort()
-                    throw cancelled
-                } catch (_: Throwable) {
-                    // Best-effort flush before quarantining refused stage bytes.
+                    excludeIosPathFromBackup(dbPath)
+                } catch (failure: Throwable) {
+                    close(fd)
+                    unlink(dbPath)
+                    rmdir(stagePath)
+                    throw failure
                 }
-                closeFdBestEffort()
-                writeIosPrivateFileAtomic("$stagePath/refusal.txt", (reason.name + "\n").encodeToByteArray(), replaceExisting = true)
-                val quarantineRoot = "$directoryPath/$QUARANTINE"
-                ensureIosPrivateDirectory(quarantineRoot)
-                var n = 0
-                var targetPath: String
-                do {
-                    targetPath = "$quarantineRoot/${backupId.value}-${n++}"
-                } while (iosPathExists(targetPath))
-                check(rename(stagePath, targetPath) == 0) { "Failed to move stage to quarantine (errno=$errno)" }
-                syncIosDirectory(quarantineRoot)
-                syncIosDirectory(directoryPath)
+                return object : RestoreStageWriter {
+                    private var fdClosed = false
+
+                    private fun closeFdChecked() {
+                        if (!fdClosed) {
+                            fdClosed = true
+                            check(close(fd) == 0) { "close failed on restore stage (errno=$errno)" }
+                        }
+                    }
+
+                    override fun write(bytes: ByteArray) {
+                        check(!fdClosed)
+                        writeAllToFd(fd, bytes)
+                    }
+
+                    override fun syncAndClose() {
+                        if (!fdClosed) {
+                            try {
+                                check(fsync(fd) == 0) { "fsync failed on restore stage (errno=$errno)" }
+                                closeFdChecked()
+                            } catch (failure: Throwable) {
+                                closeBestEffort()
+                                throw failure
+                            }
+                        }
+                    }
+
+                    override fun closeBestEffort() {
+                        if (!fdClosed) {
+                            fdClosed = true
+                            close(fd)
+                        }
+                    }
+                }
             }
 
-            override suspend fun abort() = iosIo {
-                closeFdBestEffort()
+            override suspend fun measureStageDatabase(stageName: String, dbName: String): Pair<Long, String> =
+                IosFileMasterStateSnapshot.measure("$directoryPath/$stageName/$dbName")
+
+            override fun openStageDatabaseImmutableReadOnly(stageName: String, dbName: String): SQLiteConnection =
+                openIosImmutableReadOnly("$directoryPath/$stageName/$dbName")
+
+            override fun abortStage(stageName: String, dbName: String) {
+                val stagePath = "$directoryPath/$stageName"
+                val dbPath = "$stagePath/$dbName"
                 if (iosIsRegularFile(dbPath) && iosFileSize(dbPath) == 0L) {
                     unlink(dbPath)
                 }
@@ -224,18 +130,26 @@ public class IosFileMasterRestoreTarget(
                 }
                 syncIosDirectory(directoryPath)
             }
-        }
-    }
+        },
+        interruptedStageMarker = INTERRUPTED_STAGE_MARKER,
+        maxHeldRecordBytes = MAX_HELD_RECORD_BYTES,
+    )
+
+    override suspend fun condition(): MasterRestoreTargetCondition = delegate.condition()
+    override suspend fun readUnreceiptedHeldCandidateRecord(): ByteArray? = delegate.readUnreceiptedHeldCandidateRecord()
+    override suspend fun abandonedStageIds(): List<String> = delegate.abandonedStageIds()
+    override suspend fun quarantineAbandonedStages(): List<String> = delegate.quarantineAbandonedStages()
+    override suspend fun beginStage(backupId: DomainId): MasterRestoreStage = delegate.beginStage(backupId)
 
     override fun toString(): String = "IosFileMasterRestoreTarget([REDACTED])"
 
     public companion object {
-        public const val CANDIDATE: String = "candidate"
-        public const val DATABASE: String = "master.db"
-        public const val HELD: String = "held.json"
-        public const val QUARANTINE: String = "quarantine"
-        public const val STAGE_PREFIX: String = ".stage-"
-        public const val MIGRATION_RECORD_FILE: String = "migration-record.json"
+        public const val CANDIDATE: String = CommonFileMasterRestoreTarget.CANDIDATE
+        public const val DATABASE: String = CommonFileMasterRestoreTarget.DATABASE
+        public const val HELD: String = CommonFileMasterRestoreTarget.HELD
+        public const val QUARANTINE: String = CommonFileMasterRestoreTarget.QUARANTINE
+        public const val STAGE_PREFIX: String = CommonFileMasterRestoreTarget.STAGE_PREFIX
+        public const val MIGRATION_RECORD_FILE: String = CommonFileMasterRestoreTarget.MIGRATION_RECORD_FILE
         private const val INTERRUPTED_STAGE_MARKER: String = "INTERRUPTED_STAGE_QUARANTINED"
         private const val MAX_HELD_RECORD_BYTES: Long = 1024L * 1024L
     }

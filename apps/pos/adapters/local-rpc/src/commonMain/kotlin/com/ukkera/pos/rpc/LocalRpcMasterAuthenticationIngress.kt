@@ -32,7 +32,6 @@ import dev.p2pkit.rpc.RpcPhysicalSessionClosure
 import dev.p2pkit.rpc.RpcProcedure
 import dev.p2pkit.rpc.RpcReply
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
@@ -45,7 +44,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
@@ -85,6 +83,7 @@ internal class LocalRpcMasterAuthenticationIngress(
     cleanupScope: CoroutineScope,
     private val parent: Job,
     private val ownsRegistration: Boolean = true,
+    startOwnCleanupJob: Boolean = true,
 ) {
     private class ResultAuthority(
         val original: LocalEmployeePrincipal,
@@ -122,32 +121,34 @@ internal class LocalRpcMasterAuthenticationIngress(
 
     private val gate = Mutex()
     private val admissionGate = Mutex()
-    private val retired = MutableStateFlow(false)
+    private val maintenanceGate = Mutex()
     private val entries = mutableListOf<Entry>()
     private val failedSessions = mutableListOf<RpcApplicationSession>()
-    private val callbackSlots = Semaphore(MAXIMUM_CALLBACKS)
     private val decodedRequests = MutableStateFlow(DecodedRequests())
-    private var callbacks = 0
-    private val drained = CompletableDeferred<Unit>()
     // A transient private salt prevents retained request digests from being ordinary password
     // digests. It is neither a credential verifier nor part of the application wire protocol.
     private val digestSalt = DomainId.random().value.encodeToByteArray()
     private var cleanupFailure: Throwable? = null
-    private val cleanupJob = cleanupScope.launch(start = CoroutineStart.LAZY) {
-        try {
-            while (isActive && !isRetired()) {
-                delay(1000)
-                admissionGate.withLock { discardExpiredEntries(); reapDecodedRequests() }
-            }
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (failure: Throwable) {
+    private val callbackGate = RpcCallbackGate(
+        maxCallbacks = MAXIMUM_CALLBACKS,
+        isRetired = { !parent.isActive },
+        onCleanupFailure = { failure ->
             cleanupFailure = failure
             deny()
+        },
+    )
+    private val cleanupJob: Job? = if (startOwnCleanupJob) {
+        cleanupScope.launch(start = CoroutineStart.LAZY) {
+            while (isActive && !isRetired()) {
+                delay(1000)
+                reapPeriodic()
+            }
         }
+    } else {
+        null
     }
 
-    init { cleanupJob.start() }
+    init { cleanupJob?.start() }
 
     fun install(configuration: RpcHostConfiguration) {
         install(configuration, authenticationExchangeProcedure)
@@ -173,65 +174,80 @@ internal class LocalRpcMasterAuthenticationIngress(
 
     /** The composite original Host owns this denial; cleanup survives its parent cancellation. */
     fun deny() {
-        retired.value = true
+        callbackGate.markRetired()
         closeDecodedRetention()
         if (ownsRegistration) registration.retireAll()
     }
 
-    private fun isRetired(): Boolean = retired.value || !parent.isActive
+    private fun isRetired(): Boolean = callbackGate.isLocallyRetired() || !parent.isActive
+
+    suspend fun reapPeriodic() {
+        try {
+            discardExpiredEntries()
+            reapDecodedRequests()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Throwable) {
+            cleanupFailure = failure
+            deny()
+        }
+    }
 
     suspend fun closeOwned() = withContext(NonCancellable) {
         deny()
-        if (ownsRegistration) registration.awaitSessionRevocation()
-        cleanupJob.cancelAndJoin()
-        gate.withLock { if (callbacks == 0) drained.complete(Unit) }
-        drained.await()
-        admissionGate.withLock {
-            val owned = gate.withLock { entries.toList() }
-            val failed = gate.withLock { failedSessions.toList() }
-            var firstFailure: Throwable? = null
-            for (entry in owned) {
-                try { retireEntry(entry) }
-                catch (failure: Throwable) { if (firstFailure == null) firstFailure = failure }
-            }
-            for (session in failed) {
-                try { registration.revokeApplicationSession(session) }
-                catch (failure: Throwable) { if (firstFailure == null) firstFailure = failure }
-            }
-            (firstFailure ?: cleanupFailure)?.let { throw it }
-            gate.withLock { entries.clear(); failedSessions.clear() }
-            destroyDecodedRequests()
-            digestSalt.fill(0)
+        var firstFailure: Throwable? = null
+        fun recordFailure(failure: Throwable) {
+            if (firstFailure == null) firstFailure = failure
         }
-    }
-
-    private suspend fun <T> withCallback(refuse: () -> T, cleanup: suspend () -> Unit = {}, work: suspend () -> T): T {
-        var acquired = false
-        var accepted = false
         try {
-            acquired = callbackSlots.tryAcquire()
-            if (!acquired) return refuse()
-            accepted = gate.withLock {
-                if (isRetired()) false else { callbacks++; true }
+            if (ownsRegistration) {
+                try {
+                    registration.awaitSessionRevocation()
+                } catch (failure: Throwable) {
+                    recordFailure(failure)
+                }
             }
-            return if (accepted) work() else refuse()
+            try {
+                cleanupJob?.cancelAndJoin()
+            } catch (failure: Throwable) {
+                recordFailure(failure)
+            }
         } finally {
-            withContext(NonCancellable) {
-                try { cleanup() }
-                catch (failure: Throwable) {
-                    cleanupFailure = failure
-                    deny()
-                    throw failure
-                } finally {
-                    if (accepted) gate.withLock {
-                        callbacks--
-                        if (retired.value && callbacks == 0) drained.complete(Unit)
+            try {
+                callbackGate.awaitDrained()
+            } catch (failure: Throwable) {
+                recordFailure(failure)
+            }
+            admissionGate.withLock {
+                maintenanceGate.withLock {
+                    val owned = gate.withLock { entries.toList() }
+                    val failed = gate.withLock { failedSessions.toList() }
+                    for (entry in owned) {
+                        try { retireEntry(entry) }
+                        catch (failure: Throwable) { recordFailure(failure) }
                     }
-                    if (acquired) callbackSlots.release()
+                    for (session in failed) {
+                        try { registration.revokeApplicationSession(session) }
+                        catch (failure: Throwable) { recordFailure(failure) }
+                    }
+                    try {
+                        destroyDecodedRequests()
+                    } catch (failure: Throwable) {
+                        recordFailure(failure)
+                    } finally {
+                        digestSalt.fill(0)
+                    }
+                    if (firstFailure == null && cleanupFailure == null) {
+                        gate.withLock { entries.clear(); failedSessions.clear() }
+                    }
                 }
             }
         }
+        (firstFailure ?: cleanupFailure)?.let { throw it }
     }
+
+    private suspend fun <T> withCallback(refuse: () -> T, cleanup: suspend () -> Unit = {}, work: suspend () -> T): T =
+        callbackGate.withCallback(refuse = refuse, cleanup = cleanup, work = work)
 
     private suspend fun authenticate(procedureVersion: Int, context: RpcAuthenticationContext,
         request: LocalRpcAuthenticationRequest): RpcAuthorizationScope? {
@@ -718,9 +734,14 @@ internal class LocalRpcMasterAuthenticationIngress(
     }
 
     private suspend fun discardExpiredEntries() {
-        val owned = gate.withLock { entries.toList() }
-        for (entry in owned) {
-            if (!entry.scope.session.isActive || !entry.physical.isConnected || !entry.peer.isCurrent()) {
+        val expired = gate.withLock {
+            entries.filter { !it.scope.session.isActive || !it.physical.isConnected || !it.peer.isCurrent() }
+        }
+        if (expired.isEmpty()) return
+        maintenanceGate.withLock {
+            for (entry in expired) {
+                val stillTracked = gate.withLock { entry in entries }
+                if (!stillTracked) continue
                 retireEntry(entry)
                 // The successful revoke above precedes v2 release. Timeout/Closed hints never
                 // settle native work; unavailable/uncertain completed handlers stay retained.

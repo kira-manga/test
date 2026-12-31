@@ -1269,7 +1269,8 @@ internal suspend fun originalFoodQuotation(source: LocalCommerceOriginalSources,
             if (applied) price.head?.revision else null)
         resources += foodConfigResource(signed.signingKeyId)
     }
-    val expected = OperationalPricingEngine.calculate(PricingRequest(quoted.quote.snapshotId, Revision(0), Currency.EGP, resolved))
+    val quoteCurrency = resolved.firstOrNull()?.unitPrice?.currency ?: quoted.quote.currency
+    val expected = OperationalPricingEngine.calculate(PricingRequest(quoted.quote.snapshotId, Revision(0), quoteCurrency, resolved))
     check(StoredPricingSnapshotCodec.encode(expected) == StoredPricingSnapshotCodec.encode(quoted.quote) &&
         quoted.priceSources == provenance.sortedBy { it.portionId.value })
     return resources.toSet()
@@ -1364,7 +1365,8 @@ private suspend fun originalFoodQuote(source: LocalCommerceOriginalSources, sign
         resources += foodConfigResource((publication.request as LocalFoodConfigurationRequestV1.InstallRecipe).recipe.signingKeyId)
         resources += RecoveryResourceKey(RecoveryResourceKind.ORDER_CUSTODY, snapshot.snapshotId)
     }
-    val expected = OperationalPricingEngine.calculate(PricingRequest(quoted.quote.snapshotId, Revision(0), Currency.EGP, resolved))
+    val quoteCurrency = resolved.firstOrNull()?.unitPrice?.currency ?: quoted.quote.currency
+    val expected = OperationalPricingEngine.calculate(PricingRequest(quoted.quote.snapshotId, Revision(0), quoteCurrency, resolved))
     check(StoredPricingSnapshotCodec.encode(expected) == StoredPricingSnapshotCodec.encode(quoted.quote) &&
         quoted.priceSources == provenance.sortedBy { it.portionId.value })
     return resources.toSet()

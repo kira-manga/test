@@ -1,12 +1,60 @@
 package com.ukkera.pos.diagnostics
 
 import java.nio.file.Files
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class PosDiagJvmRollingFileSinkTest {
+    @Test
+    fun asyncErrorBurstCoalescesIntoBoundedBatchesInsteadOfFloodingExecutor() {
+        val firstPostStarted = CountDownLatch(1)
+        val allowFirstPostFinish = CountDownLatch(1)
+        val postCount = AtomicInteger(0)
+        PosDiag.resetForTest(
+            testConfig = PosDiagConfig(
+                endpoint = "https://example.invalid/pos-logs/v1/ingest",
+                ingestToken = "test-token",
+                deviceId = "jvm-burst",
+                sessionId = "s-burst",
+                appVersion = "1.0",
+                platform = "JVM",
+                maxBatchSize = 50,
+                maxBufferSize = 500,
+                localConsoleEnabled = false,
+                remoteShippingEnabled = true,
+            ),
+            testTransport = PosDiagTransport { _, _, _ ->
+                if (postCount.incrementAndGet() == 1) {
+                    firstPostStarted.countDown()
+                    allowFirstPostFinish.await(5, TimeUnit.SECONDS)
+                }
+                202
+            },
+        )
+        PosDiag.error("BurstComp", "first", "trigger async worker")
+        assertTrue(firstPostStarted.await(5, TimeUnit.SECONDS), "First async post did not start")
+        // Fire 100 ERROR events while the single async flush is in flight; flushQueued coalesces them.
+        repeat(100) { idx ->
+            PosDiag.error("BurstComp", "burst_$idx", "burst $idx")
+        }
+        allowFirstPostFinish.countDown()
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
+        while (PosDiag.bufferedCount() > 0 && System.nanoTime() < deadline) {
+            Thread.sleep(10)
+        }
+        assertEquals(0, PosDiag.bufferedCount())
+        assertTrue(
+            postCount.get() in 2..4,
+            "101 ERROR events should coalesce into 3 batches (1 + 50 + 50), not 101 posts; got ${postCount.get()}",
+        )
+    }
+
     @Test
     fun emitsRedactedLinesToRoleSpecificRollingLogFile() {
         val tempDir = Files.createTempDirectory("ukkera-pos-diag-test").toFile()

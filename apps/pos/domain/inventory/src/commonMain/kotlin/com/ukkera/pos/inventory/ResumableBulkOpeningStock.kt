@@ -8,6 +8,7 @@ import com.ukkera.pos.types.OperationId
 import com.ukkera.pos.types.Quantity
 import com.ukkera.pos.types.Revision
 import com.ukkera.pos.types.UtcInstant
+import com.ukkera.pos.types.checkedAddNonNegative
 
 /**
  * Resumable bulk opening stock and value batching (#141 / #18).
@@ -111,7 +112,19 @@ public data class ResumableOpeningCheckpoint(
     public val nextChunkIndex: Int get() = committedChunks.size
     public val totalCommittedSlices: Int get() = committedChunks.sumOf { it.committedSourceIds.size }
     public val totalCommittedValue: Money
-        get() = Money(Currency.EGP, committedChunks.sumOf { it.committedValue.minor })
+        get() {
+            val currency = committedChunks.firstOrNull()?.committedValue?.currency ?: Currency.EGP
+            var total = 0L
+            for (chunk in committedChunks) {
+                require(chunk.committedValue.currency == currency) {
+                    "Committed opening chunks must share a single currency"
+                }
+                total = checkNotNull(checkedAddNonNegative(total, chunk.committedValue.minor)) {
+                    "Committed opening value total overflow"
+                }
+            }
+            return Money(currency, total)
+        }
 }
 
 public sealed interface BulkOpeningResumeResult {
@@ -148,13 +161,17 @@ public object ResumableBulkOpeningPlanner {
         if (ceilings.isEmpty()) {
             return BulkOpeningPlanResult.Rejected(BulkOpeningFailure.UNKNOWN_ALLOCATION_REFERENCE, "At least one approved allocation ceiling is required")
         }
+        val batchCurrency = ceilings.first().maximumOwnedValue.currency
         val ceilingById = linkedMapOf<DomainId, OpeningAllocationCeiling>()
         for (c in ceilings) {
             if (ceilingById.put(c.allocationId, c) != null) {
                 return BulkOpeningPlanResult.Rejected(BulkOpeningFailure.DUPLICATE_ALLOCATION_ID, "Duplicate approved allocation ${c.allocationId}")
             }
-            if (c.maximumOwnedValue.currency != Currency.EGP) {
-                return BulkOpeningPlanResult.Rejected(BulkOpeningFailure.CURRENCY_MISMATCH, "Opening value ceilings must be EGP")
+            if (c.maximumOwnedValue.currency != batchCurrency) {
+                return BulkOpeningPlanResult.Rejected(
+                    BulkOpeningFailure.CURRENCY_MISMATCH,
+                    "All opening value ceilings must share a single currency ($batchCurrency)",
+                )
             }
             if (c.maximumBaseQuantity.scaled < 0L) {
                 return BulkOpeningPlanResult.Rejected(BulkOpeningFailure.ALLOCATION_QUANTITY_CEILING_EXCEEDED, "Opening quantity ceiling cannot be negative")
@@ -171,6 +188,17 @@ public object ResumableBulkOpeningPlanner {
                 return BulkOpeningPlanResult.Rejected(
                     BulkOpeningFailure.EXISTING_STOCK_CONFLICTS_WITH_FIRST_ENTRY,
                     "SKU ${blockedSlice.skuId} in warehouse ${blockedSlice.warehouseId} already has stock storage; first-entry opening cannot overwrite existing stock",
+                )
+            }
+            val blockedZero = explicitZeroAllocations
+                .mapNotNull { ceilingById[it] }
+                .firstOrNull { ceiling ->
+                    ceiling.skuId in existingStockSkuIds || (ceiling.skuId to ceiling.warehouseId) in existingStockPools
+                }
+            if (blockedZero != null) {
+                return BulkOpeningPlanResult.Rejected(
+                    BulkOpeningFailure.EXISTING_STOCK_CONFLICTS_WITH_FIRST_ENTRY,
+                    "SKU ${blockedZero.skuId} in warehouse ${blockedZero.warehouseId} already has stock storage; explicit ZERO opening confirmation cannot target existing stock",
                 )
             }
         }
@@ -210,8 +238,11 @@ public object ResumableBulkOpeningPlanner {
             if (slice.quantity.unitId != ceiling.maximumBaseQuantity.unitId || slice.quantity.scale != ceiling.maximumBaseQuantity.scale) {
                 return BulkOpeningPlanResult.Rejected(BulkOpeningFailure.UNIT_OR_SCALE_MISMATCH, "Slice quantity unit/scale does not match allocation ceiling")
             }
-            if (slice.ownedValue.currency != Currency.EGP) {
-                return BulkOpeningPlanResult.Rejected(BulkOpeningFailure.CURRENCY_MISMATCH, "Slice owned value must be EGP")
+            if (slice.ownedValue.currency != batchCurrency) {
+                return BulkOpeningPlanResult.Rejected(
+                    BulkOpeningFailure.CURRENCY_MISMATCH,
+                    "Slice owned value currency (${slice.ownedValue.currency}) must match allocation ceiling currency ($batchCurrency)",
+                )
             }
             if (slice.ownedValue.minor < 0L) {
                 return BulkOpeningPlanResult.Rejected(BulkOpeningFailure.NEGATIVE_SLICE_VALUE, "Slice owned value cannot be negative")
@@ -220,12 +251,12 @@ public object ResumableBulkOpeningPlanner {
                 return BulkOpeningPlanResult.Rejected(BulkOpeningFailure.CONFLICTING_POSITIVE_AND_ZERO_CONFIRMATION, "Allocation ${slice.allocationId} has both positive slices and ZERO confirmation")
             }
             positiveAllocIds += slice.allocationId
-            val nextQty = checkedAddOpeningNonNegative(qtySumByAlloc[slice.allocationId] ?: 0L, slice.quantity.scaled)
+            val nextQty = checkedAddNonNegative(qtySumByAlloc[slice.allocationId] ?: 0L, slice.quantity.scaled)
             if (nextQty == null || nextQty > ceiling.maximumBaseQuantity.scaled) {
                 return BulkOpeningPlanResult.Rejected(BulkOpeningFailure.ALLOCATION_QUANTITY_CEILING_EXCEEDED, "Allocation ${slice.allocationId} exceeds approved quantity ceiling")
             }
             qtySumByAlloc[slice.allocationId] = nextQty
-            val nextVal = checkedAddOpeningNonNegative(valSumByAlloc[slice.allocationId] ?: 0L, slice.ownedValue.minor)
+            val nextVal = checkedAddNonNegative(valSumByAlloc[slice.allocationId] ?: 0L, slice.ownedValue.minor)
             if (nextVal == null || nextVal > ceiling.maximumOwnedValue.minor) {
                 return BulkOpeningPlanResult.Rejected(BulkOpeningFailure.ALLOCATION_VALUE_CEILING_EXCEEDED, "Allocation ${slice.allocationId} exceeds approved owned-value ceiling")
             }
@@ -251,27 +282,27 @@ public object ResumableBulkOpeningPlanner {
         for ((index, group) in orderedSlices.chunked(MAX_POSITIVE_SLICES_PER_CHUNK).withIndex()) {
             var chunkMinor = 0L
             for (slice in group) {
-                chunkMinor = checkedAddOpeningNonNegative(chunkMinor, slice.ownedValue.minor)
+                chunkMinor = checkedAddNonNegative(chunkMinor, slice.ownedValue.minor)
                     ?: return BulkOpeningPlanResult.Rejected(
                         BulkOpeningFailure.ALLOCATION_VALUE_CEILING_EXCEEDED,
                         "Opening chunk $index owned value exceeds representable total",
                     )
             }
-            batchTotalMinor = checkedAddOpeningNonNegative(batchTotalMinor, chunkMinor)
+            batchTotalMinor = checkedAddNonNegative(batchTotalMinor, chunkMinor)
                 ?: return BulkOpeningPlanResult.Rejected(
                     BulkOpeningFailure.ALLOCATION_VALUE_CEILING_EXCEEDED,
                     "Opening batch owned value exceeds representable total across chunks",
                 )
-            val chunkValue = Money(Currency.EGP, chunkMinor)
+            val chunkValue = Money(batchCurrency, chunkMinor)
             val chunkDigest = digestChunk(batchId, index, group)
             chunks += BulkOpeningChunkPlan(index, batchId, group, chunkValue, chunkDigest)
         }
-        val totalValue = Money(Currency.EGP, batchTotalMinor)
+        val totalValue = Money(batchCurrency, batchTotalMinor)
         // Verify strict conservation across chunks using checked arithmetic.
         check(chunks.sumOf { it.slices.size } == orderedSlices.size)
         var verifiedMinor = 0L
         for (chunk in chunks) {
-            verifiedMinor = checkNotNull(checkedAddOpeningNonNegative(verifiedMinor, chunk.chunkTotalValue.minor))
+            verifiedMinor = checkNotNull(checkedAddNonNegative(verifiedMinor, chunk.chunkTotalValue.minor))
         }
         check(verifiedMinor == totalValue.minor)
         val planDigest = digestPlan(batchId, scope, basisId, basisRevision, chunks, explicitZeroAllocations)
@@ -418,11 +449,6 @@ public object ResumableBulkOpeningPlanner {
         }
         return inventorySha256Hex(canonical)
     }
-}
-
-private fun checkedAddOpeningNonNegative(a: Long, b: Long): Long? {
-    if (a < 0L || b < 0L || a > Long.MAX_VALUE - b) return null
-    return a + b
 }
 
 private fun inventorySha256Hex(text: String): String = CanonicalSha256.digestHex(text)

@@ -203,45 +203,13 @@ internal object JvmP256Primitives {
     }
 
     /** Strict minimal DER, positive integers, exact sequence; then canonicalize S to low-S. */
-    fun fromDer(bytes: ByteArray): ByteArray {
-        require(bytes.size in 8..72 && bytes[0].toInt() == 0x30 && (bytes[1].toInt() and 255) == bytes.size - 2)
-        var at = 2
-        fun integer(): BigInteger {
-            require(at + 2 <= bytes.size && bytes[at++].toInt() == 2)
-            val length = bytes[at++].toInt() and 255
-            require(length in 1..33 && length <= bytes.size - at)
-            val first = bytes[at].toInt() and 255
-            require(first < 128)
-            if (length > 1 && first == 0) require((bytes[at + 1].toInt() and 128) != 0)
-            val value = bytes.copyOfRange(at, at + length); at += length
-            return try { BigInteger(1, value).also { require(it.signum() > 0 && it < n) } } finally { value.fill(0) }
-        }
-        val r = integer(); val originalS = integer(); require(at == bytes.size)
-        val s = if (originalS > halfN) n.subtract(originalS) else originalS
-        val rb = scalar32(r); val sb = scalar32(s)
-        return try { rb + sb } finally { rb.fill(0); sb.fill(0) }
-    }
+    fun fromDer(bytes: ByteArray): ByteArray = P256LowSCodec.derToLowSP1363(bytes)
 
     /** Normalize a native P1363 signature; parsed wire signatures must use [toDer] instead. */
-    fun canonicalize(raw: ByteArray): ByteArray {
-        require(raw.size == 64)
-        val rb = raw.copyOfRange(0, 32); val sb = raw.copyOfRange(32, 64)
-        val r = try { BigInteger(1, rb) } finally { rb.fill(0) }
-        val s = try { BigInteger(1, sb) } finally { sb.fill(0) }
-        require(r.signum() > 0 && r < n && s.signum() > 0 && s < n)
-        val canonicalR = scalar32(r); val canonicalS = scalar32(if (s > halfN) n.subtract(s) else s)
-        return try { canonicalR + canonicalS } finally { canonicalR.fill(0); canonicalS.fill(0) }
-    }
+    fun canonicalize(raw: ByteArray): ByteArray = P256LowSCodec.canonicalizeP1363(raw)
 
     /** Reject high-S wire signatures; native DER is reconstructed minimally, never guessed. */
-    fun toDer(raw: ByteArray): ByteArray {
-        val (r, s) = signatureScalars(raw)
-        val rd = r.toByteArray(); val sd = s.toByteArray()
-        return try {
-            byteArrayOf(0x30, (4 + rd.size + sd.size).toByte(), 2, rd.size.toByte()) + rd +
-                byteArrayOf(2, sd.size.toByte()) + sd
-        } finally { rd.fill(0); sd.fill(0) }
-    }
+    fun toDer(raw: ByteArray): ByteArray = P256LowSCodec.lowSP1363ToDer(raw)
 
     /** Same strict P1363 scalar validation for DER output and direct verification. */
     private fun signatureScalars(raw: ByteArray): Pair<BigInteger, BigInteger> {
@@ -291,3 +259,9 @@ internal object JvmP256Primitives {
 public fun warmJvmP256CheckoutPrimitives() {
     JvmP256Primitives.warmCheckout()
 }
+
+internal actual fun verifyP256LowSP1363Signature(
+    publicPoint: ByteArray,
+    message: ByteArray,
+    signature: ByteArray,
+): Boolean = JvmP256Primitives.verify(publicPoint, message, signature)

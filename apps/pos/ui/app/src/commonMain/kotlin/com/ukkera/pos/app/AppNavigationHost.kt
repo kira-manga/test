@@ -1,11 +1,11 @@
 package com.ukkera.pos.app
 
+import com.ukkera.pos.app.setup.LocalSetupController
 import com.ukkera.pos.app.setup.LocalSetupEmployeePolicyTarget
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -46,13 +46,11 @@ internal fun NavigationHost(
     onLocalSetupRequest: (() -> Unit)?,
     onEmployeePolicyRequest: ((LocalSetupEmployeePolicyTarget) -> Unit)?,
     onMasterServiceRequest: (() -> Unit)?,
+    localSetupController: LocalSetupController? = null,
     registerCashierSearch: ((() -> Unit)?) -> Unit,
 ) {
     val rootScope = runtime.rootScope
     val token = runtime.navigator.token()
-    LaunchedEffect(Unit) {
-        PosUiNoticeCodes.installNoticeTelemetry()
-    }
     DisposableEffect(state.rootGeneration, state.activeEntry.id) {
         PosUiDiagnostics.emit(PosUiDiagnostics.Event.SCREEN_OPEN, state.activeEntry.route)
         onDispose { PosUiDiagnostics.emit(PosUiDiagnostics.Event.SCREEN_CLOSE, state.activeEntry.route) }
@@ -91,6 +89,7 @@ internal fun NavigationHost(
                                 onLocalSetupRequest,
                                 onEmployeePolicyRequest,
                                 onMasterServiceRequest,
+                                localSetupController,
                                 registerCashierSearch,
                             )
                         }
@@ -155,6 +154,7 @@ private fun EntryAdapter(
     onLocalSetupRequest: (() -> Unit)?,
     onEmployeePolicyRequest: ((LocalSetupEmployeePolicyTarget) -> Unit)?,
     onMasterServiceRequest: (() -> Unit)?,
+    localSetupController: LocalSetupController?,
     registerCashierSearch: ((() -> Unit)?) -> Unit,
 ) {
     val entryState by model.state.collectAsState()
@@ -174,7 +174,15 @@ private fun EntryAdapter(
             LocalSetupClosureScreen(runtime, token, model, route)
             return
         }
-        LocalWorkflowScreen(runtime, route, model, token, onEmployeePolicyRequest, registerSearchShortcut = registerCashierSearch)
+        LocalWorkflowScreen(
+            runtime,
+            route,
+            model,
+            token,
+            onEmployeePolicyRequest,
+            registerSearchShortcut = registerCashierSearch,
+            localSetupController = localSetupController,
+        )
         return
     }
     when (route) {

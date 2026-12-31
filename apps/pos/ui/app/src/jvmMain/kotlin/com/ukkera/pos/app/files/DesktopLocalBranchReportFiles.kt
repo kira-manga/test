@@ -12,12 +12,18 @@ import com.ukkera.pos.app.LocalReportLinkOutcome
 import com.ukkera.pos.app.LocalReportNativeChoice
 import com.ukkera.pos.app.LocalReportReceiptDisk
 import com.ukkera.pos.app.LocalReportRecoveredPublication
-import com.ukkera.pos.app.MAX_LOCAL_REPORT_CSV_BYTES
 import com.ukkera.pos.app.desktopUkkeraDataRoot
 import com.ukkera.pos.app.fileFailure
+import com.ukkera.pos.app.resources.Res
+import com.ukkera.pos.app.resources.pos_reports_file_dir_training_ar
+import com.ukkera.pos.app.resources.pos_reports_file_dir_training_en
+import com.ukkera.pos.app.resources.pos_reports_file_save_local_csv_ar
+import com.ukkera.pos.app.resources.pos_reports_file_save_local_csv_en
+import com.ukkera.pos.app.resources.pos_reports_file_save_training_csv_ar
+import com.ukkera.pos.app.resources.pos_reports_file_save_training_csv_en
+import com.ukkera.pos.app.ui.posCombinedBilingual
 import com.ukkera.pos.app.useCleared
 import com.ukkera.pos.app.validLocalReportFileName
-import com.ukkera.pos.security.sha256
 import java.awt.EventQueue
 import java.awt.Dialog
 import java.awt.FileDialog
@@ -155,9 +161,7 @@ class DesktopLocalBranchReportFiles private constructor(
     }
 
     override suspend fun nativeChoice(suggestedName: String, lifetime: LocalBranchReportExportLifetime): LocalReportNativeChoice? {
-        val os = DesktopReportOs.current() ?: fileFailure(LocalBranchReportFileProblem.UNSUPPORTED_STORAGE)
-        // Refuse before opening a dialog, spool, or link if the OS cannot establish durable publication.
-        if (!os.durablePublicationSupported) fileFailure(LocalBranchReportFileProblem.UNSUPPORTED_STORAGE)
+        DesktopReportOs.current() ?: fileFailure(LocalBranchReportFileProblem.UNSUPPORTED_STORAGE)
         val directoryLabel = disk { (it as DesktopReportReceiptDisk).publishedDirectory.toString() }
         val current = host.get() ?: fileFailure(LocalBranchReportFileProblem.NOT_BOUND)
         val captured = ChoiceOwner(current, current.fence.get())
@@ -179,8 +183,14 @@ class DesktopLocalBranchReportFiles private constructor(
                 var created: FileDialog? = null
                 try {
                     val title = if (storage == DesktopLocalBranchReportStorageV1.TRAINING)
-                        "Save SYNTHETIC TRAINING CSV · NOT LIVE / حفظ CSV تدريبي اصطناعي · ليس مباشرًا"
-                    else "Save local CSV / حفظ CSV محلي"
+                        posCombinedBilingual(
+                            Res.string.pos_reports_file_save_training_csv_en,
+                            Res.string.pos_reports_file_save_training_csv_ar,
+                        )
+                    else posCombinedBilingual(
+                        Res.string.pos_reports_file_save_local_csv_en,
+                        Res.string.pos_reports_file_save_local_csv_ar,
+                    )
                     val chooser = when (val window = current.window) {
                         is Frame -> FileDialog(window, title, FileDialog.SAVE)
                         is Dialog -> FileDialog(window, title, FileDialog.SAVE)
@@ -207,7 +217,7 @@ class DesktopLocalBranchReportFiles private constructor(
                         hostCurrent(captured) && lifetime.isCurrent())
                         LocalReportNativeChoice(captured, name,
                             if (storage == DesktopLocalBranchReportStorageV1.TRAINING)
-                                "SYNTHETIC TRAINING · NOT LIVE / تدريب اصطناعي · ليس مباشرًا · $directoryLabel"
+                                "${posCombinedBilingual(Res.string.pos_reports_file_dir_training_en, Res.string.pos_reports_file_dir_training_ar)} · $directoryLabel"
                             else directoryLabel,
                             LocalBranchReportFileDestinationKind.DESKTOP_LOCAL_FILE)
                     else null
@@ -265,7 +275,7 @@ private class DesktopReportReceiptDisk private constructor(
 ) : LocalReportReceiptDisk(), AutoCloseable {
     val publishedDirectory: Path get() = root.resolve("published")
     private fun resolve(relative: String): Path {
-        check(relative.isEmpty() || relative.split('/').all { it.isNotEmpty() && it != "." && it != ".." && '\\' !in it })
+        validateReportRelativePath(relative)
         return root.resolve(relative).normalize().also { check(it.startsWith(root)) }
     }
 
@@ -277,7 +287,7 @@ private class DesktopReportReceiptDisk private constructor(
             if (name == "custody.lock") profile.privateFile(item) else profile.privateDirectory(item)
             check(profile.identity(item) == key)
         }
-        check(entries("", 3).toSet() == setOf("custody.lock", "receipts", "published"))
+        check(entries("", 3).toSet() == REQUIRED_REPORT_ROOT_ENTRIES)
     }
 
     override fun entries(directory: String, maximum: Int): List<String> {
@@ -339,9 +349,6 @@ private class DesktopReportReceiptDisk private constructor(
     override fun forceDirectory(path: String) { val at = resolve(path); profile.forceDirectory(at) }
 
     override fun linkComplete(receipt: LocalBranchReportFileReceipt, commitStart: LocalReportCommitStart): LocalReportLinkOutcome {
-        // A platform without a supported durable-name primitive must not create a visible
-        // published entry that no crash/durability contract covers.
-        if (!profile.publicationDurabilityProven) fileFailure(LocalBranchReportFileProblem.UNSUPPORTED_STORAGE)
         val source = resolve(spool(receipt.exportId))
         val destination = resolve(published(receipt.fileName))
         return try {
@@ -355,37 +362,29 @@ private class DesktopReportReceiptDisk private constructor(
             // so NTFS metadata/LFS log entries for the new hard link are forced to disk.
             Files.createLink(destination, source)
             profile.forceLinkedFile(destination)
-            if (verifyPublished(receipt)) {
-                if (profile.publicationDurabilityProven) LocalReportLinkOutcome.DURABLE
-                else LocalReportLinkOutcome.UNCERTAIN
-            } else LocalReportLinkOutcome.UNCERTAIN
+            if (verifyPublished(receipt)) LocalReportLinkOutcome.DURABLE else LocalReportLinkOutcome.UNCERTAIN
         } catch (_: FileAlreadyExistsException) { LocalReportLinkOutcome.NOT_ATTEMPTED }
         catch (_: Exception) { LocalReportLinkOutcome.UNCERTAIN }
     }
 
-    override fun verifyPublished(receipt: LocalBranchReportFileReceipt): Boolean = try {
-        val at = resolve(published(receipt.fileName))
-        val original = resolve(spool(receipt.exportId))
-        profile.privateFile(at); profile.privateFile(original)
-        check(profile.identity(at) == receipt.spoolIdentity && Files.isSameFile(at, original))
-        verifySpool(receipt)
-        val source = checkNotNull(receipt.source)
-        readBounded(published(receipt.fileName), MAX_LOCAL_REPORT_CSV_BYTES).useCleared {
-            check(it.size == source.byteCount && sha256(it).value == source.contentSha256)
+    override fun verifyPublished(receipt: LocalBranchReportFileReceipt): Boolean =
+        verifyPublishedCommon(receipt) {
+            val at = resolve(published(receipt.fileName))
+            val original = resolve(spool(receipt.exportId))
+            profile.privateFile(at)
+            profile.privateFile(original)
+            check(profile.identity(at) == receipt.spoolIdentity && Files.isSameFile(at, original))
         }
-        forceDirectory("published")
-        true
-    } catch (_: Exception) { false }
 
     override fun recoverPublication(receipt: LocalBranchReportFileReceipt): LocalReportRecoveredPublication =
-        if (verifyPublished(receipt)) LocalReportRecoveredPublication.ALREADY_PUBLISHED_VERIFIED else LocalReportRecoveredPublication.NOT_VERIFIED
+        defaultRecoverPublication(receipt)
 
     override fun close() { try { if (fileLock.isValid) fileLock.release() } finally { lockChannel.close() } }
 
     companion object {
         fun open(requested: Path): DesktopReportReceiptDisk {
             try {
-                val profile = DesktopReportProfile.open(requested)
+                val profile = DesktopReportProfile.open()
                 check(requested.isAbsolute && requested == requested.normalize() && requested.nameCount in 1..64)
                 var ancestor = requested
                 while (!Files.exists(ancestor, NOFOLLOW_LINKS)) ancestor = checkNotNull(ancestor.parent)
@@ -435,8 +434,6 @@ private class DesktopReportReceiptDisk private constructor(
 
 private enum class DesktopReportOs {
     LINUX, MACOS, WINDOWS;
-    /** True on all qualified desktop OSes (Linux ext4/xfs/btrfs, macOS APFS/HFS, Windows fixed local NTFS). */
-    val durablePublicationSupported: Boolean get() = true
     companion object {
         fun current(): DesktopReportOs? {
             val name = System.getProperty("os.name").orEmpty()
@@ -473,13 +470,6 @@ private class DesktopReportProfile private constructor(
     private val uid: Long,
     private val windowsAccountSid: ByteArray?,
 ) {
-    /**
-     * True once [qualifyStorage] has verified the backing local filesystem: Linux (`fsync` on file +
-     * parent dir), macOS (`fsync` on file + parent dir), or Windows verified fixed local NTFS
-     * (`CreateHardLinkW` followed by `FlushFileBuffers` on the linked file handle).
-     */
-    val publicationDurabilityProven: Boolean get() = true
-
     fun qualifyStorage(path: Path) {
         when (os) {
             DesktopReportOs.LINUX -> qualifyLinuxStorage(path)
@@ -490,17 +480,11 @@ private class DesktopReportProfile private constructor(
 
     fun checkComponent(path: Path) {
         when (os) {
-            DesktopReportOs.LINUX -> {
-                val mode = linuxLong(path, "mode")
+            DesktopReportOs.LINUX, DesktopReportOs.MACOS -> {
+                val mode = posixLong(path, "mode")
                 check(Files.isDirectory(path, NOFOLLOW_LINKS) && !Files.isSymbolicLink(path))
-                check(linuxLong(path, "uid") in setOf(0L, uid))
+                check(posixLong(path, "uid") in setOf(0L, uid))
                 check((mode and 18L) == 0L) // no group/other writers in the path
-            }
-            DesktopReportOs.MACOS -> {
-                val mode = macLong(path, "mode")
-                check(Files.isDirectory(path, NOFOLLOW_LINKS) && !Files.isSymbolicLink(path))
-                check(macLong(path, "uid") in setOf(0L, uid))
-                check((mode and 18L) == 0L)
             }
             DesktopReportOs.WINDOWS -> {
                 // Win32 junctions are reparse points; WindowsFileAttributes.isOther catches
@@ -530,8 +514,8 @@ private class DesktopReportProfile private constructor(
 
     fun forceCreatedParent(path: Path) {
         when (os) {
-            DesktopReportOs.LINUX -> forceLinuxDirectory(path)
-            DesktopReportOs.MACOS -> forceMacDirectory(path)
+            DesktopReportOs.LINUX -> forcePosixDirectory(path, verifyIdentity = false)
+            DesktopReportOs.MACOS -> forcePosixDirectory(path, verifyIdentity = true)
             DesktopReportOs.WINDOWS -> {
                 val attributes = Files.readAttributes(path, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
                 check(attributes.isDirectory && !attributes.isSymbolicLink && !attributes.isOther)
@@ -541,23 +525,23 @@ private class DesktopReportProfile private constructor(
 
     fun privateDirectory(path: Path) {
         when (os) {
-            DesktopReportOs.LINUX -> privateDirectory(path, uid)
-            DesktopReportOs.MACOS -> macPrivateDirectory(path, uid)
+            DesktopReportOs.LINUX -> posixPrivateDirectory(path, uid, rejectMacAcl = false)
+            DesktopReportOs.MACOS -> posixPrivateDirectory(path, uid, rejectMacAcl = true)
             DesktopReportOs.WINDOWS -> DesktopReportNative.windowsRequirePrivateOwnerAndAcl(path, directory = true, checkNotNull(windowsAccountSid))
         }
     }
 
     fun privateFile(path: Path) {
         when (os) {
-            DesktopReportOs.LINUX -> privateFile(path, uid)
-            DesktopReportOs.MACOS -> macPrivateFile(path, uid)
+            DesktopReportOs.LINUX -> posixPrivateFile(path, uid, rejectMacAcl = false)
+            DesktopReportOs.MACOS -> posixPrivateFile(path, uid, rejectMacAcl = true)
             DesktopReportOs.WINDOWS -> DesktopReportNative.windowsRequirePrivateOwnerAndAcl(path, directory = false, checkNotNull(windowsAccountSid))
         }
     }
 
     fun identity(path: Path): String = when (os) {
-        DesktopReportOs.LINUX -> linuxIdentity(path)
-        DesktopReportOs.MACOS -> macIdentity(path)
+        DesktopReportOs.LINUX -> posixIdentity("linux", path)
+        DesktopReportOs.MACOS -> posixIdentity("macos", path)
         DesktopReportOs.WINDOWS -> windowsIdentity(path)
     }
 
@@ -578,8 +562,15 @@ private class DesktopReportProfile private constructor(
 
     fun forceDirectory(path: Path) {
         when (os) {
-            DesktopReportOs.LINUX -> { privateDirectory(path, uid); forceLinuxDirectory(path) }
-            DesktopReportOs.MACOS -> { macPrivateDirectory(path, uid); forceMacDirectory(path); macPrivateDirectory(path, uid) }
+            DesktopReportOs.LINUX -> {
+                posixPrivateDirectory(path, uid, rejectMacAcl = false)
+                forcePosixDirectory(path, verifyIdentity = false)
+            }
+            DesktopReportOs.MACOS -> {
+                posixPrivateDirectory(path, uid, rejectMacAcl = true)
+                forcePosixDirectory(path, verifyIdentity = true)
+                posixPrivateDirectory(path, uid, rejectMacAcl = true)
+            }
             DesktopReportOs.WINDOWS -> {
                 // java.nio cannot open a Windows directory as a FileChannel; publication durability
                 // on verified fixed local NTFS is established via forceLinkedFile (FlushFileBuffers
@@ -628,7 +619,7 @@ private class DesktopReportProfile private constructor(
     }
 
     companion object {
-        fun open(requested: Path): DesktopReportProfile {
+        fun open(): DesktopReportProfile {
             val os = DesktopReportOs.current() ?: fileFailure(LocalBranchReportFileProblem.UNSUPPORTED_STORAGE)
             return when (os) {
                 DesktopReportOs.LINUX -> DesktopReportProfile(os, effectiveLinuxUid(), null)
@@ -687,29 +678,38 @@ private fun qualifyWindowsStorage(path: Path) {
 
 private const val WINDOWS_DRIVE_FIXED = 3
 
-private fun macLong(path: Path, name: String): Long = (Files.getAttribute(path, "unix:$name", NOFOLLOW_LINKS) as Number).toLong()
-private fun macIdentity(path: Path): String = "macos:${macLong(path, "dev")}:${macLong(path, "ino")}".also { check(it.length <= 256) }
-private fun macPrivateDirectory(path: Path, uid: Long) {
-    requireNoMacAcl(path)
-    check(Files.isDirectory(path, NOFOLLOW_LINKS) && !Files.isSymbolicLink(path) && macLong(path, "uid") == uid)
-    check((macLong(path, "mode") and 511L) == 448L)
+private fun posixLong(path: Path, name: String): Long =
+    (Files.getAttribute(path, "unix:$name", NOFOLLOW_LINKS) as Number).toLong()
+
+private fun posixIdentity(osLabel: String, path: Path): String =
+    "$osLabel:${posixLong(path, "dev")}:${posixLong(path, "ino")}".also { check(it.length <= 256) }
+
+private fun posixPrivateDirectory(path: Path, uid: Long, rejectMacAcl: Boolean) {
+    if (rejectMacAcl) requireNoMacAcl(path)
+    check(Files.isDirectory(path, NOFOLLOW_LINKS) && !Files.isSymbolicLink(path) && posixLong(path, "uid") == uid)
+    check((posixLong(path, "mode") and 511L) == 448L)
 }
-private fun macPrivateFile(path: Path, uid: Long) {
-    requireNoMacAcl(path)
+
+private fun posixPrivateFile(path: Path, uid: Long, rejectMacAcl: Boolean) {
+    if (rejectMacAcl) requireNoMacAcl(path)
     val attributes = Files.readAttributes(path, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
-    check(attributes.isRegularFile && !attributes.isSymbolicLink && macLong(path, "uid") == uid &&
-        (macLong(path, "mode") and 511L) == 384L)
-    check(macLong(path, "nlink") in 1L..2L)
+    check(
+        attributes.isRegularFile && !attributes.isSymbolicLink && posixLong(path, "uid") == uid &&
+            (posixLong(path, "mode") and 511L) == 384L,
+    )
+    check(posixLong(path, "nlink") in 1L..2L)
 }
+
 private fun requireNoMacAcl(path: Path) {
     check(!DesktopReportNative.macHasExtendedAcl(path)) {
         "macOS report custody rejects every extended ACL entry as unmodeled by POSIX mode"
     }
 }
-private fun forceMacDirectory(path: Path) {
-    val before = macIdentity(path)
+
+private fun forcePosixDirectory(path: Path, verifyIdentity: Boolean) {
+    val before = if (verifyIdentity) posixIdentity("macos", path) else null
     FileChannel.open(path, StandardOpenOption.READ, NOFOLLOW_LINKS).use { it.force(true) }
-    check(macIdentity(path) == before)
+    if (before != null) check(posixIdentity("macos", path) == before)
 }
 
 private fun windowsIdentity(path: Path): String =
@@ -754,20 +754,6 @@ private fun readWindowsFile(path: Path, maximum: Int): ByteArray =
         } finally { buffer.array().fill(0) }
     }
 
-private fun linuxLong(path: Path, name: String): Long = (Files.getAttribute(path, "unix:$name", NOFOLLOW_LINKS) as Number).toLong()
-private fun linuxIdentity(path: Path): String = "linux:${linuxLong(path, "dev")}:${linuxLong(path, "ino")}".also { check(it.length <= 256) }
-private fun privateDirectory(path: Path, uid: Long) {
-    check(Files.isDirectory(path, NOFOLLOW_LINKS) && !Files.isSymbolicLink(path) && linuxLong(path, "uid") == uid)
-    check((linuxLong(path, "mode") and 511L) == 448L)
-}
-private fun privateFile(path: Path, uid: Long) {
-    val attrs = Files.readAttributes(path, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
-    check(attrs.isRegularFile && !attrs.isSymbolicLink && linuxLong(path, "uid") == uid && (linuxLong(path, "mode") and 511L) == 384L)
-    check(linuxLong(path, "nlink") in 1L..2L)
-}
-private fun forceLinuxDirectory(path: Path) {
-    FileChannel.open(path, StandardOpenOption.READ, NOFOLLOW_LINKS).use { it.force(true) }
-}
 private fun readPosixFile(path: Path, maximum: Int, force: Boolean = false): ByteArray =
     FileChannel.open(path, StandardOpenOption.READ, NOFOLLOW_LINKS).use { channel ->
         val buffer = ByteBuffer.allocate(maximum + 1)

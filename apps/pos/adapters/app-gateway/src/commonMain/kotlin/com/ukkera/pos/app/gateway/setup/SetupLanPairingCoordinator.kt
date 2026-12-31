@@ -45,6 +45,7 @@ internal class SetupLanPairingCoordinator(
     private var lanPairingExpiryJob: Job? = null
     private var lanPairingStatus: LocalText? = null
     private var lanPairingStatusCaution: Boolean = false
+    private var courierStartGeneration: Long = 0L
     private data class DiscoveredLanBeaconEntry(
         val beacon: LocalLanPairingBeaconV1,
         val lastSeen: TimeMark,
@@ -257,12 +258,24 @@ internal class SetupLanPairingCoordinator(
     }
 
     fun startLanPairingCourier(bindAddress: String) {
-        withSetupLock(gate) {
+        data class StartRequest(
+            val trimmed: String,
+            val masterScope: BranchScope,
+            val masterRpcPort: Int,
+            val fallbackBranchName: String?,
+            val companyName: String?,
+            val fingerprintShort: String,
+            val trainingMode: Boolean,
+            val token: String,
+            val generation: Long,
+        )
+
+        val request = withSetupLock(gate) {
             val view = currentViewLocked()
             if (isRetiringLocked() || view.locked || view.phase != LocalSetupPhase.FRESH_DEVICE_PAIRING ||
                 view.freshDevicePairing?.role != LocalSetupFreshDevicePairingRole.ORIGINAL_MASTER
-            ) return@withSetupLock
-            val masterScope = activeMasterScopeLocked() ?: return@withSetupLock
+            ) return@withSetupLock null
+            val masterScope = activeMasterScopeLocked() ?: return@withSetupLock null
             val trimmed = bindAddress.trim()
             if (!LocalLanPairingInviteV1.isAllowedLanInviteHost(trimmed)) {
                 lanPairingStatus = LocalText(
@@ -271,46 +284,74 @@ internal class SetupLanPairingCoordinator(
                 )
                 lanPairingStatusCaution = true
                 publishLocked()
-                return@withSetupLock
+                return@withSetupLock null
             }
             stopLanPairingCourierLocked()
-            val token = DomainId.random().value.replace("-", "").lowercase()
-            val courierState = LanPairingCourierState(token) {
-                withSetupLock(gate) { publishLocked() }
-            }
-            var startedHandle: LanPairingServerHandle? = null
-            try {
-                val handle = startLanPairingServer(trimmed, courierState, scope)
-                startedHandle = handle
-                val masterRpcPort = activeLanHostPortLocked()
-                val invite = LocalLanPairingInviteV1(
-                    scope = masterScope,
-                    hostAddress = handle.boundAddress,
-                    hostPort = handle.boundPort,
-                    pairingToken = token,
-                    masterRpcPort = masterRpcPort,
-                )
-                val profile = readBranchProfileDirect()
-                val beacon = LocalLanPairingBeaconV1(
-                    branchName = profile?.branchName?.ifBlank { null } ?: view.native?.branchName ?: "Main Branch",
-                    companyName = view.company?.companyName ?: profile?.branchName ?: "Ukkera POS",
-                    businessType = profile?.businessType ?: LocalBusinessType.RETAIL,
-                    scope = invite.scope,
-                    hostAddress = handle.boundAddress,
-                    pairingPort = handle.boundPort,
-                    sessionTag = token,
-                    masterFingerprintShort = view.native?.targetFingerprint?.take(12).orEmpty(),
-                    masterRpcPort = masterRpcPort,
-                )
-                courierState.setPublicBeacon(beacon)
-                // Never broadcast UDP 47471 discovery beacons from isolated Training compositions (#858),
-                // while still allowing explicit QR/invite HTTP pairing for isolated multi-device staging/tests.
-                lanDiscoveryBroadcaster = if (isTrainingComposition()) {
-                    PosDiag.info("setup.lan_pairing", "udp_broadcast_suppressed_training_mode")
-                    null
-                } else {
-                    startLanDiscoveryBroadcaster(beacon, scope)
+            val generation = ++courierStartGeneration
+            StartRequest(
+                trimmed = trimmed,
+                masterScope = masterScope,
+                masterRpcPort = activeLanHostPortLocked(),
+                fallbackBranchName = view.native?.branchName,
+                companyName = view.company?.companyName,
+                fingerprintShort = view.native?.targetFingerprint?.take(12).orEmpty(),
+                trainingMode = isTrainingComposition(),
+                token = DomainId.random().value.replace("-", "").lowercase(),
+                generation = generation,
+            )
+        } ?: return
+
+        val courierState = LanPairingCourierState(request.token) {
+            withSetupLock(gate) { publishLocked() }
+        }
+        var startedHandle: LanPairingServerHandle? = null
+        var startedBroadcaster: LanDiscoveryHandle? = null
+        try {
+            // Perform disk/Keychain profile reads and TCP/UDP socket binding strictly outside gate
+            // so watchdog ticks, UI locking, and coordinator operations are never stalled.
+            val profile = runCatching { readBranchProfileDirect() }
+                .onFailure { failure ->
+                    if (failure is CancellationException) throw failure
+                    PosDiag.warn("setup.lan_pairing", "branch_profile_read_failed", error = failure)
                 }
+                .getOrNull()
+            val handle = startLanPairingServer(request.trimmed, courierState, scope)
+            startedHandle = handle
+            val invite = LocalLanPairingInviteV1(
+                scope = request.masterScope,
+                hostAddress = handle.boundAddress,
+                hostPort = handle.boundPort,
+                pairingToken = request.token,
+                masterRpcPort = request.masterRpcPort,
+            )
+            val beacon = LocalLanPairingBeaconV1(
+                branchName = profile?.branchName?.ifBlank { null } ?: request.fallbackBranchName ?: "Main Branch",
+                companyName = request.companyName ?: profile?.branchName ?: "Ukkera POS",
+                businessType = profile?.businessType ?: LocalBusinessType.RETAIL,
+                scope = invite.scope,
+                hostAddress = handle.boundAddress,
+                pairingPort = handle.boundPort,
+                sessionTag = request.token,
+                masterFingerprintShort = request.fingerprintShort,
+                masterRpcPort = request.masterRpcPort,
+            )
+            courierState.setPublicBeacon(beacon)
+            // Never broadcast UDP 47471 discovery beacons from isolated Training compositions (#858),
+            // while still allowing explicit QR/invite HTTP pairing for isolated multi-device staging/tests.
+            startedBroadcaster = if (request.trainingMode) {
+                PosDiag.info("setup.lan_pairing", "udp_broadcast_suppressed_training_mode")
+                null
+            } else {
+                startLanDiscoveryBroadcaster(beacon, scope)
+            }
+            val committed = withSetupLock(gate) {
+                val view = currentViewLocked()
+                val stillValid = !isRetiringLocked() && !view.locked &&
+                    view.phase == LocalSetupPhase.FRESH_DEVICE_PAIRING &&
+                    view.freshDevicePairing?.role == LocalSetupFreshDevicePairingRole.ORIGINAL_MASTER &&
+                    courierStartGeneration == request.generation
+                if (!stillValid) return@withSetupLock false
+                lanDiscoveryBroadcaster = startedBroadcaster
                 lanPairingServer = handle
                 lanPairingState = courierState
                 lanPairingInvite = invite
@@ -333,21 +374,34 @@ internal class SetupLanPairingCoordinator(
                     "الجهاز الرئيسي ظاهر على الشبكة المحلية. افتح تسجيل جهاز على الجهاز الجديد للاقتران.",
                 )
                 lanPairingStatusCaution = false
-            } catch (cancelled: CancellationException) {
-                runCatching { startedHandle?.close() }
-                courierState.clearSecrets()
-                throw cancelled
-            } catch (e: Exception) {
-                runCatching { startedHandle?.close() }
-                courierState.clearSecrets()
-                PosDiag.warn("setup.lan_pairing", "courier_start_failed", error = e)
-                lanPairingStatus = LocalText(
-                    "Could not start LAN pairing listener. Check local network settings or use offline .bin exchange.",
-                    "تعذر بدء مستمع اقتران الشبكة المحلية. تحقق من إعدادات الشبكة المحلية أو استخدم تبادل ملفات .bin غير المتصل.",
-                )
-                lanPairingStatusCaution = true
+                publishLocked()
+                true
             }
-            publishLocked()
+            if (!committed) {
+                runCatching { startedBroadcaster?.close() }
+                runCatching { handle.close() }
+                courierState.clearSecrets()
+            }
+        } catch (cancelled: CancellationException) {
+            runCatching { startedBroadcaster?.close() }
+            runCatching { startedHandle?.close() }
+            courierState.clearSecrets()
+            throw cancelled
+        } catch (e: Exception) {
+            runCatching { startedBroadcaster?.close() }
+            runCatching { startedHandle?.close() }
+            courierState.clearSecrets()
+            PosDiag.warn("setup.lan_pairing", "courier_start_failed", error = e)
+            withSetupLock(gate) {
+                if (!isRetiringLocked() && courierStartGeneration == request.generation) {
+                    lanPairingStatus = LocalText(
+                        "Could not start LAN pairing listener. Check local network settings or use offline .bin exchange.",
+                        "تعذر بدء مستمع اقتران الشبكة المحلية. تحقق من إعدادات الشبكة المحلية أو استخدم تبادل ملفات .bin غير المتصل.",
+                    )
+                    lanPairingStatusCaution = true
+                    publishLocked()
+                }
+            }
         }
     }
 
@@ -384,6 +438,7 @@ internal class SetupLanPairingCoordinator(
     }
 
     fun stopLanPairingCourierLocked() {
+        courierStartGeneration += 1L
         lanPairingExpiryJob?.cancel()
         lanPairingExpiryJob = null
         manualProbeJob?.cancel()

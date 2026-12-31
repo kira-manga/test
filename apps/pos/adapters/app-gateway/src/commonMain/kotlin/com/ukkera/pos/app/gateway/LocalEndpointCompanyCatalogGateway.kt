@@ -11,8 +11,6 @@ import com.ukkera.pos.pricing.TaxSnapshot
 import com.ukkera.pos.security.*
 import com.ukkera.pos.types.*
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -31,6 +29,7 @@ public class LocalEndpointCompanyCatalogGateway(
 ) : LocalCompanyCatalogGateway {
     // This is NOT the financial journal mutex. Head entry/review never locks ordinary session work.
     private val actions = Mutex()
+    private val accessRunner = LocalGatewayAccessRunner(endpoint, journal.owner, credentials, installed)
     override public val configured: Boolean = true
     override public val supportsAutoSign: Boolean get() = autoApproveCredentials != null
     override val foodConfiguration: LocalFoodConfigurationGateway = LocalEndpointFoodConfigurationGateway(
@@ -58,7 +57,7 @@ public class LocalEndpointCompanyCatalogGateway(
                 access.allow(LocalAction.CATALOG_ACTIVATE), cut.reply.observedAt, cut.page.catalogRevision))
         } }
         catch (cancelled: CancellationException) { throw cancelled }
-        catch (failure: CompanyCatalogFailure) { LocalCompanyCatalogStatusResult.Unavailable(failure.problem, failure.nativeReason) }
+        catch (failure: LocalPublicationFailure) { LocalCompanyCatalogStatusResult.Unavailable(failure.problem, failure.nativeReason) }
         catch (failure: GatewayFailure) { LocalCompanyCatalogStatusResult.Unavailable(failure.problem) }
         catch (failure: Exception) { logGatewayException("gateway.catalog", "status", failure); LocalCompanyCatalogStatusResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
     }
@@ -121,7 +120,7 @@ public class LocalEndpointCompanyCatalogGateway(
             reviewResult(action)
         } }
         catch (cancelled: CancellationException) { throw cancelled }
-        catch (failure: CompanyCatalogFailure) { LocalCompanyCatalogReviewResult.Unavailable(failure.problem, failure.nativeReason) }
+        catch (failure: LocalPublicationFailure) { LocalCompanyCatalogReviewResult.Unavailable(failure.problem, failure.nativeReason) }
         catch (failure: GatewayFailure) { LocalCompanyCatalogReviewResult.Unavailable(failure.problem) }
         catch (_: IllegalArgumentException) { LocalCompanyCatalogReviewResult.Unavailable(LocalServiceProblem.INVALID_INPUT) }
         catch (failure: Exception) { logGatewayException("gateway.catalog", "prepareSku", failure); LocalCompanyCatalogReviewResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
@@ -130,7 +129,7 @@ public class LocalEndpointCompanyCatalogGateway(
     override suspend fun review(originalActionId: DomainId): LocalCompanyCatalogReviewResult = actions.withLock {
         try { withAccess { access -> catalogAdmission(access); retainedReview(originalActionId) } }
         catch (cancelled: CancellationException) { throw cancelled }
-        catch (failure: CompanyCatalogFailure) { LocalCompanyCatalogReviewResult.Unavailable(failure.problem, failure.nativeReason) }
+        catch (failure: LocalPublicationFailure) { LocalCompanyCatalogReviewResult.Unavailable(failure.problem, failure.nativeReason) }
         catch (failure: GatewayFailure) { LocalCompanyCatalogReviewResult.Unavailable(failure.problem) }
         catch (failure: Exception) { logGatewayException("gateway.catalog", "review", failure); LocalCompanyCatalogReviewResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
     }
@@ -165,7 +164,7 @@ public class LocalEndpointCompanyCatalogGateway(
                     LocalCompanyCatalogApprovalResult.Completed(completedView(output))
                 } }
                 catch (cancelled: CancellationException) { throw cancelled }
-                catch (failure: CompanyCatalogFailure) { LocalCompanyCatalogApprovalResult.Unavailable(failure.problem, failure.nativeReason) }
+                catch (failure: LocalPublicationFailure) { LocalCompanyCatalogApprovalResult.Unavailable(failure.problem, failure.nativeReason) }
                 catch (failure: GatewayFailure) { LocalCompanyCatalogApprovalResult.Unavailable(failure.problem) }
                 catch (failure: Exception) { logGatewayException("gateway.catalog", "approve", failure); LocalCompanyCatalogApprovalResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
             }
@@ -197,7 +196,7 @@ public class LocalEndpointCompanyCatalogGateway(
             LocalCompanyCatalogApprovalResult.Completed(completedView(native(publications.recover(originalActionId))))
         } }
         catch (cancelled: CancellationException) { throw cancelled }
-        catch (failure: CompanyCatalogFailure) { LocalCompanyCatalogApprovalResult.Unavailable(failure.problem, failure.nativeReason) }
+        catch (failure: LocalPublicationFailure) { LocalCompanyCatalogApprovalResult.Unavailable(failure.problem, failure.nativeReason) }
         catch (failure: GatewayFailure) { LocalCompanyCatalogApprovalResult.Unavailable(failure.problem) }
         catch (failure: Exception) { logGatewayException("gateway.catalog", "completed", failure); LocalCompanyCatalogApprovalResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
     }
@@ -256,30 +255,13 @@ public class LocalEndpointCompanyCatalogGateway(
             }
         } }
         catch (cancelled: CancellationException) { throw cancelled }
-        catch (failure: CompanyCatalogFailure) {
-            val definiteNotStaged = (!journalLookupStarted || absenceEstablished) && !writeStarted
-            com.ukkera.pos.diagnostics.PosDiag.warn(
-                component = "gateway.catalog",
-                event = if (definiteNotStaged) "stage_activation_not_staged" else "stage_activation_uncertain",
-                fields = mapOf(
-                    "stage" to stage,
-                    "problem" to failure.problem.name,
-                    "nativeReason" to (failure.nativeReason?.name ?: "none"),
-                ),
-            )
-            if (definiteNotStaged) LocalStageResult.NotStaged(failure.problem) else LocalStageResult.Uncertain(operationId)
+        catch (failure: LocalPublicationFailure) {
+            publicationStageFailureResult("gateway.catalog", "stage_activation", operationId,
+                (!journalLookupStarted || absenceEstablished) && !writeStarted, failure.problem, failure.nativeReason, stage)
         }
         catch (failure: GatewayFailure) {
-            val definiteNotStaged = (!journalLookupStarted || absenceEstablished) && !writeStarted
-            com.ukkera.pos.diagnostics.PosDiag.warn(
-                component = "gateway.catalog",
-                event = if (definiteNotStaged) "stage_activation_not_staged" else "stage_activation_uncertain",
-                fields = mapOf(
-                    "stage" to stage,
-                    "problem" to failure.problem.name,
-                ),
-            )
-            if (definiteNotStaged) LocalStageResult.NotStaged(failure.problem) else LocalStageResult.Uncertain(operationId)
+            publicationStageFailureResult("gateway.catalog", "stage_activation", operationId,
+                (!journalLookupStarted || absenceEstablished) && !writeStarted, failure.problem, stage = stage)
         }
         catch (failure: Exception) {
             logGatewayException("gateway.catalog", "stageActivation.$stage", failure)
@@ -293,7 +275,7 @@ public class LocalEndpointCompanyCatalogGateway(
         return when (reference.phase) {
             CompanyBusinessPublicationPhase.PREPARED -> reviewResult(native(publications.review(id)))
             CompanyBusinessPublicationPhase.COMPLETED -> LocalCompanyCatalogReviewResult.Completed(completedView(native(publications.recover(id))))
-            CompanyBusinessPublicationPhase.SIGNING_INTENT -> throw CompanyCatalogFailure(LocalServiceProblem.STORAGE_UNCERTAIN,
+            CompanyBusinessPublicationPhase.SIGNING_INTENT -> throw LocalPublicationFailure(LocalServiceProblem.STORAGE_UNCERTAIN,
                 SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
         }
     }
@@ -636,45 +618,13 @@ public class LocalEndpointCompanyCatalogGateway(
         )
     }
 
-    private fun pendingActivation(entry: StoredClientIntentV1, allowed: Boolean): LocalPendingOperation = LocalPendingOperation(
-        entry.operationId, entry.localAction, entry.label.ui(), entry.summary.map { it.ui() },
-        allowed && entry.recorded == null && !entry.acknowledged, entry.localPhase,
-        entry.recorded?.let { if (it.committed) LocalRecordedDecision.APPLIED else LocalRecordedDecision.REJECTED })
+    private fun pendingActivation(entry: StoredClientIntentV1, allowed: Boolean): LocalPendingOperation =
+        pendingPublicationOperation(entry, allowed)
 
-    private suspend fun <T> withAccess(body: suspend (GatewayAccess) -> T): T {
-        currentCoroutineContext().ensureActive()
-        val lease = credentials.acquire() ?: throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
-        try {
-            if (!lease.isCurrent()) throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
-            val view = when (val current = lease.observeSession(endpoint)) {
-                is LocalSessionViewResult.Current -> current.view
-                LocalSessionViewResult.Denied -> throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
-                LocalSessionViewResult.Busy -> throw GatewayFailure(LocalServiceProblem.RETRY_LATER)
-                LocalSessionViewResult.Unavailable -> throw GatewayFailure(LocalServiceProblem.UNAVAILABLE)
-                LocalSessionViewResult.StorageUncertain -> throw GatewayFailure(LocalServiceProblem.STORAGE_UNCERTAIN)
-            }
-            if (!lease.isCurrent() || view.actorId != journal.owner.actorId || view.scope != journal.owner.scope ||
-                view.deviceId != journal.owner.deviceId) throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
-            val access = GatewayAccess(endpoint, lease, view, installed)
-            val result = body(access)
-            access.checkCurrent()
-            return result
-        } finally { lease.destroy() }
-    }
+    private suspend fun <T> withAccess(body: suspend (GatewayAccess) -> T): T =
+        accessRunner.withAccess(body = body)
 
-    private fun <T> native(result: LocalCompanyAuthorityResult<T>): T = when (result) {
-        is LocalCompanyAuthorityResult.Value -> result.value
-        is LocalCompanyAuthorityResult.Unavailable -> throw CompanyCatalogFailure(when (result.nativeReason) {
-            SelfOwnedInstallationFailureV1.AUTHENTICATION_REFUSED -> LocalServiceProblem.DENIED
-            SelfOwnedInstallationFailureV1.THROTTLED, SelfOwnedInstallationFailureV1.BUSY,
-            SelfOwnedInstallationFailureV1.CAPACITY_EXHAUSTED -> LocalServiceProblem.RETRY_LATER
-            SelfOwnedInstallationFailureV1.INVALID_INPUT -> LocalServiceProblem.INVALID_INPUT
-            SelfOwnedInstallationFailureV1.STATE_UNCERTAIN -> LocalServiceProblem.STORAGE_UNCERTAIN
-            else -> LocalServiceProblem.UNAVAILABLE
-        }, result.nativeReason)
-    }
+    private fun <T> native(result: LocalCompanyAuthorityResult<T>): T = unwrapNativePublication(result)
 }
 
 private enum class NativeSkuCapability { RETAIL, INGREDIENT, FOOD_OUTPUT }
-
-private class CompanyCatalogFailure(val problem: LocalServiceProblem, val nativeReason: SelfOwnedInstallationFailureV1?) : Exception()

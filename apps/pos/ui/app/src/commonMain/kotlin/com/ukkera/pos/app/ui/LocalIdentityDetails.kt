@@ -148,12 +148,7 @@ private fun LimitsDetails(limits: PermissionLimits) {
 }
 
 /** Exact fixed-scale display; no floating point, rounding or policy-data conversion. */
-private fun identityFixedDecimal(scaled: Long, scale: Int): String {
-    val signed = scaled.toString()
-    val digits = signed.removePrefix("-").padStart(scale + 1, '0')
-    val sign = if (signed.startsWith('-')) "-" else ""
-    return sign + if (scale == 0) digits else digits.dropLast(scale) + "." + digits.takeLast(scale)
-}
+private fun identityFixedDecimal(scaled: Long, scale: Int): String = formatFixedDecimal(scaled, scale)
 
 @Composable
 internal fun ScopeDetails(scope: TenantScope) {

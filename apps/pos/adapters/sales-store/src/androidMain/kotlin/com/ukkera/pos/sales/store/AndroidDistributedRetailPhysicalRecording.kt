@@ -114,20 +114,14 @@ public object AndroidDistributedRetailPhysicalRecording {
  * Namespace/key enrollment is exclusive and never inferred from a failed existing-only open.
  */
 private class DistributedAndroidPhysicalNamespace(
-    private val application: Application,
+    application: Application,
     private val binding: LocalPhysicalCatalogueBinding,
     private val composition: AndroidPhysicalCompositionNamespaceV1,
     private val originalAliasPrefix: String,
     private val protection: SelfOwnedKeyProtectionV1,
-    private val enroll: Boolean,
-) : OriginalPhysicalNativeNamespace {
-    private val uid = Process.myUid()
-    private val pid = Process.myPid()
-    private val directories = linkedMapOf<File, OriginalPhysicalDirectory>()
-    private var data: File? = null
+    enroll: Boolean,
+) : AbstractAndroidPhysicalNamespace(application, enroll) {
     private var prepared = false
-    private var closing = false
-    private var result: LocalPhysicalSpoolClose? = null
     private var store: KeyStore? = null
     private var observedSecurity: AndroidPhysicalSpoolKeySecurity? = null
     val keySecurity: AndroidPhysicalSpoolKeySecurity get() = checkNotNull(observedSecurity)
@@ -159,7 +153,7 @@ private class DistributedAndroidPhysicalNamespace(
         val role = File(catalogue, binding.role.name.lowercase())
         if (enroll) { create(catalogue, installation); create(role, catalogue) }
         else { hold(catalogue, OriginalPhysicalDirectoryRole.PRIVATE); hold(role, OriginalPhysicalDirectoryRole.PRIVATE) }
-        val leaves = listOf("anchor", "catalogue") + (0 until LocalPhysicalJournalFormatV1.CATALOGUE_ENTRIES).map(::slot)
+        val leaves = androidPhysicalLeafNames()
         if (enroll) {
             createLeaves(role, leaves)
         } else {
@@ -168,6 +162,7 @@ private class DistributedAndroidPhysicalNamespace(
         requireEntries(installation, setOf(binding.catalogueId.value))
         requireEntries(catalogue, setOf(binding.role.name.lowercase()))
         requireEntries(role, leaves.toSet())
+        if (enroll) requireEmptyLeaves(role, leaves)
         val aliases = allAliases.filter { it.startsWith(prefix) }.sorted()
         if (enroll) {
             check(aliases.isEmpty())
@@ -194,19 +189,12 @@ private class DistributedAndroidPhysicalNamespace(
         )
     }
 
-    private fun requireProcessCurrent() {
-        check(!closing && !Thread.currentThread().isInterrupted && Process.myUid() == uid && Process.myPid() == pid &&
-            Build.VERSION.SDK_INT >= AndroidNativeKeyPolicy.MINIMUM_ANDROID_API &&
-            AndroidNativeKeyPolicy.supports(Build.VERSION.SDK_INT, protection) &&
-            application.applicationContext === application && !application.isDeviceProtectedStorage &&
-            application.applicationInfo.uid == uid && application.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE == 0 &&
-            application.getSystemService(UserManager::class.java)?.isUserUnlocked == true)
-        data?.let { check(application.dataDir.canonicalFile == it) }
+    override fun requireRoleProcessCurrent() {
+        check(AndroidNativeKeyPolicy.supports(Build.VERSION.SDK_INT, protection))
     }
 
     override fun requireCurrent() {
-        requireProcessCurrent()
-        directories.values.forEach { it.requireCurrent(uid) }
+        super.requireCurrent()
         if (prepared) check(inspect(checkNotNull(store)) == keySecurity)
     }
 
@@ -234,117 +222,8 @@ private class DistributedAndroidPhysicalNamespace(
 
     override fun requireCensus(owner: LocalPhysicalCatalogueBinding, census: LocalPhysicalCatalogueNativeCensus) {
         check(owner == binding)
-        requireCurrent()
         val role = File(checkNotNull(data), "no_backup/${composition.journalDirectoryName}/${binding.installationId.value}/" +
             "${binding.catalogueId.value}/${binding.role.name.lowercase()}")
-        val heldRole = checkNotNull(directories[role])
-        val namesByDirectory = buildMap {
-            put("anchor", census.anchorFilenames)
-            put("catalogue", census.catalogueFilenames)
-            for (index in 0 until LocalPhysicalJournalFormatV1.CATALOGUE_ENTRIES) {
-                put(slot(index), census.journalFilenames[index] ?: emptySet())
-            }
-        }
-        for ((name, expected) in namesByDirectory) {
-            requireProcessCurrent()
-            heldRole.requireCurrent(uid)
-            requireEntriesSingle(File(role, name), expected)
-        }
-        requireCurrent()
+        requireCensusLeaves(role, census)
     }
-    private fun holdDirect(path: File, role: OriginalPhysicalDirectoryRole): OriginalPhysicalDirectory {
-        check(path !in directories && path.isAbsolute && path.absoluteFile == path.canonicalFile)
-        val actual = OriginalPhysicalDirectory(path, role)
-        directories[path] = actual
-        actual.open(uid)
-        return actual
-    }
-    private fun hold(path: File, role: OriginalPhysicalDirectoryRole) {
-        requireCurrent()
-        holdDirect(path, role)
-        requireCurrent()
-    }
-    private fun create(path: File, parent: File) {
-        requireCurrent()
-        check(enroll && path.parentFile == parent && absent(path))
-        checkNotNull(directories[parent]).requireCurrent(uid)
-        Os.mkdir(path.path, 0x1c0)
-        hold(path, OriginalPhysicalDirectoryRole.PRIVATE)
-        directories.getValue(path).force(uid)
-        directories.getValue(parent).force(uid)
-    }
-    /** Exclusive enrollment of all 130 leaf directories in one O(N) bracketed cut. */
-    private fun createLeaves(role: File, leaves: List<String>) {
-        requireCurrent()
-        val heldParent = checkNotNull(directories[role])
-        for (name in leaves) {
-            requireProcessCurrent()
-            heldParent.requireCurrent(uid)
-            val leaf = File(role, name)
-            check(enroll && leaf.parentFile == role && absent(leaf))
-            Os.mkdir(leaf.path, 0x1c0)
-            holdDirect(leaf, OriginalPhysicalDirectoryRole.PRIVATE)
-        }
-        // One fsync on the exclusively-owned parent directory durably commits all 130 new empty
-        // leaf directory entries on ext4/f2fs without 130 sequential empty-directory eMMC stalls.
-        heldParent.force(uid)
-        requireCurrent()
-    }
-    /** Existing-only hold of all 130 leaf directories in one O(N) bracketed cut. */
-    private fun holdExistingLeaves(role: File, leaves: List<String>) {
-        requireCurrent()
-        val heldParent = checkNotNull(directories[role])
-        for (name in leaves) {
-            requireProcessCurrent()
-            heldParent.requireCurrent(uid)
-            val heldLeaf = holdDirect(File(role, name), OriginalPhysicalDirectoryRole.PRIVATE)
-            heldLeaf.requireCurrent(uid)
-        }
-        requireCurrent()
-    }
-    /** Verifies all newly enrolled leaf directories are empty in one O(N) bracketed cut. */
-    private fun requireEmptyLeaves(role: File, leaves: List<String>) {
-        requireCurrent()
-        val heldParent = checkNotNull(directories[role])
-        for (name in leaves) {
-            requireProcessCurrent()
-            heldParent.requireCurrent(uid)
-            requireEntriesSingle(File(role, name), emptySet())
-        }
-        requireCurrent()
-    }
-    private fun requireEntriesSingle(path: File, expected: Set<String>) {
-        val directory = checkNotNull(directories[path])
-        directory.requireCurrent(uid)
-        val names = mutableSetOf<String>()
-        try {
-            AndroidNativeFiles.openDirectory(path.path).use { cursor ->
-                while (true) {
-                    val name = cursor.nextName() ?: break
-                    check(names.size < expected.size && name in expected && names.add(name))
-                }
-            }
-        } catch (failure: Throwable) {
-            if (failure is AndroidNativeFiles.ClosureUncertainException ||
-                failure.suppressed.any { it is AndroidNativeFiles.ClosureUncertainException }) directory.markClosureUncertain()
-            throw failure
-        }
-        check(names == expected)
-        directory.requireCurrent(uid)
-    }
-    private fun requireEntries(path: File, expected: Set<String>) {
-        requireCurrent()
-        requireEntriesSingle(path, expected)
-        requireCurrent()
-    }
-    private fun absent(path: File): Boolean = try { Os.lstat(path.path); false }
-        catch (missing: ErrnoException) { if (missing.errno == OsConstants.ENOENT) true else throw missing }
-    override fun close(): LocalPhysicalSpoolClose {
-        result?.let { return it }
-        closing = true
-        var complete = true
-        for (actual in directories.values.toList().asReversed()) if (actual.close() != LocalPhysicalSpoolClose.CLOSED) complete = false
-        return (if (complete) LocalPhysicalSpoolClose.CLOSED else LocalPhysicalSpoolClose.HELD).also { result = it }
-    }
-    private fun slot(index: Int): String = "slot-${index.toString().padStart(3, '0')}"
 }

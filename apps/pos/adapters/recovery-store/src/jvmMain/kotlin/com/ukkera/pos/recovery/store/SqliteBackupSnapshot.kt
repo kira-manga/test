@@ -21,25 +21,7 @@ import kotlinx.coroutines.withContext
 
 private const val SQLITE_READONLY = 1
 private const val SQLITE_READWRITE = 2
-private const val SQLITE_OPEN_URI_FLAG = 0x00000040
 private const val MAX_CELL_BYTES = 4 * 1024 * 1024
-
-internal fun backupImmutableReadOnlyUri(path: String): String {
-    val normalized = path.replace('\\', '/')
-    return buildString(normalized.length + 24) {
-        append("file:")
-        if (!normalized.startsWith("/")) append('/')
-        for (ch in normalized) {
-            when (ch) {
-                '%' -> append("%25")
-                '?' -> append("%3F")
-                '#' -> append("%23")
-                else -> append(ch)
-            }
-        }
-        append("?immutable=1")
-    }
-}
 
 /**
  * Canonical OBSERVATION utility for trusted profile qualification. The caller must independently
@@ -63,7 +45,7 @@ public object JvmBackupSchemaFingerprint {
                 privateDirectory(path.parent)
                 assertNoSqliteSidecars(path)
                 val before = requireRegular(path)
-                BundledSQLiteDriver().open(backupImmutableReadOnlyUri(path.toString()), SQLITE_READONLY or SQLITE_OPEN_URI_FLAG).use { connection ->
+                BundledSQLiteDriver().open(sqliteImmutableReadOnlyUri(path.toString()), SQLITE_READONLY or SQLITE_OPEN_URI_FLAG).use { connection ->
                     configureBackupReader(connection)
                     connection.exec("BEGIN")
                     currentCoroutineContext().ensureActive()
@@ -105,7 +87,7 @@ internal class SqliteBackupSnapshot(
         assertNoSqliteSidecars(source)
         val before = requireRegular(source)
         if (before.size() > configuration.maxDatabaseBytes) fail(LocalBackupFailure.CAPACITY_EXCEEDED)
-        return driver.open(backupImmutableReadOnlyUri(source.toString()), SQLITE_READONLY or SQLITE_OPEN_URI_FLAG).use { connection ->
+        return driver.open(sqliteImmutableReadOnlyUri(source.toString()), SQLITE_READONLY or SQLITE_OPEN_URI_FLAG).use { connection ->
             configureBackupReader(connection)
             connection.exec("BEGIN")
             try {
@@ -132,7 +114,7 @@ internal class SqliteBackupSnapshot(
     suspend fun inspect(path: Path, expectedProfile: SqliteSnapshotProfile = profile): SnapshotInspection {
         assertNoSqliteSidecars(path)
         requireRegular(path)
-        return driver.open(backupImmutableReadOnlyUri(path.toString()), SQLITE_READONLY or SQLITE_OPEN_URI_FLAG).use { connection ->
+        return driver.open(sqliteImmutableReadOnlyUri(path.toString()), SQLITE_READONLY or SQLITE_OPEN_URI_FLAG).use { connection ->
             configureBackupReader(connection)
             connection.exec("BEGIN")
             val result = inspectInTransaction(connection, expectedProfile)
@@ -142,7 +124,7 @@ internal class SqliteBackupSnapshot(
     }
 
     suspend fun fingerprints(path: Path, tables: Set<String>): Map<String, TableFingerprint> =
-        driver.open(backupImmutableReadOnlyUri(path.toString()), SQLITE_READONLY or SQLITE_OPEN_URI_FLAG).use { connection ->
+        driver.open(sqliteImmutableReadOnlyUri(path.toString()), SQLITE_READONLY or SQLITE_OPEN_URI_FLAG).use { connection ->
             configureBackupReader(connection)
             connection.exec("BEGIN")
             val result = linkedMapOf<String, TableFingerprint>()
@@ -155,7 +137,7 @@ internal class SqliteBackupSnapshot(
         }
 
     suspend fun requirePreservedAudit(path: Path, before: TableFingerprint) {
-        driver.open(backupImmutableReadOnlyUri(path.toString()), SQLITE_READONLY or SQLITE_OPEN_URI_FLAG).use { connection ->
+        driver.open(sqliteImmutableReadOnlyUri(path.toString()), SQLITE_READONLY or SQLITE_OPEN_URI_FLAG).use { connection ->
             configureBackupReader(connection)
             connection.exec("BEGIN")
             val prefix = fingerprint(connection, profile.quarantineAuditTable, before.maxRowId)

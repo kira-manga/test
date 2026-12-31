@@ -1060,9 +1060,12 @@ public class LocalMasterEndpoint internal constructor(
         check(mutableHealth.value != LocalMasterEndpointHealth.ACTIVE) { "Stop ingress before awaiting quiescence" }
         for (job in workerJobs) job.join()
         nativeOriginalScanScheduler?.join()
-        check(mutableHealth.value != LocalMasterEndpointHealth.RETIRED) { "Retired service requires OS-level retirement" }
-        watchdogJob.cancel()
-        serviceJob.cancel()
+        try {
+            check(mutableHealth.value != LocalMasterEndpointHealth.RETIRED) { "Retired service requires OS-level retirement" }
+        } finally {
+            watchdogJob.cancel()
+            serviceJob.cancel()
+        }
     }
 
     private suspend fun <T> submit(work: Work<T>): T {
@@ -1121,6 +1124,7 @@ public class LocalMasterEndpoint internal constructor(
                 requests.cancel(CancellationException("Local master retired"))
                 pollRequests.cancel(CancellationException("Local master retired"))
                 backgroundRequests.cancel(CancellationException("Local master retired"))
+                watchdogJob.cancel(CancellationException("Local master retired"))
                 serviceJob.cancel(CancellationException("Local master retired"))
             }
         } else afterMarked?.invoke()

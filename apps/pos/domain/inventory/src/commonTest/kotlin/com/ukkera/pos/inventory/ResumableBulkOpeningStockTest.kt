@@ -297,6 +297,21 @@ class ResumableBulkOpeningStockTest {
         )
         assertEquals(BulkOpeningFailure.EXISTING_STOCK_CONFLICTS_WITH_FIRST_ENTRY, blockedWh2.reason)
 
+        // Explicit ZERO confirmation on an existing stock pool MUST also fail closed!
+        val blockedZeroPool = assertIs<BulkOpeningPlanResult.Rejected>(
+            ResumableBulkOpeningPlanner.plan(
+                batchId = id(907),
+                scope = scope,
+                basisId = basis,
+                basisRevision = Revision(1),
+                ceilings = listOf(allocWh2),
+                positiveSlices = emptyList(),
+                explicitZeroAllocations = setOf(allocWh2.allocationId),
+                existingStockPools = setOf(skuA to wh2),
+            ),
+        )
+        assertEquals(BulkOpeningFailure.EXISTING_STOCK_CONFLICTS_WITH_FIRST_ENTRY, blockedZeroPool.reason)
+
         // Serialized slices must have quantity == 1 and unique serialId across slices!
         val serial1 = id(910)
         val dupSerial = assertIs<BulkOpeningPlanResult.Rejected>(
@@ -323,5 +338,85 @@ class ResumableBulkOpeningStockTest {
             ),
         )
         assertEquals(BulkOpeningFailure.UNIT_OR_SCALE_MISMATCH, nonUnitSerial.reason)
+    }
+
+    @Test
+    fun bulkOpeningSupportsNonEgpCurrenciesAndRejectsMixedCurrencyCeilingsOrSlices() {
+        for ((idx, pair) in listOf(Currency.USD to 1_250L, Currency.KWD to 3_750L).withIndex()) {
+            val (currency, sliceMinor) = pair
+            val allocPos = OpeningAllocationCeiling(
+                id(950 + idx * 10), skuA, wh, Quantity(unit, 50, 0), Money(currency, sliceMinor * 25L),
+            )
+            val allocZero = OpeningAllocationCeiling(
+                id(951 + idx * 10), skuB, wh, Quantity(unit, 10, 0), Money(currency, sliceMinor * 5L),
+            )
+            val slices = (1..20).map { i ->
+                CountedOpeningSlice(
+                    sourceId = id(9600 + idx * 100 + i),
+                    allocationId = allocPos.allocationId,
+                    skuId = skuA,
+                    warehouseId = wh,
+                    quantity = Quantity(unit, 1, 0),
+                    ownedValue = Money(currency, sliceMinor),
+                )
+            }
+
+            val plan = assertIs<BulkOpeningPlanResult.Planned>(
+                ResumableBulkOpeningPlanner.plan(
+                    id(952 + idx * 10), scope, basis, Revision(1),
+                    listOf(allocPos, allocZero), slices, setOf(allocZero.allocationId),
+                ),
+            ).plan
+            assertEquals(2, plan.chunks.size)
+            assertEquals(Money(currency, sliceMinor * 16L), plan.chunks[0].chunkTotalValue)
+            assertEquals(Money(currency, sliceMinor * 4L), plan.chunks[1].chunkTotalValue)
+            assertEquals(Money(currency, sliceMinor * 20L), plan.totalOwnedValue)
+
+            var cp = ResumableBulkOpeningPlanner.initialCheckpoint(plan)
+            for (chunk in plan.chunks) {
+                val ready = assertIs<BulkOpeningResumeResult.NextChunkReady>(
+                    ResumableBulkOpeningPlanner.nextChunkToCommit(plan, cp),
+                )
+                cp = ResumableBulkOpeningPlanner.recordChunkCommitted(
+                    plan,
+                    cp,
+                    CommittedOpeningChunkRecord(
+                        chunkIndex = ready.chunk.chunkIndex,
+                        receiptId = id(9700 + idx * 10 + ready.chunk.chunkIndex),
+                        operationId = OperationId(id(9800 + idx * 10 + ready.chunk.chunkIndex).value),
+                        chunkDigest = ready.chunk.chunkDigest,
+                        committedSourceIds = ready.chunk.slices.map { it.sourceId },
+                        committedValue = ready.chunk.chunkTotalValue,
+                        committedAt = at,
+                    ),
+                )
+            }
+            assertTrue(cp.isComplete)
+            assertEquals(Money(currency, sliceMinor * 20L), cp.totalCommittedValue)
+        }
+
+        // Mixed-currency ceilings must be rejected with CURRENCY_MISMATCH.
+        val usdCeiling = OpeningAllocationCeiling(id(990), skuA, wh, Quantity(unit, 10, 0), Money(Currency.USD, 10_000L))
+        val kwdCeiling = OpeningAllocationCeiling(id(991), skuB, wh, Quantity(unit, 10, 0), Money(Currency.KWD, 10_000L))
+        val mixedCeilings = assertIs<BulkOpeningPlanResult.Rejected>(
+            ResumableBulkOpeningPlanner.plan(
+                id(992), scope, basis, Revision(1),
+                listOf(usdCeiling, kwdCeiling),
+                listOf(CountedOpeningSlice(id(993), usdCeiling.allocationId, skuA, wh, Quantity(unit, 1, 0), Money(Currency.USD, 500L))),
+                setOf(kwdCeiling.allocationId),
+            ),
+        )
+        assertEquals(BulkOpeningFailure.CURRENCY_MISMATCH, mixedCeilings.reason)
+
+        // Slice currency mismatching ceiling currency must be rejected with CURRENCY_MISMATCH.
+        val mismatchedSlice = assertIs<BulkOpeningPlanResult.Rejected>(
+            ResumableBulkOpeningPlanner.plan(
+                id(994), scope, basis, Revision(1),
+                listOf(usdCeiling),
+                listOf(CountedOpeningSlice(id(995), usdCeiling.allocationId, skuA, wh, Quantity(unit, 1, 0), Money(Currency.EGP, 500L))),
+                emptySet(),
+            ),
+        )
+        assertEquals(BulkOpeningFailure.CURRENCY_MISMATCH, mismatchedSlice.reason)
     }
 }

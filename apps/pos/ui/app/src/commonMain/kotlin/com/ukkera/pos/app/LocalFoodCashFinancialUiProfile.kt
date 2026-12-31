@@ -23,10 +23,17 @@ private fun foodCashFinancialFields(action: LocalAction): Set<LocalField> = when
     else -> emptySet()
 }
 
-private fun LocalScalarValue?.foodCashMoney(): Money? = try {
+private fun LocalScalarValue?.foodCashMoney(currency: Currency): Money? = try {
     val value = this as? LocalScalarValue.Decimal
-    value?.let { Money(Currency.EGP, ExactDecimal.parse(it.canonical, 2).toScaledLongExact(2)) }
+    val scale = currency.fractionDigits
+    value?.let { Money(currency, ExactDecimal.parse(it.canonical, scale).toScaledLongExact(scale)) }
 } catch (_: IllegalArgumentException) { null } catch (_: ArithmeticException) { null }
+
+private fun LocalScalarValue?.foodCashDecimalNonNegative(allowZero: Boolean): Boolean = try {
+    val value = this as? LocalScalarValue.Decimal ?: return false
+    val scaled = ExactDecimal.parse(value.canonical, 6).toScaledLongExact(6)
+    if (allowZero) scaled >= 0L else scaled > 0L
+} catch (_: IllegalArgumentException) { false } catch (_: ArithmeticException) { false }
 
 /** Fixed action/form/body coordinates. No reference pickers, native IDs or broader FOOD editors. */
 internal fun LocalActionForm.isFoodCashFinancialUiForm(query: LocalFoodUiQuery, body: LocalFoodUiBody? = null): Boolean {
@@ -46,7 +53,7 @@ internal fun LocalActionForm.isFoodCashFinancialUiForm(query: LocalFoodUiQuery, 
         LocalAction.FOOD_BEGIN_COLLECTION -> {
             if (query !is LocalFoodUiQuery.Check || id(LocalField.ORDER_ID) != query.orderId ||
                 revision(LocalField.EXPECTED_FOOD_ORDER_STORAGE_REVISION)?.let { it >= 1 } != true ||
-                id(LocalField.COLLECTION_ID) == null || scalar(LocalField.AMOUNT).initialValue.foodCashMoney()?.minor?.let { it >= 0 } != true ||
+                id(LocalField.COLLECTION_ID) == null || !scalar(LocalField.AMOUNT).initialValue.foodCashDecimalNonNegative(allowZero = true) ||
                 scalars.any { it.readOnly != (it.field !in setOf(LocalField.SESSION_ID, LocalField.EXPECTED_SESSION_REVISION)) } ||
                 scalar(LocalField.EXPECTED_FOOD_ORDER_STORAGE_REVISION).kind != LocalInputKind.INTEGER ||
                 scalar(LocalField.EXPECTED_SESSION_REVISION).kind != LocalInputKind.INTEGER ||
@@ -56,7 +63,7 @@ internal fun LocalActionForm.isFoodCashFinancialUiForm(query: LocalFoodUiQuery, 
                 check.check.orderId == query.orderId && check.check.orderStorageRevision.value == revision(LocalField.EXPECTED_FOOD_ORDER_STORAGE_REVISION) &&
                     check.check.collectionId == null && check.financial == null && !check.check.workClosed && check.check.handoffId == null &&
                     check.check.service.channel != "DELIVERY" && check.check.portionCount > 0 && !check.chargeResolutionRequired &&
-                    !check.kitchenUnavailableForUnsentWork && check.originalQuotedTotal == scalar(LocalField.AMOUNT).initialValue.foodCashMoney()
+                    !check.kitchenUnavailableForUnsentWork && check.originalQuotedTotal == scalar(LocalField.AMOUNT).initialValue.foodCashMoney(check.originalQuotedTotal.currency)
             }
         }
         LocalAction.FOOD_FINALIZE_PAID -> {
@@ -77,14 +84,14 @@ internal fun LocalActionForm.isFoodCashFinancialUiForm(query: LocalFoodUiQuery, 
             if (query !is LocalFoodUiQuery.PaymentOriginal || id(LocalField.FOOD_PAYMENT_RECORDING_OPERATION_ID)?.value != query.recordingOperationId.value ||
                 id(LocalField.ORDER_ID) == null || id(LocalField.COLLECTION_ID) == null || scalars.any { !it.readOnly } ||
                 scalar(LocalField.AMOUNT).kind != LocalInputKind.DECIMAL ||
-                scalar(LocalField.AMOUNT).initialValue.foodCashMoney()?.minor?.let { it > 0 } != true ||
+                !scalar(LocalField.AMOUNT).initialValue.foodCashDecimalNonNegative(allowZero = false) ||
                 scalar(LocalField.FOOD_PAYMENT_ORIGINAL_BODY_DIGEST).kind != LocalInputKind.TEXT) return false
             val digest = (scalar(LocalField.FOOD_PAYMENT_ORIGINAL_BODY_DIGEST).initialValue as? LocalScalarValue.Text)?.value ?: return false
             if (digest.length != 64 || digest.any { it !in '0'..'9' && it !in 'a'..'f' }) return false
             if (body == null) true else {
                 val source = (body as? LocalFoodUiBody.Financial)?.cashFinancialSource as? LocalFoodCashFinancialReadSource.Original ?: return false
                 source.query == query && source.applicationPending && source.orderId == id(LocalField.ORDER_ID) &&
-                    source.collectionId == id(LocalField.COLLECTION_ID) && source.amount == scalar(LocalField.AMOUNT).initialValue.foodCashMoney() &&
+                    source.collectionId == id(LocalField.COLLECTION_ID) && source.amount == scalar(LocalField.AMOUNT).initialValue.foodCashMoney(source.amount.currency) &&
                     source.bodyDigest.value == digest
             }
         }
@@ -134,12 +141,12 @@ internal fun LocalCommandIntent.isFoodCashFinancialUiIntent(): Boolean {
         LocalAction.FOOD_BEGIN_COLLECTION -> id(LocalField.SESSION_ID) != null &&
             revision(LocalField.EXPECTED_FOOD_ORDER_STORAGE_REVISION)?.let { it >= 1 } == true &&
             revision(LocalField.EXPECTED_SESSION_REVISION)?.let { it >= 0 } == true &&
-            values.single { it.field == LocalField.AMOUNT }.value.foodCashMoney()?.minor?.let { it >= 0 } == true
+            values.single { it.field == LocalField.AMOUNT }.value.foodCashDecimalNonNegative(allowZero = true)
         LocalAction.FOOD_FINALIZE_PAID -> id(LocalField.SALE_ID) != null &&
             revision(LocalField.EXPECTED_COLLECTION_REVISION)?.let { it >= 0 } == true &&
             revision(LocalField.EXPECTED_FOOD_ORDER_STORAGE_REVISION)?.let { it >= 1 } == true
         LocalAction.FOOD_PAYMENT_APPLY -> id(LocalField.FOOD_PAYMENT_RECORDING_OPERATION_ID)?.value?.let { it != operationId.value } == true &&
-            values.single { it.field == LocalField.AMOUNT }.value.foodCashMoney()?.minor?.let { it > 0 } == true &&
+            values.single { it.field == LocalField.AMOUNT }.value.foodCashDecimalNonNegative(allowZero = false) &&
             (values.single { it.field == LocalField.FOOD_PAYMENT_ORIGINAL_BODY_DIGEST }.value as? LocalScalarValue.Text)?.value?.let {
                 it.length == 64 && it.all { character -> character in '0'..'9' || character in 'a'..'f' }
             } == true
@@ -169,7 +176,7 @@ internal fun LocalOperationResult.isFoodCashFinancialUiResult(action: LocalActio
                 id(LocalField.COLLECTION_ID) != original.collectionId || id(LocalField.SESSION_ID) != original.sessionId ||
                 revision(LocalField.EXPECTED_FOOD_ORDER_STORAGE_REVISION) != original.expectedOrderStorageRevision.value ||
                 revision(LocalField.EXPECTED_SESSION_REVISION) != original.expectedSessionDomainRevision.value || details.committed &&
-                frozen.values.single { it.field == LocalField.AMOUNT }.value.foodCashMoney() != details.amount) return false
+                details.amount?.let { amt -> frozen.values.single { it.field == LocalField.AMOUNT }.value.foodCashMoney(amt.currency) != amt } != false) return false
             is LocalFoodCashFinancialOriginal.FinalizePaid -> if (id(LocalField.COLLECTION_ID) != original.collectionId ||
                 id(LocalField.SALE_ID) != original.saleId || revision(LocalField.EXPECTED_COLLECTION_REVISION) != original.expectedCollectionDomainRevision.value) return false
             is LocalFoodCashFinancialOriginal.ApplyOriginal -> if (id(LocalField.FOOD_PAYMENT_RECORDING_OPERATION_ID)?.value != original.recordingOperationId.value ||
@@ -181,7 +188,7 @@ internal fun LocalOperationResult.isFoodCashFinancialUiResult(action: LocalActio
         if (details.application != null || details.applicationOperationId != null || details.pendingReason != null) return false
         if (!details.committed) return recorded.decision == LocalRecordedDecision.REJECTED && recorded.result == null &&
             details.collectionId == null && details.saleId == null && details.amount == null && details.followUp == null
-        if (recorded.decision != LocalRecordedDecision.APPLIED || details.amount?.let { it.currency == Currency.EGP && it.minor >= 0 } != true) return false
+        if (recorded.decision != LocalRecordedDecision.APPLIED || details.amount?.let { it.minor >= 0 } != true) return false
         return when (original) {
             is LocalFoodCashFinancialOriginal.BeginCollection -> details.code == "food.collection.locked" && details.collectionId == original.collectionId &&
                 details.saleId == null && reference(LocalRecordKind.FOOD_COLLECTION, original.collectionId) && details.followUp == LocalFoodUiQuery.Collection(original.collectionId)

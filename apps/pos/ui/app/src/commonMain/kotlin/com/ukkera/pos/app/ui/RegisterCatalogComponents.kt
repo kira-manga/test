@@ -60,6 +60,7 @@ private val SKU_CODE_PREFIX_REGEX = Regex("^([A-Za-z]{2,8})[-_/\\s].+")
 internal fun extractRegisterCategories(
     skus: List<LocalRecord>,
     language: AppLanguage,
+    foodEnabled: Boolean = true,
 ): RegisterCategoryIndex {
     if (skus.size < 2) return RegisterCategoryIndex(emptyList(), emptyMap())
 
@@ -106,7 +107,10 @@ internal fun extractRegisterCategories(
         return RegisterCategoryIndex(fullMap.values.distinct(), fullMap)
     }
 
-    // 3. Semantic product-group fallback from localized item titles when multiple groups exist.
+    // 3. Semantic food/café group fallback applies only to food-enabled stores; never leak
+    //    Coffee/Bakery buckets onto Supermarket, Clothing, or general Retail stores.
+    if (!foodEnabled) return RegisterCategoryIndex(emptyList(), emptyMap())
+
     val coffeeLabel = posResolvedText(language, Res.string.pos_w12_b2_category_coffee_en, Res.string.pos_w12_b2_category_coffee_ar)
     val bakeryLabel = posResolvedText(language, Res.string.pos_w12_b2_category_bakery_en, Res.string.pos_w12_b2_category_bakery_ar)
     val drinksLabel = posResolvedText(language, Res.string.pos_w12_b2_category_drinks_en, Res.string.pos_w12_b2_category_drinks_ar)
@@ -118,14 +122,14 @@ internal fun extractRegisterCategories(
         val bucket = when {
             norm.contains("espresso") || norm.contains("turkish") || norm.contains("americano") ||
                 norm.contains("cappuccino") || norm.contains("latte") || norm.contains("mocha") ||
-                norm.contains("coffee") || norm.contains("tea") || norm.contains("mint") -> coffeeLabel
+                norm.contains("coffee") || norm.contains("tea") || norm.contains("peppermint") -> coffeeLabel
             norm.contains("croissant") || norm.contains("pastry") || norm.contains("cake") ||
                 norm.contains("bread") || norm.contains("bakery") || norm.contains("muffin") ||
                 norm.contains("donut") || norm.contains("cookie") -> bakeryLabel
-            norm.contains("juice") || norm.contains("orange") || norm.contains("water") ||
+            norm.contains("juice") || norm.contains("water") ||
                 norm.contains("soda") || norm.contains("drink") || norm.contains("cola") ||
                 norm.contains("smoothie") -> drinksLabel
-            norm.contains("salad") || norm.contains("fresh") || norm.contains("sandwich") ||
+            norm.contains("salad") || norm.contains("sandwich") ||
                 norm.contains("burger") || norm.contains("pizza") || norm.contains("meal") -> freshLabel
             else -> otherLabel
         }

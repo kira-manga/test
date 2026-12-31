@@ -76,6 +76,7 @@ internal fun ReportsOnlyWorkflowScreen(
         cancelExport = { controller.cancelBranchReportExport(token) },
         remoteMasterClient = runtimePresentation.remoteMasterClient,
         sessionProblem = runtimePresentation.sessionProblem,
+        showFoodSections = runtimePresentation.display?.uiHints?.allowedWorkflows?.contains(LocalWorkflow.FOOD) != false,
     )
 }
 
@@ -135,5 +136,6 @@ internal fun ReportsAreaWorkflowScreen(
         }) else null,
         remoteMasterClient = runtimePresentation.remoteMasterClient,
         sessionProblem = runtimePresentation.sessionProblem,
+        showFoodSections = runtimePresentation.display?.uiHints?.allowedWorkflows?.contains(LocalWorkflow.FOOD) != false,
     )
 }

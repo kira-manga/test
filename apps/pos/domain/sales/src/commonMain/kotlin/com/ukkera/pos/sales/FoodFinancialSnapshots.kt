@@ -5,6 +5,8 @@ import com.ukkera.pos.security.BranchScope
 import com.ukkera.pos.security.PayloadDigest
 import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.DomainId
+import com.ukkera.pos.types.JsonEnvelopeBounds
+import com.ukkera.pos.types.JsonEnvelopeViolation
 import com.ukkera.pos.types.OperationId
 import com.ukkera.pos.types.Revision
 import com.ukkera.pos.types.UtcInstant
@@ -177,28 +179,21 @@ private fun <T> decodeFoodSnapshot(text: String, kind: String, scope: BranchScop
 }
 
 internal fun foodSnapshotBound(text: String, maximum: Int = FoodFinancialSnapshots.MAX_BYTES) {
-    snapshotCheck(text.length <= maximum &&
-        text.encodeToByteArray(throwOnInvalidSequence = true).size <= maximum, SalesSnapshotFailure.TOO_LARGE)
     // Before parsing: quotes inside original price strings are data, not nested object graphs.
-    val stack = mutableListOf<Pair<Char, Int>>()
-    var quoted = false; var escaped = false
-    for (c in text) {
-        if (quoted) {
-            if (escaped) escaped = false else if (c == '\\') escaped = true else if (c == '"') quoted = false
-        } else when (c) {
-            '"' -> quoted = true
-            '{', '[' -> { snapshotCheck(stack.size < 32, SalesSnapshotFailure.TOO_LARGE); stack += c to 0 }
-            '}', ']' -> {
-                snapshotCheck(stack.isNotEmpty() && stack.last().first == if (c == ']') '[' else '{', SalesSnapshotFailure.MALFORMED)
-                stack.removeAt(stack.lastIndex)
-            }
-            ',' -> if (stack.lastOrNull()?.first == '[') {
-                val count = stack.last().second + 1
-                snapshotCheck(count < 128, SalesSnapshotFailure.TOO_LARGE); stack[stack.lastIndex] = '[' to count
-            }
-        }
+    val violation = JsonEnvelopeBounds.check(
+        encoded = text,
+        maxUtf8Bytes = maximum,
+        maxDepth = 32,
+        maxArrayElements = 128,
+    ) ?: return
+    val failure = when (violation) {
+        JsonEnvelopeViolation.MALFORMED_UTF16,
+        JsonEnvelopeViolation.INVALID_NESTING,
+        JsonEnvelopeViolation.INCOMPLETE_JSON,
+        -> SalesSnapshotFailure.MALFORMED
+        else -> SalesSnapshotFailure.TOO_LARGE
     }
-    snapshotCheck(stack.isEmpty() && !quoted, SalesSnapshotFailure.MALFORMED)
+    throw SalesSnapshotRejectedException(failure)
 }
 
 internal fun validateFoodSale(value: FoodPaidSale) {

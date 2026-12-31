@@ -58,7 +58,10 @@ internal suspend fun purchasingInvoiceWorkflow(access: GatewayAccess, query: Loc
                 .all { access.hasHint(Permission(it, PermissionVerb.PERFORM), invoice.id) } &&
             access.hasHint(Permission(SecurityAction.PURCHASING_DOCUMENT_READ, PermissionVerb.PERFORM), invoice.sourceEvidenceId)) {
             try { capturedInvoiceMatchForm(access, invoice, selected.recognition)?.let(forms::add) }
-            catch (failure: GatewayFailure) { editorProblem = failure.problem }
+            catch (failure: GatewayFailure) {
+                if (failure.problem == LocalServiceProblem.SESSION_ENDED) throw failure
+                editorProblem = failure.problem
+            }
         }
     }
     selected?.legacy?.let { invoice ->
@@ -69,7 +72,10 @@ internal suspend fun purchasingInvoiceWorkflow(access: GatewayAccess, query: Loc
         if (controls.includeCosts && access.installed.has(LocalPurchasingProfile.RECORD_CREDIT) &&
             access.installed.has(LocalPurchasingProfile.READ_CREDIT_SOURCE) && access.allow(LocalAction.SUPPLIER_CREDIT_RECORD, invoice.id)) {
             try { supplierCreditForm(access, invoice, LocalPurchasingSectionV1.INVOICE)?.let(forms::add) }
-            catch (failure: GatewayFailure) { editorProblem = failure.problem }
+            catch (failure: GatewayFailure) {
+                if (failure.problem == LocalServiceProblem.SESSION_ENDED) throw failure
+                editorProblem = failure.problem
+            }
         }
     }
     return LocalWorkflowPage(LocalWorkflow.PURCHASING, records, forms, text(
@@ -96,12 +102,7 @@ internal suspend fun purchasingInvoiceRead(access: GatewayAccess, query: LocalPu
     requirePurchasingAvailable(page.availability)
     val documents = page.documents ?: unavailable()
     val ids = documents.map(::invoiceId)
-    val after = query.after
-    if (documents.size > query.limit || ids.distinct().size != ids.size ||
-        query.id != null && (ids.any { it != query.id } || page.nextAfter != null) ||
-        ids.zipWithNext().any { (a, b) -> a.value >= b.value } ||
-        after != null && ids.any { it.value <= after.value } ||
-        page.nextAfter != null && page.nextAfter != ids.lastOrNull()) unavailable()
+    requireSortedPageCoordinates(ids, query.after, page.nextAfter, query.limit, query.id)
     for (document in documents) {
         document.legacy?.let { if (it.capturedInvoice || !query.includeCosts && purchasingDocumentHasCosts(it)) unavailable() }
         document.capture?.let { capture ->

@@ -8,6 +8,7 @@ import com.ukkera.pos.types.PercentageRate
 import com.ukkera.pos.types.Quantity
 import com.ukkera.pos.types.Revision
 import com.ukkera.pos.types.UnitPrice
+import com.ukkera.pos.types.frozenList
 import kotlinx.serialization.Serializable
 
 /** An operational arithmetic contract, NOT an Egyptian fiscal certification. */
@@ -319,8 +320,4 @@ public class PricingSnapshot internal constructor(
 }
 
 /** Read-only even after a JVM collection cast; input and backing storage do not escape. */
-internal fun <T> immutableList(source: Collection<T>): List<T> = object : AbstractList<T>() {
-    private val entries = source.toList()
-    override val size: Int get() = entries.size
-    override fun get(index: Int): T = entries[index]
-}
+internal fun <T> immutableList(source: Collection<T>): List<T> = frozenList(source)

@@ -59,7 +59,7 @@ compose.desktop {
             ?.trim()?.takeIf { it.isNotEmpty() }
         if (runtimeJavaHome != null) {
             val runtimeDir = File(runtimeJavaHome)
-            val isWindows = System.getProperty("os.name").orEmpty().startsWith("Windows", ignoreCase = true)
+            val isWindows = providers.systemProperty("os.name").orNull.orEmpty().startsWith("Windows", ignoreCase = true)
             val jpackageRelPath = if (isWindows) "bin/jpackage.exe" else "bin/jpackage"
             require(
                 runtimeDir.isAbsolute &&
@@ -192,9 +192,10 @@ tasks.register<Exec>("packageMsix") {
     val outputDirProp = providers.gradleProperty("ukkera.windows.msixOutputDir")
         .orElse(defaultOutputDir.map { it.asFile.absolutePath })
     val expectedFamilyNameProp = providers.gradleProperty("ukkera.windows.expectedFamilyName")
+    val osNameProp = providers.systemProperty("os.name").orElse("")
 
     doFirst {
-        val osName = System.getProperty("os.name").orEmpty()
+        val osName = osNameProp.get()
         if (!osName.startsWith("Windows", ignoreCase = true)) {
             throw GradleException(
                 "Task :apps:desktop:packageMsix requires Windows with the Windows SDK (makeappx.exe and signtool.exe); " +

@@ -97,9 +97,7 @@ internal class RuntimeCredentialFreeAccountDisableCapture private constructor(
                 !before.enabled || before.actorId == principal.actorId || targetBefore.credential != null ||
                 targetBefore.credentialRevision != Revision(0) || before.sessions.isNotEmpty() ||
                 before.revision != command.expectedRevision || before.revision.value >= Long.MAX_VALUE - 1L ||
-                before.generation.value >= Long.MAX_VALUE - 1L || before.sessions.any {
-                    it.deviceId != principal.deviceId || it.authenticationPurpose != AuthenticationPurpose.INTERACTIVE
-                }) return null
+                before.generation.value >= Long.MAX_VALUE - 1L) return null
             val captured = captureAccountMutationAuthorization(
                 principal, facts, permitted, command, observed, event, LocalAuthEventKind.ACCOUNT_DISABLED, null,
             )

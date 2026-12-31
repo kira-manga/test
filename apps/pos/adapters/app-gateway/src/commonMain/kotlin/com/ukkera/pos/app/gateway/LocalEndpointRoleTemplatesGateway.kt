@@ -5,17 +5,14 @@ import com.ukkera.pos.app.LocalRoleTemplateListResult
 import com.ukkera.pos.app.LocalRoleTemplateWriteResult
 import com.ukkera.pos.app.LocalRoleTemplatesAndPoliciesUiGateway
 import com.ukkera.pos.app.LocalServiceProblem
-import com.ukkera.pos.database.DeferredReason
 import com.ukkera.pos.database.LocalBranchRoleTemplateCommandV1
 import com.ukkera.pos.database.LocalBranchRoleTemplateProfileV1
 import com.ukkera.pos.database.LocalBranchRoleTemplateReadRequestV1
 import com.ukkera.pos.database.LocalBranchRoleTemplateReadResponseV1
 import com.ukkera.pos.database.LocalBranchRoleTemplateWriteResultV1
 import com.ukkera.pos.database.LocalMasterAdministrationClient
-import com.ukkera.pos.database.LocalMasterClientResultAcceptance
 import com.ukkera.pos.database.MutationReply
 import com.ukkera.pos.database.MutationRequest
-import com.ukkera.pos.database.ReadFailure
 import com.ukkera.pos.database.ReadReply
 import com.ukkera.pos.database.ReadRequest
 import com.ukkera.pos.database.StoredBytes
@@ -78,7 +75,7 @@ internal class LocalEndpointRoleTemplatesGateway(
                         )
                         LocalRoleTemplateListResult.Available(parsed.templates, parsed.nextAfter)
                     }
-                    is ReadReply.Unavailable -> LocalRoleTemplateListResult.Unavailable(mapReadFailure(reply.reason))
+                    is ReadReply.Unavailable -> LocalRoleTemplateListResult.Unavailable(problem(reply.reason))
                 }
             }
         } catch (cancelled: CancellationException) {
@@ -165,10 +162,7 @@ internal class LocalEndpointRoleTemplatesGateway(
                         .encodeToByteArray(),
                 )
                 val request = MutationRequest(operationId, LocalBranchRoleTemplateProfileV1.WRITE_COMMAND, payload)
-                val reply = when (val client = connection.endpoint) {
-                    is LocalMasterClientResultAcceptance -> client.executeAccepting(access.lease.credentials, request) { }
-                    else -> client.execute(access.lease.credentials, request)
-                }
+                val reply = connection.endpoint.execute(access.lease.credentials, request)
                 when (reply) {
                     is MutationReply.Recorded -> {
                         if (reply.operationId != operationId || reply.originalActorId != owner.actorId) {
@@ -182,7 +176,7 @@ internal class LocalEndpointRoleTemplatesGateway(
                             LocalRoleTemplateWriteResult.Saved(result.template)
                         }
                     }
-                    is MutationReply.Deferred -> LocalRoleTemplateWriteResult.Unavailable(mapDeferredReason(reply.reason))
+                    is MutationReply.Deferred -> LocalRoleTemplateWriteResult.Unavailable(problem(reply.reason))
                     is MutationReply.IdentityConflict -> LocalRoleTemplateWriteResult.Unavailable(LocalServiceProblem.INVALID_INPUT)
                 }
             }
@@ -194,21 +188,5 @@ internal class LocalEndpointRoleTemplatesGateway(
             logGatewayException("gateway.roles", "executeTemplateCommand", failure)
             LocalRoleTemplateWriteResult.Unavailable(LocalServiceProblem.UNAVAILABLE)
         }
-    }
-
-    private fun mapReadFailure(reason: ReadFailure): LocalServiceProblem = when (reason) {
-        ReadFailure.AUTHORIZATION_DENIED -> LocalServiceProblem.DENIED
-        ReadFailure.SERVICE_BUSY -> LocalServiceProblem.RETRY_LATER
-        ReadFailure.STORAGE_UNCERTAIN -> LocalServiceProblem.STORAGE_UNCERTAIN
-        ReadFailure.MALFORMED_REQUEST, ReadFailure.WRONG_SCOPE -> LocalServiceProblem.INVALID_INPUT
-        ReadFailure.UNKNOWN_QUERY, ReadFailure.WRITER_NOT_QUALIFIED -> LocalServiceProblem.UNAVAILABLE
-    }
-
-    private fun mapDeferredReason(reason: DeferredReason): LocalServiceProblem = when (reason) {
-        DeferredReason.AUTHORIZATION_DENIED -> LocalServiceProblem.DENIED
-        DeferredReason.SERVICE_BUSY -> LocalServiceProblem.RETRY_LATER
-        DeferredReason.STORAGE_UNCERTAIN -> LocalServiceProblem.STORAGE_UNCERTAIN
-        DeferredReason.MALFORMED_REQUEST, DeferredReason.WRONG_SCOPE -> LocalServiceProblem.INVALID_INPUT
-        else -> LocalServiceProblem.UNAVAILABLE
     }
 }

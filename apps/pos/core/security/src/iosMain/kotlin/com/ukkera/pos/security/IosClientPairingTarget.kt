@@ -7,6 +7,7 @@ import dev.p2pkit.core.PeerId
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.serialization.encodeToString
 import platform.Foundation.NSRecursiveLock
+import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * Genuine iOS Client-only device pairing target (E3-033 / #436).
@@ -272,6 +273,8 @@ public class IosClientPairingTarget private constructor(
                         containerBase = laneParent,
                         requireObservedFileProtection = requireProtection,
                     )
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
                 } catch (_: Throwable) {
                     if (originalOnly) {
                         releaseSlot(slotKey)
@@ -289,6 +292,8 @@ public class IosClientPairingTarget private constructor(
                 val purpose = "ios-cli-t-$keySalt"
                 storageKey = try {
                     IosSelfOwnedStorageKey.reopenExistingOnly(composition, purpose, keyId, appIdGroup)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
                 } catch (entitlement: IosKeychainEntitlementUnavailableException) {
                     throw entitlement
                 } catch (missing: Throwable) {
@@ -361,6 +366,12 @@ public class IosClientPairingTarget private constructor(
                 val leaseClosed = openLease == null || runCatching { openLease.close() }.isSuccess
                 if (leaseClosed) releaseSlot(slotKey) else markSlotUncertain(slotKey)
                 throw entitlement
+            } catch (cancelled: CancellationException) {
+                runCatching { storageKey?.close() }
+                val openLease = lease
+                val leaseClosed = openLease == null || runCatching { openLease.close() }.isSuccess
+                if (leaseClosed) releaseSlot(slotKey) else markSlotUncertain(slotKey)
+                throw cancelled
             } catch (_: Throwable) {
                 runCatching { storageKey?.close() }
                 val openLease = lease

@@ -2,26 +2,23 @@ package com.ukkera.pos.android
 
 import android.app.Activity
 import android.app.Application
-import android.app.KeyguardManager
 import android.content.ActivityNotFoundException
 import android.content.BroadcastReceiver
-import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
 import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
-import android.os.PowerManager
-import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import android.util.Log
+import com.ukkera.pos.app.files.AndroidSafPickerSupport
 import com.ukkera.pos.app.files.LocalDocumentPickerSlot
 import com.ukkera.pos.app.gateway.setup.LocalSetupPairingDocumentExportResult
 import com.ukkera.pos.app.gateway.setup.LocalSetupPairingDocumentImportResult
 import com.ukkera.pos.app.gateway.setup.LocalSetupPairingDocuments
 import com.ukkera.pos.app.setup.LocalSetupPairingDocumentKind
 import com.ukkera.pos.app.setup.LocalSetupProblem
+import com.ukkera.pos.app.setup.defaultExportFileName
 import java.io.Closeable
 import java.io.InputStream
 import java.util.concurrent.atomic.AtomicBoolean
@@ -75,18 +72,10 @@ internal class AndroidLocalSetupPairingDocuments(private val application: Applic
         val captured = Host(activity, launch, onInvalidated)
         host.getAndSet(captured)?.let(::end)
         report(Phase.BOUND)
-        captured.screenOff = object : BroadcastReceiver() {
-            override fun onReceive(context: Context?, intent: Intent?) {
-                if (intent?.action == Intent.ACTION_SCREEN_OFF) end(captured)
-            }
-        }.also { receiver ->
-            if (Build.VERSION.SDK_INT >= 33) application.registerReceiver(receiver,
-                IntentFilter(Intent.ACTION_SCREEN_OFF), Context.RECEIVER_NOT_EXPORTED)
-            else application.registerReceiver(receiver, IntentFilter(Intent.ACTION_SCREEN_OFF))
-        }
+        captured.screenOff = AndroidSafPickerSupport.registerScreenOffReceiver(application) { end(captured) }
         return Binding(
             resume = {
-                if (captured.alive.get() && deviceUnlocked()) {
+                if (captured.alive.get() && AndroidSafPickerSupport.isDeviceUnlocked(application)) {
                     captured.resumed.set(true)
                     report(Phase.HOST_RESUMED)
                     pending.current()?.takeIf { it.host === captured }?.let(::deliver)
@@ -101,7 +90,8 @@ internal class AndroidLocalSetupPairingDocuments(private val application: Applic
                 captured.resumed.set(false)
                 val retained = captured.alive.get() && host.get() === captured && request != null &&
                     request.host === captured && request.launched && request.outstanding && request.continuation.isActive &&
-                    safeCurrent(request.current) && deviceUnlocked() && !activity.isFinishing &&
+                    AndroidSafPickerSupport.safeCurrent(request.current) &&
+                    AndroidSafPickerSupport.isDeviceUnlocked(application) && !activity.isFinishing &&
                     !activity.isDestroyed && !activity.isChangingConfigurations
                 report(if (retained) Phase.STOP_FOR_PICKER else Phase.STOP_WITHOUT_CURRENT_PICKER)
                 retained
@@ -195,7 +185,7 @@ internal class AndroidLocalSetupPairingDocuments(private val application: Applic
             val captured = host.get() ?: return LocalSetupPairingDocumentExportResult.Unavailable()
             val choice = choose(captured, isCurrent, Intent(Intent.ACTION_CREATE_DOCUMENT)
                 .addCategory(Intent.CATEGORY_OPENABLE).setType("application/octet-stream")
-                .putExtra(Intent.EXTRA_TITLE, documentName(kind))
+                .putExtra(Intent.EXTRA_TITLE, kind.defaultExportFileName())
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
                     Intent.FLAG_ACTIVITY_NO_USER_ACTION))
             when (choice) {
@@ -244,7 +234,7 @@ internal class AndroidLocalSetupPairingDocuments(private val application: Applic
                 when {
                     !continuation.isActive -> Unit
                     !hostCurrent(captured) -> continuation.resume(Choice.Unavailable(LocalSetupProblem.USER_LOCKED))
-                    !safeCurrent(current) -> continuation.resume(Choice.Unavailable(LocalSetupProblem.ORIGINAL_ACTION_REQUIRED))
+                    !AndroidSafPickerSupport.safeCurrent(current) -> continuation.resume(Choice.Unavailable(LocalSetupProblem.ORIGINAL_ACTION_REQUIRED))
                     !pending.tryReserve(request) -> continuation.resume(Choice.Unavailable(LocalSetupProblem.BUSY))
                     else -> try {
                         request.launched = true
@@ -279,7 +269,7 @@ internal class AndroidLocalSetupPairingDocuments(private val application: Applic
         if (!request.handled.compareAndSet(false, true)) return
         pending.releaseCompleted(request)
         if (!request.continuation.isActive) { report(Phase.RESULT_INACTIVE); return }
-        val delivered = sameHost && hostCurrent(request.host) && safeCurrent(request.current)
+        val delivered = sameHost && hostCurrent(request.host) && AndroidSafPickerSupport.safeCurrent(request.current)
         report(if (delivered) Phase.RESULT_DELIVERED else Phase.RESULT_ORIGINAL_UNAVAILABLE)
         request.continuation.resume(if (delivered) choice else Choice.Unavailable(LocalSetupProblem.ORIGINAL_ACTION_REQUIRED))
     }
@@ -289,10 +279,8 @@ internal class AndroidLocalSetupPairingDocuments(private val application: Applic
         report(Phase.HOST_RETIRED)
         captured.resumed.set(false)
         host.compareAndSet(captured, null)
-        captured.screenOff?.let { receiver ->
-            captured.screenOff = null
-            try { application.unregisterReceiver(receiver) } catch (_: IllegalArgumentException) { /* already detached */ }
-        }
+        AndroidSafPickerSupport.unregisterScreenOffReceiver(application, captured.screenOff)
+        captured.screenOff = null
         pending.current()?.takeIf { it.host === captured }?.let { request ->
             if (!request.outstanding) deliver(request)
             else if (request.continuation.isActive) request.continuation.resume(Choice.Unavailable(LocalSetupProblem.USER_LOCKED))
@@ -317,7 +305,7 @@ internal class AndroidLocalSetupPairingDocuments(private val application: Applic
 
     private fun hostCurrent(captured: Host): Boolean = Build.VERSION.SDK_INT >= 24 && host.get() === captured &&
         captured.alive.get() && captured.resumed.get() && !captured.activity.isFinishing &&
-        !captured.activity.isDestroyed && deviceUnlocked()
+        !captured.activity.isDestroyed && AndroidSafPickerSupport.isDeviceUnlocked(application)
 
     private fun requireCurrent(captured: Host, current: () -> Boolean) {
         if (closureUncertain.get()) documentFailure(LocalSetupProblem.CLOSE_UNCONFIRMED)
@@ -326,12 +314,12 @@ internal class AndroidLocalSetupPairingDocuments(private val application: Applic
                 host.get() !== captured || !captured.alive.get() -> Phase.IO_HOST_REPLACED_OR_RETIRED
                 !captured.resumed.get() -> Phase.IO_HOST_PAUSED
                 captured.activity.isFinishing || captured.activity.isDestroyed -> Phase.IO_ACTIVITY_FINISHED
-                !deviceUnlocked() -> Phase.IO_HOST_LOCKED
+                !AndroidSafPickerSupport.isDeviceUnlocked(application) -> Phase.IO_HOST_LOCKED
                 else -> Phase.IO_HOST_STATE_CHANGED
             })
             documentFailure(LocalSetupProblem.USER_LOCKED)
         }
-        if (!safeCurrent(current)) {
+        if (!AndroidSafPickerSupport.safeCurrent(current)) {
             report(Phase.IO_ORIGINAL_NOT_CURRENT)
             documentFailure(LocalSetupProblem.ORIGINAL_ACTION_REQUIRED)
         }
@@ -343,12 +331,8 @@ internal class AndroidLocalSetupPairingDocuments(private val application: Applic
         else -> null
     }
 
-    private fun deviceUnlocked(): Boolean =
-        application.getSystemService(PowerManager::class.java)?.isInteractive == true &&
-            application.getSystemService(KeyguardManager::class.java)?.isDeviceLocked == false
-
     private fun requireDocumentUri(uri: Uri) {
-        if (uri.scheme != "content" || !DocumentsContract.isDocumentUri(application, uri)) documentFailure()
+        if (!AndroidSafPickerSupport.isDocumentUri(application, uri)) documentFailure()
     }
 
     private fun advertisedSize(uri: Uri, checkCurrent: () -> Unit): Long? {
@@ -361,23 +345,15 @@ internal class AndroidLocalSetupPairingDocuments(private val application: Applic
         }
     }
 
-    private suspend fun readBounded(stream: InputStream, maximum: Int, checkCurrent: () -> Unit): ByteArray {
-        val buffer = ByteArray(maximum + 1)
-        try {
-            var length = 0
-            while (length < buffer.size) {
-                currentCoroutineContext().ensureActive(); checkCurrent()
-                val count = stream.read(buffer, length, minOf(8192, buffer.size - length))
-                if (count == -1) break
-                if (count <= 0) documentFailure()
-                length += count
-            }
-            checkCurrent()
-            if (length == 0) documentFailure(LocalSetupProblem.INVALID_INPUT)
-            if (length > maximum) documentFailure(LocalSetupProblem.CAPACITY_EXHAUSTED)
-            return buffer.copyOf(length)
-        } finally { buffer.fill(0) }
-    }
+    private suspend fun readBounded(stream: InputStream, maximum: Int, checkCurrent: () -> Unit): ByteArray =
+        AndroidSafPickerSupport.readBoundedStream(
+            stream = stream,
+            maximumBytes = maximum,
+            checkCurrent = checkCurrent,
+            onEmpty = { documentFailure(LocalSetupProblem.INVALID_INPUT) },
+            onTooLarge = { documentFailure(LocalSetupProblem.CAPACITY_EXHAUSTED) },
+            onIoFailure = { documentFailure() },
+        )
 
     private fun closeConfirmed(stream: Closeable) {
         try { stream.close() }
@@ -396,14 +372,4 @@ internal class AndroidLocalSetupPairingDocuments(private val application: Applic
         throw DocumentFailure(problem)
 
     private class DocumentFailure(val problem: LocalSetupProblem, cause: Exception? = null) : Exception(problem.name, cause)
-
-    private fun safeCurrent(current: () -> Boolean): Boolean = try { current() } catch (_: Exception) { false }
-
-    private fun documentName(kind: LocalSetupPairingDocumentKind): String = when (kind) {
-        LocalSetupPairingDocumentKind.SDK_IDENTITY -> "ukkera-device-sdk-identity-v2.bin"
-        LocalSetupPairingDocumentKind.CHALLENGE -> "ukkera-device-pairing-challenge-v2.bin"
-        LocalSetupPairingDocumentKind.POSSESSION -> "ukkera-device-pairing-possession-v2.bin"
-        LocalSetupPairingDocumentKind.UNSIGNED_RETIREMENT -> "ukkera-device-pairing-unsigned-retirement-v1.bin"
-        LocalSetupPairingDocumentKind.APPROVED_MASTER -> "ukkera-device-pairing-approved-master-v1.bin"
-    }
 }

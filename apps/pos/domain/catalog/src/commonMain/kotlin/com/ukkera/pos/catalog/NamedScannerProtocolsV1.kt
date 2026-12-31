@@ -227,7 +227,8 @@ public class SerialAsciiScannerDecoderV1(
         }
     }
 
-    private val maxRawBytes: Int = config.prefix.length + config.maxPayloadLength + config.suffix.length
+    private val maxRawBytes: Int =
+        config.prefix.encodeToByteArray().size + config.maxPayloadLength + config.suffix.encodeToByteArray().size
     private val lineBytes = ByteArray(maxRawBytes + 2)
     private var length: Int = 0
     private var overflowed: Boolean = false

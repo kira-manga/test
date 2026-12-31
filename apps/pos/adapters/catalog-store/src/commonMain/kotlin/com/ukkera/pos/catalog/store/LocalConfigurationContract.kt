@@ -323,7 +323,7 @@ public data class LocalApprovedStockLineV1(
     public val maximumBaseQuantity: Quantity, public val maximumOwnedValue: Money,
     public val inspectionRequired: Boolean,
 ) {
-    init { require(maximumBaseQuantity.scaled > 0 && maximumOwnedValue.currency == Currency.EGP && maximumOwnedValue.minor >= 0) }
+    init { require(maximumBaseQuantity.scaled > 0 && maximumOwnedValue.minor >= 0) }
 }
 
 /** Draft allowance. Actor/policy are supplied only by the current, limited authorization proof. */
@@ -337,10 +337,12 @@ public data class LocalReceivingApprovalV1(
         require((kind == LocalBasisKindV1.OPENING) == (supplierId == null))
         require(validUntil == null || validUntil > validFrom)
         require(lines.size in 1..128 && lines.map { it.allocationId }.distinct().size == lines.size)
+        val expectedCurrency = lines.first().maximumOwnedValue.currency
         // An oversized sum is malformed INPUT, not a poisoned storage event after prepare.
         // No individual line or signed Long overflow may silently erase the approval ceiling.
         var total = 0L
         for (line in lines) {
+            require(line.maximumOwnedValue.currency == expectedCurrency) { "Receiving allowance lines must share one currency" }
             require(line.maximumOwnedValue.minor <= Long.MAX_VALUE - total) { "Receiving allowance exceeds monetary capacity" }
             total += line.maximumOwnedValue.minor
         }

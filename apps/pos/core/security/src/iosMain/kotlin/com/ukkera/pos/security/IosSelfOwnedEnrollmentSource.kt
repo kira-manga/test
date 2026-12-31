@@ -5,6 +5,7 @@ import com.ukkera.pos.types.Revision
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.serialization.encodeToString
 import platform.Foundation.NSRecursiveLock
+import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * Genuine iOS local provisioner acquisition (E3-034 / #447, #436).
@@ -150,6 +151,8 @@ public object IosSelfOwnedEnrollmentSource {
                         containerBase = laneParent,
                         requireObservedFileProtection = requireProtection,
                     )
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
                 } catch (_: Throwable) {
                     if (originalOnly) {
                         releaseSlot(slotKey)
@@ -208,6 +211,13 @@ public object IosSelfOwnedEnrollmentSource {
                 val leaseClosed = openLease == null || runCatching { openLease.close() }.isSuccess
                 if (leaseClosed) releaseSlot(slotKey) else markSlotUncertain(slotKey)
                 throw entitlement
+            } catch (cancelled: CancellationException) {
+                runCatching { pepperKey?.close() }
+                runCatching { stateKey?.close() }
+                val openLease = lease
+                val leaseClosed = openLease == null || runCatching { openLease.close() }.isSuccess
+                if (leaseClosed) releaseSlot(slotKey) else markSlotUncertain(slotKey)
+                throw cancelled
             } catch (_: Throwable) {
                 runCatching { pepperKey?.close() }
                 runCatching { stateKey?.close() }
@@ -340,6 +350,8 @@ public object IosSelfOwnedEnrollmentSource {
     ): IosSelfOwnedStorageKey {
         return try {
             IosSelfOwnedStorageKey.reopenExistingOnly(composition, purpose, keyId, appIdGroup)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (entitlement: IosKeychainEntitlementUnavailableException) {
             throw entitlement
         } catch (missing: Throwable) {
@@ -1011,6 +1023,8 @@ public object IosSelfOwnedEnrollmentSource {
         return try {
             actual = deriveCredentialTagSync(pepperKey, binding, stored.iterations, salt, ownCandidate)
             equalLocalAccessDigests(expected, actual)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (_: Throwable) {
             false
         } finally {

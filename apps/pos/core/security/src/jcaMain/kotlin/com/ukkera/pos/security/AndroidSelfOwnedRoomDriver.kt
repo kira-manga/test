@@ -7,10 +7,6 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.driver.bundled.SQLITE_OPEN_NOFOLLOW
 import androidx.sqlite.driver.bundled.SQLITE_OPEN_READWRITE
 import java.io.File
-import java.io.FileDescriptor
-import java.io.FileOutputStream
-import java.nio.channels.FileChannel
-import java.nio.channels.FileLock
 import java.util.concurrent.atomic.AtomicLong
 
 

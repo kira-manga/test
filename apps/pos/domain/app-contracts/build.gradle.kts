@@ -14,10 +14,10 @@ kotlin {
         compileSdk = 37
         minSdk = 24
         compilerOptions.jvmTarget.set(JvmTarget.JVM_17)
+        withHostTest {}
     }
     iosArm64()
     iosSimulatorArm64()
-    applyDefaultHierarchyTemplate()
     sourceSets {
         commonMain.dependencies {
             api(project(":core:types"))
@@ -29,5 +29,16 @@ kotlin {
             implementation(libs.datetime)
             implementation(libs.serialization.json)
         }
+        commonTest.dependencies {
+            implementation(kotlin("test"))
+            implementation(libs.coroutines.test)
+        }
+        jvmTest.dependencies {
+            implementation(kotlin("test-junit"))
+        }
     }
+}
+
+tasks.withType<Test>().configureEach {
+    maxHeapSize = "256m"
 }

@@ -4,69 +4,6 @@ import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Revision
 
 /**
- * Pure cryptographic verification helpers for inter-branch routes and transfer commit signatures.
- * Never confers authority by itself; callers must obtain the expected root point from their own
- * retained native custody and verify current local branch/employee permissions.
- */
-public object InterBranchTransferCryptoV1 {
-    public fun verifyRouteAuthorization(
-        signed: SignedInterBranchRouteAuthorizationV1,
-        expectedRootPublicKey: ByteArray,
-        expectedRootId: DomainId,
-        expectedRootDocumentDigest: PayloadDigest,
-    ): Boolean {
-        val auth = signed.authorization
-        if (auth.rootId != expectedRootId || auth.rootDocumentDigest != expectedRootDocumentDigest) return false
-        val message = LocalInterBranchRouteCodecV1.signingMessage(auth)
-        val signature = signed.copySignatureBytes()
-        return try {
-            JvmP256Primitives.verify(expectedRootPublicKey, message, signature)
-        } finally {
-            message.fill(0)
-            signature.fill(0)
-        }
-    }
-
-    public fun verifyCommitSignature(
-        writerPublicKeyHex: String,
-        message: ByteArray,
-        signatureHex: String,
-    ): Boolean {
-        if (writerPublicKeyHex.length != 130 || signatureHex.length != 128) return false
-        return try {
-            requireInterBranchCommitSigningMessage(message)
-            val point = writerPublicKeyHex.hexToByteArray()
-            val signature = signatureHex.hexToByteArray()
-            try {
-                JvmP256Primitives.verify(point, message, signature)
-            } finally {
-                point.fill(0)
-                signature.fill(0)
-            }
-        } catch (_: Throwable) {
-            false
-        }
-    }
-}
-
-public actual object InterBranchTransferSignatureVerifierV1 {
-    public actual fun verifyRouteAuthorization(
-        signed: SignedInterBranchRouteAuthorizationV1,
-        expectedRootPublicKey: ByteArray,
-        expectedRootId: DomainId,
-        expectedRootDocumentDigest: PayloadDigest,
-    ): Boolean = InterBranchTransferCryptoV1.verifyRouteAuthorization(
-        signed, expectedRootPublicKey, expectedRootId, expectedRootDocumentDigest,
-    )
-
-    public actual fun verifyCommitSignature(
-        writerPublicKeyHex: String,
-        message: ByteArray,
-        signatureHex: String,
-    ): Boolean = InterBranchTransferCryptoV1.verifyCommitSignature(writerPublicKeyHex, message, signatureHex)
-}
-
-/**
  * Windows/macOS company-authority issuer for additional-branch installations (serial >= 2) and
  * company-authorized inter-branch transfer routes over the seven-key V2 company container.
  * Uses the real company INSTALLATION head key and ROOT key with durable head throttling.

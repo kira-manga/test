@@ -193,29 +193,7 @@ public class LocalStockProductionAccess internal constructor(
             if (remaining.scaled == 0L) break
             val lotId = position.key.lotId
             if (lotId != null && lotId in unsafeLots) continue
-            val posKey = LocalStockRelationalProfileV2.positionKey(position.key)
-            var claimed = stockZeroQuantity(position.onHand)
-            access.range(StockQueryV2.PositionMembers(posKey.id)) { member ->
-                when (val body = member.body) {
-                    is StockRelationalBody.Allocation -> {
-                        val allocation = body.value
-                        localStockCheck(allocation.allocation.position == position.key)
-                        val reservation = (access.normal(LocalStockRelationalProfileV2.reservationKey(allocation.reservationId))?.body
-                            as? StockRelationalBody.Reservation) ?: inconsistentStock()
-                        localStockCheck(
-                            access.claim(LocalStockStoreProfile.reservationClaim(reservation.value.id)) == reservation.value.id &&
-                                access.claim(LocalStockStoreProfile.allocationClaim(allocation.allocation.allocationId)) == reservation.value.id &&
-                                allocation.allocation.allocationId == LocalStockRelationalProfileV2.allocationId(
-                                    reservation.allocationSetId, reservation.allocationSetRevision, allocation.allocation.lineId, position.key,
-                                ),
-                        )
-                        if (reservation.value.retainsStockClaim) claimed += allocation.allocation.quantity
-                    }
-                    is StockRelationalBody.Hold -> localStockCheck(body.value.hold.position == position.key)
-                    else -> inconsistentStock()
-                }
-            }
-            val freeScaled = position.onHand.scaled - claimed.scaled
+            val freeScaled = freePositionQuantity(position)
             if (freeScaled <= 0L) continue
             val takeScaled = minOf(remaining.scaled, freeScaled)
             val takeQty = Quantity(quantity.unitId, takeScaled, quantity.scale)
@@ -460,6 +438,7 @@ public class LocalStockProductionAccess internal constructor(
         sourceEventId: DomainId,
         sliceOwnerId: DomainId,
         allowLegacyUnfilteredLotOrSerial: Boolean = false,
+        currency: Currency = Currency.EGP,
     ): Money {
         localStockCheck(quantity.scaled > 0L)
         val expectedOwnership: StockOwnership = if (supplierOwnershipId == null) {
@@ -521,29 +500,7 @@ public class LocalStockProductionAccess internal constructor(
         val selectedMoves = mutableListOf<Pair<StockPosition, Quantity>>()
         for (position in candidates) {
             if (remaining.scaled == 0L) break
-            val posKey = LocalStockRelationalProfileV2.positionKey(position.key)
-            var claimed = stockZeroQuantity(position.onHand)
-            access.range(StockQueryV2.PositionMembers(posKey.id)) { member ->
-                when (val body = member.body) {
-                    is StockRelationalBody.Allocation -> {
-                        val allocation = body.value
-                        localStockCheck(allocation.allocation.position == position.key)
-                        val reservation = (access.normal(LocalStockRelationalProfileV2.reservationKey(allocation.reservationId))?.body
-                            as? StockRelationalBody.Reservation) ?: inconsistentStock()
-                        localStockCheck(
-                            access.claim(LocalStockStoreProfile.reservationClaim(reservation.value.id)) == reservation.value.id &&
-                                access.claim(LocalStockStoreProfile.allocationClaim(allocation.allocation.allocationId)) == reservation.value.id &&
-                                allocation.allocation.allocationId == LocalStockRelationalProfileV2.allocationId(
-                                    reservation.allocationSetId, reservation.allocationSetRevision, allocation.allocation.lineId, position.key,
-                                ),
-                        )
-                        if (reservation.value.retainsStockClaim) claimed += allocation.allocation.quantity
-                    }
-                    is StockRelationalBody.Hold -> localStockCheck(body.value.hold.position == position.key)
-                    else -> inconsistentStock()
-                }
-            }
-            val freeScaled = position.onHand.scaled - claimed.scaled
+            val freeScaled = freePositionQuantity(position)
             if (freeScaled <= 0L) continue
             val takeScaled = minOf(remaining.scaled, freeScaled)
             val takeQty = Quantity(quantity.unitId, takeScaled, quantity.scale)
@@ -562,7 +519,7 @@ public class LocalStockProductionAccess internal constructor(
 
         if (supplierOwnershipId != null) {
             // Rejected supplier-owned custody: never touches company-owned valuation pool.
-            return Money(Currency.EGP, 0L)
+            return Money(currency, 0L)
         }
 
         val poolAggregateKey = LocalStockRelationalProfileV2.poolKey(companyPoolKey)
@@ -613,6 +570,32 @@ public class LocalStockProductionAccess internal constructor(
         records[outEventKey] = outEvent
         records[outSliceKey] = outSlice
         return carryingCost
+    }
+
+    private suspend fun freePositionQuantity(position: StockPosition): Long {
+        val posKey = LocalStockRelationalProfileV2.positionKey(position.key)
+        var claimed = stockZeroQuantity(position.onHand)
+        access.range(StockQueryV2.PositionMembers(posKey.id)) { member ->
+            when (val body = member.body) {
+                is StockRelationalBody.Allocation -> {
+                    val allocation = body.value
+                    localStockCheck(allocation.allocation.position == position.key)
+                    val reservation = (access.normal(LocalStockRelationalProfileV2.reservationKey(allocation.reservationId))?.body
+                        as? StockRelationalBody.Reservation) ?: inconsistentStock()
+                    localStockCheck(
+                        access.claim(LocalStockStoreProfile.reservationClaim(reservation.value.id)) == reservation.value.id &&
+                            access.claim(LocalStockStoreProfile.allocationClaim(allocation.allocation.allocationId)) == reservation.value.id &&
+                            allocation.allocation.allocationId == LocalStockRelationalProfileV2.allocationId(
+                                reservation.allocationSetId, reservation.allocationSetRevision, allocation.allocation.lineId, position.key,
+                            ),
+                    )
+                    if (reservation.value.retainsStockClaim) claimed += allocation.allocation.quantity
+                }
+                is StockRelationalBody.Hold -> localStockCheck(body.value.hold.position == position.key)
+                else -> inconsistentStock()
+            }
+        }
+        return position.onHand.scaled - claimed.scaled
     }
 
     /**
@@ -1332,7 +1315,8 @@ internal suspend fun requireProductionBatchPlan(
     expectedCommand: CommandKey = LocalStockRelationalProfileV2.PRODUCTION_COMMAND,
 ): UtcInstant? {
     localStockCheck(original.identity.producer.command == expectedCommand)
-    val builder = LocalStockProductionAccess(RetainedProductionReceiptAccess(stock))
+    val observedSources = HashSet<StreamedSourceObservationV2>()
+    val builder = LocalStockProductionAccess(RetainedProductionReceiptAccess(stock) { observedSources += it })
     val applied = plan(builder) as? LocalStockProductionPlanOutcome.Apply ?: inconsistentStock()
     val companion = applied.companion
     val deadline = builder.deadline
@@ -1424,10 +1408,7 @@ internal suspend fun requireProductionBatchPlan(
             productionEffects == 1L,
     )
 
-    // Ensure every retained source observation was genuinely consumed by the planner.
-    val observedSources = mutableSetOf<StreamedSourceObservationV2>()
-    val checkBuilder = LocalStockProductionAccess(RetainedProductionReceiptAccess(stock) { observedSources += it })
-    plan(checkBuilder)
+    // Ensure every retained source observation was genuinely consumed by the planner (single pass).
     original.frames { frame ->
         val actual = (frame as? RetainedCommandFrameV2.Source)?.value ?: return@frames
         localStockCheck(actual in observedSources, LocalStockFailure.STORAGE_INCONSISTENT)

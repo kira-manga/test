@@ -171,11 +171,14 @@ internal fun LazyListScope.catalogPublicationItems(
     val catalogGw = controller.companyCatalogGateway
     val canAuthorCatalog = catalogGw.configured &&
         (runtimePresentation.display?.uiHints?.canAuthorCatalog ?: true)
+    val foodWorkflowEnabled = runtimePresentation.display?.uiHints?.allowedWorkflows?.contains(
+        com.ukkera.pos.app.LocalWorkflow.FOOD,
+    ) != false
     val availableSections = CatalogAvailableSections(
         canAuthorCatalog = canAuthorCatalog,
         showDetailedForm = canAuthorCatalog,
         showPricePolicy = canAuthorCatalog && catalogGw.pricePolicies.configured,
-        showFoodConfig = canAuthorCatalog && catalogGw.foodConfiguration.configured,
+        showFoodConfig = canAuthorCatalog && catalogGw.foodConfiguration.configured && foodWorkflowEnabled,
         showReturnRights = canAuthorCatalog && catalogGw.returnRights.configured,
         showCatalogRelease = canAuthorCatalog && catalogGw.releases.configured,
         showSerialRegistration = canAuthorCatalog && catalogGw.serialRegistrations.configured,

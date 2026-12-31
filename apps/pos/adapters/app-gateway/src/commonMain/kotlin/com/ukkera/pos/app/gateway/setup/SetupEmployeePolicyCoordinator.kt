@@ -135,7 +135,12 @@ internal class SetupEmployeePolicyCoordinator(private val host: SetupCoordinator
         }
     }
 
-    fun approveEmployeePolicy(reviewId: DomainId, headSecret: CharArray) {
+    fun approveEmployeePolicy(
+        reviewId: DomainId,
+        headSecret: CharArray,
+        managerAuthGate: SetupManagerAuthGate? = null,
+    ) {
+        var handedToOperation = false
         try {
             host.start(LocalSetupWork.APPROVING_EMPLOYEE_POLICY, setOf(LocalSetupPhase.EMPLOYEE_POLICY)) {
                 val target = requirePolicyTarget()
@@ -151,7 +156,8 @@ internal class SetupEmployeePolicyCoordinator(private val host: SetupCoordinator
                 require(headSecret.size in 12..256)
                 val head = headSecret.copyOf()
                 try {
-                    setupOperation(clear = { head.fill('\u0000') }) {
+                    setupOperation(clear = { head.fill('\u0000'); managerAuthGate?.clear() }) {
+                        if (managerAuthGate != null && !managerAuthGate.verify()) return@setupOperation
                         val originals = policyOriginals(target, client) ?: return@setupOperation
                         val reference = policyReference(original, originals)
                         requireOriginal(reference?.phase == LocalEmployeePolicyActivationPhase.PREPARED)
@@ -182,10 +188,13 @@ internal class SetupEmployeePolicyCoordinator(private val host: SetupCoordinator
                             }
                             is LocalCompanyAuthorityResult.Unavailable -> if (policyOwnerCurrent(target, client)) policyAuthorityFailure(result)
                         }
-                    }
+                    }.also { handedToOperation = true }
                 } catch (failure: Throwable) { head.fill('\u0000'); throw failure }
             }
-        } finally { headSecret.fill('\u0000') }
+        } finally {
+            headSecret.fill('\u0000')
+            if (!handedToOperation) managerAuthGate?.clear()
+        }
     }
 
     fun activateApprovedEmployeePolicy(reviewId: DomainId) {

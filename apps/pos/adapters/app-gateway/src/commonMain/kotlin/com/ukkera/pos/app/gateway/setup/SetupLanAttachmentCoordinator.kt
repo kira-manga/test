@@ -334,37 +334,54 @@ internal class SetupLanAttachmentCoordinator(private val host: SetupCoordinatorH
      * coordinator gate and immediately initiates automatic recovery when dropped or offline,
      * bypassing any background exponential backoff wait. */
     fun probeLanClientLiveness() {
-        val candidate = withSetupLock(host.gate) {
+        val launched = withSetupLock(host.gate) {
             val attachment = host.lanAttachment as? LanClient ?: return@withSetupLock null
             if (!lanClientRetainedLocked(attachment) || !attachment.captured || host.activeWork) return@withSetupLock null
             if (attachment.status !in setOf(LocalSetupLanStatus.CONNECTED, LocalSetupLanStatus.UNAVAILABLE)) return@withSetupLock null
             if (attachment.authenticationDenialFailure != null) return@withSetupLock null
-            attachment to attachment.status
-        } ?: return
-        val (attachment, observedStatus) = candidate
-        attachment.retainedScope.launch {
-            if (observedStatus == LocalSetupLanStatus.CONNECTED) {
-                val connected = runCatching { attachment.value.transportConnectedNow() }
-                    .onFailure { if (it is CancellationException) throw it }
-                    .getOrNull()
-                if (connected == false) {
-                    PosDiag.warn("setup.lan_client", "foreground_probe_detected_disconnect")
-                    lanObservationFailed(attachment)
-                    recoverLanClient(automatic = true, replacementInput = null, replacementEndpoint = null)
-                }
-            } else if (observedStatus == LocalSetupLanStatus.UNAVAILABLE) {
-                val canRecoverNow = withSetupLock(host.gate) {
-                    lanClientRetainedLocked(attachment) && !host.activeWork &&
-                        attachment.status == LocalSetupLanStatus.UNAVAILABLE &&
-                        !attachment.networkReselectionRequired &&
-                        attachment.authenticationDenialFailure == null
-                }
-                if (canRecoverNow) {
-                    PosDiag.info("setup.lan_client", "foreground_probe_trigger_recover")
-                    recoverLanClient(automatic = true, replacementInput = null, replacementEndpoint = null)
+            if (attachment.livenessProbeJob?.isActive == true) return@withSetupLock null
+            val observedStatus = attachment.status
+            lateinit var probeJob: Job
+            probeJob = attachment.retainedScope.launch(start = CoroutineStart.LAZY) {
+                try {
+                    if (observedStatus == LocalSetupLanStatus.CONNECTED) {
+                        val connected = runCatching { attachment.value.transportConnectedNow() }
+                            .onFailure { if (it is CancellationException) throw it }
+                            .getOrNull()
+                        if (connected == false) {
+                            val stillConnectedAndIdle = withSetupLock(host.gate) {
+                                lanClientRetainedLocked(attachment) && !host.activeWork &&
+                                    attachment.status == LocalSetupLanStatus.CONNECTED &&
+                                    attachment.authenticationDenialFailure == null
+                            }
+                            if (stillConnectedAndIdle) {
+                                PosDiag.warn("setup.lan_client", "foreground_probe_detected_disconnect")
+                                lanObservationFailed(attachment)
+                                recoverLanClient(automatic = true, replacementInput = null, replacementEndpoint = null)
+                            }
+                        }
+                    } else if (observedStatus == LocalSetupLanStatus.UNAVAILABLE) {
+                        val canRecoverNow = withSetupLock(host.gate) {
+                            lanClientRetainedLocked(attachment) && !host.activeWork &&
+                                attachment.status == LocalSetupLanStatus.UNAVAILABLE &&
+                                !attachment.networkReselectionRequired &&
+                                attachment.authenticationDenialFailure == null
+                        }
+                        if (canRecoverNow) {
+                            PosDiag.info("setup.lan_client", "foreground_probe_trigger_recover")
+                            recoverLanClient(automatic = true, replacementInput = null, replacementEndpoint = null)
+                        }
+                    }
+                } finally {
+                    withSetupLock(host.gate) {
+                        if (attachment.livenessProbeJob === probeJob) attachment.livenessProbeJob = null
+                    }
                 }
             }
+            attachment.livenessProbeJob = probeJob
+            probeJob
         }
+        launched?.start()
     }
 
     private fun LocalSetupLanSettings.matchesObservedNetwork(observed: List<LocalSetupLanNetwork>): Boolean =
@@ -839,6 +856,7 @@ internal class SetupLanAttachmentCoordinator(private val host: SetupCoordinatorH
             attachment.closeResult = outcome // A failed/unknown exact close is never rearmed.
             if (attachment is LanClient) {
                 withdrawLanAuthenticationLocked(attachment)
+                attachment.livenessProbeJob?.cancel(); attachment.livenessProbeJob = null
                 attachment.discoveryActive = false; attachment.discoveredMasters = emptyList()
                 host.selfRegistration.clearClientStateLocked()
             }

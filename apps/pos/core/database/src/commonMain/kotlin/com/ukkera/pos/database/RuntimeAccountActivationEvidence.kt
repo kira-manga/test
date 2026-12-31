@@ -21,7 +21,7 @@ internal data class RuntimeAccountActivationTargetV1(
             command.expectedCredentialRevision == credentialRevision && command.expectedRevision.value < Long.MAX_VALUE - 1L &&
             credentialRevision.value < Long.MAX_VALUE && accountGeneration.value in 0L until Long.MAX_VALUE - 1L)
         checkNotNull(command.activationRevisions)
-        require(command.targetId != authorization.actorId && command.expectedCredentialRevision == credentialRevision)
+        require(command.targetId != authorization.actorId)
     }
 
     override fun toString(): String = "RuntimeAccountActivationTargetV1([REDACTED])"
@@ -105,7 +105,7 @@ internal class RuntimeAccountActivationCapture private constructor(
                 configuration.scope != before.scope || configuration.actorId != before.actorId ||
                 configuration.revision != expected.configuration) return null
             if (command.action != LocalAdministrationAction.ACTIVATE_ACCOUNT || command.sessionId != null ||
-                command.expectedCredentialRevision != targetBefore.credentialRevision || before.scope != principal.scope || before.actorId != command.targetId ||
+                before.scope != principal.scope || before.actorId != command.targetId ||
                 targetBefore.credential != null || targetBefore.credentialRevision.value >= Long.MAX_VALUE ||
                 before.revision != command.expectedRevision || before.revision.value >= Long.MAX_VALUE - 1L ||
                 before.generation.value >= Long.MAX_VALUE - 1L || before.sessions.any {

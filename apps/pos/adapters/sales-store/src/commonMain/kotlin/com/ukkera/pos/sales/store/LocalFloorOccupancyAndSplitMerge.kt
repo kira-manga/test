@@ -924,8 +924,9 @@ internal suspend fun planFloorTableOps(
                     targetTotal += quote.payable
                 } else {
                     // Split batch into kept (on sourceOrderId) and moved (fresh targetBatchId on targetOrderId).
-                    val keptLineIds = quote.lines.filter { it.portionId !in moveSet }.map { it.lineId }.toSet()
-                    val movedLineIds = quote.lines.filter { it.portionId in moveSet }.map { it.lineId }.toSet()
+                    val batchMoveSet = movedIds.toSet()
+                    val keptLineIds = quote.lines.filter { it.portionId !in batchMoveSet }.map { it.lineId }.toSet()
+                    val movedLineIds = quote.lines.filter { it.portionId in batchMoveSet }.map { it.lineId }.toSet()
                     if ((keptLineIds intersect movedLineIds).isNotEmpty()) {
                         return refuse(LocalFloorTableOpsRefusalV1.INCOMPATIBLE_CHECKS)
                     }
@@ -938,12 +939,12 @@ internal suspend fun planFloorTableOps(
                     if (access.readFood(LocalFoodProfileV1.PRICE_BATCH, movedBatchId) != null) {
                         return refuse(LocalFloorTableOpsRefusalV1.TARGET_CHECK_ALREADY_EXISTS)
                     }
-                    val splitPair = StoredPricingSnapshotCodec.splitByPortions(quote, moveSet, movedBatchId)
+                    val splitPair = StoredPricingSnapshotCodec.splitByPortions(quote, batchMoveSet, movedBatchId)
                         ?: return refuse(LocalFloorTableOpsRefusalV1.INCOMPATIBLE_CHECKS)
                     val (keptQuote, movedQuote) = splitPair
                     check(keptQuote.payable + movedQuote.payable == quote.payable)
-                    val keptSources = batchBody.sources.filterNot { it.portionId in moveSet }
-                    val movedSources = batchBody.sources.filter { it.portionId in moveSet }
+                    val keptSources = batchBody.sources.filterNot { it.portionId in batchMoveSet }
+                    val movedSources = batchBody.sources.filter { it.portionId in batchMoveSet }
 
                     writes += foodWritePlan(
                         scope, operationId, LocalFoodProfileV1.PRICE_BATCH, bid,

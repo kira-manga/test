@@ -1,12 +1,9 @@
 package com.ukkera.pos.rpc
 
-import com.ukkera.pos.security.LocalMasterSdkOriginal
 import com.ukkera.pos.database.LocalMasterRpcPeerRegistration
 import com.ukkera.pos.database.LocalMasterRpcTrustSetChanged
 import com.ukkera.pos.diagnostics.PosDiag
-import dev.p2pkit.rpc.RpcTrustPurpose
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.delay
+import com.ukkera.pos.security.LocalMasterSdkOriginal
 import dev.p2pkit.rpc.RpcEndpoint
 import dev.p2pkit.rpc.RpcLocalIdentity
 import dev.p2pkit.rpc.RpcPlatform
@@ -21,20 +18,15 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.selects.onTimeout
-import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 
 /** Native operational yield and same-Master trust only; no capture or custody-close API. */
 internal interface LocalRpcOriginalHostSource {
@@ -275,148 +267,62 @@ internal class LocalRpcOriginalHostOwner(
 
     /** Complete current native census only; no SDK pairing approval or remembered positive grant. */
     private suspend fun refreshOwnedTrust() {
-        try {
-            // Actual table invalidations are wake-up hints only. The complete current
-            // native/protected census decides membership after every notification.
-            val changes = gate.withLock { retainedTrust as? LocalRpcTrustStore } ?: return
-            val wakeups = Channel<Unit>(Channel.CONFLATED)
-            val collector = scope.launch {
-                try {
-                    changes.hostClientInvalidations.collect {
-                        wakeups.trySend(Unit)
-                    }
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (failure: Throwable) {
-                    PosDiag.warn(
-                        component = "rpc.host",
-                        event = "trust_invalidation_collector_error",
-                        error = failure,
-                    )
-                    wakeups.close(failure)
-                } finally {
-                    wakeups.close()
+        // Actual table invalidations are wake-up hints only. The complete current
+        // native/protected census decides membership after every notification.
+        val changes = gate.withLock { retainedTrust as? LocalRpcTrustStore } ?: return
+        LocalRpcTrustRefreshLoop.run(
+            scope = scope,
+            invalidations = changes.hostClientInvalidations,
+            diagComponent = "rpc.host",
+            retryEventName = "trust_refresh_transient_error",
+            livenessIntervalMs = 2_000L,
+            onLivenessTick = {
+                val (stillReadyPhase, stillOperational) = gate.withLock {
+                    val phaseReady = state.value == LocalRpcFactoryPhase.READY
+                    val op = parent.isActive && source.isCurrent() &&
+                        phaseReady &&
+                        factory?.phase?.value == LocalRpcFactoryPhase.READY
+                    phaseReady to op
                 }
-            }
-            try {
-                while (true) {
-                    // Periodic liveness check prevents a zombie RpcHost listener from staying open
-                    // if the underlying Master retires or enters an unoperational state (#882).
-                    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
-                    val received = select {
-                        wakeups.onReceiveCatching { it }
-                        onTimeout(2_000L) { null }
+                when {
+                    !stillReadyPhase -> LocalRpcTrustRefreshLoop.LivenessOutcome.STOP
+                    !stillOperational -> LocalRpcTrustRefreshLoop.LivenessOutcome.FAIL_RETIRE
+                    else -> LocalRpcTrustRefreshLoop.LivenessOutcome.CONTINUE
+                }
+            },
+            shouldRetryOnError = {
+                gate.withLock {
+                    parent.isActive && source.isCurrent() &&
+                        state.value == LocalRpcFactoryPhase.READY &&
+                        factory?.phase?.value == LocalRpcFactoryPhase.READY
+                }
+            },
+            reload = {
+                roleGate.withLock {
+                    val (retainedFactory, original) = gate.withLock {
+                        requireReady()
+                        checkNotNull(factory) to checkNotNull(originalData.value)
                     }
-                    if (received == null) {
-                        val (stillReadyPhase, stillOperational) = gate.withLock {
-                            val phaseReady = state.value == LocalRpcFactoryPhase.READY
-                            val op = parent.isActive && source.isCurrent() &&
-                                phaseReady &&
-                                factory?.phase?.value == LocalRpcFactoryPhase.READY
-                            phaseReady to op
-                        }
-                        if (!stillReadyPhase) break
-                        if (!stillOperational) {
-                            PosDiag.warn(
-                                component = "rpc.host",
-                                event = "host_source_no_longer_current_closing",
-                            )
-                            throw IllegalStateException("Original RPC Host source is no longer current")
-                        }
-                        continue
-                    }
-                    if (received.isClosed) {
-                        received.exceptionOrNull()?.let { throw it }
-                        break
-                    }
-                    var attempt = 0
-                    while (true) {
-                        val reloaded = try {
-                            roleGate.withLock {
-                                val (retainedFactory, original) = gate.withLock {
-                                    requireReady()
-                                    checkNotNull(factory) to checkNotNull(originalData.value)
-                                }
-                                val before = retainedFactory.servingTrustSnapshot()
-                                retainedFactory.reloadServingHostTrust()
-                                val loadedAfter = retainedFactory.servingTrustSnapshot()
-                                if (loadedAfter != before) {
-                                    PosDiag.info(
-                                        component = "rpc.host",
-                                        event = "trust_reloaded",
-                                        fields = mapOf(
-                                            "peerCount" to loadedAfter.size.toString(),
-                                            "loadedCount" to loadedAfter.size.toString(),
-                                            "hostFpPrefix" to original.fingerprint.value.take(12),
-                                            "peersPrefix" to loadedAfter.joinToString(",") { it.value.take(12) },
-                                            "appId" to original.appId.value,
-                                        ),
-                                    )
-                                }
-                            }
-                            true
-                        } catch (cancelled: CancellationException) {
-                            throw cancelled
-                        } catch (failure: Throwable) {
-                            val stillReady = gate.withLock {
-                                parent.isActive && source.isCurrent() &&
-                                    state.value == LocalRpcFactoryPhase.READY &&
-                                    factory?.phase?.value == LocalRpcFactoryPhase.READY
-                            }
-                            if (!stillReady) throw failure
-                            attempt++
-                            val backoffMs = trustRefreshBackoffMillis(attempt)
-                            PosDiag.warn(
-                                component = "rpc.host",
-                                event = "trust_refresh_transient_error",
-                                fields = mapOf(
-                                    "attempt" to attempt.toString(),
-                                    "nextDelayMs" to backoffMs.toString(),
-                                ),
-                                error = failure,
-                            )
-                            false
-                        }
-                        if (reloaded) break
-                        // Bounded convergence backoff (immediate burst retries, then 5s -> 15s -> 30s)
-                        // so revoked peers cannot remain trusted indefinitely after transient errors.
-                        // Wakes immediately on a newer invalidation or host close cancellation.
-                        val backoffMs = trustRefreshBackoffMillis(attempt)
-                        val wakeupResult = withTimeoutOrNull(backoffMs) {
-                            wakeups.receiveCatching()
-                        }
-                        if (wakeupResult != null) {
-                            if (wakeupResult.isClosed) {
-                                wakeupResult.exceptionOrNull()?.let { throw it }
-                                break
-                            } else {
-                                attempt = 0
-                            }
-                        }
+                    val before = retainedFactory.servingTrustSnapshot()
+                    retainedFactory.reloadServingHostTrust()
+                    val loadedAfter = retainedFactory.servingTrustSnapshot()
+                    if (loadedAfter != before) {
+                        PosDiag.info(
+                            component = "rpc.host",
+                            event = "trust_reloaded",
+                            fields = mapOf(
+                                "peerCount" to loadedAfter.size.toString(),
+                                "loadedCount" to loadedAfter.size.toString(),
+                                "hostFpPrefix" to original.fingerprint.value.take(12),
+                                "peersPrefix" to loadedAfter.joinToString(",") { it.value.take(12) },
+                                "appId" to original.appId.value,
+                            ),
+                        )
                     }
                 }
-            } finally {
-                withContext(NonCancellable) {
-                    collector.cancelAndJoin()
-                }
-            }
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (failure: Throwable) {
-            PosDiag.error(
-                component = "rpc.host",
-                event = "trust_refresh_fatal_retire",
-                error = failure,
-            )
-            withContext(NonCancellable) { retireFailedOperation() }
-        }
-    }
-
-    private fun trustRefreshBackoffMillis(attempt: Int): Long = when {
-        attempt < MAXIMUM_TRUST_REFRESH_BURST_RETRIES -> 500L * attempt
-        attempt == MAXIMUM_TRUST_REFRESH_BURST_RETRIES -> 5_000L
-        attempt == MAXIMUM_TRUST_REFRESH_BURST_RETRIES + 1 -> 15_000L
-        else -> 30_000L
+            },
+            onFatalRetire = { retireFailedOperation() },
+        )
     }
 
     /** Startup-only recovery, before a first listener has been published. Running
@@ -536,7 +442,6 @@ internal class LocalRpcOriginalHostOwner(
 
     companion object {
         private const val MAXIMUM_TRUST_RECONSTRUCTIONS = 4
-        private const val MAXIMUM_TRUST_REFRESH_BURST_RETRIES = 3
         fun retentionLifetime(applicationScope: CoroutineScope): Job =
             requireNotNull(applicationScope.coroutineContext[Job]) { "A retained application lifetime is required" }
                 .also { require(it.isActive) { "The application lifetime is inactive" } }

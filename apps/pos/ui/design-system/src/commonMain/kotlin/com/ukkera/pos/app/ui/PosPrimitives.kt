@@ -18,11 +18,14 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -40,14 +43,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
@@ -666,17 +672,74 @@ public fun PosTextField(
     modifier: Modifier = Modifier,
     keyboard: KeyboardType = KeyboardType.Text,
     enabled: Boolean = true,
+    singleLine: Boolean = true,
+    maxLength: Int? = null,
+    isError: Boolean = false,
+    placeholder: String? = null,
+    supportingText: String? = null,
+    ltr: Boolean = false,
+    imeAction: ImeAction = ImeAction.Default,
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
 ) {
+    val tokens = LocalUkkeraTokens.current
     OutlinedTextField(
         value = value,
-        onValueChange = onChange,
+        onValueChange = { next ->
+            if (maxLength == null || next.length <= maxLength) onChange(next)
+        },
         label = { Text(label) },
+        placeholder = placeholder?.let { { Text(it, color = tokens.text.muted) } },
+        supportingText = supportingText?.let {
+            { Text(it, color = if (isError) tokens.status.danger.text else tokens.text.secondary) }
+        },
+        isError = isError,
         enabled = enabled,
-        singleLine = true,
+        singleLine = singleLine,
+        textStyle = if (ltr) {
+            MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr)
+        } else {
+            MaterialTheme.typography.bodyLarge
+        },
         shape = RoundedCornerShape(12.dp),
         modifier = modifier.fillMaxWidth(),
-        keyboardOptions = KeyboardOptions(keyboardType = keyboard),
+        keyboardOptions = KeyboardOptions(keyboardType = keyboard, imeAction = imeAction),
+        keyboardActions = keyboardActions,
     )
+}
+
+/** Accessible full-width checkbox row with 48dp touch target and shared visual alignment. */
+@Composable
+public fun PosCheckboxRow(
+    label: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    val tokens = LocalUkkeraTokens.current
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .touchTarget()
+            .clip(RoundedCornerShape(10.dp))
+            .toggleable(
+                value = checked,
+                enabled = enabled,
+                role = Role.Checkbox,
+                onValueChange = onCheckedChange,
+            )
+            .padding(vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Checkbox(checked = checked, onCheckedChange = null, enabled = enabled)
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (enabled) tokens.text.primary else tokens.text.disabled,
+            modifier = Modifier.weight(1f),
+        )
+    }
 }
 
 @Composable

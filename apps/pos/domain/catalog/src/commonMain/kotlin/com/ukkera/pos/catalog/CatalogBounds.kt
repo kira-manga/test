@@ -2,6 +2,7 @@ package com.ukkera.pos.catalog
 
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Revision
+import com.ukkera.pos.types.frozenList
 
 /**
  * Configurable engineering admission limits, NOT company monetary/quantity policy. A trusted
@@ -30,11 +31,5 @@ public enum class CatalogStatus { ACTIVE, ARCHIVED }
 
 internal fun <T> frozen(values: Collection<T>, maximum: Int, label: String): List<T> {
     require(values.size <= maximum) { "$label exceeds engineering capacity $maximum" }
-    return FrozenList(values.toList())
-}
-
-/** No mutable backing/iterator is exposed, including through a JVM mutable-list cast. */
-private class FrozenList<T>(private val values: List<T>) : AbstractList<T>() {
-    override val size: Int get() = values.size
-    override fun get(index: Int): T = values[index]
+    return frozenList(values)
 }

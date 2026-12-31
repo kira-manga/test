@@ -1,15 +1,12 @@
 package com.ukkera.pos.app.files
 
+import com.ukkera.pos.app.LocalNativePurchasingDocumentFiles
 import com.ukkera.pos.app.LocalPurchasingDocumentFileDestination
 import com.ukkera.pos.app.LocalPurchasingDocumentFileDestinationSelection
-import com.ukkera.pos.app.LocalPurchasingDocumentFileIoResult
 import com.ukkera.pos.app.LocalPurchasingDocumentFileProblem
 import com.ukkera.pos.app.LocalPurchasingDocumentFileSelection
-import com.ukkera.pos.app.LocalNativePurchasingDocumentFiles
 import com.ukkera.pos.app.LocalPurchasingDocumentNativeCleanup
-import com.ukkera.pos.app.MAX_LOCAL_PURCHASING_DOCUMENT_FILE_BYTES
 import com.ukkera.pos.app.localPurchasingDocumentMediaMatches
-import com.ukkera.pos.app.validLocalPurchasingDocumentFileName
 import com.ukkera.pos.security.PurchasingEvidenceMediaV1
 import java.awt.Dialog
 import java.awt.EventQueue
@@ -34,15 +31,13 @@ import kotlin.coroutines.resume
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 
 /** Native desktop document selection. No cached source, persisted permission or media rewrite.
  * Output is created exclusively: selecting an existing file never truncates it. */
@@ -93,19 +88,21 @@ class DesktopLocalPurchasingDocumentFiles : LocalNativePurchasingDocumentFiles, 
         }
     }
 
-    private fun invalidate(value: Host, end: Boolean = false) {
+    private fun invalidate(value: Host, end: Boolean = false, launchDestinationAborts: Boolean = true) {
         value.visible.set(false)
         value.generation.set(Any())
         if (end) { value.alive.set(false); host.compareAndSet(value, null) }
         EventQueue.invokeLater {
             dialog.get()?.takeIf { it.host === value }?.let(::disposePicker)
         }
-        destinations.filter { it.choice.host === value }.forEach { cleanup.launch { it.abort() } }
+        if (launchDestinationAborts) {
+            destinations.filter { it.choice.host === value }.forEach { cleanup.launch { it.abort() } }
+        }
     }
 
     private fun current(choice: Choice, access: () -> Boolean): Boolean = bound &&
         host.get() === choice.host && choice.host.alive.get() && choice.host.visible.get() &&
-        choice.host.generation.get() === choice.generation && safeCurrent(access)
+        choice.host.generation.get() === choice.generation && safePurchasingDocumentCurrent(access)
 
     private fun disposePicker(picker: Picker): Boolean = try {
         picker.dialog.dispose()
@@ -140,8 +137,8 @@ class DesktopLocalPurchasingDocumentFiles : LocalNativePurchasingDocumentFiles, 
                 var picker: Picker? = null
                 try {
                     if (!continuation.isActive) return@invokeLater
-                    if (captured == null || generation == null || !bound || !safeCurrent(access)) {
-                        continuation.resumeWith(Result.failure(DocumentFailure(LocalPurchasingDocumentFileProblem.NOT_BOUND)))
+                    if (captured == null || generation == null || !bound || !safePurchasingDocumentCurrent(access)) {
+                        continuation.resumeWith(Result.failure(LocalPurchasingDocumentFailure(LocalPurchasingDocumentFileProblem.NOT_BOUND)))
                         return@invokeLater
                     }
                     val title = if (save) "Save original document / حفظ المستند الأصلي" else "Open original document / فتح المستند الأصلي"
@@ -149,11 +146,11 @@ class DesktopLocalPurchasingDocumentFiles : LocalNativePurchasingDocumentFiles, 
                     chooser = when (val window = captured.window) {
                         is Frame -> FileDialog(window, title, mode)
                         is Dialog -> FileDialog(window, title, mode)
-                        else -> throw DocumentFailure(LocalPurchasingDocumentFileProblem.NOT_BOUND)
+                        else -> purchasingDocumentFailure(LocalPurchasingDocumentFileProblem.NOT_BOUND)
                     }
                     picker = Picker(captured, chooser, lease)
                     owned.set(picker)
-                    if (!dialog.compareAndSet(null, picker)) throw DocumentFailure(LocalPurchasingDocumentFileProblem.BUSY)
+                    if (!dialog.compareAndSet(null, picker)) purchasingDocumentFailure(LocalPurchasingDocumentFileProblem.BUSY)
                     chooser.isMultipleMode = false
                     if (name != null) chooser.file = name
                     chooser.isVisible = true
@@ -163,7 +160,7 @@ class DesktopLocalPurchasingDocumentFiles : LocalNativePurchasingDocumentFiles, 
                         Choice(Path.of(directory).resolve(file).toAbsolutePath().normalize(), captured, generation) else null
                     if (continuation.isActive) {
                         if (choice != null && !current(choice, access))
-                            continuation.resumeWith(Result.failure(DocumentFailure(LocalPurchasingDocumentFileProblem.ACCESS_CHANGED)))
+                            continuation.resumeWith(Result.failure(LocalPurchasingDocumentFailure(LocalPurchasingDocumentFileProblem.ACCESS_CHANGED)))
                         else continuation.resume(choice)
                     }
                 } catch (failure: Exception) {
@@ -186,20 +183,24 @@ class DesktopLocalPurchasingDocumentFiles : LocalNativePurchasingDocumentFiles, 
         var delivered = false
         try {
             val choice = choose(false, null, isCurrent) ?: return LocalPurchasingDocumentFileSelection.Cancelled
+            val fileName = choice.path.fileName?.toString().orEmpty()
+            if (!validStrictPurchasingDocumentFileName(fileName)) {
+                purchasingDocumentFailure(LocalPurchasingDocumentFileProblem.INVALID_FILE_NAME)
+            }
             val result = withContext(Dispatchers.IO) {
                 val bytes = readBounded(choice.path, ::retainCleanupFailure) { checkCurrent(choice, isCurrent) }
                 try {
                     val media = PurchasingEvidenceMediaV1.entries.firstOrNull { localPurchasingDocumentMediaMatches(it, bytes) }
-                        ?: throw DocumentFailure(LocalPurchasingDocumentFileProblem.UNSUPPORTED_MEDIA)
+                        ?: purchasingDocumentFailure(LocalPurchasingDocumentFileProblem.UNSUPPORTED_MEDIA)
                     checkCurrent(choice, isCurrent)
-                    LocalPurchasingDocumentFileSelection.Selected(bytes, choice.path.fileName.toString(), media)
+                    LocalPurchasingDocumentFileSelection.Selected(bytes, fileName, media)
                         .also { selected = it }
                 } finally { bytes.fill(0) }
             }
             delivered = true
             return result
         } catch (cancelled: CancellationException) { throw cancelled }
-        catch (failure: Exception) { return LocalPurchasingDocumentFileSelection.Unavailable(problem(failure)) }
+        catch (failure: Exception) { return LocalPurchasingDocumentFileSelection.Unavailable(desktopProblem(failure)) }
         finally { if (!delivered) selected?.destroy() }
     }
 
@@ -210,118 +211,77 @@ class DesktopLocalPurchasingDocumentFiles : LocalNativePurchasingDocumentFiles, 
     private suspend fun chooseNativeDestination(originalFileName: String, media: PurchasingEvidenceMediaV1,
         isCurrent: () -> Boolean): LocalPurchasingDocumentFileDestinationSelection {
         return try {
-            if (!validLocalPurchasingDocumentFileName(originalFileName))
-                throw DocumentFailure(LocalPurchasingDocumentFileProblem.INVALID_FILE_NAME)
+            if (!validStrictPurchasingDocumentFileName(originalFileName))
+                purchasingDocumentFailure(LocalPurchasingDocumentFileProblem.INVALID_FILE_NAME)
             val choice = choose(true, originalFileName, isCurrent)
                 ?: return LocalPurchasingDocumentFileDestinationSelection.Cancelled
-            if (!validLocalPurchasingDocumentFileName(choice.path.fileName.toString()))
-                throw DocumentFailure(LocalPurchasingDocumentFileProblem.INVALID_FILE_NAME)
+            val selectedName = choice.path.fileName?.toString().orEmpty()
+            if (!validStrictPurchasingDocumentFileName(selectedName))
+                purchasingDocumentFailure(LocalPurchasingDocumentFileProblem.INVALID_FILE_NAME)
             val destination = Destination(choice, media, isCurrent)
             destinations.add(destination)
             if (!current(choice, isCurrent)) {
                 destination.abort()
-                throw DocumentFailure(LocalPurchasingDocumentFileProblem.ACCESS_CHANGED)
+                purchasingDocumentFailure(LocalPurchasingDocumentFileProblem.ACCESS_CHANGED)
             }
             LocalPurchasingDocumentFileDestinationSelection.Chosen(destination)
         } catch (cancelled: CancellationException) { throw cancelled }
-        catch (failure: Exception) { LocalPurchasingDocumentFileDestinationSelection.Unavailable(problem(failure)) }
+        catch (failure: Exception) { LocalPurchasingDocumentFileDestinationSelection.Unavailable(desktopProblem(failure)) }
     }
 
     private fun checkCurrent(choice: Choice, access: () -> Boolean) {
-        if (!current(choice, access)) throw DocumentFailure(LocalPurchasingDocumentFileProblem.ACCESS_CHANGED)
+        if (!current(choice, access)) purchasingDocumentFailure(LocalPurchasingDocumentFileProblem.ACCESS_CHANGED)
     }
 
-    private inner class Destination(val choice: Choice, val media: PurchasingEvidenceMediaV1,
-        val ownerCurrent: () -> Boolean) : LocalPurchasingDocumentFileDestination {
-        val mutex = Mutex()
-        var expected: ByteArray? = null
-        var output: FileChannel? = null
-        var closeUnproved = false
-        var fileKey: Any? = null
-        var created = false
-        var attempted = false
-        var completed = false
-        var abortResult: LocalPurchasingDocumentFileIoResult? = null
-        var writeCurrent: (() -> Boolean)? = null
+    private inner class Destination(
+        val choice: Choice,
+        media: PurchasingEvidenceMediaV1,
+        private val ownerCurrent: () -> Boolean,
+    ) : LocalPurchasingDocumentDestinationBase(media, Dispatchers.IO) {
+        private var output: FileChannel? = null
+        private var closeUnproved = false
+        private var fileKey: Any? = null
+        private var created = false
 
         private fun requireCurrent() {
             checkCurrent(choice, ownerCurrent)
-            if (writeCurrent?.let(::safeCurrent) != true)
-                throw DocumentFailure(LocalPurchasingDocumentFileProblem.ACCESS_CHANGED)
+            if (writeCurrent?.let(::safePurchasingDocumentCurrent) != true)
+                purchasingDocumentFailure(LocalPurchasingDocumentFileProblem.ACCESS_CHANGED)
         }
 
-        override suspend fun write(bytes: ByteArray, isCurrent: () -> Boolean): LocalPurchasingDocumentFileIoResult {
-            var owned: ByteArray? = null
+        override suspend fun writeNativeLocked(original: ByteArray, isCurrent: () -> Boolean) {
+            requireCurrent()
+            // No replacement/truncation, even after a native chooser overwrite prompt.
+            output = FileChannel.open(choice.path, StandardOpenOption.WRITE, StandardOpenOption.CREATE_NEW, NOFOLLOW_LINKS)
+            created = true
+            fileKey = desktopFileIdentity(choice.path, attributes(choice.path))
+            val buffer = ByteBuffer.wrap(original)
+            while (buffer.hasRemaining()) {
+                currentCoroutineContext().ensureActive(); requireCurrent()
+                check(checkNotNull(output).write(buffer) > 0)
+            }
+            requireCurrent()
+        }
+
+        override suspend fun closeAndVerifyNativeLocked(expected: ByteArray) {
+            requireCurrent()
+            checkNotNull(output).force(true)
+            try { checkNotNull(output).close(); output = null }
+            catch (_: Exception) { closeUnproved = true; purchasingDocumentFailure(LocalPurchasingDocumentFileProblem.CLOSE_FAILED) }
+            requireCurrent()
+            check(desktopFileIdentity(choice.path, attributes(choice.path)) == fileKey)
+            val actual = readBounded(choice.path, ::retainCleanupFailure, ::requireCurrent)
             try {
-                if (bytes.size !in 1..MAX_LOCAL_PURCHASING_DOCUMENT_FILE_BYTES)
-                    throw DocumentFailure(if (bytes.isEmpty()) LocalPurchasingDocumentFileProblem.EMPTY_FILE else LocalPurchasingDocumentFileProblem.TOO_LARGE)
-                owned = bytes.copyOf()
-                return withContext(Dispatchers.IO) { mutex.withLock {
-                    if (attempted || completed || abortResult != null) return@withLock unavailable(LocalPurchasingDocumentFileProblem.ALREADY_USED)
-                    attempted = true
-                    writeCurrent = isCurrent
-                    try {
-                        requireCurrent()
-                        val original = checkNotNull(owned)
-                        if (!localPurchasingDocumentMediaMatches(media, original))
-                            throw DocumentFailure(LocalPurchasingDocumentFileProblem.UNSUPPORTED_MEDIA)
-                        // No replacement/truncation, even after a native chooser overwrite prompt.
-                        output = FileChannel.open(choice.path, StandardOpenOption.WRITE, StandardOpenOption.CREATE_NEW, NOFOLLOW_LINKS)
-                        created = true
-                        fileKey = desktopFileIdentity(choice.path, attributes(choice.path))
-                        val buffer = ByteBuffer.wrap(original)
-                        while (buffer.hasRemaining()) {
-                            currentCoroutineContext().ensureActive(); requireCurrent()
-                            check(checkNotNull(output).write(buffer) > 0)
-                        }
-                        requireCurrent()
-                        expected = original; owned = null
-                        LocalPurchasingDocumentFileIoResult.Succeeded
-                    } catch (failure: Exception) { failureAfterCleanup(failure) }
-                } }
-            } catch (cancelled: CancellationException) { abort(); throw cancelled }
-            catch (failure: Exception) { return unavailable(problem(failure)) }
-            finally { owned?.fill(0) }
+                if (!actual.contentEquals(expected))
+                    purchasingDocumentFailure(LocalPurchasingDocumentFileProblem.OUTPUT_MISMATCH)
+            } finally { actual.fill(0) }
+            requireCurrent()
         }
 
-        override suspend fun close(): LocalPurchasingDocumentFileIoResult = try {
-            withContext(Dispatchers.IO) { mutex.withLock {
-                if (completed || abortResult != null || expected == null) return@withLock unavailable(LocalPurchasingDocumentFileProblem.ALREADY_USED)
-                try {
-                    requireCurrent()
-                    checkNotNull(output).force(true)
-                    try { checkNotNull(output).close(); output = null }
-                    catch (_: Exception) { closeUnproved = true; throw DocumentFailure(LocalPurchasingDocumentFileProblem.CLOSE_FAILED) }
-                    requireCurrent()
-                    check(desktopFileIdentity(choice.path, attributes(choice.path)) == fileKey)
-                    val actual = readBounded(choice.path, ::retainCleanupFailure, ::requireCurrent)
-                    try {
-                        if (!actual.contentEquals(checkNotNull(expected)))
-                            throw DocumentFailure(LocalPurchasingDocumentFileProblem.OUTPUT_MISMATCH)
-                    } finally { actual.fill(0) }
-                    requireCurrent()
-                    expected?.fill(0); expected = null; writeCurrent = null; completed = true
-                    destinations.remove(this@Destination)
-                    LocalPurchasingDocumentFileIoResult.Succeeded
-                } catch (failure: Exception) { failureAfterCleanup(failure) }
-            } }
-        } catch (cancelled: CancellationException) { abort(); throw cancelled }
-
-        private fun failureAfterCleanup(failure: Exception): LocalPurchasingDocumentFileIoResult {
-            val clean = abortLocked()
-            if (failure is CancellationException) throw failure
-            return (clean as? LocalPurchasingDocumentFileIoResult.Unavailable) ?: unavailable(problem(failure))
-        }
-
-        override suspend fun abort(): LocalPurchasingDocumentFileIoResult = withContext(NonCancellable + Dispatchers.IO) {
-            mutex.withLock { if (completed) unavailable(LocalPurchasingDocumentFileProblem.ALREADY_USED) else abortResult?.takeIf { it == LocalPurchasingDocumentFileIoResult.Succeeded } ?: abortLocked() }
-        }
-
-        private fun abortLocked(): LocalPurchasingDocumentFileIoResult {
+        override fun abortNativeLocked(): Boolean {
             var confirmed = !closeUnproved
             if (!closeUnproved) try { output?.close(); output = null }
             catch (_: Exception) { closeUnproved = true; confirmed = false }
-            expected?.fill(0); expected = null; writeCurrent = null
             try {
                 if (created) {
                     check(fileKey != null && desktopFileIdentity(choice.path, attributes(choice.path)) == fileKey)
@@ -329,40 +289,64 @@ class DesktopLocalPurchasingDocumentFiles : LocalNativePurchasingDocumentFiles, 
                     created = false
                 }
             } catch (_: Exception) { confirmed = false }
-            if (confirmed) nativeCleanup.resolved(this) else retainCleanupFailure(this)
-            if (confirmed) destinations.remove(this@Destination)
-            return (if (confirmed) LocalPurchasingDocumentFileIoResult.Succeeded
-                else unavailable(LocalPurchasingDocumentFileProblem.CLEANUP_FAILED)).also { abortResult = it }
+            return confirmed
         }
+
+        override fun onFinalizedLocked() {
+            destinations.remove(this)
+        }
+
+        override fun onAbortSettledLocked(confirmed: Boolean) {
+            if (confirmed) {
+                nativeCleanup.resolved(this)
+                destinations.remove(this)
+            } else {
+                retainCleanupFailure(this)
+            }
+        }
+
+        override fun mapNativeProblem(failure: Exception): LocalPurchasingDocumentFileProblem = desktopProblem(failure)
     }
 
     override fun close() {
-        if (closed.compareAndSet(false, true)) host.get()?.let { invalidate(it, end = true) }
+        val firstClose = closed.compareAndSet(false, true)
+        if (firstClose) host.get()?.let { invalidate(it, end = true, launchDestinationAborts = false) }
         EventQueue.invokeLater { dialog.get()?.let(::disposePicker) }
-        destinations.forEach { cleanup.launch { it.abort() } }
+        val pendingDestinations = destinations.toList()
+        if (firstClose) {
+            if (pendingDestinations.isEmpty()) {
+                cleanup.cancel()
+            } else {
+                cleanup.launch {
+                    try {
+                        pendingDestinations.forEach { destination ->
+                            runCatching { destination.abort() }
+                        }
+                    } finally {
+                        cleanup.cancel()
+                    }
+                }
+            }
+        }
     }
 }
 
-private class DocumentFailure(val problem: LocalPurchasingDocumentFileProblem) : Exception()
-private fun problem(failure: Exception): LocalPurchasingDocumentFileProblem = when (failure) {
-    is DocumentFailure -> failure.problem
+private fun desktopProblem(failure: Exception): LocalPurchasingDocumentFileProblem = when (failure) {
+    is LocalPurchasingDocumentFailure -> failure.problem
     is java.nio.file.AccessDeniedException, is SecurityException -> LocalPurchasingDocumentFileProblem.PERMISSION_DENIED
     else -> LocalPurchasingDocumentFileProblem.IO_FAILED
 }
-private fun unavailable(problem: LocalPurchasingDocumentFileProblem) = LocalPurchasingDocumentFileIoResult.Unavailable(problem)
-private fun safeCurrent(access: () -> Boolean): Boolean = try { access() } catch (_: Exception) { false }
 private fun attributes(path: Path): BasicFileAttributes = Files.readAttributes(path, BasicFileAttributes::class.java, NOFOLLOW_LINKS).also {
-    if (!it.isRegularFile || it.isSymbolicLink) throw DocumentFailure(LocalPurchasingDocumentFileProblem.IO_FAILED)
+    if (!it.isRegularFile || it.isSymbolicLink) purchasingDocumentFailure(LocalPurchasingDocumentFileProblem.IO_FAILED)
 }
 private fun desktopFileIdentity(path: Path, attrs: BasicFileAttributes): Any =
     if (com.sun.jna.Platform.isWindows()) DesktopReportNative.windowsFileIdentity(path, false)
-    else attrs.fileKey() ?: throw DocumentFailure(LocalPurchasingDocumentFileProblem.IO_FAILED)
+    else attrs.fileKey() ?: purchasingDocumentFailure(LocalPurchasingDocumentFileProblem.IO_FAILED)
 private suspend fun readBounded(path: Path, unprovedClose: (Any) -> Unit, current: () -> Unit): ByteArray {
     current()
     val before = attributes(path)
     val beforeIdentity = desktopFileIdentity(path, before)
-    if (before.size() !in 1..MAX_LOCAL_PURCHASING_DOCUMENT_FILE_BYTES.toLong())
-        throw DocumentFailure(if (before.size()==0L) LocalPurchasingDocumentFileProblem.EMPTY_FILE else LocalPurchasingDocumentFileProblem.TOO_LARGE)
+    validatePurchasingDocumentSize(before.size())?.let(::purchasingDocumentFailure)
     val bytes = ByteArray(before.size().toInt())
     try {
         val input = FileChannel.open(path, StandardOpenOption.READ, NOFOLLOW_LINKS)
@@ -373,7 +357,7 @@ private suspend fun readBounded(path: Path, unprovedClose: (Any) -> Unit, curren
             val buffer = ByteBuffer.wrap(bytes)
             while (buffer.hasRemaining()) {
                 currentCoroutineContext().ensureActive(); current()
-                check(input.read(buffer)>0)
+                check(input.read(buffer) > 0)
             }
             check(input.read(ByteBuffer.allocate(1)) == -1)
         }

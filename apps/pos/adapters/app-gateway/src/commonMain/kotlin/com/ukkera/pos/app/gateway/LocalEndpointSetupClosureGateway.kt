@@ -63,8 +63,6 @@ import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.OperationId
 import kotlin.coroutines.cancellation.CancellationException
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.withLock
 
 /**
@@ -80,6 +78,14 @@ internal class LocalEndpointSetupClosureGateway(
     private val installationId: DomainId?,
     private val nativeOriginalBinding: LocalSetupOriginalBindingV1? = null,
 ) : LocalSetupClosureUiGateway {
+    private val accessRunner = LocalGatewayAccessRunner(
+        endpoint = endpoint,
+        owner = journal.owner,
+        credentials = credentials,
+        installed = installed,
+        actionApprovalsBound = false,
+        retainForReceipt = ::retainForTransportReceipt,
+    )
     private val requiredCommands = setOf(
         LocalSetupResultProfileV1.ACKNOWLEDGE,
         LocalSetupResultProfileV1.GO_LIVE,
@@ -597,32 +603,8 @@ internal class LocalEndpointSetupClosureGateway(
         LocalSetupClosureAvailability.NOT_IMPLEMENTED -> LocalServiceProblem.NOT_IMPLEMENTED
     }
 
-    private suspend fun <T> withAccess(block: suspend (GatewayAccess) -> T): T {
-        currentCoroutineContext().ensureActive()
-        val lease = credentials.acquire() ?: throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
-        try {
-            if (!lease.isCurrent()) throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
-            val current = lease.observeSession(endpoint)
-            currentCoroutineContext().ensureActive()
-            if (!lease.isCurrent()) throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
-            val view = when (current) {
-                is com.ukkera.pos.security.LocalSessionViewResult.Current -> current.view
-                com.ukkera.pos.security.LocalSessionViewResult.Denied -> throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
-                com.ukkera.pos.security.LocalSessionViewResult.Busy -> throw GatewayFailure(LocalServiceProblem.RETRY_LATER)
-                com.ukkera.pos.security.LocalSessionViewResult.Unavailable -> throw GatewayFailure(LocalServiceProblem.UNAVAILABLE)
-                com.ukkera.pos.security.LocalSessionViewResult.StorageUncertain -> throw GatewayFailure(LocalServiceProblem.STORAGE_UNCERTAIN)
-            }
-            if (view.actorId != journal.owner.actorId || view.scope != journal.owner.scope ||
-                view.deviceId != journal.owner.deviceId)
-                throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
-            val access = GatewayAccess(endpoint, lease, view, installed, false, ::retainForTransportReceipt)
-            val result = block(access)
-            access.checkCurrent()
-            return result
-        } finally {
-            lease.destroy()
-        }
-    }
+    private suspend fun <T> withAccess(block: suspend (GatewayAccess) -> T): T =
+        accessRunner.withAccess(body = block)
 }
 
 private fun StoredClientIntentV1.toPendingView(): LocalSetupPendingView = LocalSetupPendingView(

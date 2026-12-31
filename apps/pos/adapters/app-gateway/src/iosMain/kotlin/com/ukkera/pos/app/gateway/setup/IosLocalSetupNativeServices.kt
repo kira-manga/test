@@ -65,18 +65,78 @@ import dev.p2pkit.core.AppId
 import dev.p2pkit.core.PeerFingerprint
 import dev.p2pkit.transport.lan.OrganizationLan
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.addressOf
+import kotlinx.cinterop.alloc
+import kotlinx.cinterop.cstr
+import kotlinx.cinterop.memScoped
+import kotlinx.cinterop.ptr
+import kotlinx.cinterop.readBytes
+import kotlinx.cinterop.reinterpret
+import kotlinx.cinterop.usePinned
+import kotlinx.cinterop.value
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import platform.CoreFoundation.CFArrayGetCount
+import platform.CoreFoundation.CFArrayGetTypeID
+import platform.CoreFoundation.CFArrayGetValueAtIndex
+import platform.CoreFoundation.CFArrayRef
+import platform.CoreFoundation.CFDataCreate
+import platform.CoreFoundation.CFDataGetBytePtr
+import platform.CoreFoundation.CFDataGetLength
+import platform.CoreFoundation.CFDataGetTypeID
+import platform.CoreFoundation.CFDataRef
+import platform.CoreFoundation.CFDictionaryCreateMutable
+import platform.CoreFoundation.CFDictionaryGetTypeID
+import platform.CoreFoundation.CFDictionaryGetValue
+import platform.CoreFoundation.CFDictionaryRef
+import platform.CoreFoundation.CFDictionarySetValue
+import platform.CoreFoundation.CFGetTypeID
+import platform.CoreFoundation.CFMutableDictionaryRef
+import platform.CoreFoundation.CFRelease
+import platform.CoreFoundation.CFStringCreateWithCString
+import platform.CoreFoundation.CFStringGetCString
+import platform.CoreFoundation.CFStringGetLength
+import platform.CoreFoundation.CFStringGetTypeID
+import platform.CoreFoundation.CFStringRef
+import platform.CoreFoundation.CFTypeRef
+import platform.CoreFoundation.CFTypeRefVar
+import platform.CoreFoundation.kCFAllocatorDefault
+import platform.CoreFoundation.kCFBooleanFalse
+import platform.CoreFoundation.kCFBooleanTrue
+import platform.CoreFoundation.kCFStringEncodingUTF8
+import platform.CoreFoundation.kCFTypeDictionaryKeyCallBacks
+import platform.CoreFoundation.kCFTypeDictionaryValueCallBacks
 import platform.Foundation.NSRecursiveLock
+import platform.Security.SecItemCopyMatching
+import platform.Security.SecItemDelete
+import platform.Security.errSecSuccess
+import platform.Security.kSecAttrAccount
+import platform.Security.kSecAttrApplicationTag
+import platform.Security.kSecAttrService
+import platform.Security.kSecAttrSynchronizable
+import platform.Security.kSecClass
+import platform.Security.kSecClassGenericPassword
+import platform.Security.kSecClassKey
+import platform.Security.kSecMatchLimit
+import platform.Security.kSecMatchLimitAll
+import platform.Security.kSecReturnAttributes
+import platform.Security.kSecUseAuthenticationUI
+import platform.Security.kSecUseAuthenticationUIFail
 
 /**
  * Genuine iPhone/iPad implementation of [LocalSetupNativeServices] wiring the shared
@@ -127,7 +187,9 @@ public class IosLocalSetupNativeServices private constructor(
         LocalSetupCompositionMode.TRAINING -> LocalTrainingSdkProfileV1(requireNotNull(composition.trainingSlot))
     }
 
+    @kotlin.concurrent.Volatile
     private var masterTransfer: Master? = null
+    @kotlin.concurrent.Volatile
     private var lifecycleTransfer: Lifecycle? = null
     @kotlin.concurrent.Volatile
     private var clientTransfer: IosSetupClientAdapter? = null
@@ -278,7 +340,7 @@ public class IosLocalSetupNativeServices private constructor(
             val provisionerDir = "$base/provisioner-v1/UkkeraPosCustodyV1/$slot"
             if (fm.fileExistsAtPath(masterTargetDir) || fm.fileExistsAtPath(provisionerDir) || fm.fileExistsAtPath(rootCustody)) {
                 val hasCustody = runCatching {
-                    createPlatformMasterHeadCustody("ios-master-$slot").hasHeadCustody()
+                    headCustody.hasHeadCustody()
                 }.getOrDefault(false)
                 val hasDb = fm.fileExistsAtPath("$masterTargetDir/master.db") ||
                     fm.fileExistsAtPath("$masterTargetDir/database/master.db") ||
@@ -296,7 +358,21 @@ public class IosLocalSetupNativeServices private constructor(
             }
             val freshTargetDir = "$base/fresh-device-target-v1/UkkeraPosCustodyV1/$slot"
             if (fm.fileExistsAtPath(freshTargetDir)) {
-                return@withContext com.ukkera.pos.app.setup.LocalSetupExistingRoleState.INCOMPLETE_CLIENT
+                val linked = runCatching {
+                    fm.contentsOfDirectoryAtPath(freshTargetDir, error = null)
+                        ?.mapNotNull { it as? String }
+                        ?.any { name ->
+                            val stripped = name.removeSuffix(".pending")
+                            stripped.contains("approved-master") ||
+                                stripped.contains("credential") ||
+                                stripped.contains("root-announcement")
+                        } == true
+                }.getOrDefault(false)
+                return@withContext if (linked) {
+                    com.ukkera.pos.app.setup.LocalSetupExistingRoleState.LINKED_CLIENT
+                } else {
+                    com.ukkera.pos.app.setup.LocalSetupExistingRoleState.INCOMPLETE_CLIENT
+                }
             }
             com.ukkera.pos.app.setup.LocalSetupExistingRoleState.NONE
         }
@@ -341,7 +417,10 @@ public class IosLocalSetupNativeServices private constructor(
             }
             backupLock.lock()
             try { cachedMasterBackups = null } finally { backupLock.unlock() }
-            runCatching { createPlatformMasterHeadCustody("ios-master-$slot").clear() }
+            runCatching { headCustody.clear() }
+            if (allowActiveReset) {
+                deleteSlotKeychainItems(slot)
+            }
             PosDiag.info(
                 component = "ios.setup.role_reset",
                 event = "completed",
@@ -432,7 +511,11 @@ public class IosLocalSetupNativeServices private constructor(
                 opened
             }
             is IosSelfOwnedMasterOpenResult.Unresolved -> {
-                masterTransfer = null
+                PosDiag.warn(
+                    component = "ios.setup.native",
+                    event = "open_master_unresolved",
+                    fields = mapOf("reason" to native.reason.name),
+                )
                 LocalSetupMasterOpenResult.Unresolved(native.reason)
             }
         }
@@ -454,7 +537,11 @@ public class IosLocalSetupNativeServices private constructor(
                 opened
             }
             is IosSelfOwnedMasterOpenResult.Unresolved -> {
-                lifecycleTransfer = null
+                PosDiag.warn(
+                    component = "ios.setup.native",
+                    event = "open_lifecycle_unresolved",
+                    fields = mapOf("reason" to native.reason.name),
+                )
                 LocalSetupLifecycleOpenResult.Unresolved(native.reason)
             }
         }
@@ -584,7 +671,7 @@ public class IosLocalSetupNativeServices private constructor(
         client: LocalSetupLanClient,
         authentication: LocalSetupLanAuthentication,
     ) {
-        val actual = client as? IosSetupLanClientAdapter
+        val actual = client as? SharedLocalSetupLanClient
         check(actual != null && freshTargetTransfer?.owns(actual) == true && actual.owns(authentication))
         localClient.publish(owner, authentication.gateway, LocalClientRole.CLIENT, authentication::isCurrent, authentication::denyNewWork)
         refreshHostingState()
@@ -615,56 +702,163 @@ public class IosLocalSetupNativeServices private constructor(
     ): LocalSetupLanHost {
         val actual = master as? Master
         check(actual != null && actual.owner === this && masterTransfer === actual)
-        val service = requireNotNull(actual.service)
-        val appId = compositionProfile.appId(service.scope)
-        val persistedDeviceName = runCatching { service.custody.readMasterSdkOriginal()?.exactDeviceName }.getOrNull()
-        val hostDeviceName = persistedDeviceName ?: compositionProfile.deviceName(service.coordinates.deviceId)
-        val rpcTrust = service.acquireRpcTrust()
-        val peerRegistration = service.acquireRpcPeerRegistration(appId)
-        val rpcHost = IosOriginalRpcHostOwner(
-            scope = scope,
-            appId = appId,
-            deviceName = hostDeviceName,
-            lan = settings.lan,
-            trustedClientsProvider = { actual.trustedClientFingerprints() },
-            advertise = settings.advertiseHost,
-            selfRegistrationHandler = selfRegistrationHandler,
-            deviceIdForFingerprint = { fp -> actual.deviceIdForTrustedFingerprint(fp) },
-            peerRegistration = peerRegistration,
-            rpcTrust = rpcTrust,
+        return actual.retainLanHost(scope, settings, selfRegistrationHandler)
+    }
+
+    /**
+     * Deletes slot-scoped Keychain items for [slotLabel] during explicit active role reset (#884):
+     * - `kSecClassGenericPassword`: SDK identity (`com.ukkera.pos.ios.sdk-identity.v1.<slot>`) and
+     *   self-owned storage/backup/journal keys (`com.ukkera.pos.ios.self-owned.storage-key.v1.<slot>.*`)
+     * - `kSecClassKey`: P-256 signing keys (`com.ukkera.pos.ios.self-owned.signing-key.v1/<slot>/...`)
+     * Never touches items belonging to other slots or compositions.
+     */
+    private fun deleteSlotKeychainItems(slotLabel: String) {
+        val sdkIdentityService = "com.ukkera.pos.ios.sdk-identity.v1.$slotLabel"
+        val storageKeyServicePrefix = "com.ukkera.pos.ios.self-owned.storage-key.v1.$slotLabel."
+        val signingKeyTagPrefix = "com.ukkera.pos.ios.self-owned.signing-key.v1/$slotLabel/"
+
+        deleteMatchingGenericPasswords(
+            predicate = { service -> service == sdkIdentityService || service.startsWith(storageKeyServicePrefix) },
         )
-        actual.attachLanHost(rpcHost)
-        return object : LocalSetupLanHost {
-            override suspend fun start(): LocalSetupLanEndpoint {
-                // Capture and persist the immutable iOS Master SDK original identity before starting LAN traffic.
-                val identity = rpcHost.acquireIdentity()
-                service.ensureMasterSdkOriginal { exactAppId, _ ->
-                    LocalMasterSdkOriginalV3.capture(
-                        originalAcquisitionId = DomainId.random(),
-                        allocation = service.custody.allocationCommitment,
-                        installedTarget = service.custody.targetBinding,
-                        appId = exactAppId,
-                        peerId = identity.peerId,
-                        fingerprint = identity.fingerprint,
-                        pairingQr = identity.pairingQr,
-                        exactDeviceName = identity.deviceName,
-                    )
+        deleteMatchingSigningKeys(tagPrefix = signingKeyTagPrefix)
+    }
+
+    private fun cfStringToKotlin(value: CFTypeRef?): String? {
+        if (value == null || CFGetTypeID(value) != CFStringGetTypeID()) return null
+        val cfStr: CFStringRef = value.reinterpret()
+        val len = CFStringGetLength(cfStr).toInt()
+        if (len < 0 || len > 512) return null
+        val buf = ByteArray(len * 4 + 1)
+        val ok = buf.usePinned { pinned ->
+            CFStringGetCString(cfStr, pinned.addressOf(0), buf.size.toLong(), kCFStringEncodingUTF8)
+        }
+        if (!ok) return null
+        val end = buf.indexOf(0.toByte())
+        return if (end >= 0) buf.decodeToString(0, end) else null
+    }
+
+    private fun deleteMatchingGenericPasswords(predicate: (service: String) -> Boolean) = memScoped {
+        val query: CFMutableDictionaryRef = CFDictionaryCreateMutable(
+            kCFAllocatorDefault, 0, kCFTypeDictionaryKeyCallBacks.ptr, kCFTypeDictionaryValueCallBacks.ptr,
+        ) ?: return@memScoped
+        val out = alloc<CFTypeRefVar>().apply { value = null }
+        val toDelete = mutableListOf<Pair<String, String?>>()
+        try {
+            CFDictionarySetValue(query, checkNotNull(kSecClass), checkNotNull(kSecClassGenericPassword))
+            CFDictionarySetValue(query, checkNotNull(kSecAttrSynchronizable), checkNotNull(kCFBooleanFalse))
+            CFDictionarySetValue(query, checkNotNull(kSecUseAuthenticationUI), checkNotNull(kSecUseAuthenticationUIFail))
+            CFDictionarySetValue(query, checkNotNull(kSecReturnAttributes), checkNotNull(kCFBooleanTrue))
+            CFDictionarySetValue(query, checkNotNull(kSecMatchLimit), checkNotNull(kSecMatchLimitAll))
+            val status = SecItemCopyMatching(query, out.ptr)
+            val result = out.value
+            if (status == errSecSuccess && result != null) {
+                try {
+                    if (CFGetTypeID(result) == CFArrayGetTypeID()) {
+                        val arr: CFArrayRef = result.reinterpret()
+                        val count = CFArrayGetCount(arr)
+                        for (idx in 0 until count) {
+                            val elem = CFArrayGetValueAtIndex(arr, idx) ?: continue
+                            if (CFGetTypeID(elem) != CFDictionaryGetTypeID()) continue
+                            val map: CFDictionaryRef = elem.reinterpret()
+                            val service = cfStringToKotlin(CFDictionaryGetValue(map, kSecAttrService)) ?: continue
+                            if (predicate(service)) {
+                                val account = cfStringToKotlin(CFDictionaryGetValue(map, kSecAttrAccount))
+                                toDelete += service to account
+                            }
+                        }
+                    }
+                } finally {
+                    CFRelease(result)
                 }
-                val ep = rpcHost.start()
-                refreshHostingState()
-                return LocalSetupLanEndpoint(ep.address, ep.port)
             }
-            override suspend fun endpoint(): LocalSetupLanEndpoint {
-                val ep = rpcHost.endpoint()
-                return LocalSetupLanEndpoint(ep.address, ep.port)
+        } finally {
+            CFRelease(query)
+        }
+        for ((service, account) in toDelete) {
+            val delOwned = mutableListOf<CFTypeRef>()
+            val delDict: CFMutableDictionaryRef = CFDictionaryCreateMutable(
+                kCFAllocatorDefault, 0, kCFTypeDictionaryKeyCallBacks.ptr, kCFTypeDictionaryValueCallBacks.ptr,
+            ) ?: continue
+            try {
+                fun setStr(k: CFStringRef?, v: String): Boolean {
+                    val cf = CFStringCreateWithCString(kCFAllocatorDefault, v.cstr.ptr, kCFStringEncodingUTF8) ?: return false
+                    delOwned += cf
+                    CFDictionarySetValue(delDict, checkNotNull(k), cf)
+                    return true
+                }
+                CFDictionarySetValue(delDict, checkNotNull(kSecClass), checkNotNull(kSecClassGenericPassword))
+                if (!setStr(kSecAttrService, service)) continue
+                if (account != null && !setStr(kSecAttrAccount, account)) continue
+                CFDictionarySetValue(delDict, checkNotNull(kSecAttrSynchronizable), checkNotNull(kCFBooleanFalse))
+                SecItemDelete(delDict)
+            } finally {
+                CFRelease(delDict)
+                delOwned.asReversed().forEach { CFRelease(it) }
             }
-            override suspend fun syncTrustNow() {
-                rpcHost.reloadTrust()
+        }
+    }
+
+    private fun deleteMatchingSigningKeys(tagPrefix: String) = memScoped {
+        val query: CFMutableDictionaryRef = CFDictionaryCreateMutable(
+            kCFAllocatorDefault, 0, kCFTypeDictionaryKeyCallBacks.ptr, kCFTypeDictionaryValueCallBacks.ptr,
+        ) ?: return@memScoped
+        val out = alloc<CFTypeRefVar>().apply { value = null }
+        val tagsToDelete = mutableListOf<ByteArray>()
+        try {
+            CFDictionarySetValue(query, checkNotNull(kSecClass), checkNotNull(kSecClassKey))
+            CFDictionarySetValue(query, checkNotNull(kSecAttrSynchronizable), checkNotNull(kCFBooleanFalse))
+            CFDictionarySetValue(query, checkNotNull(kSecUseAuthenticationUI), checkNotNull(kSecUseAuthenticationUIFail))
+            CFDictionarySetValue(query, checkNotNull(kSecReturnAttributes), checkNotNull(kCFBooleanTrue))
+            CFDictionarySetValue(query, checkNotNull(kSecMatchLimit), checkNotNull(kSecMatchLimitAll))
+            val status = SecItemCopyMatching(query, out.ptr)
+            val result = out.value
+            if (status == errSecSuccess && result != null) {
+                try {
+                    if (CFGetTypeID(result) == CFArrayGetTypeID()) {
+                        val arr: CFArrayRef = result.reinterpret()
+                        val count = CFArrayGetCount(arr)
+                        for (idx in 0 until count) {
+                            val elem = CFArrayGetValueAtIndex(arr, idx) ?: continue
+                            if (CFGetTypeID(elem) != CFDictionaryGetTypeID()) continue
+                            val map: CFDictionaryRef = elem.reinterpret()
+                            val tagVal = CFDictionaryGetValue(map, kSecAttrApplicationTag) ?: continue
+                            if (CFGetTypeID(tagVal) != CFDataGetTypeID()) continue
+                            val cfData: CFDataRef = tagVal.reinterpret()
+                            val len = CFDataGetLength(cfData).toInt()
+                            if (len <= 0 || len > 1024) continue
+                            val raw = CFDataGetBytePtr(cfData)?.readBytes(len) ?: continue
+                            val decoded = runCatching { raw.decodeToString() }.getOrNull() ?: continue
+                            if (decoded.startsWith(tagPrefix)) {
+                                tagsToDelete += raw
+                            }
+                        }
+                    }
+                } finally {
+                    CFRelease(result)
+                }
             }
-            override suspend fun close() {
-                actual.detachLanHost(rpcHost)
-                rpcHost.close()
-                refreshHostingState()
+        } finally {
+            CFRelease(query)
+        }
+        for (tagBytes in tagsToDelete) {
+            val delDict: CFMutableDictionaryRef = CFDictionaryCreateMutable(
+                kCFAllocatorDefault, 0, kCFTypeDictionaryKeyCallBacks.ptr, kCFTypeDictionaryValueCallBacks.ptr,
+            ) ?: continue
+            val cfTag = tagBytes.usePinned { pinned ->
+                CFDataCreate(kCFAllocatorDefault, pinned.addressOf(0).reinterpret(), tagBytes.size.toLong())
+            }
+            if (cfTag == null) {
+                CFRelease(delDict)
+                continue
+            }
+            try {
+                CFDictionarySetValue(delDict, checkNotNull(kSecClass), checkNotNull(kSecClassKey))
+                CFDictionarySetValue(delDict, checkNotNull(kSecAttrApplicationTag), cfTag)
+                CFDictionarySetValue(delDict, checkNotNull(kSecAttrSynchronizable), checkNotNull(kCFBooleanFalse))
+                SecItemDelete(delDict)
+            } finally {
+                CFRelease(delDict)
+                CFRelease(cfTag)
             }
         }
     }
@@ -798,18 +992,55 @@ public class IosLocalSetupNativeServices private constructor(
         private val trustedClientsLock = NSRecursiveLock()
         private val trustedClients = mutableSetOf<PeerFingerprint>()
         private val lanHostLock = NSRecursiveLock()
-        private var activeLanHost: IosOriginalRpcHostOwner? = null
+        @kotlin.concurrent.Volatile
+        private var denied = false
+        private var retainedLanHost: IosRetainedLanHost? = null
 
-        fun attachLanHost(host: IosOriginalRpcHostOwner) {
-            lanHostLock.withIosLock { activeLanHost = host }
-        }
-
-        fun detachLanHost(host: IosOriginalRpcHostOwner) {
-            lanHostLock.withIosLock { if (activeLanHost === host) activeLanHost = null }
+        fun retainLanHost(
+            scope: CoroutineScope,
+            settings: LocalSetupLanSettings,
+            selfRegistrationHandler: com.ukkera.pos.rpc.LocalRpcSelfRegistrationHandler?,
+        ): LocalSetupLanHost = lanHostLock.withIosLock {
+            check(masterTransfer === this)
+            retainedLanHost?.let { existing ->
+                existing.requireSelection(scope, settings)
+                return@withIosLock existing
+            }
+            check(!denied) { "Original iOS Master is retired" }
+            val svc = requireNotNull(service)
+            val appId = compositionProfile.appId(svc.scope)
+            val persistedDeviceName = runCatching { svc.custody.readMasterSdkOriginal()?.exactDeviceName }.getOrNull()
+            val hostDeviceName = persistedDeviceName ?: compositionProfile.deviceName(svc.coordinates.deviceId)
+            val rpcTrust = svc.acquireRpcTrust()
+            val peerRegistration = svc.acquireRpcPeerRegistration(appId)
+            val rpcHost = IosOriginalRpcHostOwner(
+                scope = scope,
+                appId = appId,
+                deviceName = hostDeviceName,
+                lan = settings.lan,
+                trustedClientsProvider = { trustedClientFingerprints() },
+                advertise = settings.advertiseHost,
+                selfRegistrationHandler = selfRegistrationHandler,
+                deviceIdForFingerprint = { fp -> deviceIdForTrustedFingerprint(fp) },
+                peerRegistration = peerRegistration,
+                rpcTrust = rpcTrust,
+            )
+            IosRetainedLanHost(
+                retainedScope = scope,
+                settings = settings,
+                service = svc,
+                rpcHost = rpcHost,
+                onClosed = { closed ->
+                    lanHostLock.withIosLock {
+                        if (retainedLanHost === closed) retainedLanHost = null
+                    }
+                    refreshHostingState()
+                },
+            ).also { retainedLanHost = it }
         }
 
         fun currentLanHost(): IosOriginalRpcHostOwner? =
-            lanHostLock.withIosLock { activeLanHost }
+            lanHostLock.withIosLock { retainedLanHost?.rpcHost }
 
         fun capture(
             svc: IosSelfOwnedMasterService,
@@ -920,14 +1151,16 @@ public class IosLocalSetupNativeServices private constructor(
             ) ?: com.ukkera.pos.database.LocalMasterCompactionOutcomeV1.Unavailable
 
         override fun denyNewWork() {
+            lanHostLock.withIosLock { denied = true }
             service?.denyNewWork()
             refreshHostingState()
         }
 
         override suspend fun quiesceAndClose(): Boolean {
-            val hostToClose = lanHostLock.withIosLock { activeLanHost.also { activeLanHost = null } }
+            denyNewWork()
+            val hostToClose = lanHostLock.withIosLock { retainedLanHost }
             if (hostToClose != null) {
-                runCatching { hostToClose.close() }
+                hostToClose.close()
             }
             val svc = service ?: run {
                 if (masterTransfer === this) masterTransfer = null
@@ -943,6 +1176,92 @@ public class IosLocalSetupNativeServices private constructor(
             }
             refreshHostingState()
             return closed
+        }
+    }
+
+    private inner class IosRetainedLanHost(
+        private val retainedScope: CoroutineScope,
+        private val settings: LocalSetupLanSettings,
+        private val service: IosSelfOwnedMasterService,
+        val rpcHost: IosOriginalRpcHostOwner,
+        private val onClosed: (IosRetainedLanHost) -> Unit,
+    ) : LocalSetupLanHost {
+        private val gate = Mutex()
+        private var started = false
+        private var closing: CompletableDeferred<Unit>? = null
+
+        fun requireSelection(scope: CoroutineScope, selection: LocalSetupLanSettings) {
+            check(retainedScope === scope && settings.sameSelection(selection)) {
+                "Original iOS Host attachment differs"
+            }
+        }
+
+        private fun requireAvailable() {
+            check(closing == null && retainedScope.coroutineContext[Job]?.isActive == true) {
+                "Original iOS Host attachment is retired"
+            }
+        }
+
+        override suspend fun start(): LocalSetupLanEndpoint {
+            currentCoroutineContext().ensureActive()
+            return gate.withLock {
+                requireAvailable()
+                if (!started) {
+                    // Capture and persist the immutable iOS Master SDK original identity before starting LAN traffic.
+                    val identity = rpcHost.acquireIdentity()
+                    service.ensureMasterSdkOriginal { exactAppId, _ ->
+                        LocalMasterSdkOriginalV3.capture(
+                            originalAcquisitionId = DomainId.random(),
+                            allocation = service.custody.allocationCommitment,
+                            installedTarget = service.custody.targetBinding,
+                            appId = exactAppId,
+                            peerId = identity.peerId,
+                            fingerprint = identity.fingerprint,
+                            pairingQr = identity.pairingQr,
+                            exactDeviceName = identity.deviceName,
+                        )
+                    }
+                    rpcHost.start()
+                    started = true
+                }
+                val ep = rpcHost.endpoint()
+                refreshHostingState()
+                LocalSetupLanEndpoint(ep.address, ep.port)
+            }
+        }
+
+        override suspend fun endpoint(): LocalSetupLanEndpoint {
+            currentCoroutineContext().ensureActive()
+            val ep = gate.withLock {
+                requireAvailable()
+                check(started) { "Original iOS Host attachment has not been started" }
+                rpcHost.endpoint()
+            }
+            return LocalSetupLanEndpoint(ep.address, ep.port)
+        }
+
+        override suspend fun syncTrustNow() {
+            currentCoroutineContext().ensureActive()
+            val canSync = gate.withLock { closing == null && started }
+            if (canSync) rpcHost.reloadTrust()
+        }
+
+        override suspend fun close(): Unit = withContext(NonCancellable) {
+            val selected = gate.withLock {
+                closing?.let { it to false } ?: CompletableDeferred<Unit>().let { closing = it; it to true }
+            }
+            if (!selected.second) {
+                selected.first.await()
+                return@withContext
+            }
+            try {
+                rpcHost.close()
+                onClosed(this@IosRetainedLanHost)
+                selected.first.complete(Unit)
+            } catch (failure: Throwable) {
+                selected.first.completeExceptionally(failure)
+                throw failure
+            }
         }
     }
 

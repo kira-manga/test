@@ -554,8 +554,24 @@ private fun ConfigurationSection(
         }
         return
     }
-    var selectedCurrency by remember { mutableStateOf<Currency?>(Currency.EGP) }
-    var timeZone by remember { mutableStateOf("Africa/Cairo") }
+    val defaultBranchCurrency = runtime.presentation.value.display?.branchCurrency ?: Currency.EGP
+    val defaultTimeZone = remember(defaultBranchCurrency) {
+        when (defaultBranchCurrency) {
+            Currency.EGP -> "Africa/Cairo"
+            Currency.SAR -> "Asia/Riyadh"
+            Currency.AED -> "Asia/Dubai"
+            Currency.QAR -> "Asia/Qatar"
+            Currency.KWD -> "Asia/Kuwait"
+            Currency.BHD -> "Asia/Bahrain"
+            Currency.OMR -> "Asia/Muscat"
+            Currency.JOD -> "Asia/Amman"
+            Currency.GBP -> "Europe/London"
+            Currency.EUR -> "Europe/Berlin"
+            Currency.USD -> "UTC"
+        }
+    }
+    var selectedCurrency by remember(defaultBranchCurrency) { mutableStateOf<Currency?>(defaultBranchCurrency) }
+    var timeZone by remember(defaultTimeZone) { mutableStateOf(defaultTimeZone) }
     var cutoffMinutes by remember { mutableIntStateOf(0) }
     var legalName by remember { mutableStateOf("") }
     var taxId by remember { mutableStateOf("") }
@@ -563,16 +579,7 @@ private fun ConfigurationSection(
     var confirmed by remember { mutableStateOf(false) }
     var localProblem by remember { mutableStateOf<LocalText?>(null) }
 
-    val currencyOptions = remember(language) {
-        Currency.entries.map { cur ->
-            val localized = language.currencyLabel(cur)
-            val displayLabel = if (localized.equals(cur.name, ignoreCase = true)) cur.name else "${cur.name} — $localized"
-            PosDropdownOption(
-                value = cur,
-                label = displayLabel,
-            )
-        }
-    }
+    val currencyOptions = remember(language) { currencyDropdownOptions(language) }
     val timeZoneOptions = remember {
         COMMON_IANA_TIMEZONES.map { (zoneId, subtitle) ->
             PosDropdownOption(
@@ -1162,26 +1169,22 @@ private fun RecordedNotice(result: LocalSetupMutationResult.Recorded) {
 
 @Composable
 private fun CheckBoxRow(checked: Boolean, label: String, enabled: Boolean, onChange: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Checkbox(
-            checked = checked,
-            enabled = enabled,
-            onCheckedChange = onChange,
-            modifier = Modifier.touchTarget().semantics { contentDescription = label },
-        )
-        Text(label, style = MaterialTheme.typography.bodyMedium)
-    }
+    PosCheckboxRow(
+        label = label,
+        checked = checked,
+        onCheckedChange = onChange,
+        enabled = enabled,
+        modifier = Modifier.semantics { contentDescription = label },
+    )
 }
 
 @Composable
 private fun SetupTextField(label: String, value: String, onChange: (String) -> Unit, enabled: Boolean = true) {
-    OutlinedTextField(
+    PosTextField(
         value = value,
-        onValueChange = onChange,
-        label = { Text(label) },
-        singleLine = true,
+        label = label,
+        onChange = onChange,
         enabled = enabled,
-        modifier = Modifier.fillMaxWidth(),
     )
 }
 

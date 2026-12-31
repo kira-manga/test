@@ -79,6 +79,7 @@ public data class PosPendingItemUi(
     val technicalDetails: Map<String, String> = emptyMap(),
     val timestampLabel: String? = null,
     val busy: Boolean = false,
+    val showOpenScreenAction: Boolean = true,
 )
 
 /** True when this status requires urgent/error-level attention rather than routine submission. */
@@ -194,6 +195,9 @@ public fun PosGlobalPendingOperationsDrawer(
     onSecondaryAction: ((PosPendingItemUi) -> Unit)? = null,
     onOpenScreen: ((PosPendingItemUi) -> Unit)? = null,
     refreshing: Boolean = false,
+    feedback: String? = null,
+    feedbackError: Boolean = false,
+    footerNote: String? = null,
     wideBreakpoint: Dp = 840.dp,
     compactOverride: Boolean? = null,
 ) {
@@ -215,6 +219,9 @@ public fun PosGlobalPendingOperationsDrawer(
             PosPendingDrawerContent(
                 items = items,
                 refreshing = refreshing,
+                feedback = feedback,
+                feedbackError = feedbackError,
+                footerNote = footerNote,
                 onDismissRequest = onDismissRequest,
                 onRefresh = onRefresh,
                 onPrimaryAction = onPrimaryAction,
@@ -259,6 +266,9 @@ public fun PosGlobalPendingOperationsDrawer(
                     PosPendingDrawerContent(
                         items = items,
                         refreshing = refreshing,
+                        feedback = feedback,
+                        feedbackError = feedbackError,
+                        footerNote = footerNote,
                         onDismissRequest = onDismissRequest,
                         onRefresh = onRefresh,
                         onPrimaryAction = onPrimaryAction,
@@ -276,6 +286,9 @@ public fun PosGlobalPendingOperationsDrawer(
 private fun PosPendingDrawerContent(
     items: List<PosPendingItemUi>,
     refreshing: Boolean,
+    feedback: String?,
+    feedbackError: Boolean,
+    footerNote: String?,
     onDismissRequest: () -> Unit,
     onRefresh: () -> Unit,
     onPrimaryAction: (PosPendingItemUi) -> Unit,
@@ -349,6 +362,25 @@ private fun PosPendingDrawerContent(
         PosFixedProgressSlot(visible = refreshing)
         HorizontalDivider(thickness = 1.dp, color = tokens.border.subtle)
 
+        if (!feedback.isNullOrBlank()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = tokens.spacing.space4, vertical = tokens.spacing.space2),
+            ) {
+                if (feedbackError) {
+                    Notice(
+                        text = feedback,
+                        error = true,
+                        code = "POS-PND-001",
+                        screen = "global.pending.drawer",
+                    )
+                } else {
+                    Notice(text = feedback, info = true)
+                }
+            }
+        }
+
         if (items.isEmpty()) {
             Box(
                 modifier = Modifier
@@ -382,8 +414,13 @@ private fun PosPendingDrawerContent(
                         item = item,
                         onPrimaryAction = { onPrimaryAction(item) },
                         onSecondaryAction = onSecondaryAction?.let { cb -> { cb(item) } },
-                        onOpenScreen = onOpenScreen?.let { cb -> { cb(item) } },
+                        onOpenScreen = if (item.showOpenScreenAction) onOpenScreen?.let { cb -> { cb(item) } } else null,
                     )
+                }
+                if (!footerNote.isNullOrBlank()) {
+                    item(key = "pending-footer-note", contentType = "footer-note") {
+                        Notice(text = footerNote, info = true)
+                    }
                 }
             }
         }

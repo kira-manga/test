@@ -21,8 +21,6 @@
     <string name="pos_r2_food_choice_route_keys_ar">مفاتيح مسارات المطبخ (١–٤ لكل اختيار)</string>
     <string name="pos_r2_food_add_route_key_en">Add route key</string>
     <string name="pos_r2_food_add_route_key_ar">إضافة مفتاح مسار</string>
-    <string name="pos_r2_food_remove_route_key_en">Remove route key</string>
-    <string name="pos_r2_food_remove_route_key_ar">حذف مفتاح المسار</string>
     <string name="pos_r2_food_duplicate_modifier_set_warning_en">Each recipe choice needs its own set of options with valid IDs.</string>
     <string name="pos_r2_food_duplicate_modifier_set_warning_ar">يحتاج كل خيار وصفة إلى مجموعة إضافات خاصة به بمعرّفات صالحة.</string>
 
@@ -37,8 +35,6 @@
     <string name="pos_r2_food_modifier_count_few_ar">%2$s إضافات</string>
     <string name="pos_r2_food_modifier_count_en">%1$s modifiers</string>
     <string name="pos_r2_food_modifier_count_ar">%2$s إضافة</string>
-    <string name="pos_r2_food_modifier_badge_en">Mod %1$s</string>
-    <string name="pos_r2_food_modifier_badge_ar">إضافة %1$s</string>
     <string name="pos_r2_food_servings_stepper_en">Servings</string>
     <string name="pos_r2_food_servings_stepper_ar">عدد الحصص</string>
     <string name="pos_r2_food_course_selector_en">Course</string>
@@ -81,8 +77,6 @@
     <!-- Unified table transfer -->
     <string name="pos_r2_food_transfer_table_en">Transfer table</string>
     <string name="pos_r2_food_transfer_table_ar">نقل الطاولة</string>
-    <string name="pos_r2_food_transfer_to_another_table_en">Transfer check to another table</string>
-    <string name="pos_r2_food_transfer_to_another_table_ar">نقل الفاتورة إلى طاولة أخرى</string>
     <string name="pos_r2_food_assignment_cas_revision_en">Binding revision: %1$s</string>
     <string name="pos_r2_food_assignment_cas_revision_ar">مراجعة الربط: %2$s</string>
 

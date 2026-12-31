@@ -184,6 +184,8 @@ public object PosDiag {
     }
     private var schedulerStarted: Boolean = false
     private var shippingInFlight: Boolean = false
+    private var flushQueued: Boolean = false
+    private var flushForcePending: Boolean = false
     private var consecutiveFailures: Int = 0
     private var nextAllowedShipMs: Long = 0L
     private var droppedCount: Long = 0L
@@ -411,16 +413,45 @@ public object PosDiag {
     public fun flushBlockingForTest(): Int = drainOneBatchSync(force = true)
 
     private fun triggerFlushAsync(force: Boolean) {
+        var shouldSubmit = false
+        lock.withLock {
+            if (force) flushForcePending = true
+            if (!flushQueued && !shippingInFlight) {
+                flushQueued = true
+                shouldSubmit = true
+            }
+        }
+        if (!shouldSubmit) return
         posDiagRunAsync {
             try {
-                var rounds = 0
-                while (rounds < 5) {
-                    val sent = drainOneBatchSync(force = force)
-                    if (sent <= 0) break
-                    rounds++
+                while (true) {
+                    var rounds = 0
+                    while (rounds < 5) {
+                        val useForce = lock.withLock {
+                            val f = flushForcePending
+                            flushForcePending = false
+                            f
+                        }
+                        val sent = drainOneBatchSync(force = useForce)
+                        if (sent <= 0) break
+                        rounds++
+                    }
+                    val continueForced = lock.withLock {
+                        if (flushForcePending && ring.isNotEmpty()) {
+                            true
+                        } else {
+                            flushQueued = false
+                            flushForcePending = false
+                            false
+                        }
+                    }
+                    if (!continueForced) break
                 }
             } catch (_: Throwable) {
-                // Never crash background thread.
+                lock.withLock {
+                    flushQueued = false
+                    flushForcePending = false
+                }
             }
         }
     }
@@ -550,6 +581,8 @@ public object PosDiag {
             transport = testTransport
             schedulerStarted = true
             shippingInFlight = false
+            flushQueued = false
+            flushForcePending = false
             consecutiveFailures = 0
             nextAllowedShipMs = 0L
             droppedCount = 0L

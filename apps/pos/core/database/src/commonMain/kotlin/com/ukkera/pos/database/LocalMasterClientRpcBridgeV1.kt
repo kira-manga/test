@@ -116,394 +116,131 @@ public object LocalMasterClientRpcProtocolV1 {
         })
 }
 
+internal fun <Q, R> localMasterBusinessRpcRoute(
+    name: String,
+    source: RpcProcedure<Q, R, LocalMasterClientRpcErrorV1>,
+): RpcProcedure<Q, R, LocalMasterClientRpcErrorV1> = RpcProcedure(
+    name = name,
+    version = 1,
+    request = source.request,
+    response = source.response,
+    applicationError = source.applicationError,
+    retrySafety = source.retrySafety,
+    requestLimitBytes = source.requestLimitBytes,
+    responseLimitBytes = source.responseLimitBytes,
+    errorLimitBytes = source.errorLimitBytes,
+)
+
+internal fun localMasterBusinessReadProcedure(name: String):
+    RpcProcedure<LocalMasterRpcReadRequestV1, LocalMasterRpcReadResponseV1, LocalMasterClientRpcErrorV1> =
+    localMasterBusinessRpcRoute(name, LocalMasterClientRpcProtocolV1.READ)
+
+internal fun localMasterBusinessExecuteProcedure(name: String):
+    RpcProcedure<LocalMasterRpcExecuteRequestV1, LocalMasterRpcExecuteResponseV1, LocalMasterClientRpcErrorV1> =
+    localMasterBusinessRpcRoute(name, LocalMasterClientRpcProtocolV1.EXECUTE)
+
+internal fun localMasterBusinessLookupProcedure(name: String):
+    RpcProcedure<LocalMasterRpcLookupRequestV1, LocalMasterRpcLookupResponseV1, LocalMasterClientRpcErrorV1> =
+    localMasterBusinessRpcRoute(name, LocalMasterClientRpcProtocolV1.LOOKUP)
+
 /** Fixed invoice-capture routes reuse the exact version-1 carriers and original call lifetime. */
 public object LocalMasterInvoiceCaptureRpcProtocolV1 {
     public val READ: RpcProcedure<LocalMasterRpcReadRequestV1, LocalMasterRpcReadResponseV1, LocalMasterClientRpcErrorV1> =
-        RpcProcedure(
-            name = "pos.invoice-capture.read", version = 1,
-            request = LocalMasterClientRpcProtocolV1.READ.request,
-            response = LocalMasterClientRpcProtocolV1.READ.response,
-            applicationError = LocalMasterClientRpcProtocolV1.READ.applicationError,
-            retrySafety = LocalMasterClientRpcProtocolV1.READ.retrySafety,
-            requestLimitBytes = LocalMasterClientRpcProtocolV1.READ.requestLimitBytes,
-            responseLimitBytes = LocalMasterClientRpcProtocolV1.READ.responseLimitBytes,
-            errorLimitBytes = LocalMasterClientRpcProtocolV1.READ.errorLimitBytes,
-        )
-
+        localMasterBusinessReadProcedure("pos.invoice-capture.read")
     public val EXECUTE: RpcProcedure<LocalMasterRpcExecuteRequestV1, LocalMasterRpcExecuteResponseV1, LocalMasterClientRpcErrorV1> =
-        RpcProcedure(
-            name = "pos.invoice-capture.execute", version = 1,
-            request = LocalMasterClientRpcProtocolV1.EXECUTE.request,
-            response = LocalMasterClientRpcProtocolV1.EXECUTE.response,
-            applicationError = LocalMasterClientRpcProtocolV1.EXECUTE.applicationError,
-            retrySafety = LocalMasterClientRpcProtocolV1.EXECUTE.retrySafety,
-            requestLimitBytes = LocalMasterClientRpcProtocolV1.EXECUTE.requestLimitBytes,
-            responseLimitBytes = LocalMasterClientRpcProtocolV1.EXECUTE.responseLimitBytes,
-            errorLimitBytes = LocalMasterClientRpcProtocolV1.EXECUTE.errorLimitBytes,
-        )
-
+        localMasterBusinessExecuteProcedure("pos.invoice-capture.execute")
     public val LOOKUP: RpcProcedure<LocalMasterRpcLookupRequestV1, LocalMasterRpcLookupResponseV1, LocalMasterClientRpcErrorV1> =
-        RpcProcedure(
-            name = "pos.invoice-capture.lookup", version = 1,
-            request = LocalMasterClientRpcProtocolV1.LOOKUP.request,
-            response = LocalMasterClientRpcProtocolV1.LOOKUP.response,
-            applicationError = LocalMasterClientRpcProtocolV1.LOOKUP.applicationError,
-            retrySafety = LocalMasterClientRpcProtocolV1.LOOKUP.retrySafety,
-            requestLimitBytes = LocalMasterClientRpcProtocolV1.LOOKUP.requestLimitBytes,
-            responseLimitBytes = LocalMasterClientRpcProtocolV1.LOOKUP.responseLimitBytes,
-            errorLimitBytes = LocalMasterClientRpcProtocolV1.LOOKUP.errorLimitBytes,
-        )
+        localMasterBusinessLookupProcedure("pos.invoice-capture.lookup")
 }
 
 /** Fixed warehouse routes reuse the existing version-1 carriers; selection grants no authority. */
 public object LocalMasterWarehouseRpcProtocolV1 {
     public val READ: RpcProcedure<LocalMasterRpcReadRequestV1, LocalMasterRpcReadResponseV1, LocalMasterClientRpcErrorV1> =
-        RpcProcedure(
-            name = "pos.warehouse.read", version = 1,
-            request = LocalMasterClientRpcProtocolV1.READ.request,
-            response = LocalMasterClientRpcProtocolV1.READ.response,
-            applicationError = LocalMasterClientRpcProtocolV1.READ.applicationError,
-            retrySafety = LocalMasterClientRpcProtocolV1.READ.retrySafety,
-            requestLimitBytes = LocalMasterClientRpcProtocolV1.READ.requestLimitBytes,
-            responseLimitBytes = LocalMasterClientRpcProtocolV1.READ.responseLimitBytes,
-            errorLimitBytes = LocalMasterClientRpcProtocolV1.READ.errorLimitBytes,
-        )
-
+        localMasterBusinessReadProcedure("pos.warehouse.read")
     public val EXECUTE: RpcProcedure<LocalMasterRpcExecuteRequestV1, LocalMasterRpcExecuteResponseV1, LocalMasterClientRpcErrorV1> =
-        RpcProcedure(
-            name = "pos.warehouse.execute", version = 1,
-            request = LocalMasterClientRpcProtocolV1.EXECUTE.request,
-            response = LocalMasterClientRpcProtocolV1.EXECUTE.response,
-            applicationError = LocalMasterClientRpcProtocolV1.EXECUTE.applicationError,
-            retrySafety = LocalMasterClientRpcProtocolV1.EXECUTE.retrySafety,
-            requestLimitBytes = LocalMasterClientRpcProtocolV1.EXECUTE.requestLimitBytes,
-            responseLimitBytes = LocalMasterClientRpcProtocolV1.EXECUTE.responseLimitBytes,
-            errorLimitBytes = LocalMasterClientRpcProtocolV1.EXECUTE.errorLimitBytes,
-        )
-
+        localMasterBusinessExecuteProcedure("pos.warehouse.execute")
     public val LOOKUP: RpcProcedure<LocalMasterRpcLookupRequestV1, LocalMasterRpcLookupResponseV1, LocalMasterClientRpcErrorV1> =
-        RpcProcedure(
-            name = "pos.warehouse.lookup", version = 1,
-            request = LocalMasterClientRpcProtocolV1.LOOKUP.request,
-            response = LocalMasterClientRpcProtocolV1.LOOKUP.response,
-            applicationError = LocalMasterClientRpcProtocolV1.LOOKUP.applicationError,
-            retrySafety = LocalMasterClientRpcProtocolV1.LOOKUP.retrySafety,
-            requestLimitBytes = LocalMasterClientRpcProtocolV1.LOOKUP.requestLimitBytes,
-            responseLimitBytes = LocalMasterClientRpcProtocolV1.LOOKUP.responseLimitBytes,
-            errorLimitBytes = LocalMasterClientRpcProtocolV1.LOOKUP.errorLimitBytes,
-        )
+        localMasterBusinessLookupProcedure("pos.warehouse.lookup")
 }
 
 /** Fixed report routes reuse the exact version-1 carriers; selection grants no authority. */
 public object LocalMasterReportRpcProtocolV1 {
     public val READ: RpcProcedure<LocalMasterRpcReadRequestV1, LocalMasterRpcReadResponseV1, LocalMasterClientRpcErrorV1> =
-        RpcProcedure(
-            name = "pos.report.read", version = 1,
-            request = LocalMasterClientRpcProtocolV1.READ.request,
-            response = LocalMasterClientRpcProtocolV1.READ.response,
-            applicationError = LocalMasterClientRpcProtocolV1.READ.applicationError,
-            retrySafety = LocalMasterClientRpcProtocolV1.READ.retrySafety,
-            requestLimitBytes = LocalMasterClientRpcProtocolV1.READ.requestLimitBytes,
-            responseLimitBytes = LocalMasterClientRpcProtocolV1.READ.responseLimitBytes,
-            errorLimitBytes = LocalMasterClientRpcProtocolV1.READ.errorLimitBytes,
-        )
-
+        localMasterBusinessReadProcedure("pos.report.read")
     public val EXECUTE: RpcProcedure<LocalMasterRpcExecuteRequestV1, LocalMasterRpcExecuteResponseV1, LocalMasterClientRpcErrorV1> =
-        RpcProcedure(
-            name = "pos.report.execute", version = 1,
-            request = LocalMasterClientRpcProtocolV1.EXECUTE.request,
-            response = LocalMasterClientRpcProtocolV1.EXECUTE.response,
-            applicationError = LocalMasterClientRpcProtocolV1.EXECUTE.applicationError,
-            retrySafety = LocalMasterClientRpcProtocolV1.EXECUTE.retrySafety,
-            requestLimitBytes = LocalMasterClientRpcProtocolV1.EXECUTE.requestLimitBytes,
-            responseLimitBytes = LocalMasterClientRpcProtocolV1.EXECUTE.responseLimitBytes,
-            errorLimitBytes = LocalMasterClientRpcProtocolV1.EXECUTE.errorLimitBytes,
-        )
-
+        localMasterBusinessExecuteProcedure("pos.report.execute")
     public val LOOKUP: RpcProcedure<LocalMasterRpcLookupRequestV1, LocalMasterRpcLookupResponseV1, LocalMasterClientRpcErrorV1> =
-        RpcProcedure(
-            name = "pos.report.lookup", version = 1,
-            request = LocalMasterClientRpcProtocolV1.LOOKUP.request,
-            response = LocalMasterClientRpcProtocolV1.LOOKUP.response,
-            applicationError = LocalMasterClientRpcProtocolV1.LOOKUP.applicationError,
-            retrySafety = LocalMasterClientRpcProtocolV1.LOOKUP.retrySafety,
-            requestLimitBytes = LocalMasterClientRpcProtocolV1.LOOKUP.requestLimitBytes,
-            responseLimitBytes = LocalMasterClientRpcProtocolV1.LOOKUP.responseLimitBytes,
-            errorLimitBytes = LocalMasterClientRpcProtocolV1.LOOKUP.errorLimitBytes,
-        )
+        localMasterBusinessLookupProcedure("pos.report.lookup")
 }
 
 /** Fixed stock-transfer routes reuse the exact version-1 carriers and original call lifetime. */
 public object LocalMasterStockTransferRpcProtocolV1 {
     public val READ: RpcProcedure<LocalMasterRpcReadRequestV1, LocalMasterRpcReadResponseV1, LocalMasterClientRpcErrorV1> =
-        RpcProcedure(
-            name = "pos.stock-transfer.read", version = 1,
-            request = LocalMasterClientRpcProtocolV1.READ.request,
-            response = LocalMasterClientRpcProtocolV1.READ.response,
-            applicationError = LocalMasterClientRpcProtocolV1.READ.applicationError,
-            retrySafety = LocalMasterClientRpcProtocolV1.READ.retrySafety,
-            requestLimitBytes = LocalMasterClientRpcProtocolV1.READ.requestLimitBytes,
-            responseLimitBytes = LocalMasterClientRpcProtocolV1.READ.responseLimitBytes,
-            errorLimitBytes = LocalMasterClientRpcProtocolV1.READ.errorLimitBytes,
-        )
-
+        localMasterBusinessReadProcedure("pos.stock-transfer.read")
     public val EXECUTE: RpcProcedure<LocalMasterRpcExecuteRequestV1, LocalMasterRpcExecuteResponseV1, LocalMasterClientRpcErrorV1> =
-        RpcProcedure(
-            name = "pos.stock-transfer.execute", version = 1,
-            request = LocalMasterClientRpcProtocolV1.EXECUTE.request,
-            response = LocalMasterClientRpcProtocolV1.EXECUTE.response,
-            applicationError = LocalMasterClientRpcProtocolV1.EXECUTE.applicationError,
-            retrySafety = LocalMasterClientRpcProtocolV1.EXECUTE.retrySafety,
-            requestLimitBytes = LocalMasterClientRpcProtocolV1.EXECUTE.requestLimitBytes,
-            responseLimitBytes = LocalMasterClientRpcProtocolV1.EXECUTE.responseLimitBytes,
-            errorLimitBytes = LocalMasterClientRpcProtocolV1.EXECUTE.errorLimitBytes,
-        )
-
+        localMasterBusinessExecuteProcedure("pos.stock-transfer.execute")
     public val LOOKUP: RpcProcedure<LocalMasterRpcLookupRequestV1, LocalMasterRpcLookupResponseV1, LocalMasterClientRpcErrorV1> =
-        RpcProcedure(
-            name = "pos.stock-transfer.lookup", version = 1,
-            request = LocalMasterClientRpcProtocolV1.LOOKUP.request,
-            response = LocalMasterClientRpcProtocolV1.LOOKUP.response,
-            applicationError = LocalMasterClientRpcProtocolV1.LOOKUP.applicationError,
-            retrySafety = LocalMasterClientRpcProtocolV1.LOOKUP.retrySafety,
-            requestLimitBytes = LocalMasterClientRpcProtocolV1.LOOKUP.requestLimitBytes,
-            responseLimitBytes = LocalMasterClientRpcProtocolV1.LOOKUP.responseLimitBytes,
-            errorLimitBytes = LocalMasterClientRpcProtocolV1.LOOKUP.errorLimitBytes,
-        )
+        localMasterBusinessLookupProcedure("pos.stock-transfer.lookup")
 }
 
 /** Fixed kitchen station routes reuse the exact version-1 carriers and original call lifetime. */
 public object LocalMasterKitchenRpcProtocolV1 {
     public val READ: RpcProcedure<LocalMasterRpcReadRequestV1, LocalMasterRpcReadResponseV1, LocalMasterClientRpcErrorV1> =
-        RpcProcedure(
-            name = "pos.kitchen.read", version = 1,
-            request = LocalMasterClientRpcProtocolV1.READ.request,
-            response = LocalMasterClientRpcProtocolV1.READ.response,
-            applicationError = LocalMasterClientRpcProtocolV1.READ.applicationError,
-            retrySafety = LocalMasterClientRpcProtocolV1.READ.retrySafety,
-            requestLimitBytes = LocalMasterClientRpcProtocolV1.READ.requestLimitBytes,
-            responseLimitBytes = LocalMasterClientRpcProtocolV1.READ.responseLimitBytes,
-            errorLimitBytes = LocalMasterClientRpcProtocolV1.READ.errorLimitBytes,
-        )
-
+        localMasterBusinessReadProcedure("pos.kitchen.read")
     public val EXECUTE: RpcProcedure<LocalMasterRpcExecuteRequestV1, LocalMasterRpcExecuteResponseV1, LocalMasterClientRpcErrorV1> =
-        RpcProcedure(
-            name = "pos.kitchen.execute", version = 1,
-            request = LocalMasterClientRpcProtocolV1.EXECUTE.request,
-            response = LocalMasterClientRpcProtocolV1.EXECUTE.response,
-            applicationError = LocalMasterClientRpcProtocolV1.EXECUTE.applicationError,
-            retrySafety = LocalMasterClientRpcProtocolV1.EXECUTE.retrySafety,
-            requestLimitBytes = LocalMasterClientRpcProtocolV1.EXECUTE.requestLimitBytes,
-            responseLimitBytes = LocalMasterClientRpcProtocolV1.EXECUTE.responseLimitBytes,
-            errorLimitBytes = LocalMasterClientRpcProtocolV1.EXECUTE.errorLimitBytes,
-        )
-
+        localMasterBusinessExecuteProcedure("pos.kitchen.execute")
     public val LOOKUP: RpcProcedure<LocalMasterRpcLookupRequestV1, LocalMasterRpcLookupResponseV1, LocalMasterClientRpcErrorV1> =
-        RpcProcedure(
-            name = "pos.kitchen.lookup", version = 1,
-            request = LocalMasterClientRpcProtocolV1.LOOKUP.request,
-            response = LocalMasterClientRpcProtocolV1.LOOKUP.response,
-            applicationError = LocalMasterClientRpcProtocolV1.LOOKUP.applicationError,
-            retrySafety = LocalMasterClientRpcProtocolV1.LOOKUP.retrySafety,
-            requestLimitBytes = LocalMasterClientRpcProtocolV1.LOOKUP.requestLimitBytes,
-            responseLimitBytes = LocalMasterClientRpcProtocolV1.LOOKUP.responseLimitBytes,
-            errorLimitBytes = LocalMasterClientRpcProtocolV1.LOOKUP.errorLimitBytes,
-        )
+        localMasterBusinessLookupProcedure("pos.kitchen.lookup")
 }
 
 /** Fixed retail order routes reuse the exact version-1 carriers and original call lifetime. */
 public object LocalMasterRetailOrderRpcProtocolV1 {
     public val READ: RpcProcedure<LocalMasterRpcReadRequestV1, LocalMasterRpcReadResponseV1, LocalMasterClientRpcErrorV1> =
-        RpcProcedure(
-            name = "pos.retail-order.read", version = 1,
-            request = LocalMasterClientRpcProtocolV1.READ.request,
-            response = LocalMasterClientRpcProtocolV1.READ.response,
-            applicationError = LocalMasterClientRpcProtocolV1.READ.applicationError,
-            retrySafety = LocalMasterClientRpcProtocolV1.READ.retrySafety,
-            requestLimitBytes = LocalMasterClientRpcProtocolV1.READ.requestLimitBytes,
-            responseLimitBytes = LocalMasterClientRpcProtocolV1.READ.responseLimitBytes,
-            errorLimitBytes = LocalMasterClientRpcProtocolV1.READ.errorLimitBytes,
-        )
-
+        localMasterBusinessReadProcedure("pos.retail-order.read")
     public val EXECUTE: RpcProcedure<LocalMasterRpcExecuteRequestV1, LocalMasterRpcExecuteResponseV1, LocalMasterClientRpcErrorV1> =
-        RpcProcedure(
-            name = "pos.retail-order.execute", version = 1,
-            request = LocalMasterClientRpcProtocolV1.EXECUTE.request,
-            response = LocalMasterClientRpcProtocolV1.EXECUTE.response,
-            applicationError = LocalMasterClientRpcProtocolV1.EXECUTE.applicationError,
-            retrySafety = LocalMasterClientRpcProtocolV1.EXECUTE.retrySafety,
-            requestLimitBytes = LocalMasterClientRpcProtocolV1.EXECUTE.requestLimitBytes,
-            responseLimitBytes = LocalMasterClientRpcProtocolV1.EXECUTE.responseLimitBytes,
-            errorLimitBytes = LocalMasterClientRpcProtocolV1.EXECUTE.errorLimitBytes,
-        )
-
+        localMasterBusinessExecuteProcedure("pos.retail-order.execute")
     public val LOOKUP: RpcProcedure<LocalMasterRpcLookupRequestV1, LocalMasterRpcLookupResponseV1, LocalMasterClientRpcErrorV1> =
-        RpcProcedure(
-            name = "pos.retail-order.lookup", version = 1,
-            request = LocalMasterClientRpcProtocolV1.LOOKUP.request,
-            response = LocalMasterClientRpcProtocolV1.LOOKUP.response,
-            applicationError = LocalMasterClientRpcProtocolV1.LOOKUP.applicationError,
-            retrySafety = LocalMasterClientRpcProtocolV1.LOOKUP.retrySafety,
-            requestLimitBytes = LocalMasterClientRpcProtocolV1.LOOKUP.requestLimitBytes,
-            responseLimitBytes = LocalMasterClientRpcProtocolV1.LOOKUP.responseLimitBytes,
-            errorLimitBytes = LocalMasterClientRpcProtocolV1.LOOKUP.errorLimitBytes,
-        )
+        localMasterBusinessLookupProcedure("pos.retail-order.lookup")
 }
 
 /** Fixed payment-correction routes reuse the exact version-1 carriers and original call lifetime. */
 public object LocalMasterPaymentCorrectionRpcProtocolV1 {
     public val READ: RpcProcedure<LocalMasterRpcReadRequestV1, LocalMasterRpcReadResponseV1, LocalMasterClientRpcErrorV1> =
-        RpcProcedure(
-            name = "pos.payment-correction.read", version = 1,
-            request = LocalMasterClientRpcProtocolV1.READ.request,
-            response = LocalMasterClientRpcProtocolV1.READ.response,
-            applicationError = LocalMasterClientRpcProtocolV1.READ.applicationError,
-            retrySafety = LocalMasterClientRpcProtocolV1.READ.retrySafety,
-            requestLimitBytes = LocalMasterClientRpcProtocolV1.READ.requestLimitBytes,
-            responseLimitBytes = LocalMasterClientRpcProtocolV1.READ.responseLimitBytes,
-            errorLimitBytes = LocalMasterClientRpcProtocolV1.READ.errorLimitBytes,
-        )
-
+        localMasterBusinessReadProcedure("pos.payment-correction.read")
     public val EXECUTE: RpcProcedure<LocalMasterRpcExecuteRequestV1, LocalMasterRpcExecuteResponseV1, LocalMasterClientRpcErrorV1> =
-        RpcProcedure(
-            name = "pos.payment-correction.execute", version = 1,
-            request = LocalMasterClientRpcProtocolV1.EXECUTE.request,
-            response = LocalMasterClientRpcProtocolV1.EXECUTE.response,
-            applicationError = LocalMasterClientRpcProtocolV1.EXECUTE.applicationError,
-            retrySafety = LocalMasterClientRpcProtocolV1.EXECUTE.retrySafety,
-            requestLimitBytes = LocalMasterClientRpcProtocolV1.EXECUTE.requestLimitBytes,
-            responseLimitBytes = LocalMasterClientRpcProtocolV1.EXECUTE.responseLimitBytes,
-            errorLimitBytes = LocalMasterClientRpcProtocolV1.EXECUTE.errorLimitBytes,
-        )
-
+        localMasterBusinessExecuteProcedure("pos.payment-correction.execute")
     public val LOOKUP: RpcProcedure<LocalMasterRpcLookupRequestV1, LocalMasterRpcLookupResponseV1, LocalMasterClientRpcErrorV1> =
-        RpcProcedure(
-            name = "pos.payment-correction.lookup", version = 1,
-            request = LocalMasterClientRpcProtocolV1.LOOKUP.request,
-            response = LocalMasterClientRpcProtocolV1.LOOKUP.response,
-            applicationError = LocalMasterClientRpcProtocolV1.LOOKUP.applicationError,
-            retrySafety = LocalMasterClientRpcProtocolV1.LOOKUP.retrySafety,
-            requestLimitBytes = LocalMasterClientRpcProtocolV1.LOOKUP.requestLimitBytes,
-            responseLimitBytes = LocalMasterClientRpcProtocolV1.LOOKUP.responseLimitBytes,
-            errorLimitBytes = LocalMasterClientRpcProtocolV1.LOOKUP.errorLimitBytes,
-        )
+        localMasterBusinessLookupProcedure("pos.payment-correction.lookup")
 }
 
 /** Fixed counter-observation routes reuse the exact version-1 carriers and original call lifetime. */
 public object LocalMasterCustomerReceiptRpcProtocolV1 {
     public val READ: RpcProcedure<LocalMasterRpcReadRequestV1, LocalMasterRpcReadResponseV1, LocalMasterClientRpcErrorV1> =
-        RpcProcedure(
-            name = "pos.customer-receipt.read", version = 1,
-            request = LocalMasterClientRpcProtocolV1.READ.request,
-            response = LocalMasterClientRpcProtocolV1.READ.response,
-            applicationError = LocalMasterClientRpcProtocolV1.READ.applicationError,
-            retrySafety = LocalMasterClientRpcProtocolV1.READ.retrySafety,
-            requestLimitBytes = LocalMasterClientRpcProtocolV1.READ.requestLimitBytes,
-            responseLimitBytes = LocalMasterClientRpcProtocolV1.READ.responseLimitBytes,
-            errorLimitBytes = LocalMasterClientRpcProtocolV1.READ.errorLimitBytes,
-        )
-
+        localMasterBusinessReadProcedure("pos.customer-receipt.read")
     public val EXECUTE: RpcProcedure<LocalMasterRpcExecuteRequestV1, LocalMasterRpcExecuteResponseV1, LocalMasterClientRpcErrorV1> =
-        RpcProcedure(
-            name = "pos.customer-receipt.execute", version = 1,
-            request = LocalMasterClientRpcProtocolV1.EXECUTE.request,
-            response = LocalMasterClientRpcProtocolV1.EXECUTE.response,
-            applicationError = LocalMasterClientRpcProtocolV1.EXECUTE.applicationError,
-            retrySafety = LocalMasterClientRpcProtocolV1.EXECUTE.retrySafety,
-            requestLimitBytes = LocalMasterClientRpcProtocolV1.EXECUTE.requestLimitBytes,
-            responseLimitBytes = LocalMasterClientRpcProtocolV1.EXECUTE.responseLimitBytes,
-            errorLimitBytes = LocalMasterClientRpcProtocolV1.EXECUTE.errorLimitBytes,
-        )
-
+        localMasterBusinessExecuteProcedure("pos.customer-receipt.execute")
     public val LOOKUP: RpcProcedure<LocalMasterRpcLookupRequestV1, LocalMasterRpcLookupResponseV1, LocalMasterClientRpcErrorV1> =
-        RpcProcedure(
-            name = "pos.customer-receipt.lookup", version = 1,
-            request = LocalMasterClientRpcProtocolV1.LOOKUP.request,
-            response = LocalMasterClientRpcProtocolV1.LOOKUP.response,
-            applicationError = LocalMasterClientRpcProtocolV1.LOOKUP.applicationError,
-            retrySafety = LocalMasterClientRpcProtocolV1.LOOKUP.retrySafety,
-            requestLimitBytes = LocalMasterClientRpcProtocolV1.LOOKUP.requestLimitBytes,
-            responseLimitBytes = LocalMasterClientRpcProtocolV1.LOOKUP.responseLimitBytes,
-            errorLimitBytes = LocalMasterClientRpcProtocolV1.LOOKUP.errorLimitBytes,
-        )
+        localMasterBusinessLookupProcedure("pos.customer-receipt.lookup")
 }
 
 /** Fixed unpaid owner-check routes reuse the exact version-1 carriers and original call lifetime. */
 public object LocalMasterFoodCheckRpcProtocolV1 {
     public val READ: RpcProcedure<LocalMasterRpcReadRequestV1, LocalMasterRpcReadResponseV1, LocalMasterClientRpcErrorV1> =
-        RpcProcedure(
-            name = "pos.food-check.read", version = 1,
-            request = LocalMasterClientRpcProtocolV1.READ.request,
-            response = LocalMasterClientRpcProtocolV1.READ.response,
-            applicationError = LocalMasterClientRpcProtocolV1.READ.applicationError,
-            retrySafety = LocalMasterClientRpcProtocolV1.READ.retrySafety,
-            requestLimitBytes = LocalMasterClientRpcProtocolV1.READ.requestLimitBytes,
-            responseLimitBytes = LocalMasterClientRpcProtocolV1.READ.responseLimitBytes,
-            errorLimitBytes = LocalMasterClientRpcProtocolV1.READ.errorLimitBytes,
-        )
-
+        localMasterBusinessReadProcedure("pos.food-check.read")
     public val EXECUTE: RpcProcedure<LocalMasterRpcExecuteRequestV1, LocalMasterRpcExecuteResponseV1, LocalMasterClientRpcErrorV1> =
-        RpcProcedure(
-            name = "pos.food-check.execute", version = 1,
-            request = LocalMasterClientRpcProtocolV1.EXECUTE.request,
-            response = LocalMasterClientRpcProtocolV1.EXECUTE.response,
-            applicationError = LocalMasterClientRpcProtocolV1.EXECUTE.applicationError,
-            retrySafety = LocalMasterClientRpcProtocolV1.EXECUTE.retrySafety,
-            requestLimitBytes = LocalMasterClientRpcProtocolV1.EXECUTE.requestLimitBytes,
-            responseLimitBytes = LocalMasterClientRpcProtocolV1.EXECUTE.responseLimitBytes,
-            errorLimitBytes = LocalMasterClientRpcProtocolV1.EXECUTE.errorLimitBytes,
-        )
-
+        localMasterBusinessExecuteProcedure("pos.food-check.execute")
     public val LOOKUP: RpcProcedure<LocalMasterRpcLookupRequestV1, LocalMasterRpcLookupResponseV1, LocalMasterClientRpcErrorV1> =
-        RpcProcedure(
-            name = "pos.food-check.lookup", version = 1,
-            request = LocalMasterClientRpcProtocolV1.LOOKUP.request,
-            response = LocalMasterClientRpcProtocolV1.LOOKUP.response,
-            applicationError = LocalMasterClientRpcProtocolV1.LOOKUP.applicationError,
-            retrySafety = LocalMasterClientRpcProtocolV1.LOOKUP.retrySafety,
-            requestLimitBytes = LocalMasterClientRpcProtocolV1.LOOKUP.requestLimitBytes,
-            responseLimitBytes = LocalMasterClientRpcProtocolV1.LOOKUP.responseLimitBytes,
-            errorLimitBytes = LocalMasterClientRpcProtocolV1.LOOKUP.errorLimitBytes,
-        )
+        localMasterBusinessLookupProcedure("pos.food-check.lookup")
 }
 
 /** Fixed table-assignment routes preserve the existing version-1 carriers and original lifetime. */
 public object LocalMasterFoodTableAssignmentRpcProtocolV1 {
     public val READ: RpcProcedure<LocalMasterRpcReadRequestV1, LocalMasterRpcReadResponseV1, LocalMasterClientRpcErrorV1> =
-        RpcProcedure(
-            name = "pos.food-table-assignment.read", version = 1,
-            request = LocalMasterClientRpcProtocolV1.READ.request,
-            response = LocalMasterClientRpcProtocolV1.READ.response,
-            applicationError = LocalMasterClientRpcProtocolV1.READ.applicationError,
-            retrySafety = LocalMasterClientRpcProtocolV1.READ.retrySafety,
-            requestLimitBytes = LocalMasterClientRpcProtocolV1.READ.requestLimitBytes,
-            responseLimitBytes = LocalMasterClientRpcProtocolV1.READ.responseLimitBytes,
-            errorLimitBytes = LocalMasterClientRpcProtocolV1.READ.errorLimitBytes,
-        )
-
+        localMasterBusinessReadProcedure("pos.food-table-assignment.read")
     public val EXECUTE: RpcProcedure<LocalMasterRpcExecuteRequestV1, LocalMasterRpcExecuteResponseV1, LocalMasterClientRpcErrorV1> =
-        RpcProcedure(
-            name = "pos.food-table-assignment.execute", version = 1,
-            request = LocalMasterClientRpcProtocolV1.EXECUTE.request,
-            response = LocalMasterClientRpcProtocolV1.EXECUTE.response,
-            applicationError = LocalMasterClientRpcProtocolV1.EXECUTE.applicationError,
-            retrySafety = LocalMasterClientRpcProtocolV1.EXECUTE.retrySafety,
-            requestLimitBytes = LocalMasterClientRpcProtocolV1.EXECUTE.requestLimitBytes,
-            responseLimitBytes = LocalMasterClientRpcProtocolV1.EXECUTE.responseLimitBytes,
-            errorLimitBytes = LocalMasterClientRpcProtocolV1.EXECUTE.errorLimitBytes,
-        )
-
+        localMasterBusinessExecuteProcedure("pos.food-table-assignment.execute")
     public val LOOKUP: RpcProcedure<LocalMasterRpcLookupRequestV1, LocalMasterRpcLookupResponseV1, LocalMasterClientRpcErrorV1> =
-        RpcProcedure(
-            name = "pos.food-table-assignment.lookup", version = 1,
-            request = LocalMasterClientRpcProtocolV1.LOOKUP.request,
-            response = LocalMasterClientRpcProtocolV1.LOOKUP.response,
-            applicationError = LocalMasterClientRpcProtocolV1.LOOKUP.applicationError,
-            retrySafety = LocalMasterClientRpcProtocolV1.LOOKUP.retrySafety,
-            requestLimitBytes = LocalMasterClientRpcProtocolV1.LOOKUP.requestLimitBytes,
-            responseLimitBytes = LocalMasterClientRpcProtocolV1.LOOKUP.responseLimitBytes,
-            errorLimitBytes = LocalMasterClientRpcProtocolV1.LOOKUP.errorLimitBytes,
-        )
+        localMasterBusinessLookupProcedure("pos.food-table-assignment.lookup")
 }
 
 @Serializable

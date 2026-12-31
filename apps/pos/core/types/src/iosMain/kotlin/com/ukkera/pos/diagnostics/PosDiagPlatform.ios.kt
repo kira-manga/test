@@ -6,7 +6,6 @@ import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.usePinned
 import platform.Foundation.NSBundle
 import platform.Foundation.NSData
-import platform.Foundation.NSDate
 import platform.Foundation.NSHTTPURLResponse
 import platform.Foundation.NSLock
 import platform.Foundation.NSLog
@@ -22,7 +21,6 @@ import platform.Foundation.setHTTPBody
 import platform.Foundation.setHTTPMethod
 import platform.Foundation.setValue
 import platform.Foundation.stringWithContentsOfFile
-import platform.Foundation.timeIntervalSince1970
 import platform.darwin.DISPATCH_TIME_NOW
 import platform.darwin.NSEC_PER_MSEC
 import platform.darwin.dispatch_after
@@ -45,17 +43,11 @@ internal actual class PosDiagLock {
     }
 }
 
-internal actual fun posDiagNowMillis(): Long = (NSDate().timeIntervalSince1970 * 1000.0).toLong()
-
 internal actual fun posDiagPlatformName(): String = "IOS"
 
 internal actual fun posDiagEmitLocal(level: PosDiagLevel, event: PosDiagEvent) {
     if (level == PosDiagLevel.TRACE || level == PosDiagLevel.DEBUG) return
-    val lat = event.latencyMs?.let { " ${it}ms" }.orEmpty()
-    val corr = if (event.correlationId.isNotEmpty()) " corr=${event.correlationId}" else ""
-    val err = if (event.error.isNotEmpty()) " err=${event.error}" else ""
-    val fields = if (event.fields.isNotEmpty()) " ${event.fields}" else ""
-    val formatted = "[UkkeraPOS][${event.level}][${event.component}.${event.event}]$lat$corr ${event.message}$fields$err"
+    val formatted = posDiagFormatLocalLine(event)
     // Pass zero C varargs to NSLog (bridged directly as NSString*) and escape '%' to avoid
     // Kotlin/Native ARM64 C-vararg char*-vs-NSString* mismatch under "%@" and format injection.
     NSLog(formatted.replace("%", "%%"))
@@ -161,11 +153,10 @@ internal actual fun posDiagLoadDefaultConfig(): PosDiagConfig {
     val version = (bundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String)
         ?.trim()?.takeIf { it.isNotEmpty() }
         ?: "0.1.0-ios"
-    val model = runCatching {
-        NSProcessInfo.processInfo.operatingSystemVersionString
-    }.getOrDefault("ios")
-        .replace(Regex("[^A-Za-z0-9._-]"), "_")
-        .take(40)
+    val model = sanitizeDeviceToken(
+        runCatching { NSProcessInfo.processInfo.operatingSystemVersionString }.getOrDefault("ios"),
+        maxLen = 40,
+    )
     return PosDiagConfig(
         endpoint = endpoint,
         ingestToken = token,

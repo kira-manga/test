@@ -36,6 +36,7 @@ internal abstract class CountOutput {
     }
     class Retained(private val stock: LocalStockRelationalInspection, private val target: AggregateKey? = null) : CountOutput() {
         var recognized: Boolean = false
+        val recognizedKeys: HashSet<AggregateKey> = HashSet()
         val claims = linkedMapOf<ClaimKey, DomainId>() // At most document/source/surplus-basis, never holder-sized.
         override suspend fun record(value: StockRelationalBody) {
             val key = stockKey(value)
@@ -44,6 +45,7 @@ internal abstract class CountOutput {
             localStockCheck(row.body == value && row.producer == stock.original.identity.producer &&
                 row.generation == (before?.generation?.next() ?: Revision(1)) && row.previous == before?.let {
                     StockPreviousWire(it.producer.operationId, it.generation, it.digest.value) })
+            recognizedKeys += key
             if (target == key) recognized = true
         }
         override suspend fun claim(key: ClaimKey, owner: DomainId) {
@@ -58,6 +60,7 @@ internal abstract class CountOutput {
                 actual.previous == before?.let { StockPreviousWire(stockRecord(it, stock.scope).producer.operationId, it.revision, it.digest.value) } &&
                 actual.producer == StockProducerWire(producer.operationId, producer.command.name, producer.command.version,
                     producer.originalActorId, producer.semanticDigest.value))
+            recognizedKeys += key
             if (target == key) recognized = true
         }
     }
@@ -227,16 +230,15 @@ internal suspend fun requireCountStockProducer(original: RetainedStreamedCommand
     localStockCheck(original.identity.producer.command == LocalStockRelationalProfileV2.COMMAND && LocalStockRelationalCommandsV2.encode(request) == original.normalized)
     val basis = (request as? LocalStockRelationalCommand.PostCount)?.request?.surplusBasisId?.let { authority.retainedCountSurplus(original, it) }
     val output = CountOutput.Retained(stock)
-    val plan = countPlan(request, RetainedReceiptAccess(stock), basis, output)
+    val observedSources = HashSet<StreamedSourceObservationV2>()
+    val plan = countPlan(request, RetainedReceiptAccess(stock) { observedSources += it }, basis, output)
     localStockCheck(plan.result == original.result && (plan.deadline == null || stock.recordedAt < plan.deadline))
     var records = 0L; var rowEffects = 0L; var commandEffects = 0L; var claims = 0L
     original.frames { frame -> when (frame) {
         is RetainedCommandFrameV2.Write -> {
             if (frame.value.key.kind == StockRelationalKindsV2.POSTING) localStockCheck(frame.value.key.id.value == stock.operationId.value && frame.value.storageGeneration == Revision(1))
             else {
-                val member = CountOutput.Retained(stock, frame.value.key)
-                countPlan(request, RetainedReceiptAccess(stock), basis, member)
-                localStockCheck(member.recognized)
+                localStockCheck(frame.value.key in output.recognizedKeys)
                 if (frame.value.key.kind in StockRelationalKindsV2.all) records = stockCheckedAdd(records, 1)
             }
         }
@@ -258,9 +260,7 @@ internal suspend fun requireCountStockProducer(original: RetainedStreamedCommand
         }
         is RetainedCommandFrameV2.Job -> inconsistentStock()
         is RetainedCommandFrameV2.Source -> {
-            var used = false
-            countPlan(request, RetainedReceiptAccess(stock) { if (it == frame.value) used = true }, basis, CountOutput.Retained(stock))
-            localStockCheck(used)
+            localStockCheck(frame.value in observedSources)
         }
         else -> Unit
     } }

@@ -581,12 +581,14 @@ public class MasterEncryptedStandbyCoordinator(
     }
 
     private suspend fun readUpTo(reader: MasterBackupArchiveReader, maxBytes: Int): ByteArray {
-        val out = ArrayList<Byte>(minOf(maxBytes, 4096))
+        if (maxBytes <= 0) return ByteArray(0)
+        var buffer = ByteArray(minOf(maxBytes, 4096))
+        var size = 0
         // Copy in bounded slices without assuming length beyond atEnd().
         var step = minOf(maxBytes, 4096)
-        while (out.size < maxBytes && !reader.atEnd()) {
+        while (size < maxBytes && !reader.atEnd()) {
             currentCoroutineContext().ensureActive()
-            val remaining = maxBytes - out.size
+            val remaining = maxBytes - size
             val want = minOf(step, remaining)
             val slice = try {
                 reader.readExactly(want)
@@ -597,8 +599,17 @@ public class MasterEncryptedStandbyCoordinator(
                 step = (want / 2).coerceAtLeast(1)
                 continue
             }
-            for (b in slice) out.add(b)
+            val needed = size + slice.size
+            if (needed > buffer.size) {
+                var nextCap = buffer.size
+                while (nextCap < needed) {
+                    nextCap = minOf(maxBytes, (nextCap * 2).coerceAtLeast(4096))
+                }
+                buffer = buffer.copyOf(nextCap)
+            }
+            slice.copyInto(buffer, destinationOffset = size)
+            size = needed
         }
-        return ByteArray(out.size) { out[it] }
+        return if (size == buffer.size) buffer else buffer.copyOf(size)
     }
 }

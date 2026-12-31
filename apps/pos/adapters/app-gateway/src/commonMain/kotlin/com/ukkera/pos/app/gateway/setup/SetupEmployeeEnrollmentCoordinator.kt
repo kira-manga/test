@@ -185,7 +185,12 @@ internal class SetupEmployeeEnrollmentCoordinator(private val host: SetupCoordin
         }
     }
 
-    fun approveEmployeeEnrollment(reviewId: DomainId, headSecret: CharArray) {
+    fun approveEmployeeEnrollment(
+        reviewId: DomainId,
+        headSecret: CharArray,
+        managerAuthGate: SetupManagerAuthGate? = null,
+    ) {
+        var handedToOperation = false
         try {
             host.start(LocalSetupWork.APPROVING_EMPLOYEE_ENROLLMENT, setOf(LocalSetupPhase.EMPLOYEE_ENROLLMENT)) {
                 val target = requireEmployeeTarget()
@@ -200,7 +205,8 @@ internal class SetupEmployeeEnrollmentCoordinator(private val host: SetupCoordin
                 require(headSecret.size in 12..256)
                 val head = headSecret.copyOf()
                 try {
-                    setupOperation(clear = { head.fill('\u0000') }) {
+                    setupOperation(clear = { head.fill('\u0000'); managerAuthGate?.clear() }) {
+                        if (managerAuthGate != null && !managerAuthGate.verify()) return@setupOperation
                         val record = host.employeeSetupIntents.readOriginal(identity)
                         requireOriginal(
                             record.actionId == action.originalActionId &&
@@ -214,10 +220,13 @@ internal class SetupEmployeeEnrollmentCoordinator(private val host: SetupCoordin
                                 presentEmployeeConnection(target, result.value, LocalEmployeeEnrollmentPhase.APPROVED)
                             is LocalCompanyAuthorityResult.Unavailable -> employeeAuthorityFailure(result)
                         }
-                    }
+                    }.also { handedToOperation = true }
                 } catch (failure: Throwable) { head.fill('\u0000'); throw failure }
             }
-        } finally { headSecret.fill('\u0000') }
+        } finally {
+            headSecret.fill('\u0000')
+            if (!handedToOperation) managerAuthGate?.clear()
+        }
     }
 
     fun enrollApprovedEmployee(reviewId: DomainId, employeePassword: CharArray) {

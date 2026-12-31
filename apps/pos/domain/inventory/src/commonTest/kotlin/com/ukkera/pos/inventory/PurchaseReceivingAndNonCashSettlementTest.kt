@@ -667,4 +667,43 @@ class PurchaseReceivingAndNonCashSettlementTest {
         assertEquals(SettlementClearanceStatus.PENDING_CLEARANCE, instapayRes.entry.status)
         assertEquals(null, instapayRes.state.advances[advId], "Pending InstaPay excess must not become spendable before clearance")
     }
+
+    @Test
+    fun crossOrderAndCrossSupplierInvoicesFailClosedInDiscrepanciesAndEligiblePayable() {
+        val po = samplePo(inspectionRequired = false)
+        val alloc = po.lines.single().allocationId
+        val ledger = assertIs<PurchaseTransitionResult.Applied>(
+            PurchaseReceivingInspectionEngine.receive(
+                PurchaseReceivingLedgerState.initial(po),
+                PurchaseReceiptTransitionRequest(
+                    id(996), op(997), po.id, at,
+                    listOf(PurchaseReceiptLineInput(id(998), alloc, Quantity(unit, 10, 0), ReceivingDisposition.RELEASED)),
+                ),
+            ),
+        ).state
+        val goods = po.lines.single().goods
+        val matchingInvoice = PurchaseInvoiceV1(
+            id = id(1001),
+            orderId = po.id,
+            supplierId = supplier,
+            reference = "INV-MATCH-1001",
+            invoiceDate = BusinessDate(LocalDate(2026, 11, 1)),
+            dueDate = BusinessDate(LocalDate(2026, 12, 1)),
+            sourceEvidenceId = id(1002),
+            lines = listOf(PurchaseInvoiceLineV1(id(1003), alloc, goods)),
+            charges = emptyList(),
+        )
+        assertEquals(emptySet(), purchaseDiscrepancies(po, matchingInvoice))
+        assertEquals(money(114_000), PurchaseReceivingInspectionEngine.eligiblePayableForInvoice(ledger, matchingInvoice).getOrThrow())
+
+        // Cross-order invoice reusing the same allocationId must fail closed in BOTH functions!
+        val wrongOrderInvoice = matchingInvoice.copy(id = id(1004), orderId = id(9999))
+        assertTrue(runCatching { purchaseDiscrepancies(po, wrongOrderInvoice) }.isFailure)
+        assertTrue(PurchaseReceivingInspectionEngine.eligiblePayableForInvoice(ledger, wrongOrderInvoice).isFailure)
+
+        // Cross-supplier invoice reusing the same orderId and allocationId must fail closed in BOTH functions!
+        val wrongSupplierInvoice = matchingInvoice.copy(id = id(1005), supplierId = id(8888))
+        assertTrue(runCatching { purchaseDiscrepancies(po, wrongSupplierInvoice) }.isFailure)
+        assertTrue(PurchaseReceivingInspectionEngine.eligiblePayableForInvoice(ledger, wrongSupplierInvoice).isFailure)
+    }
 }

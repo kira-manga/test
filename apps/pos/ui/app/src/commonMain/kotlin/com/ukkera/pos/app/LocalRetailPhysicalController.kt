@@ -106,6 +106,11 @@ internal class LocalRetailPhysicalController(
     private var prepared: LocalRetailPhysicalPreparation? = null
     private var originalOwner: LocalRetailPhysicalOwner? = null
     private var instruction: LocalRetailPhysicalInstruction? = null
+    private var suggestedInitialPaymentMinor: Long? = null
+
+    fun suggestInitialPaymentAmount(amountMinor: Long?) {
+        suggestedInitialPaymentMinor = amountMinor?.takeIf { it > 0L }
+    }
 
     val blocksParentWork: Boolean get() = state.value.working || instruction != null || prepared != null
     val leaveGuard: LeaveGuard get() = when {
@@ -739,8 +744,15 @@ internal class LocalRetailPhysicalController(
             }
             is LocalRetailPhysicalReply.PaymentContext -> {
                 if (refundOnly || foodRefundLane) { unavailable(LocalServiceProblem.UNAVAILABLE); return }
+                val suggestedMinor = suggestedInitialPaymentMinor
+                suggestedInitialPaymentMinor = null
+                val initialAmount = if (suggestedMinor != null && suggestedMinor in 1L..reply.value.remaining.minor) {
+                    Money(reply.value.remaining.currency, suggestedMinor)
+                } else {
+                    reply.value.remaining
+                }
                 update(state.value.copy(payment = reply.value.copy(externalTenders = reply.value.externalTenders.toList()),
-                    paymentAmount = retailAmount(reply.value.remaining), tenderId = null, problem = null, inputProblem = false))
+                    paymentAmount = retailAmount(initialAmount), tenderId = null, problem = null, inputProblem = false))
             }
             is LocalRetailPhysicalReply.RefundDues -> {
                 if (foodRefundLane) { unavailable(LocalServiceProblem.UNAVAILABLE); return }
@@ -849,23 +861,22 @@ internal val retailWorkflows: Set<LocalWorkflow> = setOf(LocalWorkflow.CHECKOUT,
 
 /** Exact nonnegative decimal input; no Double, exponent, rounding or inferred currency. */
 internal fun parseRetailMoney(text: String, currency: Currency): Money? {
-    if (currency.fractionDigits != 2 || text.length !in 1..32) return null
-    val normalized = text.map { character -> when (character) {
-        in '٠'..'٩' -> '0' + (character - '٠')
-        in '۰'..'۹' -> '0' + (character - '۰')
-        '٫' -> '.'
-        else -> character
-    } }.joinToString("")
-    if (!Regex("(?:0|[1-9][0-9]{0,18})(?:\\.[0-9]{1,2})?").matches(normalized)) return null
+    val scale = currency.fractionDigits
+    if (scale !in 0..6 || text.length !in 1..32) return null
+    val normalized = com.ukkera.pos.app.ui.normalizeNumericInput(text)
+    if (normalized.isEmpty()) return null
+    val pattern = if (scale == 0) {
+        Regex("(?:0|[1-9][0-9]{0,18})")
+    } else {
+        Regex("(?:0|[1-9][0-9]{0,18})(?:\\.[0-9]{1,$scale})?")
+    }
+    if (!pattern.matches(normalized)) return null
     val parts = normalized.split('.')
-    val digits = parts[0] + parts.getOrElse(1) { "" }.padEnd(2, '0')
+    val digits = if (scale == 0) parts[0] else parts[0] + parts.getOrElse(1) { "" }.padEnd(scale, '0')
     val minor = digits.toLongOrNull() ?: return null
     return Money(currency, minor)
 }
 
-internal fun retailAmount(value: Money): String {
-    val signed = value.minor.toString()
-    val digits = signed.removePrefix("-").padStart(value.currency.fractionDigits + 1, '0')
-    return (if (value.minor < 0L) "-" else "") + digits.dropLast(value.currency.fractionDigits) + "." + digits.takeLast(value.currency.fractionDigits)
-}
+internal fun retailAmount(value: Money): String =
+    com.ukkera.pos.app.ui.formatFixedDecimal(value.minor, value.currency.fractionDigits)
 internal fun retailMoney(value: Money): String = "${retailAmount(value)} ${value.currency.name}"

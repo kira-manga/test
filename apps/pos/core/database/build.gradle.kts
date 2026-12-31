@@ -53,7 +53,7 @@ kotlin {
             implementation(libs.bouncycastle.provider)
             // Test-only official JVM manual endpoint/provisioning used by the DR-A09
             // in-memory transport harness. No production dependency is added.
-            implementation("io.github.p2pkit:p2p-network-provisioning-desktop:${libs.versions.p2pkit.get()}")
+            implementation(libs.p2pkit.provisioning.desktop)
             // Test-only reverse edge: exercise the public typed handler through
             // real SQLite, not its internal pure-test seams. Production has no
             // database -> business-domain dependency.

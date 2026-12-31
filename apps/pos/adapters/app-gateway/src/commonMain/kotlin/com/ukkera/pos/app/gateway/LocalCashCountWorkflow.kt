@@ -65,7 +65,7 @@ internal fun cashCountedClosingPage(access: GatewayAccess, counts: LocalCashCoun
             "Cancel this closing phase before any actual closing delivery. Previous recorded counts remain locked history; re-entering closing requires a new count.",
             "ألغِ مرحلة الإغلاق قبل أي تسليم فعلي لنقدية الإغلاق. تبقى الأعداد المسجلة سابقًا في السجل دون تعديل؛ وتحتاج العودة للإغلاق إلى عد جديد."))
         offer(LocalAction.CASH_RECORD_COUNT, base + listOfNotNull(current?.let { idField(LocalField.PREVIOUS_CASH_COUNT_ID, it.id) }) +
-            listOf(moneyField(LocalField.COUNTED_CASH), newIdField(LocalField.EVIDENCE_ID), instantField(LocalField.OCCURRED_AT),
+            listOf(moneyField(LocalField.COUNTED_CASH, currency = session.expectedCash.currency), newIdField(LocalField.EVIDENCE_ID), instantField(LocalField.OCCURRED_AT),
                 scalar(LocalField.REASON, LocalInputKind.MULTILINE, required = current != null, maximum = 256)),
             if (current == null) text(
                 "Record the actual cash count, not the expected balance. This stores a locked count note; it does not move cash, submit the close or release the drawer.",
@@ -81,7 +81,7 @@ internal fun cashCountedClosingPage(access: GatewayAccess, counts: LocalCashCoun
                 LocalReferenceChoice(LocalRecordReference(LocalRecordKind.SAFE, it.id, it.revision), literal(it.label))
             }
             if (current.counted.minor > 0L && choices.isNotEmpty()) offer(LocalAction.CASH_DELIVER_COUNTED, countedBase + listOf(
-                moneyField(LocalField.RETAINED_FLOAT), newIdField(LocalField.TRANSFER_ID),
+                moneyField(LocalField.RETAINED_FLOAT, currency = current.counted.currency), newIdField(LocalField.TRANSFER_ID),
                 scalar(LocalField.RECEIVING_CUSTODY_ID, LocalInputKind.REFERENCE).copy(references = choices),
                 newIdField(LocalField.DELIVERY_EVIDENCE_ID), instantField(LocalField.DELIVERY_OCCURRED_AT)), text(
                     "Record only the actual closing handover from this retained count. Delivery equals counted cash minus retained float, not expected cash. Receipt is a separate action by the receiving custodian before final submission. Never repeat physical delivery after a lost response.",

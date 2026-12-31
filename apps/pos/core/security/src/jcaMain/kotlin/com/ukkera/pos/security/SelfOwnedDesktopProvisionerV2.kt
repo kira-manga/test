@@ -536,119 +536,71 @@ internal class SelfOwnedDesktopProvisionerV2(
         val companyKeys = SelfOwnedCompanyAuthorityV2.requireCompanyKeys(keys)
         val installerSalt = JvmP256Primitives.randomBytes(32)
         val headSalt = JvmP256Primitives.randomBytes(32)
-        var headDerived: ByteArray? = null
-        var headError: Throwable? = null
-        val headWorker = Thread({
-            try {
-                headDerived = derivePbkdf2Only(headSecret, headSalt)
-            } catch (t: Throwable) {
-                headError = t
-            }
-        }, "ukkera-pbkdf2-founding-head").apply { isDaemon = true }
-        var installerDerived: ByteArray? = null
         try {
-            headWorker.start()
-            installerDerived = derivePbkdf2Only(installerSecret, installerSalt)
-            headWorker.join()
-            headError?.let { throw it }
-            val instRaw = checkNotNull(installerDerived)
-            val headRaw = checkNotNull(headDerived)
-            val installerVerifier = run {
-                val message = SelfOwnedNativeProvisionerWireV2.installerVerifierMessage(
-                    company.original,
-                    company.original.installerId,
-                    0L,
-                    installerSalt,
-                    instRaw,
-                )
-                try { keys.installerTag(message) } finally { message.fill(0) }
-            }.also { if (it.size != 32) { it.fill(0); selfOwnedFail(SelfOwnedInstallationFailureV1.UNAVAILABLE) } }
-            val headVerifier = try {
-                val message = SelfOwnedNativeProvisionerWireV2.headVerifierMessage(company, 0L, headSalt, headRaw)
-                try { companyKeys.headTag(message) } finally { message.fill(0) }
-            } catch (failure: Throwable) {
-                installerVerifier.fill(0)
-                throw failure
-            }.also {
-                if (it.size != 32) {
+            return jcaDeriveFoundingPbkdf2Parallel(
+                factoryProvider = work.platform::passwordKeyFactory,
+                threadName = "ukkera-pbkdf2-founding-head",
+                installerSecret = installerSecret,
+                installerSalt = installerSalt,
+                headSecret = headSecret,
+                headSalt = headSalt,
+            ) { instRaw, headRaw ->
+                val installerVerifier = run {
+                    val message = SelfOwnedNativeProvisionerWireV2.installerVerifierMessage(
+                        company.original,
+                        company.original.installerId,
+                        0L,
+                        installerSalt,
+                        instRaw,
+                    )
+                    try { keys.installerTag(message) } finally { message.fill(0) }
+                }.also { if (it.size != 32) { it.fill(0); selfOwnedFail(SelfOwnedInstallationFailureV1.UNAVAILABLE) } }
+                val headVerifier = try {
+                    val message = SelfOwnedNativeProvisionerWireV2.headVerifierMessage(company, 0L, headSalt, headRaw)
+                    try { companyKeys.headTag(message) } finally { message.fill(0) }
+                } catch (failure: Throwable) {
                     installerVerifier.fill(0)
-                    it.fill(0)
-                    selfOwnedFail(SelfOwnedInstallationFailureV1.UNAVAILABLE)
+                    throw failure
+                }.also {
+                    if (it.size != 32) {
+                        installerVerifier.fill(0)
+                        it.fill(0)
+                        selfOwnedFail(SelfOwnedInstallationFailureV1.UNAVAILABLE)
+                    }
+                }
+                try {
+                    requireOwned()
+                    val bootOrdinal = currentBoot().ordinal
+                    val now = work.clock()
+                    val installer = LocalProvisionerInstallerV1(
+                        company.original.installerId,
+                        company.original.facts.responsiblePersonName,
+                        company.original.facts.installerLogin,
+                        0L, 0L, true,
+                        SelfOwnedOctetsV1(installerSalt),
+                        SelfOwnedOctetsV1(installerVerifier),
+                        0, null, bootOrdinal, now, 0L,
+                    )
+                    val head = LocalCompanyHeadAccountV1(
+                        company.headAuthorityId,
+                        company.headEnrollmentId,
+                        company.headName,
+                        company.headLogin,
+                        0L, 0L, true, 0L, true, 0L, true,
+                        SelfOwnedOctetsV1(headSalt),
+                        SelfOwnedOctetsV1(headVerifier),
+                        0, null, bootOrdinal, now, 0L,
+                    )
+                    installer to head
+                } finally {
+                    installerVerifier.fill(0)
+                    headVerifier.fill(0)
                 }
             }
-            try {
-                requireOwned()
-                val bootOrdinal = currentBoot().ordinal
-                val now = work.clock()
-                val installer = LocalProvisionerInstallerV1(
-                    company.original.installerId,
-                    company.original.facts.responsiblePersonName,
-                    company.original.facts.installerLogin,
-                    0L, 0L, true,
-                    SelfOwnedOctetsV1(installerSalt),
-                    SelfOwnedOctetsV1(installerVerifier),
-                    0, null, bootOrdinal, now, 0L,
-                )
-                val head = LocalCompanyHeadAccountV1(
-                    company.headAuthorityId,
-                    company.headEnrollmentId,
-                    company.headName,
-                    company.headLogin,
-                    0L, 0L, true, 0L, true, 0L, true,
-                    SelfOwnedOctetsV1(headSalt),
-                    SelfOwnedOctetsV1(headVerifier),
-                    0, null, bootOrdinal, now, 0L,
-                )
-                return installer to head
-            } finally {
-                installerVerifier.fill(0)
-                headVerifier.fill(0)
-            }
         } finally {
-            runCatching { headWorker.join(5_000L) }
-            installerDerived?.fill(0)
-            headDerived?.fill(0)
             installerSalt.fill(0)
             headSalt.fill(0)
         }
-    }
-
-    private fun derivePbkdf2Only(secret: CharArray, salt: ByteArray): ByteArray {
-        val specification = PBEKeySpec(secret, salt, SelfOwnedInstallationProfileV1.PASSWORD_ITERATIONS, 256)
-        var material: SecretKey? = null
-        try {
-            val created = work.platform.passwordKeyFactory().generateSecret(specification)
-            material = created
-            val rawEncoded = requireNotNull(created.encoded)
-            if (rawEncoded.size != 32) {
-                rawEncoded.fill(0)
-                selfOwnedFail(SelfOwnedInstallationFailureV1.UNAVAILABLE)
-            }
-            // Copy before finally { material.destroy() } so Destroyable implementations that alias
-            // their internal encoded array cannot zero the returned PBKDF2 key material.
-            return rawEncoded.copyOf()
-        } finally {
-            specification.clearPassword()
-            try { (material as? Destroyable)?.destroy() } catch (_: Exception) { /* best effort provider cleanup */ }
-        }
-    }
-
-    private fun foundingHead(company: LocalCompanyAuthorityBootstrapV2, secret: CharArray): LocalCompanyHeadAccountV1 {
-        if (!selfOwnedPasswordInput(secret)) selfOwnedFail(SelfOwnedInstallationFailureV1.INVALID_INPUT)
-        val companyKeys = SelfOwnedCompanyAuthorityV2.requireCompanyKeys(keys)
-        val salt = JvmP256Primitives.randomBytes(32)
-        val verifier = try {
-            withDerivedMaterial(secret, salt) { derived ->
-                val message = SelfOwnedNativeProvisionerWireV2.headVerifierMessage(company, 0L, salt, derived)
-                try { companyKeys.headTag(message) } finally { message.fill(0) }
-            }.also { if (it.size != 32) { it.fill(0); selfOwnedFail(SelfOwnedInstallationFailureV1.UNAVAILABLE) } }
-        } catch (failure: Throwable) { salt.fill(0); throw failure }
-        try {
-            requireOwned()
-            return LocalCompanyHeadAccountV1(company.headAuthorityId, company.headEnrollmentId, company.headName, company.headLogin,
-                0L, 0L, true, 0L, true, 0L, true, SelfOwnedOctetsV1(salt), SelfOwnedOctetsV1(verifier),
-                0, null, currentBoot().ordinal, work.clock(), 0L)
-        } finally { salt.fill(0); verifier.fill(0) }
     }
 
     private fun derive(secret: CharArray, original: SelfOwnedBootstrapV2, installer: DomainId, credentialRevision: Long,

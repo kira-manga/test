@@ -76,7 +76,7 @@ public class DesktopMasterBackupCustody private constructor(
                 val path = files.child(parent, name)
                 if (files.observe(path) == null) files.createDirectory(path)
                 val observed = files.observe(path) ?: selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
-                desktopKnown(observed.kind == DesktopEntryKind.DIRECTORY && observed.owner == files.ownerName)
+                desktopKnown(observed.kind == DesktopEntryKind.DIRECTORY && observed.owner == files.ownerName && observed.ownerOnly)
                 return path
             }
             val root = ownedDirectory(files.baseDirectory, "ukkera.desktop-master-backups$suffix.v1")

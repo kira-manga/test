@@ -417,6 +417,15 @@ class CatalogVariantImportWeightedLotSerialTest {
             ) { row, _ -> cid(788 + row) },
         )
         assertEquals(CatalogCsvImportApplyFailure.CONFLICTING_IMPORT_IDENTITY, mismatchReject.reason)
+
+        // Duplicate CSV column header must be rejected with MALFORMED_CSV_ROW instead of silently overwriting.
+        val dupHeaderCsv = """
+            sku_id,product_id,sku_key,sku_key,product_name,base_unit,quantity_scale,tracking,fulfillment,unit_price_egp,barcode_namespace,barcode,measured,requires_expiry
+            ${cid(249).value},${cid(105).value},000249-A,000249-B,DupHeaderItem,each,0,QUANTITY,RETAIL,50.00,,,false,false
+        """.trimIndent()
+        val dupHeaderPreview = CatalogCsvImporter.preview(cid(732), catalog, dupHeaderCsv)
+        assertFalse(dupHeaderPreview.valid)
+        assertTrue(dupHeaderPreview.issues.any { it.code == CatalogCsvRowIssueCode.MALFORMED_CSV_ROW && it.rowNumber == 1 && it.column == "sku_key" })
     }
 
     @Test
@@ -621,5 +630,45 @@ class CatalogVariantImportWeightedLotSerialTest {
             CatalogSerialConsumer.returnSerial(returned, cid(950), cid(962), OperationId(cid(963).value), tNow),
         )
         assertEquals(SerialConsumerFailure.RETURN_ENTITLEMENT_ALREADY_CONSUMED, secondReturn.reason)
+
+        // FEFO rejects duplicate lotId, mixed warehouseId, and mismatched lot unit/scale!
+        val dupLotFefo = assertIs<FefoSelectionResult.Rejected>(
+            CatalogLotConsumer.selectFefo(
+                catalog, milkSku.id, Quantity(CF.each.id, 1, 0),
+                listOf(earlierLot, earlierLot), tNow,
+            ),
+        )
+        assertEquals(LotConsumerFailure.INVALID_QUANTITY, dupLotFefo.reason)
+
+        val mixedWhFefo = assertIs<FefoSelectionResult.Rejected>(
+            CatalogLotConsumer.selectFefo(
+                catalog, milkSku.id, Quantity(CF.each.id, 1, 0),
+                listOf(earlierLot, laterLot.copy(warehouseId = cid(901))), tNow,
+            ),
+        )
+        assertEquals(LotConsumerFailure.INVALID_QUANTITY, mixedWhFefo.reason)
+
+        val wrongUnitFefo = assertIs<FefoSelectionResult.Rejected>(
+            CatalogLotConsumer.selectFefo(
+                catalog, milkSku.id, Quantity(CF.each.id, 1, 0),
+                listOf(earlierLot.copy(availableUnreservedBaseQuantity = Quantity(CF.kg.id, 3, 0))), tNow,
+            ),
+        )
+        assertEquals(LotConsumerFailure.INVALID_QUANTITY, wrongUnitFefo.reason)
+
+        val wrongScaleFefo = assertIs<FefoSelectionResult.Rejected>(
+            CatalogLotConsumer.selectFefo(
+                catalog, milkSku.id, Quantity(CF.each.id, 1, 0),
+                listOf(earlierLot.copy(availableUnreservedBaseQuantity = Quantity(CF.each.id, 3, 2))), tNow,
+            ),
+        )
+        assertEquals(LotConsumerFailure.INVALID_QUANTITY, wrongScaleFefo.reason)
+
+        // sellSerial rejects provenance belonging to a different company scope!
+        val foreignProvenance = releasedSerial.copy(company = CompanyScope(cid(99), cid(98)))
+        val wrongCompanySale = assertIs<SerialTransitionResult.Rejected>(
+            CatalogSerialConsumer.sellSerial(catalog, foreignProvenance, cid(970), OperationId(cid(971).value), tNow),
+        )
+        assertEquals(SerialConsumerFailure.WRONG_COMPANY, wrongCompanySale.reason)
     }
 }

@@ -1,29 +1,16 @@
 package com.ukkera.pos.rpc
 
 import com.ukkera.pos.database.DeferredReason
-import com.ukkera.pos.database.LocalMasterClient
-import com.ukkera.pos.database.LocalMasterClientResultAcceptance
-import com.ukkera.pos.database.LocalMasterEndpointHealth
-import com.ukkera.pos.database.LocalMasterRpcWorkflowProfile
-import com.ukkera.pos.database.LocalMasterLanBusinessRpcKeysV1
-import com.ukkera.pos.database.LocalMasterChangesClient
 import com.ukkera.pos.database.LocalMasterChangeCursorV1
-import com.ukkera.pos.database.LocalMasterChangesReplyV1
-import com.ukkera.pos.database.LocalMasterChangesFailureV1
 import com.ukkera.pos.database.LocalMasterChangesBatchClient
 import com.ukkera.pos.database.LocalMasterChangesBatchReplyV1
+import com.ukkera.pos.database.LocalMasterChangesClient
+import com.ukkera.pos.database.LocalMasterChangesFailureV1
+import com.ukkera.pos.database.LocalMasterChangesReplyV1
+import com.ukkera.pos.database.LocalMasterClientResultAcceptance
+import com.ukkera.pos.database.LocalMasterEndpointHealth
 import com.ukkera.pos.database.LocalMasterRpcBusinessAccess
-import com.ukkera.pos.database.LocalMasterReportRpcKeysV1
-import com.ukkera.pos.database.LocalMasterStockTransferRpcKeysV1
-import com.ukkera.pos.database.LocalMasterKitchenRpcKeysV1
-import com.ukkera.pos.database.LocalMasterRetailOrderRpcKeysV1
-import com.ukkera.pos.database.LocalMasterPaymentCorrectionRpcKeysV1
-import com.ukkera.pos.database.LocalMasterCustomerReceiptRpcKeysV1
-import com.ukkera.pos.database.LocalMasterFoodCheckRpcKeysV1
-import com.ukkera.pos.database.LocalMasterFoodCashFinancialRpcKeysV1
-import com.ukkera.pos.database.LocalMasterFoodTableAssignmentRpcKeysV1
-import com.ukkera.pos.database.LocalMasterInvoiceCaptureRpcKeysV1
-import com.ukkera.pos.database.LocalMasterInvoiceMatchingRpcKeysV1
+import com.ukkera.pos.database.LocalMasterRpcWorkflowProfile
 import com.ukkera.pos.database.LookupReply
 import com.ukkera.pos.database.MutationReply
 import com.ukkera.pos.database.MutationRequest
@@ -37,11 +24,11 @@ import com.ukkera.pos.security.LocalLoginIdentifier
 import com.ukkera.pos.security.LocalSessionViewResult
 import com.ukkera.pos.security.LocalSignOutResult
 import com.ukkera.pos.types.DomainId
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 
 /**
  * Real fixed directory RPC on one retained selected-original Client. The immutable profile
@@ -53,6 +40,7 @@ public class LocalRpcRemoteDirectoryClient internal constructor(
     internal val authentication: LocalRpcRemoteAuthenticationService,
     public val profile: LocalMasterRpcWorkflowProfile,
 ) : LocalMasterClientResultAcceptance, LocalMasterChangesClient, LocalMasterChangesBatchClient {
+    private val descriptor: LocalRpcProfileDescriptor = LocalRpcProfileDescriptor.forProfile(profile)
     public val connectionId: DomainId get() = authentication.connectionId
     private val state = MutableStateFlow(LocalMasterEndpointHealth.ACTIVE)
     override public val health: StateFlow<LocalMasterEndpointHealth> = state.asStateFlow()
@@ -74,18 +62,7 @@ public class LocalRpcRemoteDirectoryClient internal constructor(
         currentCoroutineContext().ensureActive()
         // An unsupported key cannot escape a closed workflow adapter. This is a
         // capability check, not authorization: the Master still validates the complete request.
-        if (profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS && !LocalMasterLanBusinessRpcKeysV1.accepts(request.query) ||
-            profile == LocalMasterRpcWorkflowProfile.REPORTS && !LocalMasterReportRpcKeysV1.accepts(request.query) ||
-            profile == LocalMasterRpcWorkflowProfile.STOCK_TRANSFERS && !LocalMasterStockTransferRpcKeysV1.accepts(request.query) ||
-            profile == LocalMasterRpcWorkflowProfile.KITCHEN && !LocalMasterKitchenRpcKeysV1.accepts(request.query) ||
-            profile == LocalMasterRpcWorkflowProfile.RETAIL_ORDERS && !LocalMasterRetailOrderRpcKeysV1.accepts(request.query) ||
-            profile == LocalMasterRpcWorkflowProfile.PAYMENT_CORRECTIONS && !LocalMasterPaymentCorrectionRpcKeysV1.accepts(request.query) ||
-            profile == LocalMasterRpcWorkflowProfile.CUSTOMER_RECEIPTS && !LocalMasterCustomerReceiptRpcKeysV1.accepts(request.query) ||
-            profile == LocalMasterRpcWorkflowProfile.FOOD_CHECKS && !LocalMasterFoodCheckRpcKeysV1.accepts(request.query) ||
-            profile == LocalMasterRpcWorkflowProfile.FOOD_CASH_FINANCIAL && !LocalMasterFoodCashFinancialRpcKeysV1.accepts(request.query) ||
-            profile == LocalMasterRpcWorkflowProfile.FOOD_TABLE_ASSIGNMENTS && !LocalMasterFoodTableAssignmentRpcKeysV1.accepts(request.query) ||
-            profile == LocalMasterRpcWorkflowProfile.INVOICE_CAPTURE && !LocalMasterInvoiceCaptureRpcKeysV1.accepts(request.query) ||
-            profile == LocalMasterRpcWorkflowProfile.INVOICE_MATCHING && !LocalMasterInvoiceMatchingRpcKeysV1.accepts(request.query))
+        if (!descriptor.acceptsQuery(request.query))
             return ReadReply.Unavailable(ReadFailure.UNKNOWN_QUERY)
         return owner.directoryExchange(this, credentials, LocalMasterRpcBusinessAccess.Read(request, profile),
             { ReadReply.Unavailable(ReadFailure.STORAGE_UNCERTAIN) },
@@ -96,7 +73,7 @@ public class LocalRpcRemoteDirectoryClient internal constructor(
         selection: ReadRequest, expectedCut: LocalMasterChangeCursorV1?): LocalMasterChangesReplyV1 {
         currentCoroutineContext().ensureActive()
         if (profile != this.profile) return LocalMasterChangesReplyV1.Unavailable(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
-        if (profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS && !LocalMasterLanBusinessRpcKeysV1.accepts(selection.query))
+        if (!descriptor.acceptsQuery(selection.query))
             return LocalMasterChangesReplyV1.Unavailable(LocalMasterChangesFailureV1.UNKNOWN_QUERY)
         return owner.directoryExchange(this, credentials, LocalMasterRpcBusinessAccess.Read(selection, profile),
             { LocalMasterChangesReplyV1.Unavailable(LocalMasterChangesFailureV1.STORAGE_UNCERTAIN) },
@@ -109,7 +86,7 @@ public class LocalRpcRemoteDirectoryClient internal constructor(
         selection: ReadRequest, cursor: LocalMasterChangeCursorV1): LocalMasterChangesReplyV1 {
         currentCoroutineContext().ensureActive()
         if (profile != this.profile) return LocalMasterChangesReplyV1.Unavailable(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
-        if (profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS && !LocalMasterLanBusinessRpcKeysV1.accepts(selection.query))
+        if (!descriptor.acceptsQuery(selection.query))
             return LocalMasterChangesReplyV1.Unavailable(LocalMasterChangesFailureV1.UNKNOWN_QUERY)
         return owner.directoryExchange(this, credentials, LocalMasterRpcBusinessAccess.Read(selection, profile),
             { LocalMasterChangesReplyV1.Unavailable(LocalMasterChangesFailureV1.STORAGE_UNCERTAIN) },
@@ -121,7 +98,7 @@ public class LocalRpcRemoteDirectoryClient internal constructor(
     override public suspend fun snapshotBatch(credentials: LocalGatewayCredentials, profile: LocalMasterRpcWorkflowProfile,
         selections: List<ReadRequest>): LocalMasterChangesBatchReplyV1 {
         currentCoroutineContext().ensureActive()
-        if (profile != this.profile || profile != LocalMasterRpcWorkflowProfile.LAN_BUSINESS)
+        if (profile != this.profile || !descriptor.supportsBatchChanges)
             return LocalMasterChangesBatchReplyV1.Unavailable(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
         val count = selections.size
         if (count !in 1..32)
@@ -131,7 +108,7 @@ public class LocalRpcRemoteDirectoryClient internal constructor(
         val captured = List(count) { selections[it] }
         if (captured.sumOf { it.payload.size.toLong() } > 65_536)
             return LocalMasterChangesBatchReplyV1.Unavailable(LocalMasterChangesFailureV1.MALFORMED_REQUEST)
-        if (captured.any { !LocalMasterLanBusinessRpcKeysV1.accepts(it.query) })
+        if (captured.any { !descriptor.acceptsQuery(it.query) })
             return LocalMasterChangesBatchReplyV1.Unavailable(LocalMasterChangesFailureV1.UNKNOWN_QUERY)
         return owner.directoryExchange(this, credentials, LocalMasterRpcBusinessAccess.Read(captured.first(), profile),
             { LocalMasterChangesBatchReplyV1.Unavailable(LocalMasterChangesFailureV1.STORAGE_UNCERTAIN) },
@@ -158,18 +135,7 @@ public class LocalRpcRemoteDirectoryClient internal constructor(
     private suspend fun executeOriginal(credentials: LocalGatewayCredentials, request: MutationRequest,
         accept: (suspend (MutationReply.Recorded) -> Unit)?): MutationReply {
         currentCoroutineContext().ensureActive()
-        if (profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS && !LocalMasterLanBusinessRpcKeysV1.accepts(request.command) ||
-            profile == LocalMasterRpcWorkflowProfile.REPORTS && !LocalMasterReportRpcKeysV1.accepts(request.command) ||
-            profile == LocalMasterRpcWorkflowProfile.STOCK_TRANSFERS && !LocalMasterStockTransferRpcKeysV1.accepts(request.command) ||
-            profile == LocalMasterRpcWorkflowProfile.KITCHEN && !LocalMasterKitchenRpcKeysV1.accepts(request.command) ||
-            profile == LocalMasterRpcWorkflowProfile.RETAIL_ORDERS && !LocalMasterRetailOrderRpcKeysV1.accepts(request.command) ||
-            profile == LocalMasterRpcWorkflowProfile.PAYMENT_CORRECTIONS && !LocalMasterPaymentCorrectionRpcKeysV1.accepts(request.command) ||
-            profile == LocalMasterRpcWorkflowProfile.CUSTOMER_RECEIPTS && !LocalMasterCustomerReceiptRpcKeysV1.accepts(request.command) ||
-            profile == LocalMasterRpcWorkflowProfile.FOOD_CHECKS && !LocalMasterFoodCheckRpcKeysV1.accepts(request.command) ||
-            profile == LocalMasterRpcWorkflowProfile.FOOD_CASH_FINANCIAL && !LocalMasterFoodCashFinancialRpcKeysV1.accepts(request.command) ||
-            profile == LocalMasterRpcWorkflowProfile.FOOD_TABLE_ASSIGNMENTS && !LocalMasterFoodTableAssignmentRpcKeysV1.accepts(request.command) ||
-            profile == LocalMasterRpcWorkflowProfile.INVOICE_CAPTURE && !LocalMasterInvoiceCaptureRpcKeysV1.accepts(request.command) ||
-            profile == LocalMasterRpcWorkflowProfile.INVOICE_MATCHING && !LocalMasterInvoiceMatchingRpcKeysV1.accepts(request.command))
+        if (!descriptor.acceptsCommand(request.command))
             return MutationReply.Deferred(request.operationId, DeferredReason.UNKNOWN_COMMAND)
         return owner.directoryExchange(this, credentials, LocalMasterRpcBusinessAccess.Execute(request, profile),
             { MutationReply.Deferred(request.operationId, DeferredReason.STORAGE_UNCERTAIN) },

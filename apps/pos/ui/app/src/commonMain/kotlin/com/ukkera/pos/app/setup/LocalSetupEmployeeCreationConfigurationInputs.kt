@@ -162,8 +162,9 @@ private fun CreationAuthenticationChoiceInput(
 private val CREATION_RECIPIENT_UUID_REGEX = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 
 private fun creationUnsigned(value: String): Long {
-    require(value.isNotEmpty() && value.all { it in '0'..'9' })
-    return value.toLong()
+    val normalized = com.ukkera.pos.app.ui.normalizeAsciiDigits(value.trim())
+    require(normalized.isNotEmpty() && normalized.all { it in '0'..'9' })
+    return normalized.toLong()
 }
 
 private fun creationInt(value: String): Int {

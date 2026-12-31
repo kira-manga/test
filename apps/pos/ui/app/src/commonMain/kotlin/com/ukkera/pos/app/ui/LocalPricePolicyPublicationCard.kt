@@ -73,11 +73,14 @@ internal data class PricePolicyEditor(
     val frozen: Boolean = false,
 ) {
     fun toDraft(): LocalPricePolicyPublicationDraft {
-        require(revision.matches(PRICE_POLICY_REVISION_REGEX))
-        require(referenceScale.matches(PRICE_POLICY_SCALE_REGEX))
-        return LocalPricePolicyPublicationDraft(publicationId, DomainId(entryId), Revision(revision.toLong()),
+        val normalizedRevision = normalizeAsciiDigits(revision.trim())
+        val normalizedScale = normalizeAsciiDigits(referenceScale.trim())
+        val normalizedQuantity = normalizeNumericInput(referenceQuantity)
+        require(normalizedRevision.matches(PRICE_POLICY_REVISION_REGEX))
+        require(normalizedScale.matches(PRICE_POLICY_SCALE_REGEX))
+        return LocalPricePolicyPublicationDraft(publicationId, DomainId(entryId), Revision(normalizedRevision.toLong()),
             DomainId(skuId), DomainId(ruleId), branchOverridesEnabled,
-            Quantity.parse(DomainId(referenceUnitId), referenceQuantity, referenceScale.toInt()),
+            Quantity.parse(DomainId(referenceUnitId), normalizedQuantity, normalizedScale.toInt()),
             UtcInstant.parseCanonical(effectiveFrom), effectiveUntil.takeIf { it.isNotEmpty() }?.let(UtcInstant::parseCanonical))
     }
 }
@@ -132,14 +135,13 @@ private fun PricePolicyField(
     keyboardType: KeyboardType = KeyboardType.Text,
     change: (String) -> Unit,
 ) {
-    OutlinedTextField(
+    PosTextField(
         value = value,
-        onValueChange = { if (enabled && it.length <= 96) change(it) },
+        label = title,
+        onChange = { if (enabled) change(it) },
+        keyboard = keyboardType,
         enabled = enabled,
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
-        label = { Text(title) },
-        modifier = Modifier.fillMaxWidth(),
+        maxLength = 96,
     )
 }
 
@@ -160,10 +162,8 @@ private fun PricePolicyPreview(preview: LocalPricePolicyPublicationPreview) {
     Text(posText(Res.string.pos_admin_effective_until_en, Res.string.pos_admin_effective_until_ar) + (definition.effectiveUntil?.canonicalString() ?: posText(Res.string.pos_admin_no_expiry_specified_en, Res.string.pos_admin_no_expiry_specified_ar)))
 }
 
-private fun pricePolicyQuantityText(quantity: Quantity): String {
-    val digits = quantity.scaled.toString().padStart(quantity.scale + 1, '0')
-    return if (quantity.scale == 0) digits else digits.dropLast(quantity.scale) + "." + digits.takeLast(quantity.scale)
-}
+private fun pricePolicyQuantityText(quantity: Quantity): String =
+    formatFixedDecimal(quantity.scaled, quantity.scale)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

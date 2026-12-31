@@ -1,9 +1,41 @@
 package com.ukkera.pos.security
 
 import com.ukkera.pos.types.DomainId
-import java.nio.ByteBuffer
-import java.security.MessageDigest
-import java.util.UUID
+
+/**
+ * OS-observed installed target, boot and principal facts captured once per native lifetime. The
+ * platform selects the format through these facts alone ([originalFormat]): Android supplies its
+ * legacy target, boot count and application UID; Windows/macOS supply a native target binding,
+ * the boot-ordinal ledger of the actual boot session and the actual SID/uid. No field is optional.
+ */
+internal interface SelfOwnedOriginalEnvironment {
+    val profile: SelfOwnedNativeProfileV1
+    /** The installed target as a format-neutral binding (Android legacy, Windows or macOS). */
+    val installedTarget: SelfOwnedInstalledTargetBindingV1
+    /** Actual OS boot observation (Android boot count or desktop boot-session ledger). */
+    val bootMark: SelfOwnedBootMark
+    /** OS boot ordinal used for throttles and same-boot ordering; never a session substitute. */
+    val bootCount: Int get() = bootMark.ordinal
+    /** Actual OS principal that owns the original namespace. */
+    val principal: SelfOwnedProcessPrincipal
+    /** Reject a creating observation profile BEFORE any re-observation for an original reader. */
+    fun requireExistingOriginalObservation()
+    /** Actual fixed provisioner volume; no caller-selected path or volume identity. */
+    fun currentProvisionerVolumeUuid(): String
+    fun requireCurrent()
+    /** Refuses a key protection this platform cannot actually provide (UNSUPPORTED_PLATFORM). */
+    fun requireSupportedProtection(protection: SelfOwnedKeyProtectionV1)
+    /**
+     * Desktop (V2) only: the retained boot-ordinal ledger chain from genesis (ordinal 0) through the
+     * CURRENT boot ledger of [bootMark]. The core verifies the chain ([SelfOwnedBootChainV2]) and
+     * orders key-intent boots only from it. Platform contract: append exactly one
+     * [SelfOwnedBootOrdinalLedgerV2.advance] step per new OS boot session (verifySuccessor-checked)
+     * in an OS-protected store owned by [principal]; never truncate, rewrite or restore it together
+     * with older original state; refuse to open if it cannot. Android never supplies one (V1 uses
+     * the OS boot count). The empty default fails every V2 ordering check closed.
+     */
+    fun bootLedgerChain(): List<SelfOwnedBootOrdinalLedgerV2> = emptyList()
+}
 
 /**
  * Version selection for the shared original owner. The native platform alone selects it: Android
@@ -74,7 +106,7 @@ internal sealed interface SelfOwnedBootMark {
         init { require(count >= 0) }
         override val ordinal: Int get() = count
         override fun sameBoot(other: SelfOwnedBootMark): Boolean = other is AndroidCount && other.count == count
-        override fun bootId(installationId: DomainId): DomainId = AndroidSelfOwnedLocalSecurity.androidBootId(installationId, count)
+        override fun bootId(installationId: DomainId): DomainId = androidBootId(installationId, count)
         override fun toString(): String = "SelfOwnedBootMark.AndroidCount($count)"
     }
 
@@ -82,21 +114,29 @@ internal sealed interface SelfOwnedBootMark {
         val session: SelfOwnedNativeBootSessionV2 get() = ledger.bootSession
         override val ordinal: Int get() = ledger.ordinal
         override fun sameBoot(other: SelfOwnedBootMark): Boolean = other is Session && other.ledger == ledger
-        override fun bootId(installationId: DomainId): DomainId =
-            DomainId(desktopSessionBootId(installationId, ledger.bootSessionId).toString())
+        override fun bootId(installationId: DomainId): DomainId = desktopSessionBootId(installationId, ledger.bootSessionId)
         override fun toString(): String = "SelfOwnedBootMark.Session([REDACTED])"
     }
 
     companion object {
+        /** Exact existing Android boot-count UUIDv8 domain, not attestation or anti-rollback. */
+        fun androidBootId(installationId: DomainId, bootCount: Int): DomainId {
+            require(bootCount >= 0)
+            return sha256UuidV8("ukkera.android-boot-count/v1\u0000${installationId.value}\u0000$bootCount".encodeToByteArray())
+        }
+
         /** UUIDv8 over `ukkera.desktop-boot-session/v2 NUL installationId NUL bootSessionUuid`. */
-        fun desktopSessionBootId(installationId: DomainId, bootSessionId: String): UUID {
+        fun desktopSessionBootId(installationId: DomainId, bootSessionId: String): DomainId {
             require(SelfOwnedInstalledIdentityGrammarV2.canonicalUuid(bootSessionId))
-            val digest = MessageDigest.getInstance("SHA-256")
-                .digest("ukkera.desktop-boot-session/v2\u0000${installationId.value}\u0000$bootSessionId".encodeToByteArray())
-            digest[6] = ((digest[6].toInt() and 0x0f) or 0x80).toByte()
-            digest[8] = ((digest[8].toInt() and 0x3f) or 0x80).toByte()
-            val buffer = ByteBuffer.wrap(digest)
-            return UUID(buffer.long, buffer.long).also { digest.fill(0) }
+            return sha256UuidV8("ukkera.desktop-boot-session/v2\u0000${installationId.value}\u0000$bootSessionId".encodeToByteArray())
+        }
+
+        private fun sha256UuidV8(framed: ByteArray): DomainId {
+            val hex = try { sha256(framed).value } finally { framed.fill(0) }
+            val variantNibble = ((hex[16].digitToInt(16) and 0x3) or 0x8).toString(16)
+            return DomainId(
+                "${hex.substring(0, 8)}-${hex.substring(8, 12)}-8${hex.substring(13, 16)}-$variantNibble${hex.substring(17, 20)}-${hex.substring(20, 32)}",
+            )
         }
     }
 }

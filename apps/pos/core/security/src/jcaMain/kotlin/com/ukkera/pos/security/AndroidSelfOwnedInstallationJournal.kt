@@ -252,8 +252,3 @@ internal class AndroidSelfOwnedInstallationJournal(
 
     private fun known(value: Boolean) { if (!value) selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN) }
 }
-
-/** Owned transient output, no key bytes and no claim that a ciphertext is committed state. */
-internal class AndroidSelfOwnedCiphertext(val nonce: ByteArray, val ciphertext: ByteArray) {
-    fun clear() { nonce.fill(0); ciphertext.fill(0) }
-}

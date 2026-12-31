@@ -69,10 +69,8 @@ internal suspend fun stockCostWorkflow(access: GatewayAccess, query: LocalWorkfl
     val after = parseCursor(query.cursor, "stock-costs")
     val reply = access.read(LocalStockCommands.costs(skuId, after, 25))
     val page = LocalStockQueries.decodeCosts(reply.payload)
-    if (page.skuId != skuId || page.rows.size > 25 || page.rows.map { it.poolId }.distinct().size != page.rows.size ||
-        page.rows.zipWithNext().any { (a, b) -> a.poolId.value >= b.poolId.value } ||
-        after != null && page.rows.any { it.poolId.value <= after.value } ||
-        page.nextAfter != null && page.nextAfter != page.rows.lastOrNull()?.poolId ||
+    requireSortedPageCoordinates(page.rows.map { it.poolId }, after, page.nextAfter, 25)
+    if (page.skuId != skuId ||
         page.itemStorageRevision == null && page.rows.isNotEmpty() ||
         page.itemStorageRevision?.value?.let { it <= 0 } == true ||
         page.rows.any { it.quantity.scaled < 0 || it.carryingValue.currency != Currency.EGP || it.carryingValue.minor < 0 ||

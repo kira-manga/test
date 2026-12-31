@@ -679,6 +679,7 @@ private class CompleteOpeningPrepared(
     private val context: CommandContext,
     private val request: LocalSetupOpeningCompleteRequestV1,
     private val original: SavedOriginalSetupV1?,
+    private val branchCurrency: Currency?,
     private val stockRows: List<LocalSetupOpeningStockRowRefV1>?,
     private val floatRows: List<LocalSetupOpeningFloatRowRefV1>?,
     override val requirement: AuthorizationRequirement,
@@ -698,8 +699,12 @@ private class CompleteOpeningPrepared(
         val float = checkNotNull(floatRows) { "Opening float rows unavailable" }
         check(authorization.principalKind == PrincipalKind.LOCAL_EMPLOYEE && authorization.approvalId == null &&
             authorization.isBoundTo(requirement, context.originalActorId))
-        val stockTotal = stock.fold(Money(Currency.EGP, 0)) { total, row -> total + row.value }
-        val floatTotal = float.fold(Money(Currency.EGP, 0)) { total, row -> total + row.amount }
+        val sharedCurrency = stock.firstOrNull()?.value?.currency
+            ?: float.firstOrNull()?.amount?.currency
+            ?: branchCurrency
+            ?: Currency.EGP
+        val stockTotal = stock.fold(Money(sharedCurrency, 0)) { total, row -> total + row.value }
+        val floatTotal = float.fold(Money(sharedCurrency, 0)) { total, row -> total + row.amount }
         val stockDigest = LocalSetupCheckpointCodecV1.stockManifestDigest(stock)
         val floatDigest = LocalSetupCheckpointCodecV1.floatManifestDigest(float)
         val record = LocalSetupOpeningCheckpointV1(
@@ -759,6 +764,7 @@ private class LocalSetupCompleteOpeningHandler(private val stockRepository: Loca
                 float = scanFloatRows(view, context.scope, installationId),
             )
         val verified = scan?.let { verifyOpeningManifest(view, context.scope, installationId, request, it.stock, it.float, stockRepository) }
+        val branchCurrency = configuredSetupCurrency(view, installationId)
         val requirement = openingRequirement(context, installationId, Revision(0))
         val resources = setupResources(context.originalActorId, installationId,
             (scan?.stock.orEmpty().map {
@@ -766,7 +772,7 @@ private class LocalSetupCompleteOpeningHandler(private val stockRepository: Loca
             } + scan?.float.orEmpty().map {
                 RecoveryResourceKey(RecoveryResourceKind.CASH_CUSTODY, it.second.sessionId)
             }).toSet())
-        return CompleteOpeningPrepared(context, request, original, verified?.first, verified?.second,
+        return CompleteOpeningPrepared(context, request, original, branchCurrency, verified?.first, verified?.second,
             requirement, resources,
             unavailable = existing != null || original == null || !request.target.original.matches(original) || verified == null)
     }
@@ -909,12 +915,15 @@ private fun floatRefs(actual: List<Pair<AggregateKey, LocalSetupOpeningFloatRowR
 private suspend fun scanKeys(view: CommandReadView, kind: String, installationId: DomainId): List<AggregateKey>? {
     val prefix = "$kind/${installationId.value}/"
     val result = mutableListOf<AggregateKey>()
+    val seen = HashSet<AggregateKey>()
     val completed = try {
         StoreCursorPaginator.scanClaimKeys(view, LocalSetupCheckpointProfileV1.SOURCE_CLAIM_NAMESPACE, prefix, 100) { entry ->
             val sourceId = try { DomainId(entry.key.key.removePrefix(prefix)) } catch (_: Exception) { return@scanClaimKeys false }
             if (entry.ownerId != LocalSetupCheckpointProfileV1.rowId(kind, installationId, sourceId)) return@scanClaimKeys false
-            result += AggregateKey(kind, entry.ownerId)
-            result.size <= LocalSetupCheckpointProfileV1.MAX_MANIFEST_ROWS && result.distinct().size == result.size
+            val aggKey = AggregateKey(kind, entry.ownerId)
+            if (!seen.add(aggKey)) return@scanClaimKeys false
+            result += aggKey
+            result.size <= LocalSetupCheckpointProfileV1.MAX_MANIFEST_ROWS
         }
     } catch (cancelled: CancellationException) {
         throw cancelled
@@ -1322,8 +1331,21 @@ public class LocalProductionSetupGoLivePrerequisites(
                         "unavailable:setup.opening.float.effect-mismatch")
             }
         }
-        val expectedStockTotal = actualStock.fold(Money(Currency.EGP, 0)) { total, row -> total + row.second.value }
-        val expectedFloatTotal = actualFloat.fold(Money(Currency.EGP, 0)) { total, row -> total + row.second.amount }
+        val sharedCurrency = actualStock.firstOrNull()?.second?.value?.currency
+            ?: actualFloat.firstOrNull()?.second?.amount?.currency
+            ?: record.stockValueTotal.currency
+        val expectedStockTotal = try {
+            actualStock.fold(Money(sharedCurrency, 0)) { total, row -> total + row.second.value }
+        } catch (_: IllegalArgumentException) {
+            return unavailable(LocalSetupPrerequisiteCodeV1.OPENING_SETTLEMENT,
+                "unavailable:setup.opening.totals.currency-mismatch")
+        }
+        val expectedFloatTotal = try {
+            actualFloat.fold(Money(sharedCurrency, 0)) { total, row -> total + row.second.amount }
+        } catch (_: IllegalArgumentException) {
+            return unavailable(LocalSetupPrerequisiteCodeV1.OPENING_SETTLEMENT,
+                "unavailable:setup.opening.totals.currency-mismatch")
+        }
         if (record.stockValueTotal != expectedStockTotal || record.floatTotal != expectedFloatTotal)
             return unavailable(LocalSetupPrerequisiteCodeV1.OPENING_SETTLEMENT,
                 "unavailable:setup.opening.totals.mismatch")
@@ -1336,6 +1358,19 @@ public class LocalProductionSetupGoLivePrerequisites(
 
     private fun unavailable(code: LocalSetupPrerequisiteCodeV1, binding: String): LocalSetupPrerequisiteObservationV1 =
         LocalSetupPrerequisiteObservationV1.unavailable(code, binding)
+}
+
+internal suspend fun configuredSetupCurrency(view: CommandReadView, installationId: DomainId): Currency? {
+    val row = view.aggregate(LocalSetupCheckpointProfileV1.key(LocalSetupCheckpointProfileV1.CONFIGURATION_KIND, installationId))
+        ?: return null
+    if (row.schema != LocalSetupCheckpointProfileV1.schema(LocalSetupCheckpointProfileV1.CONFIGURATION_KIND)) return null
+    return try {
+        LocalSetupCheckpointCodecV1.decodeConfigurationRecord(row.payload).currency
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        null
+    }
 }
 
 private suspend fun verifyCheckpointOperation(view: CommandReadView, operationId: OperationId, command: CommandKey,

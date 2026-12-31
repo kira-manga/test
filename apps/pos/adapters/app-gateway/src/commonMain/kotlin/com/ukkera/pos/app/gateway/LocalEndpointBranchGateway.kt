@@ -74,7 +74,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -84,7 +83,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -222,7 +220,7 @@ public class LocalEndpointBranchGateway private constructor(
     private val physicalDrains = MutableStateFlow(0)
     private val workJob = SupervisorJob()
     private val work = CoroutineScope(workJob + dispatcher)
-    private val admission = Semaphore(16)
+    private val worker = SingleFlightOwnedWorker(work, closed, "gateway.branch", maxConcurrent = 16)
     private val configuredState = MutableStateFlow(true)
     private fun syncConfiguredState() {
         configuredState.value = !closed.value && physicalDrains.value == 0 && failedPhysicalDenials.value.isEmpty()
@@ -697,54 +695,8 @@ public class LocalEndpointBranchGateway private constructor(
      * Bounded, service-independent client work. Cancelling a UI await cancels its result channel,
      * not accepted authentication/revocation work. Undelivered sessions/leases are always closed.
      */
-    private suspend fun <T> ownedWork(unavailable: () -> T, dispose: (T) -> Unit = {}, finished: () -> Unit = {}, block: suspend () -> T): T {
-        val replies = Channel<T>(1, onUndeliveredElement = dispose)
-        var started = false
-        var admitted = false
-        val completed = MutableStateFlow(false)
-        fun completeOnce() {
-            if (completed.compareAndSet(false, true)) {
-                try { finished() }
-                finally { if (admitted) admission.release() }
-            }
-        }
-        try {
-            currentCoroutineContext().ensureActive()
-            if (closed.value || !admission.tryAcquire()) return unavailable()
-            admitted = true
-            val traceContext: kotlin.coroutines.CoroutineContext =
-                currentCoroutineContext()[com.ukkera.pos.diagnostics.PosActionTrace.Key]
-                    ?: kotlin.coroutines.EmptyCoroutineContext
-            val job = work.launch(traceContext) {
-                var result: T? = null
-                var hasResult = false
-                try {
-                    result = try { block() }
-                    catch (cancelled: CancellationException) { throw cancelled }
-                    catch (failure: Exception) { logGatewayException("gateway.branch", "admit", failure); unavailable() }
-                    hasResult = true
-                } finally {
-                    // Release caller-visible guards (e.g. signingIn and admission) BEFORE waking
-                    // replies.receive(), so an immediate sequential retry cannot race with
-                    // job.invokeOnCompletion on another dispatcher thread.
-                    completeOnce()
-                }
-                if (hasResult) {
-                    @Suppress("UNCHECKED_CAST")
-                    val delivered = result as T
-                    if (!replies.trySend(delivered).isSuccess) dispose(delivered)
-                }
-            }
-            started = true
-            job.invokeOnCompletion { completeOnce(); replies.close() }
-            return replies.receive()
-        } catch (cancelled: CancellationException) { throw cancelled }
-        catch (failure: Exception) { logGatewayException("gateway.branch", "admit_outer", failure); return unavailable() }
-        finally {
-            replies.cancel()
-            if (!started) completeOnce()
-        }
-    }
+    private suspend fun <T> ownedWork(unavailable: () -> T, dispose: (T) -> Unit = {}, finished: () -> Unit = {}, block: suspend () -> T): T =
+        worker.run(unavailable = unavailable, dispose = dispose, finished = finished, block = block)
 
     /** Retires client work only; encrypted unresolved evidence and the branch service survive. */
     public fun close() {

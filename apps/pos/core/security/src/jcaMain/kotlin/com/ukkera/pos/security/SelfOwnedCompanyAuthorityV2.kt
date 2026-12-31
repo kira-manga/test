@@ -336,9 +336,9 @@ internal object SelfOwnedCompanyAuthorityV2 {
                         known(prior.phase == LocalCompanyPolicyPhaseV1.ISSUED && policy.policyId == priorPolicy.policyId &&
                             delegation.delegationId == priorDelegation.delegationId &&
                             policy.predecessor?.publicationId == priorPolicy.publicationId &&
-                            policy.predecessor?.bodyDigest == LocalCompanyPolicyPublicationCore.digest(prior.policyBody) &&
+                            policy.predecessor.bodyDigest == LocalCompanyPolicyPublicationCore.digest(prior.policyBody) &&
                             delegation.predecessor?.publicationId == priorDelegation.publicationId &&
-                            delegation.predecessor?.bodyDigest == LocalCompanyPolicyPublicationCore.digest(prior.delegationBody))
+                            delegation.predecessor.bodyDigest == LocalCompanyPolicyPublicationCore.digest(prior.delegationBody))
                     }
                     record.signedPolicy?.let { envelope ->
                         val result = try { record.result() } catch (_: RuntimeException) { uncertain() }

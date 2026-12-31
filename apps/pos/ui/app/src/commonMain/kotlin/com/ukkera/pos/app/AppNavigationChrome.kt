@@ -329,7 +329,8 @@ internal fun Sidebar(
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(38.dp)
+                                .touchTarget()
+                                .visibleKeyboardFocus()
                                 .testTag("nav-sidebar-${area.name}")
                                 .semantics {
                                     role = Role.Button

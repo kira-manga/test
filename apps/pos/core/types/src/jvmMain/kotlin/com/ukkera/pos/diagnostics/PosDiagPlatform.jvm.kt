@@ -1,27 +1,15 @@
 package com.ukkera.pos.diagnostics
 
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
-import java.io.InputStream
-import java.net.HttpURLConnection
-import java.net.URL
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.nio.file.attribute.PosixFilePermissions
 import java.time.Instant
 import java.util.Properties
 import java.util.concurrent.Executors
-import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.TimeUnit
-import java.util.zip.GZIPOutputStream
-
-internal actual class PosDiagLock {
-    private val monitor = Any()
-    actual fun <T> withLock(block: () -> T): T = synchronized(monitor, block)
-}
-
-internal actual fun posDiagNowMillis(): Long = System.currentTimeMillis()
 
 internal actual fun posDiagPlatformName(): String {
     val os = System.getProperty("os.name").orEmpty().lowercase()
@@ -42,10 +30,7 @@ internal object PosDiagJvmRollingFileSink {
     private val writeLock = Any()
 
     fun resolveLogFile(role: String): File? {
-        val safeRole = role.trim()
-            .ifBlank { "desktop" }
-            .replace(Regex("[^A-Za-z0-9._-]"), "_")
-            .take(40)
+        val safeRole = sanitizeDeviceToken(role.trim().ifBlank { "desktop" }, maxLen = 40)
         val dir = resolveLogDirectory(safeRole) ?: return null
         return File(dir, "pos-diag-$safeRole.log")
     }
@@ -78,7 +63,7 @@ internal object PosDiagJvmRollingFileSink {
         }
     }
 
-    private val asyncWriter = java.util.concurrent.Executors.newSingleThreadExecutor { runnable ->
+    private val asyncWriter = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "ukkera-pos-diag-file").apply { isDaemon = true }
     }
 
@@ -90,7 +75,7 @@ internal object PosDiagJvmRollingFileSink {
     }
 
     internal fun flushForTest() {
-        runCatching { asyncWriter.submit {}.get(5, java.util.concurrent.TimeUnit.SECONDS) }
+        runCatching { asyncWriter.submit {}.get(5, TimeUnit.SECONDS) }
     }
 
     fun appendLine(role: String, line: String) {
@@ -112,7 +97,7 @@ internal object PosDiagJvmRollingFileSink {
                     Files.move(
                         target.toPath(),
                         rotated.toPath(),
-                        java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+                        StandardCopyOption.REPLACE_EXISTING,
                     )
                     true
                 }.getOrDefault(false)
@@ -149,85 +134,12 @@ internal object PosDiagJvmRollingFileSink {
 
 internal actual fun posDiagEmitLocal(level: PosDiagLevel, event: PosDiagEvent) {
     if (level == PosDiagLevel.TRACE || level == PosDiagLevel.DEBUG) return
-    val lat = event.latencyMs?.let { " ${it}ms" }.orEmpty()
-    val corr = if (event.correlationId.isNotEmpty()) " corr=${event.correlationId}" else ""
-    val err = if (event.error.isNotEmpty()) " err=${event.error}" else ""
-    val fields = if (event.fields.isNotEmpty()) " ${event.fields}" else ""
-    val line = "[UkkeraPOS][${event.level}][${event.component}.${event.event}]$lat$corr ${event.message}$fields$err"
+    val line = posDiagFormatLocalLine(event)
     System.err.println(line)
     runCatching {
         val ts = Instant.ofEpochMilli(event.tsMs).toString()
         PosDiagJvmRollingFileSink.appendLineAsync(event.role, "$ts $line")
     }
-}
-
-private fun readBoundedBody(stream: InputStream?, maxBytes: Int = 1024): String {
-    if (stream == null) return ""
-    return runCatching {
-        stream.use { input ->
-            val buf = ByteArray(maxBytes)
-            var total = 0
-            while (total < maxBytes) {
-                val n = input.read(buf, total, maxBytes - total)
-                if (n <= 0) break
-                total += n
-            }
-            String(buf, 0, total, StandardCharsets.UTF_8)
-        }
-    }.getOrDefault("")
-}
-
-internal actual fun posDiagPostBatch(endpoint: String, token: String, payloadJson: ByteArray): Int {
-    val gzipped = ByteArrayOutputStream(payloadJson.size.coerceAtMost(32_768)).use { baos ->
-        GZIPOutputStream(baos).use { gz -> gz.write(payloadJson) }
-        baos.toByteArray()
-    }
-    val conn = (URL(endpoint).openConnection() as HttpURLConnection).apply {
-        requestMethod = "POST"
-        doOutput = true
-        connectTimeout = 5_000
-        readTimeout = 8_000
-        useCaches = false
-        setRequestProperty("User-Agent", "UkkeraPOS-Diag/1.0")
-        setRequestProperty("Content-Type", "application/json; charset=utf-8")
-        setRequestProperty("Content-Encoding", "gzip")
-        setRequestProperty("X-Ukkera-Log-Token", token)
-        setFixedLengthStreamingMode(gzipped.size)
-    }
-    return try {
-        conn.outputStream.use { it.write(gzipped) }
-        val code = conn.responseCode
-        val contentType = conn.contentType
-        val proxyErr = conn.getHeaderField("X-Oblien-Error-Status")
-            ?: conn.getHeaderField("x-oblien-error-status")
-        val body = if (code in 200..299) {
-            readBoundedBody(runCatching { conn.inputStream }.getOrNull())
-        } else {
-            runCatching { conn.errorStream?.close() }
-            ""
-        }
-        PosDiagDeliveryValidator.validate(code, contentType, proxyErr, body)
-    } finally {
-        conn.disconnect()
-    }
-}
-
-private val jvmDiagExecutor: ScheduledExecutorService = Executors.newSingleThreadScheduledExecutor { r ->
-    Thread(r, "ukkera-pos-diag").apply { isDaemon = true }
-}
-
-internal actual fun posDiagSchedulePeriodic(intervalMillis: Long, task: () -> Unit) {
-    val period = intervalMillis.coerceAtLeast(1_000L)
-    jvmDiagExecutor.scheduleWithFixedDelay(
-        { runCatching(task) },
-        period,
-        period,
-        TimeUnit.MILLISECONDS,
-    )
-}
-
-internal actual fun posDiagRunAsync(task: () -> Unit) {
-    runCatching { jvmDiagExecutor.execute { runCatching(task) } }
 }
 
 internal actual fun posDiagLoadDefaultConfig(): PosDiagConfig {
@@ -251,7 +163,7 @@ internal actual fun posDiagLoadDefaultConfig(): PosDiagConfig {
     val host = System.getenv("COMPUTERNAME")?.takeIf { it.isNotBlank() }
         ?: System.getenv("HOSTNAME")?.takeIf { it.isNotBlank() }
         ?: "desktop"
-    val cleanHost = host.replace(Regex("[^A-Za-z0-9._-]"), "_").take(32)
+    val cleanHost = sanitizeDeviceToken(host, maxLen = 32)
     return PosDiagConfig(
         endpoint = endpoint.trim(),
         ingestToken = token.trim(),

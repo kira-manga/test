@@ -148,4 +148,69 @@ class PromotionAndBranchOverrideAdminTest {
         )
         assertEquals(PromotionOverrideAdminFailure.RETIRED_RULE_CANNOT_REACTIVATE, reactivate.reason)
     }
+
+    @Test
+    fun validatePromotionCampaignEnforcesPerGroupAndPerRuleCollectionBoundsAndWarmupCaches() {
+        val group = PromotionGroup(id(400), PromotionStage.ITEM)
+        val baseRule = PromotionRule(
+            ruleId = id(410),
+            revision = Revision(1),
+            groupId = group.groupId,
+            priority = 1,
+            eligibility = PromotionEligibility(
+                items = PromotionItemSelector(PromotionMatchMode.INCLUDED_SKU_OR_CATEGORY, includedSkuIds = setOf(sku)),
+                channels = setOf(Code.exact("counter")),
+                window = PromotionWindow(PromotionTimeMode.UTC_HALF_OPEN_WINDOW, t0, t2),
+                thresholdBasis = PromotionThresholdBasis.ORIGINAL_COHORT_MARGINAL_GROSS,
+            ),
+            benefit = PromotionBenefit.ScopedDiscount(
+                DiscountValue.Percentage(PercentageRate.parse("5")),
+                PromotionDiscountInterpretation.ONCE_PER_MATCHED_SCOPE,
+            ),
+            limits = DiscountLimits(Money(Currency.EGP, 10_000), PercentageRate.parse("20")),
+            maximumApplicationsPerBasket = 1,
+            redemptionScope = PromotionRedemptionScope.BASKET_ONLY,
+        )
+
+        // > 256 includedSkuIds rejected with RESOURCE_LIMIT
+        val tooManySkus = baseRule.copy(
+            eligibility = baseRule.eligibility.copy(
+                items = PromotionItemSelector(
+                    PromotionMatchMode.INCLUDED_SKU_OR_CATEGORY,
+                    includedSkuIds = (1..257).map { id(1000 + it) }.toSet(),
+                ),
+            ),
+        )
+        assertEquals(
+            PromotionFailure.RESOURCE_LIMIT,
+            kotlin.test.assertFailsWith<PromotionRejectedException> {
+                validatePromotionCampaign(listOf(group), listOf(tooManySkus), Currency.EGP)
+            }.failure,
+        )
+
+        // > 64 channels rejected with RESOURCE_LIMIT
+        val tooManyChannels = baseRule.copy(
+            eligibility = baseRule.eligibility.copy(
+                channels = (1..65).map { Code.exact("ch-$it") }.toSet(),
+            ),
+        )
+        assertEquals(
+            PromotionFailure.RESOURCE_LIMIT,
+            kotlin.test.assertFailsWith<PromotionRejectedException> {
+                validatePromotionCampaign(listOf(group), listOf(tooManyChannels), Currency.EGP)
+            }.failure,
+        )
+
+        // > 16 compatibleGroupIds rejected with RESOURCE_LIMIT
+        val tooManyCompat = group.copy(compatibleGroupIds = (1..17).map { id(2000 + it) }.toSet())
+        assertEquals(
+            PromotionFailure.RESOURCE_LIMIT,
+            kotlin.test.assertFailsWith<PromotionRejectedException> {
+                validatePromotionCampaign(listOf(tooManyCompat), emptyList(), Currency.EGP)
+            }.failure,
+        )
+
+        // Warmup returns identical canonical output on repeated calls
+        assertEquals(warmPricingCheckoutCodecs(), warmPricingCheckoutCodecs())
+    }
 }

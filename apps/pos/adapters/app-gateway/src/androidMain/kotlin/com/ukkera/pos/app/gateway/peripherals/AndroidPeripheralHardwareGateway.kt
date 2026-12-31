@@ -22,9 +22,12 @@ import com.ukkera.pos.app.peripherals.LocalPeripheralDriverCapabilities
 import com.ukkera.pos.app.peripherals.LocalPeripheralHardwareGateway
 import com.ukkera.pos.app.peripherals.LocalPeripheralStationConfig
 import com.ukkera.pos.app.peripherals.LocalPeripheralUncertainCause
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
@@ -313,6 +316,9 @@ internal class AndroidPeripheralByteTransport(
                 LocalPeripheralActionResult.Acknowledged("Bluetooth SPP $address", payload.size)
             } catch (e: IOException) {
                 completed.set(true)
+                if (!currentCoroutineContext().isActive) {
+                    throw CancellationException("Bluetooth SPP transfer cancelled", e)
+                }
                 when {
                     timedOut.get() && !connected.get() -> LocalPeripheralActionResult.FailedBeforeDispatch(
                         "Timed out connecting to Bluetooth printer $address after ${boundedTimeoutMs}ms.",

@@ -6,9 +6,7 @@ import com.ukkera.pos.catalog.store.LocalFoodMenuQueryV1
 import com.ukkera.pos.database.CommandKey
 import com.ukkera.pos.database.ReadKey
 import com.ukkera.pos.database.ReadRequest
-import com.ukkera.pos.database.StoredBytes
 import com.ukkera.pos.sales.store.*
-import kotlinx.serialization.json.Json
 
 /** Fixed registry hints only. The actual Master independently admits each exact body. */
 internal val foodCheckCommands: Set<CommandKey> = setOf(LocalFoodStockCodecV2.COMMAND)
@@ -57,7 +55,7 @@ internal fun requireFoodCheckRead(request: ReadRequest) {
                 if (LocalFoodReadCodecV1.encode(query) != request.payload) invalid()
             }
             LocalFoodMenuCodecV1.QUERY -> {
-                val query = foodCheckMenuQuery(request.payload)
+                val query = decodeFlatReadSelector(request.payload, LocalFoodMenuQueryV1.serializer())
                 if (LocalFoodMenuCodecV1.read(query).payload != request.payload) invalid()
             }
             LocalFoodQuotationProfileReadCodecV1.QUERY ->
@@ -71,20 +69,4 @@ internal fun requireFoodCheckRead(request: ReadRequest) {
         }
     } catch (failure: GatewayFailure) { throw failure }
     catch (_: Exception) { invalid() }
-}
-
-private val foodCheckMenuJson: Json = Json {
-    encodeDefaults = true
-    ignoreUnknownKeys = false
-    isLenient = false
-    coerceInputValues = false
-}
-
-private fun foodCheckMenuQuery(payload: StoredBytes): LocalFoodMenuQueryV1 {
-    require(payload.size <= 2_048)
-    val text = payload.copyBytes().useWiped { it.decodeToString(throwOnInvalidSequence = true) }
-    // This selector contains only nullable canonical identifiers and an integer.
-    // Reject nested structures before asking the serializer to build an object graph.
-    require(text.count { it == '{' } == 1 && text.count { it == '}' } == 1 && text.none { it == '[' || it == ']' })
-    return foodCheckMenuJson.decodeFromString(LocalFoodMenuQueryV1.serializer(), text)
 }

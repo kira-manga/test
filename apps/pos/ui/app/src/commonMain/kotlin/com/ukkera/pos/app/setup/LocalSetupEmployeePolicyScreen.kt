@@ -87,6 +87,7 @@ internal fun LocalSetupEmployeePolicyScreen(controller: LocalSetupController, vi
                                 back = policyBack,
                                 title = posText(Res.string.pos_setup_staff_permissions_en, Res.string.pos_setup_staff_permissions_ar),
                                 lockOnBack = policyBack === onBack,
+                                registerBackHandler = false,
                             )
                         }
                     }
@@ -105,6 +106,7 @@ internal fun LocalSetupEmployeePolicyScreen(controller: LocalSetupController, vi
                                 back = policyBack,
                                 title = posText(Res.string.pos_setup_staff_permissions_en, Res.string.pos_setup_staff_permissions_ar),
                                 lockOnBack = policyBack === onBack,
+                                registerBackHandler = false,
                             )
                         }
                     }

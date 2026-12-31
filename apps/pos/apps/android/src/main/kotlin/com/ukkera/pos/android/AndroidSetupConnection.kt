@@ -6,8 +6,10 @@ import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
 import android.os.IBinder
+import com.ukkera.pos.app.gateway.setup.SwappableLocalSetupController
 import com.ukkera.pos.app.setup.LocalSetupConnectionPhase
 import com.ukkera.pos.app.setup.LocalSetupController
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -26,6 +28,7 @@ internal class AndroidSetupConnection(private val activity: Activity) {
     private val phaseValue = MutableStateFlow(LocalSetupConnectionPhase.DETACHED)
     val controller: StateFlow<LocalSetupController?> = published.asStateFlow()
     val phase: StateFlow<LocalSetupConnectionPhase> = phaseValue.asStateFlow()
+    private var controllerProxy: SwappableLocalSetupController<LocalSetupController>? = null
     private var active: Attachment? = null
     private var destroyed = false
 
@@ -36,11 +39,17 @@ internal class AndroidSetupConnection(private val activity: Activity) {
         active = attachment
         phaseValue.value = LocalSetupConnectionPhase.CONNECTING
         try {
-            val component = activity.startService(Intent(activity, AndroidLocalBranchService::class.java)
-                .setAction(AndroidLocalBranchService.ACTION_RETAIN_SETUP))
+            val component = activity.startService(
+                Intent(activity, AndroidLocalBranchService::class.java)
+                    .setAction(AndroidLocalBranchService.ACTION_RETAIN_SETUP),
+            )
             if (component == null) error("Local setup service unavailable")
-            attachment.bound = activity.bindService(Intent(activity, AndroidLocalBranchService::class.java)
-                .setAction(AndroidLocalBranchService.ACTION_BIND_SETUP), attachment, Context.BIND_AUTO_CREATE)
+            attachment.bound = activity.bindService(
+                Intent(activity, AndroidLocalBranchService::class.java)
+                    .setAction(AndroidLocalBranchService.ACTION_BIND_SETUP),
+                attachment,
+                Context.BIND_AUTO_CREATE,
+            )
             if (!attachment.bound) unavailable(attachment)
         } catch (_: Exception) {
             // A failed connection is not proof that native acquisition/close never happened.
@@ -53,6 +62,7 @@ internal class AndroidSetupConnection(private val activity: Activity) {
     fun disconnect() {
         val previous = active
         try { published.value?.lockPresentation() } catch (_: Exception) { /* still detach */ }
+        clearProxy()
         published.value = null
         active = null // Ignore late callbacks from the old binding generation.
         previous?.updates?.cancel()
@@ -70,9 +80,15 @@ internal class AndroidSetupConnection(private val activity: Activity) {
         scope.cancel()
     }
 
+    private fun clearProxy() {
+        controllerProxy?.stopForwarding()
+        controllerProxy = null
+    }
+
     private fun unavailable(attachment: Attachment) {
         if (active !== attachment) return
         try { published.value?.lockPresentation() } catch (_: Exception) { /* unpublish below */ }
+        clearProxy()
         published.value = null
         attachment.updates?.cancel()
         attachment.updates = null
@@ -91,24 +107,37 @@ internal class AndroidSetupConnection(private val activity: Activity) {
         override fun onServiceConnected(name: ComponentName, service: IBinder) {
             if (destroyed || active !== this) return
             if (name != ComponentName(activity, AndroidLocalBranchService::class.java)) {
-                unavailable(this); return
+                unavailable(this)
+                return
             }
             val setup = service as? AndroidLocalBranchService.SetupBinder
-            if (setup == null) { unavailable(this); return }
+            if (setup == null) {
+                unavailable(this)
+                return
+            }
             updates?.cancel()
             val current = this
             updates = scope.launch {
                 try {
                     setup.controllers.collect { value ->
                         if (active !== current || destroyed) return@collect
-                        published.value = value
-                        phaseValue.value = if (value == null) LocalSetupConnectionPhase.UNAVAILABLE
-                            else LocalSetupConnectionPhase.ATTACHED
+                        if (value == null) {
+                            clearProxy()
+                            published.value = null
+                            phaseValue.value = LocalSetupConnectionPhase.UNAVAILABLE
+                        } else {
+                            val proxy = controllerProxy?.also { it.replace(value) }
+                                ?: SwappableLocalSetupController(value, scope).also { controllerProxy = it }
+                            published.value = proxy
+                            phaseValue.value = LocalSetupConnectionPhase.ATTACHED
+                        }
                         // Rebinding never silently unlocks a private setup review.
                     }
-                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                } catch (cancelled: CancellationException) {
                     throw cancelled
-                } catch (_: Exception) { unavailable(current) }
+                } catch (_: Exception) {
+                    unavailable(current)
+                }
             }
         }
 

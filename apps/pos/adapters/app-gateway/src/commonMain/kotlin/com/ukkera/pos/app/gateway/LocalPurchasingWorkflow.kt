@@ -61,7 +61,10 @@ internal suspend fun purchasingWorkflow(access: GatewayAccess, query: LocalWorkf
     if (section == LocalPurchasingSectionV1.ORDER && reference == null && access.allow(LocalAction.PURCHASE_APPROVE) &&
         access.installed.has(LocalPurchasingProfile.APPROVE_ORDER)) {
         try { purchaseApprovalForm(access)?.let(forms::add) }
-        catch (failure: GatewayFailure) { editorProblem = failure.problem }
+        catch (failure: GatewayFailure) {
+            if (failure.problem == LocalServiceProblem.SESSION_ENDED) throw failure
+            editorProblem = failure.problem
+        }
     }
     if (section == LocalPurchasingSectionV1.ORDER && selected != null &&
         access.installed.has(LocalPurchasingProfile.RECORD_INVOICE) && access.allow(LocalAction.SUPPLIER_INVOICE_RECORD)) {
@@ -81,7 +84,10 @@ internal suspend fun purchasingWorkflow(access: GatewayAccess, query: LocalWorkf
         access.installed.has(LocalPurchasingProfile.RECORD_CREDIT) && access.installed.has(LocalPurchasingProfile.READ_CREDIT_SOURCE) &&
         access.allow(LocalAction.SUPPLIER_CREDIT_RECORD, selected.id)) {
         try { supplierCreditForm(access, selected, section)?.let(forms::add) }
-        catch (failure: GatewayFailure) { editorProblem = failure.problem }
+        catch (failure: GatewayFailure) {
+            if (failure.problem == LocalServiceProblem.SESSION_ENDED) throw failure
+            editorProblem = failure.problem
+        }
     }
     if (section == LocalPurchasingSectionV1.PAYABLE && selected != null && controls.includeCosts &&
         selected.payableRevision != null &&
@@ -156,12 +162,7 @@ internal suspend fun purchasingRead(access: GatewayAccess, query: LocalPurchasin
     if (page.section != query.section || page.includesCosts != query.includeCosts) unavailable()
     requirePurchasingAvailable(page.availability)
     val documents = page.documents ?: unavailable()
-    val after = query.after
-    if (documents.size > query.limit || documents.map { it.id }.distinct().size != documents.size ||
-        query.id != null && (documents.any { it.id != query.id } || page.nextAfter != null) ||
-        documents.zipWithNext().any { (a, b) -> a.id.value >= b.id.value } ||
-        after != null && documents.any { it.id.value <= after.value } ||
-        page.nextAfter != null && page.nextAfter != documents.lastOrNull()?.id) unavailable()
+    requireSortedPageCoordinates(documents.map { it.id }, query.after, page.nextAfter, query.limit, query.id)
     if (!query.includeCosts && documents.any(::purchasingDocumentHasCosts)) unavailable()
     if (query.section != LocalPurchasingSectionV1.PAYABLE && documents.any { it.capturedInvoice }) unavailable()
     return PurchasingCut(page, reply)

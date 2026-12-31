@@ -489,11 +489,14 @@ internal class IosSetupClientAdapter(
         headLogin: String,
         headSecret: CharArray,
     ): LocalCompanyAuthorityResult<LocalEmployeePolicyActivationAuthorityReceipt> {
-        if (!isCurrent()) {
+        try {
+            if (!isCurrent()) {
+                return LocalCompanyAuthorityResult.Unavailable(LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE)
+            }
+            return masterService.approveEmployeePolicy(action, headLogin, headSecret)
+        } finally {
             headSecret.fill('\u0000')
-            return LocalCompanyAuthorityResult.Unavailable(LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE)
         }
-        return masterService.approveEmployeePolicy(action, headLogin, headSecret)
     }
 
     override suspend fun reviewEmployeePolicy(
@@ -576,11 +579,14 @@ internal class IosSetupClientAdapter(
         headLogin: String,
         headSecret: CharArray,
     ): LocalCompanyAuthorityResult<LocalDevicePairingApproval> {
-        if (!isCurrent()) {
+        try {
+            if (!isCurrent()) {
+                return LocalCompanyAuthorityResult.Unavailable(LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE)
+            }
+            return masterService.approveDevicePairing(action, headLogin, headSecret)
+        } finally {
             headSecret.fill('\u0000')
-            return LocalCompanyAuthorityResult.Unavailable(LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE)
         }
-        return masterService.approveDevicePairing(action, headLogin, headSecret)
     }
 
     override suspend fun recoverDevicePairingApproval(

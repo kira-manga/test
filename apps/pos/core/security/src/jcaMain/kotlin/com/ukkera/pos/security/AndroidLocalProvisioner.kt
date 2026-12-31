@@ -113,35 +113,6 @@ internal class AndroidLocalProvisioner(
         is AndroidOwnedResult.Unavailable -> LocalCompanyAuthorityResult.Unavailable(LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE, result.reason)
     }
 
-    /** Admission precedes the owned password copy. Task cleanup also clears any adopted preparation. */
-    private fun companyFoundingPasswordTask(
-        secret: CharArray,
-        prior: AndroidLocalCompanyAuthority.PreparedFoundingCredentials? = null,
-        prepare: (CharArray) -> AndroidLocalCompanyAuthority.PreparedFoundingCredentials,
-    ): AndroidOwnedTask<LocalCompanyAuthorityResult<AndroidLocalCompanyAuthority.PreparedFoundingCredentials>> {
-        val owned = secret.copyOf()
-        secret.fill('\u0000')
-        if (!selfOwnedPasswordInput(owned)) {
-            owned.fill('\u0000')
-            selfOwnedFail(SelfOwnedInstallationFailureV1.INVALID_INPUT)
-        }
-        return object : AndroidOwnedTask<LocalCompanyAuthorityResult<AndroidLocalCompanyAuthority.PreparedFoundingCredentials>> {
-            override fun execute(): LocalCompanyAuthorityResult<AndroidLocalCompanyAuthority.PreparedFoundingCredentials> {
-                requireOwned()
-                val result = companyValue { prepare(owned) }
-                return try { requireOwned(); result }
-                catch (failure: Throwable) { discard(result); throw failure }
-            }
-            override fun discard(value: LocalCompanyAuthorityResult<AndroidLocalCompanyAuthority.PreparedFoundingCredentials>) {
-                if (value is LocalCompanyAuthorityResult.Value) company.discardFoundingCredentials(value.value)
-            }
-            override fun clearInputs() {
-                owned.fill('\u0000')
-                prior?.let { company.discardFoundingCredentials(it) }
-            }
-        }
-    }
-
     /** Admission precedes both owned password copies; clears both arrays unconditionally. */
     private fun companyFoundingDualPasswordTask(
         installerSecret: CharArray,

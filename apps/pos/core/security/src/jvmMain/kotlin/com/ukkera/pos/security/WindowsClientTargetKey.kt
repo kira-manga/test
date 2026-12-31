@@ -105,6 +105,7 @@ internal class WindowsClientTargetKey private constructor(
             } finally { WindowsOriginalCng.api.NCryptFreeObject(provider).checkCng() }
         }
         private const val NTE_BAD_KEYSET = 0x80090016.toInt()
+        private const val ERROR_NO_TOKEN = 1008
 
         internal fun keyName(expected: SelfOwnedWindowsPackagedAppIdentityV2, slot: LocalTrainingCompositionSlot?,
             preparationId: DomainId, keyId: DomainId): String {
@@ -159,6 +160,9 @@ internal class WindowsClientTargetKey private constructor(
             val thread = WinNT.HANDLEByReference()
             if (Advapi32.INSTANCE.OpenThreadToken(Kernel32.INSTANCE.GetCurrentThread(), WinNT.TOKEN_QUERY, true, thread)) {
                 Kernel32.INSTANCE.CloseHandle(thread.value)
+                selfOwnedFail(SelfOwnedInstallationFailureV1.INVALID_APPLICATION)
+            }
+            if (Native.getLastError() != ERROR_NO_TOKEN) {
                 selfOwnedFail(SelfOwnedInstallationFailureV1.INVALID_APPLICATION)
             }
             val pid = ProcessHandle.current().pid()

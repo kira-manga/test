@@ -132,7 +132,7 @@ internal class LocalRpcOriginalClientOwner private constructor(
     private var currentLan: OrganizationLan = lan
     private var recoveryClosedForReselection: Boolean = false
     private var factory: LocalRpcFactoryOwner? = null
-    private var cachedBranchInfoForFactory: Pair<LocalRpcFactoryOwner, LocalRpcBranchInfoResponse>? = null
+    internal var cachedBranchInfoForFactory: Pair<LocalRpcFactoryOwner, LocalRpcBranchInfoResponse>? = null
     private val observedTransport = MutableStateFlow<LocalRpcFactoryOwner?>(null)
     private var remoteAuthentication: LocalRpcRemoteAuthenticationService? = null
     private var remoteDirectory: LocalRpcRemoteDirectoryClient? = null
@@ -273,6 +273,7 @@ internal class LocalRpcOriginalClientOwner private constructor(
             check(parent.isActive && closing == null && factory === oldFactory &&
                 state.value == LocalRpcFactoryPhase.UNCERTAIN) { "Original Client recovery is retired" }
             factory = null
+            cachedBranchInfoForFactory = null
             observedTransport.value = null
             connection = null
             selectedEndpoint = null
@@ -471,6 +472,7 @@ internal class LocalRpcOriginalClientOwner private constructor(
 
     /** Denial is synchronous with generation retirement; all admitted workers remain owned. */
     private fun denyTransportLocked() {
+        cachedBranchInfoForFactory = null
         authenticationLifetime.value = null
         directoryLifetime.value = null
         directoryBridge?.deny()
@@ -533,9 +535,9 @@ internal class LocalRpcOriginalClientOwner private constructor(
                                 }
                             } catch (failure: kotlinx.coroutines.CancellationException) { throw failure }
                             catch (failure: Throwable) {
-                                // Advisory mDNS/discovery errors MUST NOT tear down an already-connected
-                                // mTLS Master link (Wi-Fi multicast blips / MulticastLock drops are
-                                // transient and unrelated to the live TCP session).
+                                // Discovery is strictly advisory; transient mDNS/multicast/Wi-Fi
+                                // blips (whether before or after connect()) must never tear down
+                                // the Client owner or live TCP session.
                                 val alreadyConnected = gate.withLock {
                                     connection?.isCompleted == true && connection?.isCancelled == false &&
                                         state.value == LocalRpcFactoryPhase.READY && factory === retainedFactory
@@ -546,11 +548,6 @@ internal class LocalRpcOriginalClientOwner private constructor(
                                     fields = mapOf("alreadyConnected" to alreadyConnected.toString()),
                                     error = failure,
                                 )
-                                if (!alreadyConnected) {
-                                    withContext(NonCancellable) {
-                                        transportUnavailable()
-                                    }
-                                }
                             } finally {
                                 withContext(NonCancellable) {
                                     gate.withLock { discoveryEntries = emptyMap(); discoveryData.value = emptyList() }
@@ -640,19 +637,17 @@ internal class LocalRpcOriginalClientOwner private constructor(
         }
         pending.await()
         currentCoroutineContext().ensureActive()
-        val selected = gate.withLock {
+        val retainedFactory = gate.withLock {
             requireConnectedOwner()
             check(connection === pending && selectedEndpoint?.let {
                 it.address == endpoint.address && it.port == endpoint.port
             } == true) { "Original Client generation is retired" }
-            checkNotNull(factory) to RpcSelectedHost(
-                checkNotNull(approvedMasterData.value).masterSdkOriginal.fingerprint, endpoint,
-            )
+            checkNotNull(factory)
         }
-        // Reobserve the exact SDK connection even for a previously successful attempt.
-        // The factory retains that attempt; this cannot reconnect or choose a new role.
-        selected.first.connectSelectedHost(selected.second)
-        gate.withLock { requireConnectedOwner(); check(factory === selected.first && connection === pending) }
+        // Reobserve the exact SDK connection without redundantly re-invoking connectSelectedHost
+        // (connectOwned already validated trust and negotiated this exact host).
+        retainedFactory.assertSelectedClientConnected()
+        gate.withLock { requireConnectedOwner(); check(factory === retainedFactory && connection === pending) }
     }
 
     /** Narrow authentication on this already-connected original; this cannot connect or replace it. */
@@ -1279,6 +1274,7 @@ internal class LocalRpcOriginalClientOwner private constructor(
                 gate.withLock {
                     observedTransport.value = null
                     factory = null
+                    cachedBranchInfoForFactory = null
                     selectedMasterTrustStore = null
                     selectedMasterReadback = null
                     checkedFactoryIdentity = null

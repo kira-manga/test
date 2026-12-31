@@ -11,7 +11,6 @@ import com.ukkera.pos.app.LocalNativePurchasingDocumentFiles
 import com.ukkera.pos.app.LocalPurchasingDocumentNativeCleanup
 import com.ukkera.pos.app.MAX_LOCAL_PURCHASING_DOCUMENT_FILE_BYTES
 import com.ukkera.pos.app.localPurchasingDocumentMediaMatches
-import com.ukkera.pos.app.validLocalPurchasingDocumentFileName
 import com.ukkera.pos.security.PurchasingEvidenceMediaV1
 import kotlin.concurrent.AtomicInt
 import kotlin.concurrent.AtomicReference
@@ -32,12 +31,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import platform.CoreGraphics.CGRectGetMidX
 import platform.CoreGraphics.CGRectGetMidY
@@ -218,7 +216,7 @@ class IosLocalPurchasingDocumentFiles : LocalNativePurchasingDocumentFiles, Auto
 
     private suspend fun chooseNativeDestination(originalFileName: String, media: PurchasingEvidenceMediaV1,
         isCurrent: () -> Boolean): LocalPurchasingDocumentFileDestinationSelection {
-        if (!validIosDocumentFileName(originalFileName)) {
+        if (!validStrictPurchasingDocumentFileName(originalFileName)) {
             return LocalPurchasingDocumentFileDestinationSelection.Unavailable(
                 LocalPurchasingDocumentFileProblem.INVALID_FILE_NAME)
         }
@@ -256,14 +254,29 @@ class IosLocalPurchasingDocumentFiles : LocalNativePurchasingDocumentFiles, Auto
     }
 
     override fun close() {
-        closed.compareAndSet(0, 1)
+        if (!closed.compareAndSet(0, 1)) return
         activeHost.getAndSet(null)?.let { it.alive.value = 0 }
         mainScope.launch {
-            val request = pending.value
-            if (request != null && request.resultHandled.value != 0) dismissPicker(request)
-            else failPending(LocalPurchasingDocumentFileProblem.ACCESS_CHANGED)
+            try {
+                val request = pending.value
+                if (request != null && request.resultHandled.value != 0) dismissPicker(request)
+                else failPending(LocalPurchasingDocumentFileProblem.ACCESS_CHANGED)
+            } finally {
+                mainScope.cancel()
+            }
         }
-        destinations.value.forEach { destination -> cleanupScope.launch { destination.abort() } }
+        val activeDestinations = destinations.value
+        if (activeDestinations.isEmpty()) {
+            cleanupScope.cancel()
+        } else {
+            cleanupScope.launch {
+                try {
+                    activeDestinations.forEach { destination -> runCatching { destination.abort() } }
+                } finally {
+                    cleanupScope.cancel()
+                }
+            }
+        }
     }
 
     private suspend fun choose(host: Host, output: Boolean, current: () -> Boolean): NativeChoice =
@@ -443,18 +456,18 @@ class IosLocalPurchasingDocumentFiles : LocalNativePurchasingDocumentFiles, Auto
         }
         if (!applicationActive()) return LocalPurchasingDocumentFileProblem.ACCESS_CHANGED
         if (!presentationCurrent(host)) return LocalPurchasingDocumentFileProblem.ACCESS_CHANGED
-        if (!safeCurrent(current)) return LocalPurchasingDocumentFileProblem.ACCESS_CHANGED
+        if (!safePurchasingDocumentCurrent(current)) return LocalPurchasingDocumentFileProblem.ACCESS_CHANGED
         return null
     }
 
     private suspend fun requireMainCurrent(host: Host, current: () -> Boolean) {
         val problem = withContext(Dispatchers.Main) { choiceProblem(host, current) }
-        if (problem != null) fail(problem)
+        if (problem != null) purchasingDocumentFailure(problem)
     }
 
     private fun requireIoCurrent(host: Host, current: () -> Boolean) {
-        if (closed.value != 0 || host.alive.value == 0 || activeHost.value !== host || !safeCurrent(current)) {
-            fail(LocalPurchasingDocumentFileProblem.ACCESS_CHANGED)
+        if (closed.value != 0 || host.alive.value == 0 || activeHost.value !== host || !safePurchasingDocumentCurrent(current)) {
+            purchasingDocumentFailure(LocalPurchasingDocumentFileProblem.ACCESS_CHANGED)
         }
     }
 
@@ -473,17 +486,17 @@ class IosLocalPurchasingDocumentFiles : LocalNativePurchasingDocumentFiles, Auto
     }
 
     private fun readOriginal(url: NSURL, check: () -> Unit): LocalPurchasingDocumentFileSelection.Selected {
-        if (!url.isFileURL()) fail(LocalPurchasingDocumentFileProblem.PERMISSION_DENIED)
-        val name = url.lastPathComponent?.takeIf(::validIosDocumentFileName)
-            ?: fail(LocalPurchasingDocumentFileProblem.INVALID_FILE_NAME)
-        val media = mediaForFileName(name)
-            ?: fail(LocalPurchasingDocumentFileProblem.UNSUPPORTED_MEDIA)
+        if (!url.isFileURL()) purchasingDocumentFailure(LocalPurchasingDocumentFileProblem.PERMISSION_DENIED)
+        val name = url.lastPathComponent?.takeIf(::validStrictPurchasingDocumentFileName)
+            ?: purchasingDocumentFailure(LocalPurchasingDocumentFileProblem.INVALID_FILE_NAME)
+        val media = purchasingDocumentMediaForExtension(name)
+            ?: purchasingDocumentFailure(LocalPurchasingDocumentFileProblem.UNSUPPORTED_MEDIA)
         val read = coordinatedRead(url, MAX_LOCAL_PURCHASING_DOCUMENT_FILE_BYTES, check, ::retainUnprovedReadClose)
         val actual = read.bytes
         return try {
             check()
             if (!localPurchasingDocumentMediaMatches(media, actual)) {
-                fail(LocalPurchasingDocumentFileProblem.UNSUPPORTED_MEDIA)
+                purchasingDocumentFailure(LocalPurchasingDocumentFileProblem.UNSUPPORTED_MEDIA)
             }
             LocalPurchasingDocumentFileSelection.Selected(actual, name, media)
         } finally {
@@ -525,18 +538,12 @@ class IosLocalPurchasingDocumentFiles : LocalNativePurchasingDocumentFiles, Auto
         val host: Host,
         private val folder: NSURL,
         private val fileName: String,
-        private val media: PurchasingEvidenceMediaV1,
+        media: PurchasingEvidenceMediaV1,
         private val ownerCurrent: () -> Boolean,
-    ) : LocalPurchasingDocumentFileDestination {
-        private val mutex = Mutex()
-        private var expected: ByteArray? = null
+    ) : LocalPurchasingDocumentDestinationBase(media, Dispatchers.IO) {
         private var identity: FileIdentity? = null
         private var actualUrl: NSURL? = null
         private var created = false
-        private var attempted = false
-        private var finalized = false
-        private var abortResult: LocalPurchasingDocumentFileIoResult? = null
-        private var writeCurrent: (() -> Boolean)? = null
         private var scopeStarted = false
         private val unprovedCloses = mutableListOf<Int>()
         private fun retainUnprovedClose(descriptor: Int) {
@@ -546,123 +553,91 @@ class IosLocalPurchasingDocumentFiles : LocalNativePurchasingDocumentFiles, Auto
 
         private val outputUrl: NSURL by lazy {
             folder.URLByAppendingPathComponent(fileName, isDirectory = false)
-                ?: throw DocumentFailure(LocalPurchasingDocumentFileProblem.INVALID_FILE_NAME)
+                ?: throw LocalPurchasingDocumentFailure(LocalPurchasingDocumentFileProblem.INVALID_FILE_NAME)
         }
 
-        override suspend fun write(bytes: ByteArray,
-            isCurrent: () -> Boolean): LocalPurchasingDocumentFileIoResult {
-            val admission = when {
-                bytes.isEmpty() -> LocalPurchasingDocumentFileProblem.EMPTY_FILE
-                bytes.size > MAX_LOCAL_PURCHASING_DOCUMENT_FILE_BYTES -> LocalPurchasingDocumentFileProblem.TOO_LARGE
-                else -> null
+        override suspend fun preWriteAdmission(
+            bytes: ByteArray,
+            isCurrent: () -> Boolean,
+        ): LocalPurchasingDocumentFileProblem? {
+            requireMainCurrent(host, isCurrent)
+            return if (!localPurchasingDocumentMediaMatches(media, bytes)) {
+                LocalPurchasingDocumentFileProblem.UNSUPPORTED_MEDIA
+            } else null
+        }
+
+        override suspend fun writeNativeLocked(original: ByteArray, isCurrent: () -> Boolean) {
+            requireIoCurrent()
+            startScope()
+            requireIoCurrent()
+            createAndWrite(outputUrl, original, ::requireIoCurrent, ::retainUnprovedClose) { url, fileIdentity ->
+                created = true
+                actualUrl = url
+                identity = fileIdentity
             }
-            var owned: ByteArray? = if (admission == null) bytes.copyOf() else null
-            return try {
-                var early: LocalPurchasingDocumentFileProblem? = admission
-                if (early == null) {
-                    early = try {
-                        requireMainCurrent(host, isCurrent)
-                        if (!localPurchasingDocumentMediaMatches(media, checkNotNull(owned))) {
-                            LocalPurchasingDocumentFileProblem.UNSUPPORTED_MEDIA
-                        } else null
-                    } catch (cancelled: CancellationException) {
-                        throw cancelled
-                    } catch (failure: Exception) {
-                        documentProblem(failure)
-                    }
+            requireIoCurrent()
+            requireMainCurrent(host, isCurrent)
+        }
+
+        override suspend fun closeAndVerifyNativeLocked(expected: ByteArray) {
+            requireIoCurrent()
+            requireMainCurrent(host, ownerCurrent)
+            val actual = coordinatedRead(
+                actualUrl ?: outputUrl,
+                MAX_LOCAL_PURCHASING_DOCUMENT_FILE_BYTES,
+                ::requireIoCurrent,
+                ::retainUnprovedClose,
+            )
+            try {
+                requireIoCurrent()
+                if (actual.identity != identity || !actual.bytes.contentEquals(expected)) {
+                    purchasingDocumentFailure(LocalPurchasingDocumentFileProblem.OUTPUT_MISMATCH)
                 }
-                withContext(Dispatchers.IO) {
-                    mutex.withLock {
-                        if (attempted || finalized || abortResult != null) {
-                            return@withLock unavailable(LocalPurchasingDocumentFileProblem.ALREADY_USED)
-                        }
-                        attempted = true
-                        writeCurrent = isCurrent
-                        try {
-                            if (early != null) fail(early)
-                            val original = checkNotNull(owned)
-                            requireIoCurrent()
-                            startScope()
-                            requireIoCurrent()
-                            createAndWrite(outputUrl, original, ::requireIoCurrent, ::retainUnprovedClose) { url, fileIdentity ->
-                                created = true
-                                actualUrl = url
-                                identity = fileIdentity
-                            }
-                            requireIoCurrent()
-                            requireMainCurrent(host, isCurrent)
-                            expected = original
-                            owned = null
-                            LocalPurchasingDocumentFileIoResult.Succeeded
-                        } catch (failure: Exception) {
-                            failureAfterCleanup(failure)
-                        }
-                    }
-                }
-            } catch (cancelled: CancellationException) {
-                abort()
-                throw cancelled
             } finally {
-                owned?.fill(0)
+                actual.bytes.fill(0)
+            }
+            requireMainCurrent(host, ownerCurrent)
+            requireIoCurrent()
+        }
+
+        override fun onFinalizedLocked() {
+            stopScope()
+            unregisterDestination(this)
+        }
+
+        override fun abortNativeLocked(): Boolean {
+            var confirmed = true
+            if (created) {
+                val known = identity
+                val url = actualUrl ?: outputUrl
+                confirmed = known != null && try { deleteCreated(url, known) } catch (_: Exception) { false }
+                if (confirmed) created = false
+            }
+            confirmed = confirmed && unprovedCloses.isEmpty()
+            // Retain the exact security-scoped folder while native cleanup remains unresolved.
+            if (confirmed) stopScope()
+            return confirmed
+        }
+
+        override fun onAbortSettledLocked(confirmed: Boolean) {
+            if (confirmed) {
+                nativeCleanup.resolved(this)
+                unregisterDestination(this)
+            } else {
+                retainCleanupFailure(this)
             }
         }
 
-        override suspend fun close(): LocalPurchasingDocumentFileIoResult = try {
-            withContext(Dispatchers.IO) {
-                mutex.withLock {
-                    if (finalized || abortResult != null || expected == null) {
-                        return@withLock unavailable(LocalPurchasingDocumentFileProblem.ALREADY_USED)
-                    }
-                    try {
-                        requireIoCurrent()
-                        requireMainCurrent(host, ownerCurrent)
-                        val original = checkNotNull(expected)
-                        val actual = coordinatedRead(actualUrl ?: outputUrl,
-                            MAX_LOCAL_PURCHASING_DOCUMENT_FILE_BYTES, ::requireIoCurrent, ::retainUnprovedClose)
-                        try {
-                            requireIoCurrent()
-                            if (actual.identity != identity ||
-                                !actual.bytes.contentEquals(original)) {
-                                fail(LocalPurchasingDocumentFileProblem.OUTPUT_MISMATCH)
-                            }
-                        } finally {
-                            actual.bytes.fill(0)
-                        }
-                        requireMainCurrent(host, ownerCurrent)
-                        requireIoCurrent()
-                        original.fill(0)
-                        expected = null
-                        writeCurrent = null
-                        finalized = true
-                        stopScope()
-                        unregisterDestination(this@Destination)
-                        LocalPurchasingDocumentFileIoResult.Succeeded
-                    } catch (failure: Exception) {
-                        failureAfterCleanup(failure)
-                    }
-                }
-            }
-        } catch (cancelled: CancellationException) {
-            abort()
-            throw cancelled
-        }
-
-        override suspend fun abort(): LocalPurchasingDocumentFileIoResult =
-            withContext(NonCancellable + Dispatchers.IO) {
-                mutex.withLock {
-                    if (finalized) unavailable(LocalPurchasingDocumentFileProblem.ALREADY_USED)
-                    else abortResult?.takeIf { it == LocalPurchasingDocumentFileIoResult.Succeeded } ?: abortLocked()
-                }
-            }
+        override fun mapNativeProblem(failure: Exception): LocalPurchasingDocumentFileProblem = documentProblem(failure)
 
         override fun toString(): String = "IosPurchasingDocumentDestination([REDACTED])"
 
         private fun requireIoCurrent() {
             if (closed.value != 0 || host.alive.value == 0 || activeHost.value !== host) {
-                fail(LocalPurchasingDocumentFileProblem.ACCESS_CHANGED)
+                purchasingDocumentFailure(LocalPurchasingDocumentFileProblem.ACCESS_CHANGED)
             }
-            if (writeCurrent?.let(::safeCurrent) != true) {
-                fail(LocalPurchasingDocumentFileProblem.ACCESS_CHANGED)
+            if (writeCurrent?.let(::safePurchasingDocumentCurrent) != true) {
+                purchasingDocumentFailure(LocalPurchasingDocumentFileProblem.ACCESS_CHANGED)
             }
         }
 
@@ -675,37 +650,6 @@ class IosLocalPurchasingDocumentFiles : LocalNativePurchasingDocumentFiles, Auto
                 scopeStarted = false
                 folder.stopAccessingSecurityScopedResource()
             }
-        }
-
-        private fun failureAfterCleanup(failure: Exception): LocalPurchasingDocumentFileIoResult {
-            val cleanup = try { abortLocked() } catch (_: Exception) {
-                retainCleanupFailure(this)
-                unavailable(LocalPurchasingDocumentFileProblem.CLEANUP_FAILED)
-            }
-            if (failure is CancellationException) throw failure
-            return (cleanup as? LocalPurchasingDocumentFileIoResult.Unavailable) ?: unavailable(documentProblem(failure))
-        }
-
-        private fun abortLocked(): LocalPurchasingDocumentFileIoResult {
-            var confirmed = true
-            if (created) {
-                val known = identity
-                val url = actualUrl ?: outputUrl
-                confirmed = known != null && try { deleteCreated(url, known) } catch (_: Exception) { false }
-                if (confirmed) created = false
-            }
-            confirmed = confirmed && unprovedCloses.isEmpty()
-            // Retain the exact security-scoped folder while native cleanup remains unresolved.
-            if (confirmed) stopScope()
-            expected?.fill(0)
-            expected = null
-            writeCurrent = null
-            if (confirmed) {
-                nativeCleanup.resolved(this)
-                unregisterDestination(this)
-            } else retainCleanupFailure(this)
-            return (if (confirmed) LocalPurchasingDocumentFileIoResult.Succeeded
-                else unavailable(LocalPurchasingDocumentFileProblem.CLEANUP_FAILED)).also { abortResult = it }
         }
     }
 
@@ -736,18 +680,11 @@ private data class FileIdentity(val device: Int, val inode: ULong)
 private class FileStat(val identity: FileIdentity, val mode: Int)
 private class NativeRead(val bytes: ByteArray, val identity: FileIdentity)
 
-private class DocumentFailure(val problem: LocalPurchasingDocumentFileProblem) : Exception(problem.name)
-
-private fun fail(problem: LocalPurchasingDocumentFileProblem): Nothing = throw DocumentFailure(problem)
-
-private fun unavailable(problem: LocalPurchasingDocumentFileProblem) =
-    LocalPurchasingDocumentFileIoResult.Unavailable(problem)
-
-private fun safeCurrent(current: () -> Boolean): Boolean =
-    try { current() } catch (_: Exception) { false }
+private fun fail(problem: LocalPurchasingDocumentFileProblem): Nothing =
+    purchasingDocumentFailure(problem)
 
 private fun documentProblem(failure: Exception): LocalPurchasingDocumentFileProblem = when (failure) {
-    is DocumentFailure -> failure.problem
+    is LocalPurchasingDocumentFailure -> failure.problem
     else -> LocalPurchasingDocumentFileProblem.IO_FAILED
 }
 
@@ -764,20 +701,6 @@ private fun nativeProblem(error: NSError?): LocalPurchasingDocumentFileProblem {
 private fun errnoProblem(): LocalPurchasingDocumentFileProblem =
     if (errno == EACCES || errno == EPERM) LocalPurchasingDocumentFileProblem.PERMISSION_DENIED
     else LocalPurchasingDocumentFileProblem.IO_FAILED
-
-private fun validIosDocumentFileName(value: String): Boolean =
-    validLocalPurchasingDocumentFileName(value) && value != "." && value != ".." &&
-        '/' !in value && '\\' !in value
-
-private fun mediaForFileName(name: String): PurchasingEvidenceMediaV1? {
-    val extension = name.substringAfterLast('.', "").lowercase()
-    return when (extension) {
-        "jpg", "jpeg" -> PurchasingEvidenceMediaV1.JPEG
-        "png" -> PurchasingEvidenceMediaV1.PNG
-        "pdf" -> PurchasingEvidenceMediaV1.PDF
-        else -> null
-    }
-}
 
 private fun statPath(path: String): FileStat? = memScoped {
     val value = alloc<stat>()
@@ -819,7 +742,7 @@ private fun coordinatedRead(url: NSURL, maximum: Int, check: () -> Unit,
                 failure = thrown
             }
         }
-        if (failure == null && error.value != null) failure = DocumentFailure(nativeProblem(error.value))
+        if (failure == null && error.value != null) failure = LocalPurchasingDocumentFailure(nativeProblem(error.value))
     }
     failure?.let { result?.bytes?.fill(0); throw it }
     return result ?: fail(LocalPurchasingDocumentFileProblem.IO_FAILED)
@@ -862,7 +785,7 @@ private fun readBoundedPath(path: String, maximum: Int, check: () -> Unit,
         if (platform.posix.close(descriptor) != 0) {
             result?.bytes?.fill(0)
             onUnprovedClose(descriptor)
-            val closeFailure = DocumentFailure(LocalPurchasingDocumentFileProblem.CLOSE_FAILED)
+            val closeFailure = LocalPurchasingDocumentFailure(LocalPurchasingDocumentFileProblem.CLOSE_FAILED)
             val original = bodyFailure
             if (original != null) original.addSuppressed(closeFailure) else throw closeFailure
         }
@@ -927,7 +850,7 @@ private fun createAndWrite(url: NSURL, bytes: ByteArray, check: () -> Unit,
                 failure = thrown
             }
         }
-        if (failure == null && error.value != null) failure = DocumentFailure(nativeProblem(error.value))
+        if (failure == null && error.value != null) failure = LocalPurchasingDocumentFailure(nativeProblem(error.value))
     }
     failure?.let { throw it }
 }

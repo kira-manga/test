@@ -54,4 +54,21 @@ class PosFormattingTest {
         val isolated = isolateIdentifiersInRtl(arabicSentence, AppLanguage.ARABIC)
         assertEquals("الطلب \u2066#1042\u2069.", isolated)
     }
+
+    @Test
+    fun formatFixedDecimalAndStorageBytesAndAsciiDigitsWorkAcrossScales() {
+        assertEquals("100", formatFixedDecimal(100L, 0))
+        assertEquals("12.50", formatFixedDecimal(1250L, 2))
+        assertEquals("12.345", formatFixedDecimal(12345L, 3))
+        assertEquals("-0.005", formatFixedDecimal(-5L, 3))
+        assertEquals("-92233720368547758.08", formatFixedDecimal(Long.MIN_VALUE, 2))
+
+        assertEquals("512 B", formatStorageBytes(512L, AppLanguage.ENGLISH))
+        assertEquals("2.0 KB", formatStorageBytes(2_048L, AppLanguage.ENGLISH))
+        assertEquals("1.5 MB", formatStorageBytes(1_572_864L, AppLanguage.ENGLISH))
+        assertEquals("\u20662.0 KB\u2069", formatStorageBytes(2_048L, AppLanguage.ARABIC))
+
+        assertEquals("9100", normalizeAsciiDigits("٩١٠٠"))
+        assertEquals("12345", normalizeAsciiDigits("۱۲۳۴۵"))
+    }
 }

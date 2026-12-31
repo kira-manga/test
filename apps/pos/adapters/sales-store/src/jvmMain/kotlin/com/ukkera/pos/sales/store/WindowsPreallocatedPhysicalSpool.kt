@@ -114,40 +114,17 @@ private class WindowsPhysicalSpoolFile(
     private val path: Path,
     private val channel: FileChannel,
     private val fileLock: FileLock,
-    private val processOwner: JvmPhysicalSpoolProcessOwner,
+    processOwner: JvmPhysicalSpoolProcessOwner,
     private val native: LocalPhysicalSpoolNativeIdentity,
     private val namespace: WindowsPhysicalJournalNamespace,
     private val directoryIdentity: String,
     private val ownerSid: String,
-    private var initializing: Boolean,
-    private val layout: PhysicalNativeLayoutV1,
+    initializing: Boolean,
+    layout: PhysicalNativeLayoutV1,
     private val filename: String,
     private val maxGenerations: Int = LocalPhysicalJournalFormatV1.MAX_CATALOGUE_GENERATIONS,
-) : PhysicalSpoolFile {
-    private val mutex = ReentrantLock()
-    private val closed = AtomicBoolean(false)
-    private val retired = AtomicBoolean(false)
+) : AbstractJcaPhysicalSpoolFile(processOwner, layout, initializing) {
     private val processId = ProcessHandle.current().pid()
-    private var cleanupResult: LocalPhysicalSpoolClose? = null
-    private val leaseDenials = ConcurrentHashMap<PhysicalSpoolLease, () -> Unit>()
-
-    override fun <T> access(block: () -> T): PhysicalSpoolAccess<T> {
-        if (closed.get() || retired.get()) return PhysicalSpoolAccess.Held
-        if (!mutex.tryLock()) return PhysicalSpoolAccess.Busy
-        // Full custody at the outermost access boundaries (and around every force); nested accesses
-        // and the IO chunks inside one access keep the in-process owner/lock/descriptor checks.
-        val outermost = mutex.holdCount == 1
-        return try {
-            if (outermost) current() else held()
-            val value = block()
-            if (outermost) current() else held()
-            PhysicalSpoolAccess.Value(value)
-        } catch (_: Exception) {
-            retired.set(true)
-            denyLeases()
-            PhysicalSpoolAccess.Held
-        } finally { mutex.unlock() }
-    }
 
     override fun initialize(bytes: ByteArray) {
         current()
@@ -166,54 +143,26 @@ private class WindowsPhysicalSpoolFile(
         force()
     }
 
-    override fun read(offset: Int, size: Int): ByteArray {
-        layout.range(offset, size)
-        return readRange(offset, size)
-    }
-
-    override fun readCatalogueEntries(firstSlot: Int, count: Int): ByteArray {
-        val offset = layout.catalogueEntryOffset(firstSlot, count)
-        return readRange(offset, count * LocalPhysicalJournalFormatV1.CELL_BYTES)
-    }
-
-    override fun readJournalCapacity(region: PhysicalJournalCapacityRegion): ByteArray {
-        check(layout == PhysicalNativeLayoutV1.JOURNAL)
-        return readRange(region.first.offset, region.byteLength)
-    }
-
-    private fun readRange(offset: Int, size: Int): ByteArray {
-        io()
-        check(!initializing)
-        val bytes = ByteArray(size)
-        var transferred = false
-        try {
-            val buffer = ByteBuffer.wrap(bytes)
-            var position = offset.toLong()
-            while (buffer.hasRemaining()) {
-                held()
-                val count = channel.read(buffer, position)
-                check(count > 0)
-                position += count
-            }
-            io()
-            transferred = true
-            return bytes
-        } finally { if (!transferred) bytes.fill(0) }
-    }
-
-    override fun overwrite(offset: Int, bytes: ByteArray) {
-        layout.range(offset, bytes.size, writable = true)
-        io()
-        check(!initializing)
+    override fun readBytesAt(bytes: ByteArray, offset: Long) {
         val buffer = ByteBuffer.wrap(bytes)
-        var position = offset.toLong()
+        var position = offset
+        while (buffer.hasRemaining()) {
+            held()
+            val count = channel.read(buffer, position)
+            check(count > 0)
+            position += count
+        }
+    }
+
+    override fun writeBytesAt(bytes: ByteArray, offset: Long) {
+        val buffer = ByteBuffer.wrap(bytes)
+        var position = offset
         while (buffer.hasRemaining()) {
             held()
             val count = channel.write(buffer, position)
             check(count > 0)
             position += count
         }
-        io()
     }
 
     override fun force() {
@@ -223,18 +172,15 @@ private class WindowsPhysicalSpoolFile(
         current()
     }
 
-    /** IO inside an access already proven by [current] at its outermost boundary needs only [held]. */
-    private fun io() = if (mutex.isHeldByCurrentThread) held() else current()
-
     /** In-process ownership: owner registration, process identity, open descriptors and the exclusive lock. */
-    private fun held() {
+    override fun held() {
         processOwner.requireCurrent()
         check(!closed.get() && !retired.get() && !Thread.currentThread().isInterrupted && ProcessHandle.current().pid() == processId)
         check(channel.isOpen && fileLock.isValid && !fileLock.isShared && fileLock.position() == 0L && fileLock.size() == Long.MAX_VALUE)
     }
 
     /** Full custody: [held] plus the named namespace, directory/file identity, owner, size and leaf census. */
-    private fun current() {
+    override fun current() {
         held()
         namespace.requireCurrent()
         val directoryStamp = windowsSpoolDirectory(directory)
@@ -247,53 +193,10 @@ private class WindowsPhysicalSpoolFile(
         windowsSpoolEntries(directory, layout, filename, create = false, maxGenerations = maxGenerations)
     }
 
-    override fun capture(onRetirement: () -> Unit): PhysicalSpoolLease? {
-        var candidate: PhysicalSpoolLease? = null
-        var transferred = false
-        var failure: Throwable? = null
-        try {
-            val result = access {
-                val lease = object : PhysicalSpoolLease {
-                    private val released = AtomicBoolean(false)
-                    override fun release() { if (released.compareAndSet(false, true)) leaseDenials.remove(this) }
-                }
-                candidate = lease
-                leaseDenials[lease] = onRetirement
-                lease
-            }
-            if (result is PhysicalSpoolAccess.Value) {
-                check(result.value === candidate)
-                transferred = true
-                return result.value
-            }
-            return null
-        } catch (caught: Throwable) {
-            failure = caught
-            throw caught
-        } finally {
-            if (!transferred) cleanupUntransferredPhysicalSpoolCapture(candidate, onRetirement, failure)
-        }
-    }
-
-    private fun denyLeases() {
-        leaseDenials.values.forEach { deny -> try { deny() } catch (_: Exception) { retired.set(true) } }
-    }
-
-    override fun close(): LocalPhysicalSpoolClose {
-        closed.set(true)
-        denyLeases()
-        mutex.lock()
-        try {
-            cleanupResult?.let { return it }
-            if (leaseDenials.isNotEmpty()) return LocalPhysicalSpoolClose.HELD
-            var complete = jvmSpoolCleanup { if (fileLock.isValid) fileLock.release() }
-            complete = jvmSpoolCleanup { channel.close() } && complete
-            if (complete) complete = processOwner.release()
-            return (if (complete) LocalPhysicalSpoolClose.CLOSED else LocalPhysicalSpoolClose.HELD).also {
-                cleanupResult = it
-                if (!complete) retired.set(true)
-            }
-        } finally { mutex.unlock() }
+    override fun closeNativeResources(): Boolean {
+        var complete = jvmSpoolCleanup { if (fileLock.isValid) fileLock.release() }
+        complete = jvmSpoolCleanup { channel.close() } && complete
+        return complete
     }
 }
 

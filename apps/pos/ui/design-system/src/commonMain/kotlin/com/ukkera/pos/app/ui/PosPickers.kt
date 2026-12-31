@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
@@ -30,9 +31,11 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextFieldColors
 import androidx.compose.material3.TimeInput
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TimePickerDialog
@@ -45,14 +48,17 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -452,16 +458,25 @@ private fun rememberFieldClickInteractionSource(
     onClick: () -> Unit,
 ): MutableInteractionSource {
     val interactionSource = remember { MutableInteractionSource() }
-    LaunchedEffect(interactionSource, enabled, onClick) {
+    val currentOnClick by rememberUpdatedState(onClick)
+    LaunchedEffect(interactionSource, enabled) {
         if (!enabled) return@LaunchedEffect
         interactionSource.interactions.collect { interaction ->
             if (interaction is PressInteraction.Release) {
-                onClick()
+                currentOnClick()
             }
         }
     }
     return interactionSource
 }
+
+/** Shared currency dropdown options (`CODE — Localized Label`) for setup, roles, and financial forms. */
+public fun currencyDropdownOptions(language: AppLanguage): List<PosDropdownOption<Currency>> =
+    Currency.entries.map { cur ->
+        val localized = language.currencyLabel(cur)
+        val displayLabel = if (localized.equals(cur.name, ignoreCase = true)) cur.name else "${cur.name} — $localized"
+        PosDropdownOption(value = cur, label = displayLabel)
+    }
 
 // ---------------------------------------------------------------------------
 // 1. PosDatePickerField
@@ -1605,20 +1620,38 @@ public fun <T> PosMultiSearchablePickerField(
     val tokens = LocalUkkeraTokens.current
     val ar = language == AppLanguage.ARABIC
     var open by remember { mutableStateOf(false) }
+    var draftSelectedIds by remember(open, selectedIds) { mutableStateOf(selectedIds) }
+    val knownLabels = remember { mutableStateMapOf<String, String>() }
+    LaunchedEffect(options) {
+        options.forEach { opt -> knownLabels[opt.id] = opt.title }
+    }
 
-    val summaryText = remember(selectedIds, options, language) {
-        val chosen = options.filter { it.id in selectedIds }
+    val summaryText = remember(selectedIds, options, knownLabels.size, language) {
+        val labelById = buildMap {
+            putAll(knownLabels)
+            options.forEach { put(it.id, it.title) }
+        }
+        val chosenLabels = selectedIds.mapNotNull { labelById[it] }
         when {
-            chosen.isEmpty() -> ""
-            chosen.size <= 2 -> chosen.joinToString(if (ar) "، " else ", ") { it.title }
-            else -> if (ar) {
-                "${chosen.first().title} + ${language.digits((chosen.size - 1).toString())}"
+            selectedIds.isEmpty() -> ""
+            chosenLabels.isEmpty() -> if (ar) {
+                "تم اختيار ${language.digits(selectedIds.size.toString())}"
             } else {
-                "${chosen.first().title} +${chosen.size - 1}"
+                "${selectedIds.size} selected"
+            }
+            selectedIds.size <= 2 && chosenLabels.size == selectedIds.size ->
+                chosenLabels.joinToString(if (ar) "، " else ", ")
+            else -> if (ar) {
+                "${chosenLabels.first()} + ${language.digits((selectedIds.size - 1).toString())}"
+            } else {
+                "${chosenLabels.first()} +${selectedIds.size - 1}"
             }
         }
     }
-    val interactionSource = rememberFieldClickInteractionSource(enabled) { open = true }
+    val interactionSource = rememberFieldClickInteractionSource(enabled) {
+        draftSelectedIds = selectedIds
+        open = true
+    }
 
     OutlinedTextField(
         value = summaryText,
@@ -1636,7 +1669,12 @@ public fun <T> PosMultiSearchablePickerField(
         isError = !errorText.isNullOrBlank(),
         trailingIcon = {
             IconButton(
-                onClick = { if (enabled) open = true },
+                onClick = {
+                    if (enabled) {
+                        draftSelectedIds = selectedIds
+                        open = true
+                    }
+                },
                 enabled = enabled,
                 modifier = Modifier.touchTarget(),
             ) {
@@ -1659,12 +1697,18 @@ public fun <T> PosMultiSearchablePickerField(
         visible = open,
         title = sheetTitle,
         options = options,
-        selectedIds = selectedIds,
+        selectedIds = draftSelectedIds,
         onOptionClick = { opt ->
-            val next = if (opt.id in selectedIds) selectedIds - opt.id else selectedIds + opt.id
-            onSelectionChange(next)
+            knownLabels[opt.id] = opt.title
+            draftSelectedIds = if (opt.id in draftSelectedIds) draftSelectedIds - opt.id else draftSelectedIds + opt.id
         },
-        onDismissRequest = { open = false },
+        onConfirmMultiSelect = {
+            onSelectionChange(draftSelectedIds)
+        },
+        onDismissRequest = {
+            draftSelectedIds = selectedIds
+            open = false
+        },
         multiSelect = true,
         query = query,
         onQueryChange = onQueryChange,
@@ -1986,8 +2030,11 @@ public fun PosDurationPickerField(
                 shape = RoundedCornerShape(tokens.radius.xl),
                 modifier = Modifier.weight(0.38f),
             )
+            val effectiveUnitOptions = remember(unitOptions, enabled) {
+                unitOptions.map { it.copy(enabled = enabled) }
+            }
             PosSegmentedControl(
-                options = unitOptions.map { it.copy(enabled = enabled) },
+                options = effectiveUnitOptions,
                 selected = selectedUnit,
                 onSelect = { nextUnit ->
                     selectedUnit = nextUnit
@@ -2081,7 +2128,17 @@ public fun PosQuantityStepper(
                     if (parsed != null) {
                         val clamped = parsed.coerceIn(min, max)
                         localValue = clamped
+                        if (parsed > max) {
+                            textValue = clamped.toString()
+                        }
                         onValueChange(clamped)
+                    } else if (filtered.isEmpty()) {
+                        textValue = ""
+                    } else if (min >= 0) {
+                        // Overflow beyond Int.MAX_VALUE clamps immediately to max.
+                        localValue = max
+                        textValue = max.toString()
+                        onValueChange(max)
                     }
                 },
                 enabled = enabled,
@@ -2139,48 +2196,79 @@ public fun PosPasswordField(
     errorText: String? = null,
     enabled: Boolean = true,
     testTag: String? = null,
+    isError: Boolean = !errorText.isNullOrBlank(),
+    maxLength: Int? = null,
+    imeAction: ImeAction = ImeAction.Default,
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
+    toggleTestTag: String? = null,
+    colors: TextFieldColors = OutlinedTextFieldDefaults.colors(),
+    externalLabel: Boolean = false,
 ) {
     val language = LocalAppLanguage.current
     val tokens = LocalUkkeraTokens.current
     val ar = language == AppLanguage.ARABIC
     var passwordVisible by remember { mutableStateOf(false) }
 
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        enabled = enabled,
-        singleLine = true,
-        label = { Text(label) },
-        placeholder = placeholder?.let { { Text(it, color = tokens.text.muted) } },
-        supportingText = when {
-            !errorText.isNullOrBlank() -> { { Text(errorText, color = tokens.status.danger.text) } }
-            !supportingText.isNullOrBlank() -> { { Text(supportingText, color = tokens.text.secondary) } }
-            else -> null
-        },
-        isError = !errorText.isNullOrBlank(),
-        visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-        trailingIcon = {
-            IconButton(
-                onClick = { passwordVisible = !passwordVisible },
-                enabled = enabled,
-                modifier = Modifier.touchTarget(),
-            ) {
-                PosIcon(
-                    glyph = if (passwordVisible) Glyph.EYE_OFF else Glyph.EYE,
-                    description = if (passwordVisible) {
-                        if (ar) "إخفاء كلمة المرور" else "Hide password"
-                    } else {
-                        if (ar) "إظهار كلمة المرور" else "Show password"
-                    },
-                    tint = if (enabled) tokens.text.secondary else tokens.text.disabled,
-                    size = 20.dp,
-                )
-            }
-        },
-        shape = RoundedCornerShape(tokens.radius.xl),
-        modifier = modifier
-            .fillMaxWidth()
-            .let { if (testTag != null) it.testTag(testTag) else it },
-    )
+    val field: @Composable () -> Unit = {
+        OutlinedTextField(
+            value = value,
+            onValueChange = { next ->
+                if (maxLength == null || next.length <= maxLength) onValueChange(next)
+            },
+            enabled = enabled,
+            singleLine = true,
+            label = if (externalLabel) null else ({ Text(label) }),
+            placeholder = if (externalLabel) {
+                { Text(placeholder ?: label, color = tokens.text.muted) }
+            } else {
+                placeholder?.let { { Text(it, color = tokens.text.muted) } }
+            },
+            supportingText = when {
+                !errorText.isNullOrBlank() -> { { Text(errorText, color = tokens.status.danger.text) } }
+                !supportingText.isNullOrBlank() -> { { Text(supportingText, color = tokens.text.secondary) } }
+                else -> null
+            },
+            isError = isError,
+            colors = colors,
+            visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Password,
+                autoCorrectEnabled = false,
+                imeAction = imeAction,
+            ),
+            keyboardActions = keyboardActions,
+            trailingIcon = {
+                IconButton(
+                    onClick = { passwordVisible = !passwordVisible },
+                    enabled = enabled,
+                    modifier = Modifier
+                        .touchTarget()
+                        .let { if (toggleTestTag != null) it.testTag(toggleTestTag) else it },
+                ) {
+                    PosIcon(
+                        glyph = if (passwordVisible) Glyph.EYE_OFF else Glyph.EYE,
+                        description = if (passwordVisible) {
+                            if (ar) "إخفاء كلمة المرور" else "Hide password"
+                        } else {
+                            if (ar) "إظهار كلمة المرور" else "Show password"
+                        },
+                        tint = if (enabled) tokens.text.secondary else tokens.text.disabled,
+                        size = 20.dp,
+                    )
+                }
+            },
+            shape = RoundedCornerShape(tokens.radius.xl),
+            modifier = modifier
+                .fillMaxWidth()
+                .let { if (testTag != null) it.testTag(testTag) else it },
+        )
+    }
+    if (externalLabel) {
+        Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(text = label, style = MaterialTheme.typography.labelMedium, color = tokens.text.secondary)
+            field()
+        }
+    } else {
+        field()
+    }
 }

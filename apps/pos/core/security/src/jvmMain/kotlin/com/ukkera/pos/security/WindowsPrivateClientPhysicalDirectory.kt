@@ -21,7 +21,6 @@ public class WindowsPrivateClientPhysicalDirectory private constructor(
     private var cursor: DirectoryStream<Path>? = null
     private var unknownCursor = false
     private var cursorCloseUncertain = false
-    private var unknownCreate = false
     private var started = false
     private var closing = false
     private var stamp: DesktopStamp? = null
@@ -96,7 +95,7 @@ public class WindowsPrivateClientPhysicalDirectory private constructor(
     @Synchronized public fun closeConfirmed(): Boolean {
         result?.let { return it }
         closing = true
-        var complete = !unknownOpen && !unknownCursor && !unknownCreate && !cursorCloseUncertain
+        var complete = !unknownOpen && !unknownCursor && !cursorCloseUncertain
         if (!cursorCloseUncertain) try { closeCursor() } catch (_: Throwable) { complete = false }
         for (handle in listOfNotNull(pathname, native)) {
             try { handle.closeConfirmed() } catch (_: Throwable) { complete = false }

@@ -302,6 +302,13 @@ public class LocalSetupCheckpointHistoryProducer(
             ?: return false
         val stock = verified.first
         val float = verified.second
+        val branchCurrency = configuredSetupCurrency(
+            com.ukkera.pos.database.RuntimeHistoricalSetupReadView(command), installationId,
+        )
+        val sharedCurrency = stock.firstOrNull()?.value?.currency
+            ?: float.firstOrNull()?.amount?.currency
+            ?: branchCurrency
+            ?: Currency.EGP
         val stockDigest = LocalSetupCheckpointCodecV1.stockManifestDigest(stock)
         val floatDigest = LocalSetupCheckpointCodecV1.floatManifestDigest(float)
         val record = LocalSetupOpeningCheckpointV1(
@@ -309,10 +316,10 @@ public class LocalSetupCheckpointHistoryProducer(
             environment = LocalSetupEnvironmentV1.LIVE,
             stockChoice = request.stockChoice,
             stockRowCount = stock.size,
-            stockValueTotal = stock.fold(Money(Currency.EGP, 0)) { total, row -> total + row.value },
+            stockValueTotal = stock.fold(Money(sharedCurrency, 0)) { total, row -> total + row.value },
             floatChoice = request.floatChoice,
             floatRowCount = float.size,
-            floatTotal = float.fold(Money(Currency.EGP, 0)) { total, row -> total + row.amount },
+            floatTotal = float.fold(Money(sharedCurrency, 0)) { total, row -> total + row.amount },
             stockManifestDigest = stockDigest,
             stockInputManifestDigest = request.expectedStockManifestDigest,
             floatManifestDigest = floatDigest,

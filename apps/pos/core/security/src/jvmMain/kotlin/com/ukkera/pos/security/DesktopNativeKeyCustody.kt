@@ -35,6 +35,10 @@ internal abstract class DesktopSecretStoreCustody(private val store: JvmSecureId
                 verifiedSecrets.remove(k)?.let { arr -> synchronized(arr) { arr.fill(0) } }
             }
         }
+        try { threadHmacSha256.get()?.reset() } catch (_: Exception) { /* best effort cleanup */ }
+        threadHmacSha256.remove()
+        try { threadSha256.get()?.reset() } catch (_: Exception) { /* best effort cleanup */ }
+        threadSha256.remove()
     }
 
     override fun createAes(alias: String) = create(AES, alias)
@@ -135,12 +139,16 @@ internal abstract class DesktopSecretStoreCustody(private val store: JvmSecureId
         expectedProof: ByteArray,
         message: ByteArray,
     ): ByteArray = useVerified(HMAC, alias) { secret ->
-        val mac = threadHmacSha256.get()
-        mac.init(SecretKeySpec(secret, "HmacSHA256"))
-        val actual = mac.doFinal(proofMessage)
-        try { if (!JvmP256Primitives.same(expectedProof, actual)) selfOwnedFail(SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN) }
-        finally { actual.fill(0) }
-        mac.doFinal(message)
+        val mac = hmacSha256()
+        try {
+            mac.init(SecretKeySpec(secret, "HmacSHA256"))
+            val actual = mac.doFinal(proofMessage)
+            try { if (!JvmP256Primitives.same(expectedProof, actual)) selfOwnedFail(SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN) }
+            finally { actual.fill(0) }
+            mac.doFinal(message)
+        } finally {
+            mac.reset()
+        }
     }
 
     /**
@@ -185,7 +193,7 @@ internal abstract class DesktopSecretStoreCustody(private val store: JvmSecureId
         cipher.init(Cipher.ENCRYPT_MODE, key, GCMParameterSpec(128, ByteArray(12)))
         cipher.updateAAD(label)
         val tag = cipher.doFinal()
-        return try { threadSha256.get().apply { reset() }.digest(tag) } finally { tag.fill(0) }
+        return try { sha256().apply { reset() }.digest(tag) } finally { tag.fill(0) }
     }
 
     private fun sealWithKey(key: SecretKeySpec, aad: ByteArray, plaintext: ByteArray): Pair<ByteArray, ByteArray> {
@@ -241,7 +249,7 @@ internal abstract class DesktopSecretStoreCustody(private val store: JvmSecureId
         val secret = read(AES, alias) ?: return null
         try {
             val check = aesCheckValue(SecretKeySpec(secret, "AES"))
-            val digest = threadSha256.get().apply { reset() }.digest(check)
+            val digest = sha256().apply { reset() }.digest(check)
             try {
                 if (JvmP256Primitives.same(expectedProofDigest, digest)) {
                     cacheVerifiedSecret(cacheKey, genBefore, secret)
@@ -276,7 +284,7 @@ internal abstract class DesktopSecretStoreCustody(private val store: JvmSecureId
         val secret = read(HMAC, alias) ?: return null
         try {
             val check = mac(secret, label)
-            val digest = threadSha256.get().apply { reset() }.digest(check)
+            val digest = sha256().apply { reset() }.digest(check)
             try {
                 if (JvmP256Primitives.same(expectedProofDigest, digest)) {
                     cacheVerifiedSecret(cacheKey, genBefore, secret)
@@ -286,8 +294,15 @@ internal abstract class DesktopSecretStoreCustody(private val store: JvmSecureId
         } finally { secret.fill(0) }
     }
 
-    private fun mac(secret: ByteArray, message: ByteArray): ByteArray =
-        threadHmacSha256.get().apply { init(SecretKeySpec(secret, "HmacSHA256")) }.doFinal(message)
+    private fun mac(secret: ByteArray, message: ByteArray): ByteArray {
+        val mac = hmacSha256()
+        return try {
+            mac.init(SecretKeySpec(secret, "HmacSHA256"))
+            mac.doFinal(message)
+        } finally {
+            mac.reset()
+        }
+    }
 
     private fun namespace(kind: String, alias: String): String {
         desktopKnown(alias.length in 1..200 && alias.all { it.code in 0x21..0x7e })
@@ -360,8 +375,10 @@ internal abstract class DesktopSecretStoreCustody(private val store: JvmSecureId
     private companion object {
         const val AES = "aes"
         const val HMAC = "hmac"
-        val threadHmacSha256: ThreadLocal<Mac> = ThreadLocal.withInitial { Mac.getInstance("HmacSHA256") }
-        val threadSha256: ThreadLocal<MessageDigest> = ThreadLocal.withInitial { MessageDigest.getInstance("SHA-256") }
+        val threadHmacSha256: ThreadLocal<Mac?> = ThreadLocal()
+        val threadSha256: ThreadLocal<MessageDigest?> = ThreadLocal()
+        fun hmacSha256(): Mac = threadHmacSha256.get() ?: Mac.getInstance("HmacSHA256").also(threadHmacSha256::set)
+        fun sha256(): MessageDigest = threadSha256.get() ?: MessageDigest.getInstance("SHA-256").also(threadSha256::set)
     }
 }
 
