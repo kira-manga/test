@@ -577,7 +577,7 @@ internal class SetupEmployeeEnrollmentCoordinator(private val host: SetupCoordin
                 scope = identity.scope,
                 actorId = identity.actorId,
                 needsCashCustody = com.ukkera.pos.app.gateway.actionsNeedCashCustody(grantedActions),
-                tryImmediateActiveSession = true,
+                tryImmediateActiveSession = false,
             )
         }
         host.change {

@@ -1787,9 +1787,22 @@ private open class OrderCheckoutPrefetchChangesClient(
             if (match != null && (expectedCut == null || sameClientReadCut(expectedCut, match.cursor))) {
                 return match
             }
-            // An unpredicted selector was needed; discard the prefetch shortcut so the
-            // coordinator's final snapshotBatch runs against Master for the complete set.
-            clear()
+            // Fetch the unpredicted selector pinned to expectedCut. If Master returns a
+            // snapshot on the exact same coherent cut and observation timestamp, extend the
+            // single-cut bundle so the immediately following coordinator snapshotBatch reuses
+            // it without a redundant round-trip; otherwise discard so snapshotBatch re-fetches.
+            val reply = changes.snapshot(credentials, profile, selection, expectedCut)
+            val anchor = cached.firstOrNull()?.second
+            if (reply is LocalMasterChangesReplyV1.Snapshot && anchor != null &&
+                sameClientReadCut(anchor.cursor, reply.cursor) &&
+                reply.data.observedAt == anchor.data.observedAt &&
+                cached.size < MAX_CLIENT_READ_VIEW_SELECTORS_V1
+            ) {
+                prefetchedSnapshots = cached + (selection to reply)
+            } else {
+                clear()
+            }
+            return reply
         }
         return changes.snapshot(credentials, profile, selection, expectedCut)
     }

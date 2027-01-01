@@ -22,10 +22,6 @@ import com.ukkera.pos.app.gateway.setup.LocalSetupMonitor
 import com.ukkera.pos.app.gateway.setup.withSetupLock
 import com.ukkera.pos.app.navigation.AppArea
 import com.ukkera.pos.diagnostics.PosDiag
-import com.ukkera.pos.security.GrantEffect
-import com.ukkera.pos.security.LocalAdministrationDirectory
-import com.ukkera.pos.security.LocalAdministrationQuery
-import com.ukkera.pos.security.LocalAdministrationReadResult
 import com.ukkera.pos.security.SecurityAction
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.OperationId
@@ -167,6 +163,13 @@ private suspend fun stageSubmitAndAckCleanly(
 private fun pageHasConfiguredCallerCustodian(page: LocalWorkflowPage): Boolean =
     page.records.any { it.reference.kind == LocalRecordKind.CUSTODIAN && it.reference.revision != null }
 
+private fun pageHasConfiguredCustodian(page: LocalWorkflowPage, actorId: DomainId): Boolean =
+    page.records.any {
+        it.reference.kind == LocalRecordKind.CUSTODIAN &&
+            it.reference.id == actorId &&
+            it.reference.revision != null
+    }
+
 private fun pageHasKnownDrawer(page: LocalWorkflowPage): Boolean =
     page.records.any { it.reference.kind == LocalRecordKind.DRAWER || it.reference.kind == LocalRecordKind.CASH_SESSION }
 
@@ -228,6 +231,8 @@ public suspend fun ensureCashCustodianConfigured(
 
     val custodianStatus = if (!canConfigureCustodian) {
         CashCustodianProvisionStatus.UNAUTHORIZED
+    } else if (!isFreshStore && pageHasConfiguredCustodian(page, actorId)) {
+        CashCustodianProvisionStatus.ALREADY_CONFIGURED
     } else {
         val outcome = stageSubmitAndAckCleanly(
             workflows = workflows,
@@ -346,12 +351,10 @@ internal object PendingCashCustodianQueue {
     private val lock = LocalSetupMonitor()
     private val reconcileMutex = Mutex()
     private val pendingByBranch = LinkedHashMap<Pair<DomainId, DomainId>, LinkedHashSet<DomainId>>()
-    private val confirmedByBranch = LinkedHashMap<Pair<DomainId, DomainId>, LinkedHashSet<DomainId>>()
 
     fun enqueue(companyId: DomainId, branchId: DomainId, actorId: DomainId) {
         withSetupLock(lock) {
             val key = companyId to branchId
-            confirmedByBranch[key]?.remove(actorId)
             val set = pendingByBranch.getOrPut(key) {
                 if (pendingByBranch.size >= MAX_SCOPES) {
                     pendingByBranch.keys.firstOrNull()?.let { pendingByBranch.remove(it) }
@@ -363,26 +366,6 @@ internal object PendingCashCustodianQueue {
             }
             set.add(actorId)
         }
-    }
-
-    private fun markConfirmed(companyId: DomainId, branchId: DomainId, actorId: DomainId) {
-        withSetupLock(lock) {
-            val key = companyId to branchId
-            val set = confirmedByBranch.getOrPut(key) {
-                if (confirmedByBranch.size >= MAX_SCOPES) {
-                    confirmedByBranch.keys.firstOrNull()?.let { confirmedByBranch.remove(it) }
-                }
-                LinkedHashSet()
-            }
-            if (set.size >= MAX_ACTORS_PER_SCOPE && actorId !in set) {
-                set.firstOrNull()?.let { set.remove(it) }
-            }
-            set.add(actorId)
-        }
-    }
-
-    private fun confirmedSnapshot(companyId: DomainId, branchId: DomainId): Set<DomainId> = withSetupLock(lock) {
-        confirmedByBranch[companyId to branchId]?.toSet().orEmpty()
     }
 
     fun hasPending(companyId: DomainId, branchId: DomainId): Boolean = withSetupLock(lock) {
@@ -405,52 +388,7 @@ internal object PendingCashCustodianQueue {
     fun clear(companyId: DomainId, branchId: DomainId) {
         withSetupLock(lock) {
             pendingByBranch.remove(companyId to branchId)
-            confirmedByBranch.remove(companyId to branchId)
         }
-    }
-
-    private suspend fun discoverUnconfirmedCashCapableDirectoryActors(
-        session: BranchUiSession,
-        alreadyQueued: Set<DomainId>,
-        alreadyConfirmed: Set<DomainId>,
-    ): List<DomainId> {
-        if (!session.administration.configured) return emptyList()
-        val accountsResult = try {
-            session.administration.read(
-                LocalAdministrationQuery(LocalAdministrationDirectory.ACCOUNTS, pageSize = 32),
-            )
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (_: Throwable) {
-            return emptyList()
-        }
-        val accounts = (accountsResult as? LocalAdministrationReadResult.Available)?.view?.accounts ?: return emptyList()
-        val discovered = ArrayList<DomainId>()
-        for (account in accounts) {
-            if (!session.isCurrent()) break
-            if (!account.enabled || !account.credentialPresent) continue
-            if (account.actorId in alreadyQueued || account.actorId in alreadyConfirmed) continue
-            val detailResult = try {
-                session.administration.read(
-                    LocalAdministrationQuery(
-                        directory = LocalAdministrationDirectory.ACCOUNTS,
-                        targetId = account.actorId,
-                    ),
-                )
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Throwable) {
-                continue
-            }
-            val grants = (detailResult as? LocalAdministrationReadResult.Available)
-                ?.view?.accountDetail?.policy?.grants
-                ?: continue
-            val allowedActions = grants.filter { it.effect == GrantEffect.ALLOW }.map { it.permission.action }
-            if (actionsNeedCashCustody(allowedActions)) {
-                discovered += account.actorId
-            }
-        }
-        return discovered
     }
 
     suspend fun reconcile(
@@ -460,17 +398,7 @@ internal object PendingCashCustodianQueue {
         val branchId = session.display.branchId ?: return@withLock 0
         if (!session.isCurrent() || AppArea.DRAWER !in session.display.allowedAreas) return@withLock 0
         val companyId = session.display.companyId
-        val queuedActors = snapshot(companyId, branchId)
-        val confirmedActors = confirmedSnapshot(companyId, branchId)
-        val directoryActors = discoverUnconfirmedCashCapableDirectoryActors(
-            session = session,
-            alreadyQueued = queuedActors,
-            alreadyConfirmed = confirmedActors,
-        )
-        val actors = LinkedHashSet<DomainId>(queuedActors.size + directoryActors.size).apply {
-            addAll(queuedActors)
-            addAll(directoryActors)
-        }
+        val actors = snapshot(companyId, branchId)
         if (actors.isEmpty()) return@withLock 0
         // Never collide with an existing unacknowledged/pending user operation in the journal.
         val pendingResult = try {
@@ -497,7 +425,6 @@ internal object PendingCashCustodianQueue {
             if (outcome.drawerReady) drawerChecked = true
             if (outcome.custodianReady) {
                 remove(companyId, branchId, actorId)
-                markConfirmed(companyId, branchId, actorId)
                 reconciledCount++
             } else if (outcome.custodianStatus == CashCustodianProvisionStatus.UNAUTHORIZED) {
                 // Caller lacks CASH_CONFIGURE; keep queued for the next Owner/Manager sign-in.

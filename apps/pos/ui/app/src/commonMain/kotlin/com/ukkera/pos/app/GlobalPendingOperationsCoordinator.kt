@@ -575,17 +575,24 @@ private val checkoutPhysicalActions: Set<LocalAction> = setOf(
     LocalAction.PAYMENT_ATTEST,
 )
 
-internal fun isPhysicalPendingAction(action: LocalAction): Boolean = action in setOf(
+private val physicalPendingActions: Set<LocalAction> = setOf(
+    LocalAction.RETAIL_COLLECTION_BEGIN,
     LocalAction.RETAIL_PAYMENT_START, LocalAction.RETAIL_PAYMENT_APPLY, LocalAction.RETAIL_PAYMENT_RESOLUTION,
     LocalAction.RETAIL_REFUND_START, LocalAction.RETAIL_REFUND_APPLY, LocalAction.RETAIL_REFUND_RESOLUTION,
+    LocalAction.RETAIL_SUPERVISOR_REVIEW, LocalAction.RETAIL_SUPERVISOR_APPLY,
     LocalAction.FOOD_PAYMENT_START, LocalAction.FOOD_PAYMENT_APPLY, LocalAction.FOOD_PAYMENT_RESOLUTION,
     LocalAction.FOOD_PAYMENT_RESOLUTION_APPLY,
+    LocalAction.FOOD_SUPERVISOR_REVIEW, LocalAction.FOOD_SUPERVISOR_APPLY,
     LocalAction.FOOD_REFUND_START, LocalAction.FOOD_REFUND_APPLY, LocalAction.FOOD_REFUND_RESOLUTION,
     LocalAction.FOOD_REFUND_RESOLUTION_APPLY,
+    LocalAction.FOOD_REFUND_SUPERVISOR_REVIEW, LocalAction.FOOD_REFUND_SUPERVISOR_APPLY,
     LocalAction.SUPPLIER_CASH_START, LocalAction.SUPPLIER_CASH_APPLY, LocalAction.SUPPLIER_CASH_RESOLUTION,
     LocalAction.SUPPLIER_CASH_RESOLUTION_APPLY,
+    LocalAction.SUPPLIER_CASH_SUPERVISOR_REVIEW, LocalAction.SUPPLIER_CASH_SUPERVISOR_APPLY,
     LocalAction.PAYMENT_ATTEST,
 )
+
+internal fun isPhysicalPendingAction(action: LocalAction): Boolean = action in physicalPendingActions
 
 internal fun originAreaForWorkflow(workflow: LocalWorkflow, allowedAreas: Set<AppArea>): AppArea {
     val preferred = when (workflow) {
