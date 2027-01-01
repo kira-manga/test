@@ -178,6 +178,11 @@ public class LocalMasterRpcPeerRegistration internal constructor(
         resourceSession: RpcApplicationSession): LocalMasterChangesBatchReplyV1 =
         registry.snapshotBatchBusiness(this, credentials, profile, selections, peer, resourceSession)
 
+    public suspend fun pullBatchBusiness(credentials: LocalGatewayCredentials, profile: LocalMasterRpcWorkflowProfile,
+        items: List<LocalMasterChangesPullItemV1>, peer: LocalMasterRpcRegisteredPeer,
+        resourceSession: RpcApplicationSession): LocalMasterChangesPullBatchReplyV1 =
+        registry.pullBatchBusiness(this, credentials, profile, items, peer, resourceSession)
+
     /** Read-only family check; its inert classification is not an accepting resource grant. */
     public suspend fun authorizeChangesBusiness(credentials: LocalGatewayCredentials, profile: LocalMasterRpcWorkflowProfile,
         selections: List<ReadRequest>, peer: LocalMasterRpcRegisteredPeer, resourceSession: RpcApplicationSession,
@@ -188,6 +193,10 @@ public class LocalMasterRpcPeerRegistration internal constructor(
         profile: LocalMasterRpcWorkflowProfile, peer: LocalMasterRpcRegisteredPeer,
         resourceSession: RpcApplicationSession): MutationReply =
         registry.executeBusiness(this, credentials, request, profile, peer, resourceSession)
+
+    public suspend fun executeLanBusinessVerified(credentials: LocalGatewayCredentials, request: MutationRequest,
+        peer: LocalMasterRpcRegisteredPeer, resourceSession: RpcApplicationSession): LanBusinessExecuteResult =
+        registry.executeLanBusinessVerified(this, credentials, request, peer, resourceSession)
 
     public suspend fun lookupBusiness(credentials: LocalGatewayCredentials, identity: OperationIdentity,
         profile: LocalMasterRpcWorkflowProfile, peer: LocalMasterRpcRegisteredPeer,
@@ -630,6 +639,21 @@ internal class LocalMasterRpcPeerRegistry(
             else LocalMasterChangesBatchReplyV1.Unavailable(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
     }
 
+    internal suspend fun pullBatchBusiness(token: LocalMasterRpcPeerRegistration,
+        credentials: LocalGatewayCredentials, profile: LocalMasterRpcWorkflowProfile, items: List<LocalMasterChangesPullItemV1>,
+        peer: LocalMasterRpcRegisteredPeer, session: RpcApplicationSession): LocalMasterChangesPullBatchReplyV1 {
+        val retained = changesResource(token, credentials, peer, session)
+            ?: return LocalMasterChangesPullBatchReplyV1.Unavailable(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
+        if (profile != LocalMasterRpcWorkflowProfile.LAN_BUSINESS)
+            return LocalMasterChangesPullBatchReplyV1.Unavailable(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
+        val endpoint = token.client as? LocalMasterEndpoint
+            ?: return LocalMasterChangesPullBatchReplyV1.Unavailable(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
+        val reply = endpoint.pullBatchRpcOriginal(credentials, profile, items, retained)
+        currentCoroutineContext().ensureActive()
+        return if (ownsCurrent(token) && peer.isCurrent() && retained.current()) reply
+            else LocalMasterChangesPullBatchReplyV1.Unavailable(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
+    }
+
     internal suspend fun authorizeChangesBusiness(token: LocalMasterRpcPeerRegistration,
         credentials: LocalGatewayCredentials, profile: LocalMasterRpcWorkflowProfile, selections: List<ReadRequest>,
         peer: LocalMasterRpcRegisteredPeer, session: RpcApplicationSession,
@@ -752,6 +776,16 @@ internal class LocalMasterRpcPeerRegistry(
         val endpoint = token.client as? LocalMasterEndpoint
             ?: return MutationReply.Deferred(request.operationId, DeferredReason.AUTHORIZATION_DENIED)
         return endpoint.executeRpcBusiness(credentials, request, audience)
+    }
+
+    internal suspend fun executeLanBusinessVerified(token: LocalMasterRpcPeerRegistration,
+        credentials: LocalGatewayCredentials, request: MutationRequest,
+        peer: LocalMasterRpcRegisteredPeer, session: RpcApplicationSession): LanBusinessExecuteResult {
+        val endpoint = token.client as? LocalMasterEndpoint
+        if (endpoint != null) {
+            return endpoint.executeLanBusinessVerified(credentials, request)
+        }
+        return LanBusinessExecuteResult(token.client.execute(credentials, request), false, -1L)
     }
 
     internal suspend fun lookupBusiness(token: LocalMasterRpcPeerRegistration,

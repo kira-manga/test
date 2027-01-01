@@ -1046,6 +1046,25 @@ internal class AndroidClientJournalNative(
         cachedAliases?.let { return name in it }
         return requireNotNull(keyStore).containsAlias(name)
     }
+    override fun replaceHeadKey(oldName: String, newName: String, protection: SelfOwnedKeyProtectionV1): Boolean {
+        if (isHeadAlias(oldName) && isHeadAlias(newName) && headMarkersFile != null &&
+            (isReadViews == oldName.startsWith(READ_VIEW_HEAD_PREFIX)) &&
+            (isReadViews == newName.startsWith(READ_VIEW_HEAD_PREFIX))
+        ) {
+            known(oldName in headMarkers && newName !in headMarkers)
+            headMarkers.remove(oldName)
+            headMarkers.add(newName)
+            try {
+                persistHeadMarkers()
+            } catch (failure: Throwable) {
+                headMarkers.remove(newName)
+                headMarkers.add(oldName)
+                throw failure
+            }
+            return true
+        }
+        return false
+    }
     override fun createKey(name: String, protection: SelfOwnedKeyProtectionV1) {
         if (isHeadAlias(name) && headMarkersFile != null && (isReadViews == name.startsWith(READ_VIEW_HEAD_PREFIX))) {
             known(name !in headMarkers)

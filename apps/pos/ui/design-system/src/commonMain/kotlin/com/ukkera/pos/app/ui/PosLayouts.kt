@@ -195,7 +195,7 @@ public fun PosTabBar(
         val availableWidth = maxWidth
         val useScrollable = scrollable ||
             (tabs.size >= 4 && (availableWidth < 860.dp || tabs.any { it.label.length > 14 && it.glyph != null })) ||
-            (tabs.size >= 3 && availableWidth < 380.dp)
+            (tabs.size >= 3 && availableWidth < 430.dp)
 
         Surface(
             modifier = Modifier.fillMaxWidth(),

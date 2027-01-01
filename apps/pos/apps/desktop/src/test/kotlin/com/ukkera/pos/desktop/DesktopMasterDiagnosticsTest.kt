@@ -73,4 +73,17 @@ class DesktopMasterDiagnosticsTest {
         assertFalse(running.hasBlockingIssue)
         assertTrue(running.checks.any { it.category == MasterDiagnosticCategory.SERVICE_RUNNING && it.severity == MasterDiagnosticSeverity.OK })
     }
+
+    @Test
+    fun expectedMasterServiceNotRunningDistinguishesAbsentSocketFromSecurityFailures() {
+        assertTrue(isExpectedMasterServiceNotRunning(java.nio.file.NoSuchFileException("/tmp/setup.sock")))
+        assertTrue(isExpectedMasterServiceNotRunning(java.net.ConnectException("Connection refused")))
+        assertTrue(
+            isExpectedMasterServiceNotRunning(
+                java.io.IOException("connect failed", java.nio.file.NoSuchFileException("/tmp/setup.sock")),
+            ),
+        )
+        assertFalse(isExpectedMasterServiceNotRunning(IllegalStateException("IPC directory numeric UID mismatch")))
+        assertFalse(isExpectedMasterServiceNotRunning(java.io.IOException("IPC peer UID mismatch: refused unauthorized local peer")))
+    }
 }

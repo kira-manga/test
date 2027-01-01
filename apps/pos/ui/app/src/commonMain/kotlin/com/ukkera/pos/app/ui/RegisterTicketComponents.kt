@@ -72,6 +72,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.ukkera.pos.app.resources.*
+import com.ukkera.pos.app.training.TrainingAnchorIds
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -829,7 +830,9 @@ internal fun RegisterTicketPanel(
                 ),
                 elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp),
                 contentPadding = PaddingValues(horizontal = 18.dp, vertical = 13.dp),
-                modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp).touchTarget().testTag(PosTestTags.REGISTER_PAY_CASH_BUTTON),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp).touchTarget()
+                    .spotlightAnchor(TrainingAnchorIds.CASHIER_PAY_CASH)
+                    .testTag(PosTestTags.REGISTER_PAY_CASH_BUTTON),
             ) {
                 PosIcon(
                     Glyph.WALLET,
@@ -871,7 +874,9 @@ internal fun RegisterTicketPanel(
                                     disabledContentColor = DisabledText,
                                 ),
                                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).touchTarget().testTag(PosTestTags.REGISTER_PAY_CARD_BUTTON),
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).touchTarget()
+                        .spotlightAnchor(TrainingAnchorIds.CASHIER_PAY_CARD)
+                        .testTag(PosTestTags.REGISTER_PAY_CARD_BUTTON),
                             ) {
                                 Text(
                                     payCardLabel,
@@ -893,7 +898,9 @@ internal fun RegisterTicketPanel(
                                     disabledContentColor = DisabledText,
                                 ),
                                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).touchTarget().testTag(PosTestTags.REGISTER_HOLD_TICKET_BUTTON),
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).touchTarget()
+                                    .spotlightAnchor(TrainingAnchorIds.CASHIER_HOLD)
+                                    .testTag(PosTestTags.REGISTER_HOLD_TICKET_BUTTON),
                             ) {
                                 Text(
                                     holdParkLabel,
@@ -921,7 +928,9 @@ internal fun RegisterTicketPanel(
                                     disabledContentColor = DisabledText,
                                 ),
                                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
-                                modifier = Modifier.weight(1.3f).heightIn(min = 48.dp).touchTarget().testTag(PosTestTags.REGISTER_PAY_CARD_BUTTON),
+                                modifier = Modifier.weight(1.3f).heightIn(min = 48.dp).touchTarget()
+                                    .spotlightAnchor(TrainingAnchorIds.CASHIER_PAY_CARD)
+                                    .testTag(PosTestTags.REGISTER_PAY_CARD_BUTTON),
                             ) {
                                 Text(
                                     payCardLabel,
@@ -943,7 +952,9 @@ internal fun RegisterTicketPanel(
                                     disabledContentColor = DisabledText,
                                 ),
                                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
-                                modifier = Modifier.weight(1f).heightIn(min = 48.dp).touchTarget().testTag(PosTestTags.REGISTER_HOLD_TICKET_BUTTON),
+                                modifier = Modifier.weight(1f).heightIn(min = 48.dp).touchTarget()
+                                    .spotlightAnchor(TrainingAnchorIds.CASHIER_HOLD)
+                                    .testTag(PosTestTags.REGISTER_HOLD_TICKET_BUTTON),
                             ) {
                                 Text(
                                     holdParkLabel,
@@ -969,7 +980,9 @@ internal fun RegisterTicketPanel(
                         disabledContentColor = DisabledText,
                     ),
                     contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).touchTarget().testTag(PosTestTags.REGISTER_PAY_CARD_BUTTON),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).touchTarget()
+                        .spotlightAnchor(TrainingAnchorIds.CASHIER_PAY_CARD)
+                        .testTag(PosTestTags.REGISTER_PAY_CARD_BUTTON),
                 ) {
                     Text(
                         posText(Res.string.pos_register_pay_card_external_en, Res.string.pos_register_pay_card_external_ar),
@@ -1164,7 +1177,9 @@ internal fun CashierRegisterHeader(
                 text = posText(Res.string.pos_register_r2_parked_count_en, Res.string.pos_register_r2_parked_count_ar, parkedCountArg),
                 onClick = onOpenParked,
                 enabled = !busy,
-                modifier = Modifier.testTag(PosTestTags.REGISTER_PARKED_TICKETS_BUTTON),
+                modifier = Modifier
+                    .spotlightAnchor(TrainingAnchorIds.CASHIER_PARKED)
+                    .testTag(PosTestTags.REGISTER_PARKED_TICKETS_BUTTON),
             )
         }
         LiveSyncStatusPill(

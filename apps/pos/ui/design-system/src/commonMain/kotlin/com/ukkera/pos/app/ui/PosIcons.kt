@@ -22,6 +22,7 @@ public enum class Glyph {
     CHEVRON_DOWN, CHEVRON_RIGHT, WARNING, PRINTER, TRUCK, GRID, SHIELD, DEVICES,
     CALENDAR, CLOCK, CLOSE, FILTER, TRASH, EDIT, PENDING, EYE, EYE_OFF,
     ARROW_DROP_DOWN, COPY, UPLOAD, DOWNLOAD, CHECK_CIRCLE,
+    HELP, PLAY, COMPASS, BOOK_OPEN, ARROW_FORWARD, ARROW_BACK,
 }
 
 /** Small code-native icon set; no font glyph tricks, bitmap downloads or image-cache identity. */
@@ -32,7 +33,7 @@ private val vectors: Map<Glyph, ImageVector> = Glyph.entries.associateWith { gly
         24.dp,
         24f,
         24f,
-        autoMirror = glyph in setOf(Glyph.BACK, Glyph.EXIT, Glyph.CHEVRON_RIGHT),
+        autoMirror = glyph in setOf(Glyph.BACK, Glyph.EXIT, Glyph.CHEVRON_RIGHT, Glyph.ARROW_FORWARD, Glyph.ARROW_BACK),
     ).apply {
         path(stroke = SolidColor(Color.Black), strokeLineWidth = 1.85f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
             when (glyph) {
@@ -75,6 +76,12 @@ private val vectors: Map<Glyph, ImageVector> = Glyph.entries.associateWith { gly
                 Glyph.UPLOAD -> { moveTo(12f, 15f); lineTo(12f, 4f); moveTo(7.5f, 8.5f); lineTo(12f, 4f); lineTo(16.5f, 8.5f); moveTo(4f, 16f); lineTo(4f, 20f); lineTo(20f, 20f); lineTo(20f, 16f) }
                 Glyph.DOWNLOAD -> { moveTo(12f, 4f); lineTo(12f, 15f); moveTo(7.5f, 10.5f); lineTo(12f, 15f); lineTo(16.5f, 10.5f); moveTo(4f, 16f); lineTo(4f, 20f); lineTo(20f, 20f); lineTo(20f, 16f) }
                 Glyph.CHECK_CIRCLE -> { circle(12f, 12f, 9f); moveTo(8f, 12.5f); lineTo(10.8f, 15.2f); lineTo(16.5f, 9.5f) }
+                Glyph.HELP -> { circle(12f, 12f, 9f); moveTo(9.3f, 9.4f); curveTo(9.3f, 7.6f, 10.6f, 6.6f, 12.1f, 6.6f); curveTo(13.8f, 6.6f, 14.9f, 7.6f, 14.9f, 9.1f); curveTo(14.9f, 10.6f, 13.4f, 11.2f, 12.5f, 11.9f); curveTo(12.1f, 12.2f, 12f, 12.7f, 12f, 13.4f); moveTo(12f, 16.6f); lineTo(12f, 16.7f) }
+                Glyph.PLAY -> { moveTo(8f, 5.5f); lineTo(19f, 12f); lineTo(8f, 18.5f); close() }
+                Glyph.COMPASS -> { circle(12f, 12f, 9f); moveTo(15.8f, 8.2f); lineTo(13.8f, 13.8f); lineTo(8.2f, 15.8f); lineTo(10.2f, 10.2f); close() }
+                Glyph.BOOK_OPEN -> { moveTo(12f, 6.5f); curveTo(10.2f, 5.1f, 7.2f, 4.8f, 3.5f, 5.5f); lineTo(3.5f, 18.5f); curveTo(7.2f, 17.8f, 10.2f, 18.2f, 12f, 19.5f); moveTo(12f, 6.5f); curveTo(13.8f, 5.1f, 16.8f, 4.8f, 20.5f, 5.5f); lineTo(20.5f, 18.5f); curveTo(16.8f, 17.8f, 13.8f, 18.2f, 12f, 19.5f); moveTo(12f, 6.5f); lineTo(12f, 19.5f) }
+                Glyph.ARROW_FORWARD -> { moveTo(10f, 5f); lineTo(17f, 12f); lineTo(10f, 19f); moveTo(17f, 12f); lineTo(3f, 12f) }
+                Glyph.ARROW_BACK -> { moveTo(14f, 5f); lineTo(7f, 12f); lineTo(14f, 19f); moveTo(7f, 12f); lineTo(21f, 12f) }
             }
         }
     }.build()

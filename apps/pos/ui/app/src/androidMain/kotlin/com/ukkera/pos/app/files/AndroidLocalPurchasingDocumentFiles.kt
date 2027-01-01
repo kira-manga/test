@@ -76,13 +76,20 @@ class AndroidLocalPurchasingDocumentFiles(context: Context) : LocalNativePurchas
         check(Looper.myLooper() == Looper.getMainLooper() && activity.applicationContext === application)
         val captured = Host(activity, launch, onInvalidated)
         host.getAndSet(captured)?.let { end(it) }
-        captured.screenOff = AndroidSafPickerSupport.registerScreenOffReceiver(application) { end(captured) }
+        captured.screenOff = AndroidSafPickerSupport.registerScreenOffReceiver(application) {
+            // Cancel any in-flight SAF picker fail-closed; only notify session invalidation
+            // when a SAF picker request was actually active (routine screen-off / backgrounding
+            // is governed by UkkeraRuntime's background grace window).
+            end(captured, notifyInvalidated = hasPendingRequestFor(captured))
+        }
         return Binding(
             resume = {
                 if (captured.alive.get() && AndroidSafPickerSupport.isDeviceUnlocked(application)) {
                     captured.resumed.set(true)
                     pending.current()?.takeIf { it.host === captured }?.let { deliver(it) }
-                } else end(captured)
+                } else {
+                    end(captured, notifyInvalidated = hasPendingRequestFor(captured))
+                }
             },
             pause = { captured.resumed.set(false) },
             pickerStop = {
@@ -94,15 +101,31 @@ class AndroidLocalPurchasingDocumentFiles(context: Context) : LocalNativePurchas
                     AndroidSafPickerSupport.isDeviceUnlocked(application) &&
                     !activity.isFinishing && !activity.isDestroyed && !activity.isChangingConfigurations
             },
-            retire = { end(captured) },
+            detachBackground = { end(captured, notifyInvalidated = false) },
+            retire = { end(captured, notifyInvalidated = true) },
+            alive = { captured.alive.get() && host.get() === captured },
         )
     }
 
-    class Binding internal constructor(private val resume: () -> Unit, private val pause: () -> Unit,
-        private val pickerStop: () -> Boolean, private val retire: () -> Unit) : AutoCloseable {
+    class Binding internal constructor(
+        private val resume: () -> Unit,
+        private val pause: () -> Unit,
+        private val pickerStop: () -> Boolean,
+        private val detachBackground: () -> Unit,
+        private val retire: () -> Unit,
+        private val alive: () -> Boolean = { true },
+    ) : AutoCloseable {
+        val isAlive: Boolean get() = alive()
         fun onResume() = resume()
         fun onPause() = pause()
         fun stopForPicker(): Boolean = pickerStop()
+        /**
+         * Detaches this Activity's SAF host on routine backgrounding (`onUserLeaveHint` / `onStop`)
+         * and cancels any in-flight SAF picker continuation fail-closed (`ACCESS_CHANGED`) without
+         * invoking `onInvalidated` (so `UkkeraRuntime.pauseForBackground` remains the sole owner
+         * of the background grace window). Stale SAF picker results can never be accepted after detach.
+         */
+        fun detachForBackground() = detachBackground()
         fun onUserLeaving() = retire()
         override fun close() = retire()
     }
@@ -300,7 +323,10 @@ class AndroidLocalPurchasingDocumentFiles(context: Context) : LocalNativePurchas
         request.continuation.resume(result, onCancellation = { _, abandoned, _ -> discardOutput(request, abandoned) })
     }
 
-    private fun end(captured: Host) {
+    private fun hasPendingRequestFor(captured: Host): Boolean =
+        pending.current()?.let { it.host === captured && (it.launched || it.outstanding || it.continuation.isActive) } == true
+
+    private fun end(captured: Host, notifyInvalidated: Boolean = true) {
         if (!captured.alive.compareAndSet(true, false)) return
         captured.resumed.set(false)
         host.compareAndSet(captured, null)
@@ -310,7 +336,7 @@ class AndroidLocalPurchasingDocumentFiles(context: Context) : LocalNativePurchas
             if (!request.outstanding) deliver(request)
             else if (request.continuation.isActive) request.continuation.resume(NativeChoice.Unavailable(LocalPurchasingDocumentFileProblem.ACCESS_CHANGED))
         }
-        captured.invalidated()
+        if (notifyInvalidated) captured.invalidated()
     }
 
     private fun discardOutput(request: Request, choice: NativeChoice?, onComplete: ((Boolean) -> Unit)? = null) {

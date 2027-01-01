@@ -8,27 +8,24 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
+import com.ukkera.pos.app.training.TrainingAnchorIds
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -250,9 +247,8 @@ internal fun LazyListScope.localFoodContent(
                 Text(
                     if (assignedTableId != null) posResolvedText(
                         language,
-                        Res.string.pos_w12_b5_table_assigned_summary_en,
-                        Res.string.pos_w12_b5_table_assigned_summary_ar,
-                        BilingualRtlFormatting.isolateCode(assignedTableId.value.take(8)),
+                        Res.string.pos_w17_food_table_assigned_summary_en,
+                        Res.string.pos_w17_food_table_assigned_summary_ar,
                     ) else posResolvedText(
                         language,
                         Res.string.pos_w12_b5_table_unassigned_summary_en,
@@ -270,16 +266,15 @@ internal fun LazyListScope.localFoodContent(
                             else posResolvedText(language, Res.string.pos_w12_b5_assign_table_en, Res.string.pos_w12_b5_assign_table_ar),
                             onClick = { controller.selectFood(LocalFoodUiQuery.FloorDirectory(assignment = body.target), token) },
                             enabled = browse,
+                            glyph = Glyph.GRID,
                         )
                     }
-                    OutlinedButton(
+                    PosSecondaryButton(
+                        text = posResolvedText(language, Res.string.pos_food_back_to_check_en, Res.string.pos_food_back_to_check_ar),
                         onClick = { controller.selectFood(LocalFoodUiQuery.Check(body.target.orderId), token) },
                         enabled = browse,
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.touchTarget(),
-                    ) {
-                        Text(posResolvedText(language, Res.string.pos_food_back_to_check_en, Res.string.pos_food_back_to_check_ar))
-                    }
+                        glyph = Glyph.BACK,
+                    )
                 }
                 ExpandableDetailsSection(
                     title = posResolvedText(language, Res.string.pos_food_technical_ids_revisions_en, Res.string.pos_food_technical_ids_revisions_ar),
@@ -311,16 +306,31 @@ internal fun LazyListScope.localFoodContent(
             }
             items(body.groups, key = { "food-financial-${it.key}" }, contentType = { "food-financial" }) { group ->
                 val language = LocalAppLanguage.current
-                FoodPanel {
-                    CardHeading(language.text(group.title))
-                    SelectionContainer {
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            group.values.forEach { value ->
-                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text(language.text(value.label), style = MaterialTheme.typography.labelMedium, color = Muted)
-                                    Text(language.text(value.value), style = MaterialTheme.typography.bodyLarge, color = TextPrimary)
-                                }
-                            }
+                val tokens = LocalUkkeraTokens.current
+                val (techValues, primaryValues) = remember(group.values) {
+                    group.values.partition { isTechnicalRecordValue(it) }
+                }
+                PosCard(padding = PaddingValues(18.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Surface(color = tokens.brand.container, shape = RoundedCornerShape(10.dp)) {
+                            PosIcon(Glyph.WALLET, tint = tokens.brand.action, modifier = Modifier.padding(8.dp).size(18.dp))
+                        }
+                        CardHeading(language.text(group.title), modifier = Modifier.weight(1f))
+                    }
+                    if (primaryValues.isNotEmpty()) {
+                        HorizontalDivider(color = tokens.border.subtle)
+                        RecordValues(primaryValues)
+                    }
+                    if (techValues.isNotEmpty()) {
+                        ExpandableDetailsSection(
+                            title = posText(Res.string.pos_w17_records_reference_details_en, Res.string.pos_w17_records_reference_details_ar),
+                            initiallyExpanded = false,
+                        ) {
+                            RecordValues(techValues)
                         }
                     }
                 }
@@ -328,12 +338,17 @@ internal fun LazyListScope.localFoodContent(
             val links = body.links.filter { it.query.canAppearIn(state.workflow) &&
                 (!controller.foodCashFinancialOnly || it.query.isFoodCashFinancialUiQuery()) }
             if (links.isNotEmpty()) item("food-financial-links") {
-                FoodPanel {
+                PosCard(subtle = true, padding = PaddingValues(16.dp)) {
                     val language = LocalAppLanguage.current
+                    CardHeading(posText(Res.string.pos_w17_food_financial_links_heading_en, Res.string.pos_w17_food_financial_links_heading_ar))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         links.forEach { link ->
-                            OutlinedButton(onClick = { controller.selectFood(link.query, token) }, enabled = browse,
-                                shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) { Text(language.text(link.title)) }
+                            PosSecondaryButton(
+                                text = language.text(link.title),
+                                onClick = { controller.selectFood(link.query, token) },
+                                enabled = browse,
+                                glyph = Glyph.ARROW_FORWARD,
+                            )
                         }
                     }
                 }
@@ -421,24 +436,23 @@ internal fun LazyListScope.localFoodContent(
                                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                     checkRows.forEach { rowChecks ->
                                         Row(
-                                            Modifier.fillMaxWidth().height(IntrinsicSize.Max),
+                                            Modifier.fillMaxWidth(),
                                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                                         ) {
                                             rowChecks.forEach { check ->
                                                 key("food-check-${check.orderId.value}") {
                                                     Surface(
-                                                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                                                        modifier = Modifier.weight(1f),
                                                         color = SurfaceWhite,
                                                         shape = RoundedCornerShape(16.dp),
                                                         border = BorderStroke(1.dp, Outline),
                                                         shadowElevation = 1.dp,
                                                     ) {
                                                         Column(
-                                                            Modifier.fillMaxSize().padding(16.dp),
+                                                            Modifier.fillMaxWidth().padding(16.dp),
                                                             verticalArrangement = Arrangement.spacedBy(8.dp),
                                                         ) {
                                                             FoodCheckHeader(check, compact = true)
-                                                            Spacer(Modifier.weight(1f))
                                                             PosPrimaryButton(
                                                                 text = posResolvedText(language, Res.string.pos_food_open_check_decfcf_en, Res.string.pos_food_open_check_decfcf_ar),
                                                                 onClick = { controller.browseFood(LocalFoodUiQuery.Check(check.orderId), token) },
@@ -499,15 +513,22 @@ internal fun LazyListScope.localFoodContent(
                     }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (!controller.foodChecksOnly && !controller.foodCashFinancialOnly && state.workflow == LocalWorkflow.FOOD && body.tableAssignmentAvailable && body.check.service.channel == "DINE_IN" &&
-                            !body.check.workClosed && body.check.handoffId == null) OutlinedButton(onClick = {
-                            controller.selectFood(LocalFoodUiQuery.TableAssignment(body.check.orderId,
-                                body.check.orderStorageRevision), token)
-                        }, enabled = browse, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) {
-                            Text(posText(Res.string.pos_food_review_or_change_assigned_table_en, Res.string.pos_food_review_or_change_assigned_table_ar))
-                        }
+                            !body.check.workClosed && body.check.handoffId == null) PosSecondaryButton(
+                            text = posText(Res.string.pos_food_review_or_change_assigned_table_en, Res.string.pos_food_review_or_change_assigned_table_ar),
+                            onClick = {
+                                controller.selectFood(LocalFoodUiQuery.TableAssignment(body.check.orderId,
+                                    body.check.orderStorageRevision), token)
+                            },
+                            enabled = browse,
+                            glyph = Glyph.GRID,
+                        )
                         body.check.collectionId?.takeUnless { controller.foodChecksOnly || controller.foodTableAssignmentsOnly }?.let { collectionId ->
-                            OutlinedButton(onClick = { controller.selectFood(LocalFoodUiQuery.Collection(collectionId), token) },
-                                enabled = browse, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) { Text(foodCopy(FoodCopy.OPEN_COLLECTION)) }
+                            PosSecondaryButton(
+                                text = foodCopy(FoodCopy.OPEN_COLLECTION),
+                                onClick = { controller.selectFood(LocalFoodUiQuery.Collection(collectionId), token) },
+                                enabled = browse,
+                                glyph = Glyph.WALLET,
+                            )
                         }
                         if (!controller.foodTableAssignmentsOnly && !controller.foodCashFinancialOnly && state.workflow == LocalWorkflow.FOOD && !body.check.workClosed && body.check.collectionId == null && body.financial == null &&
                             body.check.handoffId == null && body.check.portionCount < 32) PosPrimaryButton(
@@ -517,9 +538,12 @@ internal fun LazyListScope.localFoodContent(
                             enabled = browse,
                             glyph = Glyph.PLUS,
                         )
-                        if (!controller.foodChecksOnly && !controller.foodCashFinancialOnly && !controller.foodTableAssignmentsOnly && body.check.handoffId == null && forms.any { it.action == LocalAction.FOOD_OFFER_HANDOFF }) OutlinedButton(
+                        if (!controller.foodChecksOnly && !controller.foodCashFinancialOnly && !controller.foodTableAssignmentsOnly && body.check.handoffId == null && forms.any { it.action == LocalAction.FOOD_OFFER_HANDOFF }) PosSecondaryButton(
+                            text = foodCopy(FoodCopy.CHOOSE_RECIPIENT),
                             onClick = { controller.openForm(LocalAction.FOOD_OFFER_HANDOFF, token) },
-                            enabled = state.canStart, shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) { Text(foodCopy(FoodCopy.CHOOSE_RECIPIENT)) }
+                            enabled = state.canStart,
+                            glyph = Glyph.PERSON,
+                        )
                     }
                     ExpandableDetailsSection(
                         title = posResolvedText(language, Res.string.pos_w12_b5_order_reference_details_en, Res.string.pos_w12_b5_order_reference_details_ar),
@@ -609,17 +633,14 @@ internal fun LazyListScope.localFoodContent(
                                             },
                                             enabled = state.canStart,
                                         )
-                                        OutlinedButton(
+                                        PosSecondaryButton(
+                                            text = posResolvedText(language, Res.string.pos_w12_b5_fire_course_review_en, Res.string.pos_w12_b5_fire_course_review_ar),
                                             onClick = {
                                                 FoodQuickAutoAdvance.clearIf(controller)
                                                 controller.openFoodFireCourseForm(courseNum, token)
                                             },
                                             enabled = state.canStart,
-                                            shape = RoundedCornerShape(10.dp),
-                                            modifier = Modifier.touchTarget(),
-                                        ) {
-                                            Text(posResolvedText(language, Res.string.pos_w12_b5_fire_course_review_en, Res.string.pos_w12_b5_fire_course_review_ar))
-                                        }
+                                        )
                                     }
                                     if (remainingCount > 0) {
                                         Text(
@@ -691,14 +712,11 @@ internal fun LazyListScope.localFoodContent(
                             if (line.seatNote.isNotEmpty()) Text("${posResolvedText(language, Res.string.pos_food_line_seat_note_en, Res.string.pos_food_line_seat_note_ar)}: ${isolateIdentifiersInRtl(line.seatNote, language)}", style = MaterialTheme.typography.bodySmall, color = Muted)
                             val lineUnsentMembers = members.filter { it.preparation == LocalFoodPreparation.NOT_SENT }
                             if (canSplitCommercialLine && line.portionCount >= 2 && lineUnsentMembers.size == line.portionCount) {
-                                OutlinedButton(
+                                PosSecondaryButton(
+                                    text = posResolvedText(language, Res.string.pos_r2_food_split_servings_en, Res.string.pos_r2_food_split_servings_ar),
                                     onClick = { controller.openFoodSplitLineForm(line.lineId, token) },
                                     enabled = state.canStart,
-                                    shape = RoundedCornerShape(10.dp),
-                                    modifier = Modifier.touchTarget(),
-                                ) {
-                                    Text(posResolvedText(language, Res.string.pos_r2_food_split_servings_en, Res.string.pos_r2_food_split_servings_ar))
-                                }
+                                )
                             }
                             if (members.size > 1) {
                                 ExpandableDetailsSection(
@@ -820,7 +838,7 @@ internal fun LazyListScope.localFoodContent(
                             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 recipeRows.forEach { rowRecipes ->
                                     Row(
-                                        Modifier.fillMaxWidth().height(IntrinsicSize.Max),
+                                        Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                                     ) {
                                         rowRecipes.forEach { recipe ->
@@ -831,14 +849,14 @@ internal fun LazyListScope.localFoodContent(
                                                     if (language == AppLanguage.ARABIC) defaultChoice.names.english else defaultChoice.names.arabic
                                                 }
                                                 Surface(
-                                                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                                                    modifier = Modifier.weight(1f),
                                                     color = SurfaceWhite,
                                                     shape = RoundedCornerShape(16.dp),
                                                     border = BorderStroke(1.dp, if (recipe.active) Outline else AmberBorder),
                                                     shadowElevation = 1.dp,
                                                 ) {
                                                     Column(
-                                                        Modifier.fillMaxSize().padding(14.dp),
+                                                        Modifier.fillMaxWidth().padding(14.dp),
                                                         verticalArrangement = Arrangement.spacedBy(10.dp),
                                                     ) {
                                                         Row(
@@ -880,7 +898,6 @@ internal fun LazyListScope.localFoodContent(
                                                                 StatusPill(foodModifierCountLabel(defaultChoice.modifierIds.size, language), info = true)
                                                             }
                                                         }
-                                                        Spacer(Modifier.weight(1f))
                                                         Row(
                                                             Modifier.fillMaxWidth(),
                                                             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -896,14 +913,12 @@ internal fun LazyListScope.localFoodContent(
                                                                 glyph = Glyph.PLUS,
                                                                 modifier = Modifier.weight(1f).semantics { contentDescription = "$quickAddLabel · $dishName" },
                                                             )
-                                                            OutlinedButton(
+                                                            PosSecondaryButton(
+                                                                text = posResolvedText(language, Res.string.pos_w12_b5_customize_dish_en, Res.string.pos_w12_b5_customize_dish_ar),
                                                                 onClick = { customizingRecipeId = recipe.recipeId },
                                                                 enabled = recipe.active,
-                                                                shape = RoundedCornerShape(10.dp),
-                                                                modifier = Modifier.touchTarget(),
-                                                            ) {
-                                                                Text(posResolvedText(language, Res.string.pos_w12_b5_customize_dish_en, Res.string.pos_w12_b5_customize_dish_ar))
-                                                            }
+                                                                glyph = Glyph.EDIT,
+                                                            )
                                                         }
                                                     }
                                                 }
@@ -944,7 +959,7 @@ internal fun LazyListScope.localFoodContent(
                         val stationRows = remember(body.stations, columns) { body.stations.chunked(columns) }
                         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             stationRows.forEach { rowStations ->
-                                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                     rowStations.forEach { station ->
                                         key("kitchen-station-${station.stationId.value}") {
                                             val stationName = language.text(station.names).ifBlank {
@@ -952,13 +967,13 @@ internal fun LazyListScope.localFoodContent(
                                             }
                                             val isPaper = station.deliveryMode == LocalFoodDeliveryMode.PAPER
                                             Surface(
-                                                modifier = Modifier.weight(1f).fillMaxHeight(),
+                                                modifier = Modifier.weight(1f),
                                                 color = SurfaceWhite,
                                                 shape = RoundedCornerShape(16.dp),
                                                 border = BorderStroke(1.dp, if (station.active) Outline else AmberBorder),
                                                 shadowElevation = 1.dp,
                                             ) {
-                                                Column(Modifier.fillMaxSize()) {
+                                                Column(Modifier.fillMaxWidth()) {
                                                     Box(
                                                         Modifier
                                                             .fillMaxWidth()
@@ -966,7 +981,7 @@ internal fun LazyListScope.localFoodContent(
                                                             .background(if (station.active) PrimaryEmerald else AmberText),
                                                     )
                                                     Column(
-                                                        Modifier.fillMaxSize().padding(18.dp),
+                                                        Modifier.fillMaxWidth().padding(18.dp),
                                                         verticalArrangement = Arrangement.spacedBy(12.dp),
                                                     ) {
                                                         Row(
@@ -1003,7 +1018,6 @@ internal fun LazyListScope.localFoodContent(
                                                                 color = Muted,
                                                             )
                                                         }
-                                                        Spacer(Modifier.weight(1f))
                                                         PosPrimaryButton(
                                                             text = posResolvedText(language, Res.string.pos_food_open_station_queue_en, Res.string.pos_food_open_station_queue_ar),
                                                             onClick = { controller.selectFood(LocalFoodUiQuery.StationTasks(station.stationId), token) },
@@ -1092,12 +1106,13 @@ internal fun LazyListScope.localFoodContent(
                                 }
                                 val taskRows = remember(visibleTasks, columns) { visibleTasks.chunked(columns) }
                                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    taskRows.forEach { rowTasks ->
+                                    taskRows.forEachIndexed { rowIdx, rowTasks ->
                                         Row(
-                                            Modifier.fillMaxWidth().height(IntrinsicSize.Max),
+                                            Modifier.fillMaxWidth(),
                                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                                         ) {
-                                            rowTasks.forEach { task ->
+                                            rowTasks.forEachIndexed { colIdx, task ->
+                                                val isFirstTask = rowIdx == 0 && colIdx == 0
                                                 key("kitchen-task-${task.taskId.value}") {
                                                     val isQueued = task.taskState == LocalFoodTaskState.QUEUED
                                                     val isPreparing = task.taskState == LocalFoodTaskState.STARTED
@@ -1122,16 +1137,16 @@ internal fun LazyListScope.localFoodContent(
                                                         else -> language.text(foodTaskText(task.taskState))
                                                     }
                                                     Surface(
-                                                        modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 248.dp),
+                                                        modifier = Modifier.weight(1f).heightIn(min = 248.dp),
                                                         color = SurfaceWhite,
                                                         shape = RoundedCornerShape(16.dp),
                                                         border = BorderStroke(1.5.dp, borderColor),
                                                         shadowElevation = 2.dp,
                                                     ) {
-                                                        Column(Modifier.fillMaxSize()) {
+                                                        Column(Modifier.fillMaxWidth()) {
                                                             Box(Modifier.fillMaxWidth().height(5.dp).background(accentColor))
                                                             Column(
-                                                                Modifier.fillMaxWidth().weight(1f).padding(16.dp),
+                                                                Modifier.fillMaxWidth().padding(16.dp),
                                                                 verticalArrangement = Arrangement.spacedBy(10.dp),
                                                             ) {
                                                                 FlowRow(
@@ -1241,7 +1256,6 @@ internal fun LazyListScope.localFoodContent(
                                                                         posResolvedText(language, Res.string.pos_food_cancellation_pending_verify_whether_en, Res.string.pos_food_cancellation_pending_verify_whether_ar),
                                                                         caution = true, code = "POS-FOD-017", screen = "food.workflow.screen")
                                                                 }
-                                                                Spacer(Modifier.weight(1f))
                                                                 FlowRow(
                                                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                                                     verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -1262,20 +1276,21 @@ internal fun LazyListScope.localFoodContent(
                                                                                 },
                                                                                 enabled = state.canStart,
                                                                                 glyph = if (start) null else Glyph.CHECK,
-                                                                                modifier = Modifier.semantics { contentDescription = accessibleLabel },
+                                                                                modifier = Modifier
+                                                                                    .semantics { contentDescription = accessibleLabel }
+                                                                                    .then(if (isFirstTask) Modifier.spotlightAnchor(TrainingAnchorIds.ORDERS_KITCHEN_BUMP) else Modifier),
                                                                             )
                                                                         }
                                                                     }
                                                                     if (page.query !is LocalFoodUiQuery.Task) {
-                                                                        OutlinedButton(
+                                                                        PosSecondaryButton(
+                                                                            text = posResolvedText(language, Res.string.pos_food_details_en, Res.string.pos_food_details_ar),
                                                                             onClick = {
                                                                                 FoodQuickAutoAdvance.clearIf(controller)
                                                                                 controller.selectFood(LocalFoodUiQuery.Task(task.stationId, task.taskId), token)
                                                                             },
                                                                             enabled = browse,
-                                                                            shape = RoundedCornerShape(10.dp),
-                                                                            modifier = Modifier.touchTarget(),
-                                                                        ) { Text(posResolvedText(language, Res.string.pos_food_details_en, Res.string.pos_food_details_ar)) }
+                                                                        )
                                                                     }
                                                                 }
                                                             }
@@ -1321,12 +1336,11 @@ internal fun LazyListScope.localFoodContent(
                                                 Text("${foodCopy(FoodCopy.PORTION_DOMAIN)}: ${language.digits(task.preparationDomainRevision.value.toString())}", style = MaterialTheme.typography.bodySmall, color = Muted)
                                             }
                                             if (page.query !is LocalFoodUiQuery.Task) {
-                                                OutlinedButton(
+                                                PosSecondaryButton(
+                                                    text = foodCopy(FoodCopy.OPEN_TASK),
                                                     onClick = { controller.selectFood(LocalFoodUiQuery.Task(task.stationId, task.taskId), token) },
                                                     enabled = browse,
-                                                    shape = RoundedCornerShape(10.dp),
-                                                    modifier = Modifier.touchTarget(),
-                                                ) { Text(foodCopy(FoodCopy.OPEN_TASK)) }
+                                                )
                                             }
                                         }
                                     }
@@ -1354,10 +1368,13 @@ internal fun LazyListScope.localFoodContent(
                     Text(recipient.label, style = MaterialTheme.typography.titleLarge, color = TextPrimary)
                     FoodDisclosure { FoodIdentifier(foodCopy(FoodCopy.RECIPIENT_ID), recipient.actorId.value) }
                     val choose = foodCopy(FoodCopy.SELECT_RECIPIENT)
-                    Button(onClick = { controller.chooseFoodRecipient(recipient.actorId, token) },
+                    PosPrimaryButton(
+                        text = choose,
+                        onClick = { controller.chooseFoodRecipient(recipient.actorId, token) },
                         enabled = state.canStart && forms.any { it.action == LocalAction.FOOD_OFFER_HANDOFF },
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.touchTarget().semantics { contentDescription = "$choose · ${recipient.label}" }) { Text(choose) }
+                        glyph = Glyph.CHECK,
+                        modifier = Modifier.semantics { contentDescription = "$choose · ${recipient.label}" },
+                    )
                 }
             }
         }
@@ -1379,9 +1396,17 @@ internal fun LazyListScope.localFoodContent(
                     offer.financial?.let { FoodFinancialResponsibility(it) }
                     Text("${foodCopy(FoodCopy.OFFERED_AT)}: $offeredAtIso", style = MaterialTheme.typography.bodySmall, color = Muted)
                     Notice(foodCopy(FoodCopy.HANDOFF_WARNING), info = true, screen = "food.handoff")
-                    OutlinedButton(onClick = { controller.selectFood(LocalFoodUiQuery.IncomingKnownOrder(offer.check.orderId,
-                        offer.check.handoffId, offer.check.orderStorageRevision), token) }, enabled = browse,
-                        shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) { Text(foodCopy(FoodCopy.REVIEW_HANDOFF)) }
+                    PosSecondaryButton(
+                        text = foodCopy(FoodCopy.REVIEW_HANDOFF),
+                        onClick = {
+                            controller.selectFood(
+                                LocalFoodUiQuery.IncomingKnownOrder(offer.check.orderId, offer.check.handoffId, offer.check.orderStorageRevision),
+                                token,
+                            )
+                        },
+                        enabled = browse,
+                        glyph = Glyph.ARROW_FORWARD,
+                    )
                 }
             }
         }
@@ -1399,10 +1424,12 @@ internal fun LazyListScope.localFoodContent(
         }
     }
     if (page.next != null) item("food-next") {
-        OutlinedButton(onClick = { controller.refresh(token, nextPage = true) },
+        PosSecondaryButton(
+            text = foodCopy(if (page.body is LocalFoodUiBody.Incoming) FoodCopy.CONTINUE_INCOMING else FoodCopy.NEXT),
+            onClick = { controller.refresh(token, nextPage = true) },
             enabled = !state.working && !state.formFrozen && (state.form == null || state.form.descriptor.action in foodSelectionActions && !state.recoveryRequired),
-            shape = RoundedCornerShape(10.dp), modifier = Modifier.touchTarget()) { Text(foodCopy(if (page.body is LocalFoodUiBody.Incoming)
-                FoodCopy.CONTINUE_INCOMING else FoodCopy.NEXT)) }
+            glyph = Glyph.ARROW_FORWARD,
+        )
     }
     item("food-source-and-diagnostics") {
         val language = LocalAppLanguage.current
@@ -1505,24 +1532,20 @@ private fun FoodMenuCustomizeModalSheet(
         title = selectedName,
         subtitle = BilingualRtlFormatting.isolateCode("${language.foodQuantity(recipe.portionQuantity)} ×"),
         footer = {
-            OutlinedButton(
+            PosSecondaryButton(
+                text = posResolvedText(language, Res.string.pos_w12_b5_cancel_en, Res.string.pos_w12_b5_cancel_ar),
                 onClick = onDismiss,
-                shape = RoundedCornerShape(10.dp),
-                modifier = Modifier.touchTarget(),
-            ) {
-                Text(posResolvedText(language, Res.string.pos_w12_b5_cancel_en, Res.string.pos_w12_b5_cancel_ar))
-            }
+            )
             Spacer(Modifier.weight(1f))
-            Button(
+            PosPrimaryButton(
+                text = addLabel,
                 onClick = {
                     onAdd(selectedChoice.choiceId, clampedCount, itemNote, seatNote, selectedCourse, holdSelected)
                 },
                 enabled = canSelect,
-                shape = RoundedCornerShape(10.dp),
-                modifier = Modifier.touchTarget().semantics { contentDescription = "$addLabel · $selectedName" },
-            ) {
-                Text(addLabel)
-            }
+                glyph = Glyph.PLUS,
+                modifier = Modifier.semantics { contentDescription = "$addLabel · $selectedName" },
+            )
         },
     ) {
         Column(
@@ -1537,12 +1560,11 @@ private fun FoodMenuCustomizeModalSheet(
                             val choiceLabel = language.text(choice.names).ifBlank {
                                 if (language == AppLanguage.ARABIC) choice.names.english else choice.names.arabic
                             }
-                            FilterChip(
+                            PosChip(
                                 selected = choice.choiceId == selectedChoice.choiceId,
                                 onClick = { selectedChoiceId = choice.choiceId },
                                 enabled = recipe.active,
-                                label = { Text(choiceLabel) },
-                                modifier = Modifier.touchTarget(),
+                                label = choiceLabel,
                             )
                         }
                     }
@@ -1575,20 +1597,19 @@ private fun FoodMenuCustomizeModalSheet(
             Text(posResolvedText(language, Res.string.pos_r2_food_course_selector_en, Res.string.pos_r2_food_course_selector_ar), style = MaterialTheme.typography.labelLarge, color = Muted)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 FOOD_COURSE_OPTIONS.forEach { courseOption ->
-                    FilterChip(
+                    PosChip(
                         selected = selectedCourse == courseOption,
                         onClick = { selectedCourse = courseOption },
                         enabled = canSelect,
-                        label = { Text(foodCourseText(courseOption)) },
-                        modifier = Modifier.touchTarget(),
+                        label = foodCourseText(courseOption),
                     )
                 }
-                FilterChip(
+                PosChip(
                     selected = holdSelected,
                     onClick = { holdSelected = !holdSelected },
                     enabled = canSelect,
-                    label = { Text(posResolvedText(language, Res.string.pos_r2_food_hold_toggle_en, Res.string.pos_r2_food_hold_toggle_ar)) },
-                    modifier = Modifier.touchTarget(),
+                    label = posResolvedText(language, Res.string.pos_r2_food_hold_toggle_en, Res.string.pos_r2_food_hold_toggle_ar),
+                    leadingGlyph = Glyph.CLOCK,
                 )
             }
             OutlinedTextField(

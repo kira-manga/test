@@ -144,4 +144,87 @@ class LocalRpcLanDiagnosticsTest {
         assertEquals("CompetingActiveInterfaces", fields["rpcDiagCode"])
         assertEquals("ConnectRefused", fields["lastTransportDiagCode"])
     }
+
+    @Test
+    fun jvmLanDiagCoalescesUnchangedNicProbesAndPreservesLifecycleAndErrorTransitions() {
+        val shipped = java.util.Collections.synchronizedList(mutableListOf<PosDiagBatchEnvelope>())
+        PosDiag.resetForTest(
+            testConfig = PosDiagConfig(
+                endpoint = "https://example.invalid/pos-logs/v1/ingest",
+                ingestToken = "test-token",
+                deviceId = "test-dev",
+                sessionId = "sess-w17-p31",
+                appVersion = "test-1.0",
+                platform = "JVM",
+                localConsoleEnabled = false,
+                remoteShippingEnabled = true,
+            ),
+            testTransport = PosDiagTransport { _, _, bytes ->
+                shipped += json.decodeFromString(PosDiagBatchEnvelope.serializer(), bytes.decodeToString())
+                202
+            },
+        )
+        var fakeNow = 10_000L
+        JvmLanDiagTraceFilter.resetForTest { fakeNow }
+        try {
+            val nicDumpA = "[lan/nic] iface=eth0 ipv4=192.168.1.10 addresses=[192.168.1.10]"
+            val nicDumpB = "[lan/nic] iface=eth0 ipv4=192.168.1.11 addresses=[192.168.1.11]"
+            val bindLine = "[lan/bind] listening 192.168.1.10:9443"
+            val dialLine = "[lan/dial] connecting 192.168.1.50:9443"
+            val errorLine = "[lan/nic] iface=eth0 error=bind_failed"
+
+            // First NIC probe emits at INFO; 3 identical repeats within 60s are suppressed.
+            JvmLanDiagTraceFilter.record(nicDumpA)
+            fakeNow += 5_000L
+            JvmLanDiagTraceFilter.record(nicDumpA)
+            fakeNow += 10_000L
+            JvmLanDiagTraceFilter.record(nicDumpA)
+            fakeNow += 15_000L
+            JvmLanDiagTraceFilter.record(nicDumpA)
+
+            // Lifecycle and error transitions are ALWAYS preserved immediately at INFO.
+            JvmLanDiagTraceFilter.record(bindLine)
+            JvmLanDiagTraceFilter.record(bindLine)
+            JvmLanDiagTraceFilter.record(dialLine)
+            JvmLanDiagTraceFilter.record(errorLine)
+
+            // Advance past 60s window with unchanged NIC dump -> emits at DEBUG (NOT INFO!) with suppressedCount=3.
+            fakeNow += 35_000L
+            JvmLanDiagTraceFilter.record(nicDumpA)
+
+            // Changed NIC topology -> emits at INFO.
+            fakeNow += 1_000L
+            JvmLanDiagTraceFilter.record(nicDumpB)
+
+            // Slow-path watchdog lines are dropped here (owned by LocalRpcPosDiagP2pLogger).
+            JvmLanDiagTraceFilter.record("[lan/slow-path] watchdog elapsed=1500ms")
+
+            val deadline = System.currentTimeMillis() + 5_000L
+            while (System.currentTimeMillis() < deadline) {
+                PosDiag.flushBlockingForTest()
+                val count = synchronized(shipped) { shipped.sumOf { it.events.size } }
+                if (count >= 7 && PosDiag.bufferedCount() == 0) break
+                Thread.sleep(20L)
+            }
+            val events = synchronized(shipped) { shipped.flatMap { it.events } }
+            val lanEvents = events.filter { it.component == "p2pkit.lan" }
+
+            val nicDumpAInfo = lanEvents.filter { it.level == "INFO" && it.message == nicDumpA }
+            assertEquals(1, nicDumpAInfo.size, "Unchanged NIC dump must appear at INFO only once")
+
+            val nicDumpADebug = lanEvents.filter { it.level == "DEBUG" && it.event == "nic_probe_unchanged" && it.message == nicDumpA }
+            assertEquals(1, nicDumpADebug.size, "Post-60s unchanged NIC dump must downgrade to DEBUG")
+            assertEquals("3", nicDumpADebug.single().fields["suppressedCount"])
+
+            val nicDumpBInfo = lanEvents.filter { it.level == "INFO" && it.message == nicDumpB }
+            assertEquals(1, nicDumpBInfo.size, "Changed NIC dump must be emitted at INFO")
+
+            assertEquals(2, lanEvents.count { it.level == "INFO" && it.message == bindLine }, "bind transitions must never be suppressed")
+            assertEquals(1, lanEvents.count { it.level == "INFO" && it.message == dialLine }, "dial transitions must never be suppressed")
+            assertEquals(1, lanEvents.count { it.level == "INFO" && it.message == errorLine }, "error lines must never be suppressed")
+            assertEquals(0, lanEvents.count { it.message.contains("[lan/slow-path]") }, "slow-path lines must stay deduplicated")
+        } finally {
+            JvmLanDiagTraceFilter.resetForTest(null)
+        }
+    }
 }

@@ -30,7 +30,27 @@ internal interface DesktopJournalKeys {
 internal interface DesktopJournalPlatformFacts {
     val targetDigest: String
     val volumeId: String
+    /** Optional OS-verified owner identity (e.g. Windows current-user SID) for Ukkera-created paths. */
+    val expectedOwner: String? get() = null
     fun requireCurrent()
+}
+
+private val WINDOWS_PERMITTED_PARENT_OWNERS: Set<String> = setOf("S-1-5-32-544", "S-1-5-18")
+
+/**
+ * Validates the parent known-folder owner. On POSIX (`isUnix = true`), the parent directory must
+ * be owned by [expectedOwner]. On Windows (`isUnix = false`), packaged `LocalState` may be owned
+ * by Administrators (`S-1-5-32-544`) or LocalSystem (`S-1-5-18`) while Ukkera-created children
+ * remain strictly owned by [expectedOwner].
+ */
+internal fun isPermittedDesktopJournalParentOwner(
+    parentOwner: String,
+    expectedOwner: String,
+    isUnix: Boolean,
+): Boolean = if (isUnix) {
+    parentOwner == expectedOwner
+} else {
+    parentOwner == expectedOwner || parentOwner in WINDOWS_PERMITTED_PARENT_OWNERS
 }
 
 /** Desktop process identity and monotonic elapsed clock for the shared journal work. */
@@ -87,17 +107,17 @@ internal class DesktopClientJournalNative(
         assertBase() // SAME live parent, actual original lock and native identity.
         check(readViewResetChannel == null && readViewResetLock == null)
         val cacheRoot = parent.resolve(purpose.rootName)
-        known(cacheRoot != root && cacheRoot.parent == parent)
+        known(cacheRoot != root && cacheRoot.parent == parent, "rv_cache_root_path")
         val cache = cacheRoot.resolve(purpose.journalId.value)
         try {
             val base = cacheStampOrNull(cacheRoot)
             if (base != null) {
                 requireDirectory(base)
-                known(base.device == held.getValue(parent).device)
+                known(base.device == held.getValue(parent).device, "rv_cache_root_device")
                 val previous = cacheStampOrNull(cache)
                 if (previous != null) {
                     requireDirectory(previous)
-                    known(previous.device == base.device)
+                    known(previous.device == base.device, "rv_cache_device")
                     val lockPath = cache.resolve(ClientJournalFileCore.LOCK)
                     cacheStampOrNull(lockPath)?.let { expected ->
                         requireFile(expected, 0, allowEmpty = true)
@@ -106,35 +126,35 @@ internal class DesktopClientJournalNative(
                         val channel = FileChannel.open(lockPath, StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS)
                         readViewResetChannel = channel
                         readViewResetLock = try { channel.tryLock() } catch (_: OverlappingFileLockException) { null }
-                        known(readViewResetLock?.isValid == true && expected.sameFile(stamp(lockPath)))
+                        known(readViewResetLock?.isValid == true && expected.sameFile(stamp(lockPath)), "rv_lock_invalid")
                     }
                     val destination = (0 until ClientReadViewPurpose.MAX_QUARANTINES)
                         .map { cacheRoot.resolve(purpose.journalId.value + ".quarantine-" + it) }
                         .firstOrNull { cacheStampOrNull(it) == null } ?: error("client.read-views.quarantine-capacity")
                     work.requireActive()
-                    known(previous.sameDirectory(stamp(cache)) && base.sameDirectory(stamp(cacheRoot)))
+                    known(previous.sameDirectory(stamp(cache)) && base.sameDirectory(stamp(cacheRoot)), "rv_pre_move_stamp")
                     Files.move(cache, destination, StandardCopyOption.ATOMIC_MOVE)
-                    known(cacheStampOrNull(cache) == null && previous.sameDirectory(stamp(destination)))
+                    known(cacheStampOrNull(cache) == null && previous.sameDirectory(stamp(destination)), "rv_post_move_stamp")
                     syncDirectory(cacheRoot)
-                    known(base.sameDirectory(stamp(cacheRoot)))
+                    known(base.sameDirectory(stamp(cacheRoot)), "rv_post_sync_stamp")
                 }
             }
             // These exact aliases are a separate disposable purpose. Never touch the
             // original intent, credential or allocation key/head namespaces.
             val heads = keys.keyNames(purpose.headKeyPrefix)
             known(heads.size <= ClientReadViewPurpose.MAX_RESET_HEAD_KEYS && heads.distinct().size == heads.size &&
-                heads.all { it.startsWith(purpose.headKeyPrefix) })
+                heads.all { it.startsWith(purpose.headKeyPrefix) }, "rv_head_names")
             for (name in heads + listOf(purpose.dataKeyAlias)) {
                 work.requireActive(); facts.requireCurrent()
                 if (keys.keyExists(name)) keys.deleteKey(name)
-                known(!keys.keyExists(name))
+                known(!keys.keyExists(name), "rv_key_delete")
             }
-            known(keys.keyNames(purpose.headKeyPrefix).isEmpty())
+            known(keys.keyNames(purpose.headKeyPrefix).isEmpty(), "rv_heads_remaining")
             assertBase()
         } finally {
             try {
-                readViewResetLock?.let { held -> held.release(); known(!held.isValid); readViewResetLock = null }
-                readViewResetChannel?.let { held -> held.close(); known(!held.isOpen); readViewResetChannel = null }
+                readViewResetLock?.let { held -> held.release(); known(!held.isValid, "rv_lock_release"); readViewResetLock = null }
+                readViewResetChannel?.let { held -> held.close(); known(!held.isOpen, "rv_channel_close"); readViewResetChannel = null }
             } catch (failure: Throwable) { work.nativeClosureUnknown(); throw failure }
         }
     }
@@ -159,20 +179,26 @@ internal class DesktopClientJournalNative(
         enrollChecks: () -> Unit, createDataKey: () -> Unit) {
         facts.requireCurrent()
         val parentStamp = stamp(parent)
-        known(Files.isDirectory(parent, LinkOption.NOFOLLOW_LINKS))
-        ownerId = parentStamp.owner
+        known(Files.isDirectory(parent, LinkOption.NOFOLLOW_LINKS), "parent_not_dir")
+        val resolvedOwner = facts.expectedOwner ?: parentStamp.owner
+        known(isPermittedDesktopJournalParentOwner(parentStamp.owner, resolvedOwner, unix), "parent_owner_mismatch")
+        ownerId = resolvedOwner
         held[parent] = parentStamp
         root = parent.resolve(rootName)
         directory = root.resolve(journalId.value)
         archiveDirectory = directory.resolve(ClientJournalFileCore.ARCHIVE)
         if (enroll) {
             enrollChecks()
-            known(absent(directory))
+            known(absent(directory), "enroll_dir_exists")
             if (!absent(root)) requireDirectory(stamp(root))
-            createDataKey()
+            // Create and verify the root folder BEFORE creating the OS data key so a root
+            // directory failure can never strand an orphaned key in Windows KSP / Keychain.
             if (absent(root)) createDirectory(root, parent)
+            hold(root)
+            createDataKey()
+        } else {
+            hold(root)
         }
-        hold(root)
         if (enroll) createDirectory(directory, root)
         hold(directory)
         if (archive) {
@@ -190,11 +216,13 @@ internal class DesktopClientJournalNative(
         }
         lockChannel = channel
         lock = try { channel.tryLock() } catch (_: OverlappingFileLockException) { null } ?: error("client.journal.busy")
+        // Flush BEFORE capturing lockStamp so NTFS ftLastWriteTime updates from FlushFileBuffers
+        // never invalidate assertBase()'s subsequent lockStamp.sameFile(stamp(path)) check.
+        if (enroll) { channel.force(true); syncDirectory(directory) }
         val observed = stamp(path)
         requireFile(observed, 0, allowEmpty = true)
-        known(observed.size == 0L)
+        known(observed.size == 0L, "lock_nonzero_size")
         lockStamp = observed
-        if (enroll) { channel.force(true); syncDirectory(directory) }
     }
 
     override fun exists(name: String): Boolean = !absent(directory.resolve(name))
@@ -236,13 +264,13 @@ internal class DesktopClientJournalNative(
             readExact(channel, before.size.toInt())
         }
         try {
-            known(before.sameFile(stamp(path)))
+            known(before.sameFile(stamp(path)), "read_stamp_changed")
             return ClientJournalSnapshot(ClientJournalMark(before, hex(bytes)), bytes)
         } catch (failure: Throwable) { bytes.fill(0); throw failure }
     }
 
     override fun writeNewFile(name: String, bytes: ByteArray, maximum: Int): ClientJournalMark {
-        known(bytes.size in 1..maximum)
+        known(bytes.size in 1..maximum, "write_size_bounds")
         val path = directory.resolve(name)
         createPrivateFile(path).use { channel ->
             writeAll(channel, bytes, 0)
@@ -251,10 +279,10 @@ internal class DesktopClientJournalNative(
         syncDirectory(directory)
         val after = stamp(path)
         requireFile(after, maximum, allowEmpty = false)
-        known(after.size == bytes.size.toLong())
+        known(after.size == bytes.size.toLong(), "write_size_mismatch")
         val readback = Files.readAllBytes(path)
-        try { known(readback.contentEquals(bytes)) } finally { readback.fill(0) }
-        known(after.sameFile(stamp(path)))
+        try { known(readback.contentEquals(bytes), "write_readback_mismatch") } finally { readback.fill(0) }
+        known(after.sameFile(stamp(path)), "write_stamp_changed")
         return ClientJournalMark(after, hex(bytes))
     }
 
@@ -267,20 +295,20 @@ internal class DesktopClientJournalNative(
         channel.use { owned ->
             val created = stamp(temporary)
             requireFile(created, maximum, allowEmpty = true)
-            known(created.size <= ciphertext.size)
-            if (!existing) known(created.size == 0L)
+            known(created.size <= ciphertext.size, "temp_oversize")
+            if (!existing) known(created.size == 0L, "temp_new_nonzero")
             owned.position(0)
             val prefix = readExact(owned, created.size.toInt())
-            try { known(prefix.indices.all { prefix[it] == ciphertext[it] }) } finally { prefix.fill(0) }
+            try { known(prefix.indices.all { prefix[it] == ciphertext[it] }, "temp_prefix_mismatch") } finally { prefix.fill(0) }
             writeAll(owned, ciphertext, created.size.toInt())
             owned.force(true)
         }
         syncDirectory(directory)
         val written = stamp(temporary)
         requireFile(written, maximum, allowEmpty = false)
-        known(written.size == ciphertext.size.toLong())
+        known(written.size == ciphertext.size.toLong(), "temp_size_mismatch")
         val readback = Files.readAllBytes(temporary)
-        try { known(readback.contentEquals(ciphertext)) } finally { readback.fill(0) }
+        try { known(readback.contentEquals(ciphertext), "temp_readback_mismatch") } finally { readback.fill(0) }
         beforePublish()
         val destination = (if (archive) archiveDirectory else directory).resolve(name)
         if (archive) {
@@ -288,7 +316,7 @@ internal class DesktopClientJournalNative(
             Files.createLink(destination, temporary)
             syncDirectory(archiveDirectory)
             val linked = stamp(destination)
-            known(linked.links == 2 && linked.sameFile(stamp(temporary)))
+            known(linked.links == 2 && linked.sameFile(stamp(temporary)), "archive_link_mismatch")
             Files.delete(temporary)
             syncDirectory(directory)
         } else {
@@ -296,7 +324,7 @@ internal class DesktopClientJournalNative(
             syncDirectory(directory)
         }
         val after = Files.readAllBytes(destination)
-        try { known(after.contentEquals(ciphertext)) } finally { after.fill(0) }
+        try { known(after.contentEquals(ciphertext), "publish_readback_mismatch") } finally { after.fill(0) }
         assertBase()
     }
 
@@ -306,14 +334,14 @@ internal class DesktopClientJournalNative(
         val before = stamp(temporary)
         val linked = before.links == 2
         val destination = (if (archive) archiveDirectory else directory).resolve(name)
-        if (linked) known(archive && before.sameFile(stamp(destination)))
+        if (linked) known(archive && before.sameFile(stamp(destination)), "temp_link_target_mismatch")
         val pending = readSnapshot(ClientJournalFileCore.TEMPORARY, false, maximum, allowTwoLinks = linked, force = false)
         try {
-            known(pending.mark.stamp == before && pending.bytes.contentEquals(ciphertext))
+            known(pending.mark.stamp == before && pending.bytes.contentEquals(ciphertext), "temp_content_mismatch")
             val actual = readSnapshot(name, archive, maximum, allowTwoLinks = linked, force = false)
-            try { known(actual.bytes.contentEquals(ciphertext)) } finally { actual.clear() }
+            try { known(actual.bytes.contentEquals(ciphertext), "dest_content_mismatch") } finally { actual.clear() }
             beforeRemove()
-            known(before.sameFile(stamp(temporary)))
+            known(before.sameFile(stamp(temporary)), "temp_pre_delete_stamp")
             work.requireActive()
             Files.delete(temporary)
             syncDirectory(directory)
@@ -334,12 +362,13 @@ internal class DesktopClientJournalNative(
 
     override fun assertBase() {
         facts.requireCurrent()
-        for ((path, expected) in held) known(expected.sameDirectory(stamp(path)))
+        for ((path, expected) in held) known(expected.sameDirectory(stamp(path)), "base_dir_changed")
         val path = directory.resolve(ClientJournalFileCore.LOCK)
-        known(lock?.isValid == true && lockChannel?.isOpen == true && requireNotNull(lockStamp).sameFile(stamp(path)))
+        known(lock?.isValid == true && lockChannel?.isOpen == true, "base_lock_closed")
+        known(requireNotNull(lockStamp).sameFile(stamp(path)), "base_lock_changed")
         val device = requireNotNull(held[directory]).device
         known(requireNotNull(lockStamp).device == device && requireNotNull(held[root]).device == device &&
-            (!archiveHeld || requireNotNull(held[archiveDirectory]).device == device))
+            (!archiveHeld || requireNotNull(held[archiveDirectory]).device == device), "base_device_mismatch")
     }
 
     override fun writeAadFacts(text: (String) -> Unit, int: (Int) -> Unit, long: (Long) -> Unit) {
@@ -362,7 +391,7 @@ internal class DesktopClientJournalNative(
         keys.decrypt(name, nonce, ciphertext, aad)
 
     override fun release() {
-        known(readViewResetChannel == null && readViewResetLock == null)
+        known(readViewResetChannel == null && readViewResetLock == null, "release_rv_open")
         lock?.let { held -> if (held.isValid) held.release(); lock = null }
         lockChannel?.close(); lockChannel = null
         held.clear()
@@ -379,7 +408,7 @@ internal class DesktopClientJournalNative(
 
     private fun createDirectory(path: Path, parentDirectory: Path) {
         work.requireActive()
-        known(absent(path))
+        known(absent(path), "create_dir_exists")
         if (posix) Files.createDirectory(path, PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------")))
         else Files.createDirectory(path)
         requireDirectory(stamp(path))
@@ -402,7 +431,7 @@ internal class DesktopClientJournalNative(
             for (entry in stream) {
                 work.requireActive()
                 val name = entry.fileName.toString()
-                known(name.isNotEmpty() && '/' !in name && '\u0000' !in name && found.size < CLIENT_JOURNAL_MAX_ARCHIVES_V1 + 8 && found.add(name))
+                known(name.isNotEmpty() && '/' !in name && '\u0000' !in name && found.size < CLIENT_JOURNAL_MAX_ARCHIVES_V1 + 8 && found.add(name), "dir_entry_invalid")
             }
         }
         return found
@@ -412,8 +441,8 @@ internal class DesktopClientJournalNative(
         val result = ByteArray(size)
         try {
             val buffer = ByteBuffer.wrap(result)
-            while (buffer.hasRemaining()) { work.requireActive(); known(channel.read(buffer) > 0) }
-            known(channel.read(ByteBuffer.allocate(1)) == -1)
+            while (buffer.hasRemaining()) { work.requireActive(); known(channel.read(buffer) > 0, "read_short") }
+            known(channel.read(ByteBuffer.allocate(1)) == -1, "read_trailing")
             return result
         } catch (failure: Throwable) { result.fill(0); throw failure }
     }
@@ -421,7 +450,7 @@ internal class DesktopClientJournalNative(
     private fun writeAll(channel: FileChannel, bytes: ByteArray, offset: Int) {
         channel.position(offset.toLong())
         val buffer = ByteBuffer.wrap(bytes, offset, bytes.size - offset)
-        while (buffer.hasRemaining()) { work.requireActive(); known(channel.write(buffer) > 0) }
+        while (buffer.hasRemaining()) { work.requireActive(); known(channel.write(buffer) > 0, "write_zero") }
     }
 
     private fun syncDirectory(path: Path) {
@@ -445,19 +474,22 @@ internal class DesktopClientJournalNative(
     }
 
     private fun requireDirectory(value: DesktopFileStamp) {
-        known(value.directory)
-        if (unix) known(value.mode and 0xF000 == 0x4000 && value.mode and 2 == 0)
-        ownerId?.let { known(value.owner == it) }
+        known(value.directory, "dir_not_directory")
+        if (unix) known(value.mode and 0xF000 == 0x4000 && value.mode and 2 == 0, "dir_mode")
+        ownerId?.let { known(value.owner == it, "dir_owner") }
     }
 
     private fun requireFile(value: DesktopFileStamp, maximum: Int, allowEmpty: Boolean, allowTwoLinks: Boolean = false) {
-        known(!value.directory && value.owner == ownerId &&
-            (!unix || (value.mode and 0xF000 == 0x8000 && value.mode and 0x3F == 0)) &&
-            (value.links == 1 || (allowTwoLinks && value.links == 2)) &&
-            value.size in (if (allowEmpty) 0L else 1L)..maximum.toLong())
+        known(!value.directory, "file_is_dir")
+        known(value.owner == ownerId, "file_owner")
+        if (unix) known(value.mode and 0xF000 == 0x8000 && value.mode and 0x3F == 0, "file_mode")
+        known(value.links == 1 || (allowTwoLinks && value.links == 2), "file_links")
+        known(value.size in (if (allowEmpty) 0L else 1L)..maximum.toLong(), "file_size")
     }
 
     private fun hex(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(bytes).useWiped(::encodeHex)
 
-    private fun known(value: Boolean) { check(value) { "client.journal.unavailable" } }
+    private fun known(value: Boolean, reason: String = "check_failed") {
+        check(value) { "client.journal.unavailable:$reason" }
+    }
 }

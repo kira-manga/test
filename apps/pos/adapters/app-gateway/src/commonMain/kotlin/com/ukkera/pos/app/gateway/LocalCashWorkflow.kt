@@ -12,6 +12,44 @@ import com.ukkera.pos.types.DomainId
 internal suspend fun cashWorkflow(access: GatewayAccess, query: LocalWorkflowQuery): LocalWorkflowPage {
     val selection = query.cash ?: invalid()
     val selected = cashSelection(query)
+    if (selection.section == LocalCashSection.CLOSED_REVIEW && selected == null &&
+        access.hasHint(Permission(SecurityAction.CASH_REVIEW, PermissionVerb.PERFORM)) &&
+        access.installed.has(LocalCashCloseListReadCodec.QUERY)
+    ) {
+        val after = parseCursor(query.cursor, "cash-closed-review")
+        val reply = access.read(LocalCashCloseListReadCodec.request(LocalCashCloseListQueryV1(after = after)))
+        val listResult = LocalCashCloseListReadCodec.decode(reply.payload)
+        val reviewRecords = listResult.items.map { item ->
+            LocalRecord(
+                reference = LocalRecordReference(LocalRecordKind.CASH_SESSION, item.sessionId, item.revision),
+                title = literal(item.drawerLabel),
+                status = literal(item.status),
+                values = buildList {
+                    add(recordValue(fieldLabel(LocalField.BUSINESS_DATE), literal(item.businessDate.canonicalString())))
+                    add(recordValue(text("Expected cash", "النقدية المتوقعة"), moneyText(item.closingExpected)))
+                    add(recordValue(fieldLabel(LocalField.COUNTED_CASH), moneyText(item.counted)))
+                    add(recordValue(text("Recorded variance", "الفرق المسجل"), moneyText(item.variance)))
+                    item.varianceReason?.let { add(recordValue(fieldLabel(LocalField.VARIANCE_REASON), literal(it))) }
+                    add(recordValue(fieldLabel(LocalField.CUSTODIAN_ID), literal(item.custodianId.value)))
+                },
+                selectable = true,
+            )
+        }
+        val notice = if (reviewRecords.isEmpty()) text(
+            "No submitted closed shifts from other cashiers are awaiting review. Closed review does not expose active drawers or your own shift. ${readCut(reply).english}",
+            "لا توجد ورديات مغلقة مقدمة من كاشيرات آخرين بانتظار المراجعة. مراجعة الإغلاق لا تعرض الأدراج النشطة أو ورديتك الخاصة. ${readCut(reply).arabic}",
+        ) else text(
+            "Select a closed shift to review its locked closing report. Closed review does not expose active drawers or your own shift. ${readCut(reply).english}",
+            "اختر وردية مغلقة لمراجعة تقرير إغلاقها الثابت. مراجعة الإغلاق لا تعرض الأدراج النشطة أو ورديتك الخاصة. ${readCut(reply).arabic}",
+        )
+        return LocalWorkflowPage(
+            LocalWorkflow.CASH,
+            reviewRecords,
+            emptyList(),
+            notice,
+            cursor("cash-closed-review", listResult.nextAfter),
+        )
+    }
     if (selection.section != LocalCashSection.MY_CASH && selected == null) {
         // Empty lookup controls contain no private data. Target-limited grants are checked
         // against the actual ID once entered, not against an invented branch-wide target.

@@ -1,13 +1,12 @@
 package com.ukkera.pos.app.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.FilterChip
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -217,8 +216,11 @@ internal fun LocalReturnRightsPublicationCard(runtime: UkkeraRuntime, token: Nav
 
 
     PosCard {
-        Text(posText(Res.string.pos_admin_company_return_rights_documentary_po_en, Res.string.pos_admin_company_return_rights_documentary_po_ar), style = MaterialTheme.typography.titleMedium)
-        Notice(posText(Res.string.pos_admin_documentary_rules_only_no_customer_r_en, Res.string.pos_admin_documentary_rules_only_no_customer_r_ar), info = true, screen = "catalog.return_rights")
+        Wave17IconHeader(
+            glyph = Glyph.SHIELD,
+            title = posText(Res.string.pos_w17_cp_return_title_en, Res.string.pos_w17_cp_return_title_ar),
+            subtitle = posText(Res.string.pos_w17_cp_return_sub_en, Res.string.pos_w17_cp_return_sub_ar),
+        )
         PosFixedProgressSlot(visible = working || loadingStatus)
         problem?.let { Notice(localProblem(it), caution = true, screen = "catalog.return_rights", code = "POS-CAT-020") }
         notice?.let { Notice(language.text(it), info = true, screen = "catalog.return_rights") }
@@ -254,7 +256,6 @@ internal fun LocalReturnRightsPublicationCard(runtime: UkkeraRuntime, token: Nav
             ReturnRightsEditorFields(input, ready() && !input.frozen) { changed ->
                 if (ready() && editor?.frozen == false) { editor = changed; syncGuard() }
             }
-            Text(posResolvedText(language, Res.string.pos_admin_original_publication_id_en, Res.string.pos_admin_original_publication_id_ar, input.publicationId.value), style = MaterialTheme.typography.bodySmall, color = Muted)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 PosPrimaryButton(
                     text = if (input.frozen) posResolvedText(language, Res.string.pos_admin_retry_the_same_exact_proposal_recove_7413e2_en, Res.string.pos_admin_retry_the_same_exact_proposal_recove_7413e2_ar) else posResolvedText(language, Res.string.pos_admin_retain_exact_proposal_and_review_en, Res.string.pos_admin_retain_exact_proposal_and_review_ar),
@@ -282,7 +283,13 @@ internal fun LocalReturnRightsPublicationCard(runtime: UkkeraRuntime, token: Nav
             if (input.frozen) Notice(posResolvedText(language, Res.string.pos_admin_input_is_frozen_after_retention_was_en, Res.string.pos_admin_input_is_frozen_after_retention_was_ar), info = true, screen = "catalog.return_rights")
         }
         original?.let { id ->
-            Text(posResolvedText(language, Res.string.pos_admin_original_native_action_en, Res.string.pos_admin_original_native_action_ar, id.value), style = MaterialTheme.typography.bodySmall, color = Muted)
+            ExpandableDetailsSection(
+                title = posText(Res.string.pos_w17_cp_tech_signing_title_en, Res.string.pos_w17_cp_tech_signing_title_ar),
+                subtitle = id.value.takeLast(12),
+                initiallyExpanded = false,
+            ) {
+                IdentifierText(posResolvedText(language, Res.string.pos_admin_original_native_action_en, Res.string.pos_admin_original_native_action_ar, ""), id.value)
+            }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 PosSecondaryButton(text = posResolvedText(language, Res.string.pos_admin_re_read_original_review_en, Res.string.pos_admin_re_read_original_review_ar), onClick = { runAction {
                     val result = gateway.review(id); currentCoroutineContext().ensureActive(); if (owns()) adopt(result)
@@ -294,38 +301,68 @@ internal fun LocalReturnRightsPublicationCard(runtime: UkkeraRuntime, token: Nav
         }
         review?.let { exact ->
             ReturnRightsPreview(exact.preview)
-            Text(posResolvedText(language, Res.string.pos_admin_company_head_en, Res.string.pos_admin_company_head_ar, exact.displayAction.companyName, exact.displayAction.headName))
-            Text(posResolvedText(language, Res.string.pos_admin_original_root_fingerprint_en, Res.string.pos_admin_original_root_fingerprint_ar, exact.displayAction.rootFingerprint))
-            Text(posResolvedText(language, Res.string.pos_admin_exact_content_digest_en, Res.string.pos_admin_exact_content_digest_ar, exact.displayAction.proposal.contentDigest.value))
-            if (approvalHeld) Notice(posResolvedText(language, Res.string.pos_admin_an_approval_was_attempted_recover_or_en, Res.string.pos_admin_an_approval_was_attempted_recover_or_ar), caution = true, code = "POS-CAT-019", screen = "return.rights.publication.card")
-            OutlinedTextField(headLogin, { if (ready() && !approvalHeld) headLogin = it }, enabled = ready() && !approvalHeld,
-                singleLine = true, label = { Text(posText(Res.string.pos_admin_original_company_head_login_en, Res.string.pos_admin_original_company_head_login_ar)) }, modifier = Modifier.fillMaxWidth())
-            PosPasswordField(
-                value = headSecret,
-                onValueChange = { if (ready() && !approvalHeld) headSecret = it },
-                label = posText(Res.string.pos_admin_head_password_transient_en, Res.string.pos_admin_head_password_transient_ar),
-                enabled = ready() && !approvalHeld,
-            )
-            ConfirmRow(posResolvedText(language, Res.string.pos_admin_i_reviewed_these_exact_documentary_v_en, Res.string.pos_admin_i_reviewed_these_exact_documentary_v_ar), exactApproved, ready() && !approvalHeld) { exactApproved = it }
-            PosPrimaryButton(
-                text = posResolvedText(language, Res.string.pos_admin_authenticate_head_and_sign_exact_rev_14883b_en, Res.string.pos_admin_authenticate_head_and_sign_exact_rev_14883b_ar),
-                glyph = Glyph.SHIELD,
-                onClick = {
-                    if (ready() && !approvalHeld && exactApproved && headLogin.isNotBlank() && headSecret.isNotEmpty()) {
-                        val login = headLogin; val secret = headSecret.toCharArray(); headSecret = ""; exactApproved = false; approvalHeld = true
-                        runAction(secret) {
-                            val result = gateway.approve(exact, login, secret)
-                            currentCoroutineContext().ensureActive()
-                            if (owns()) adopt(result)
+            PosCard(subtle = true) {
+                Wave17IconHeader(
+                    glyph = Glyph.SHIELD,
+                    title = posText(Res.string.pos_w17_cp_owner_confirm_title_en, Res.string.pos_w17_cp_owner_confirm_title_ar),
+                    subtitle = posResolvedText(language, Res.string.pos_admin_company_head_en, Res.string.pos_admin_company_head_ar, exact.displayAction.companyName, exact.displayAction.headName),
+                )
+                ExpandableDetailsSection(
+                    title = posText(Res.string.pos_w17_cp_tech_signing_title_en, Res.string.pos_w17_cp_tech_signing_title_ar),
+                    subtitle = posText(Res.string.pos_w17_cp_tech_signing_sub_en, Res.string.pos_w17_cp_tech_signing_sub_ar),
+                    initiallyExpanded = false,
+                ) {
+                    IdentifierText(posResolvedText(language, Res.string.pos_admin_original_root_fingerprint_en, Res.string.pos_admin_original_root_fingerprint_ar, ""), exact.displayAction.rootFingerprint)
+                    IdentifierText(posResolvedText(language, Res.string.pos_admin_exact_content_digest_en, Res.string.pos_admin_exact_content_digest_ar, ""), exact.displayAction.proposal.contentDigest.value)
+                }
+                if (approvalHeld) Notice(posResolvedText(language, Res.string.pos_admin_an_approval_was_attempted_recover_or_en, Res.string.pos_admin_an_approval_was_attempted_recover_or_ar), caution = true, code = "POS-CAT-019", screen = "return.rights.publication.card")
+                Wave17ResponsivePair(
+                    first = {
+                        OutlinedTextField(
+                            headLogin,
+                            { if (ready() && !approvalHeld) headLogin = it },
+                            enabled = ready() && !approvalHeld,
+                            singleLine = true,
+                            label = { Text(posText(Res.string.pos_admin_original_company_head_login_en, Res.string.pos_admin_original_company_head_login_ar)) },
+                            shape = RoundedCornerShape(LocalUkkeraTokens.current.radius.xl),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    },
+                    second = {
+                        PosPasswordField(
+                            value = headSecret,
+                            onValueChange = { if (ready() && !approvalHeld) headSecret = it },
+                            label = posText(Res.string.pos_admin_head_password_transient_en, Res.string.pos_admin_head_password_transient_ar),
+                            enabled = ready() && !approvalHeld,
+                        )
+                    },
+                )
+                ConfirmRow(posResolvedText(language, Res.string.pos_admin_i_reviewed_these_exact_documentary_v_en, Res.string.pos_admin_i_reviewed_these_exact_documentary_v_ar), exactApproved, ready() && !approvalHeld) { exactApproved = it }
+                PosPrimaryButton(
+                    text = posResolvedText(language, Res.string.pos_admin_authenticate_head_and_sign_exact_rev_14883b_en, Res.string.pos_admin_authenticate_head_and_sign_exact_rev_14883b_ar),
+                    glyph = Glyph.SHIELD,
+                    onClick = {
+                        if (ready() && !approvalHeld && exactApproved && headLogin.isNotBlank() && headSecret.isNotEmpty()) {
+                            val login = headLogin; val secret = headSecret.toCharArray(); headSecret = ""; exactApproved = false; approvalHeld = true
+                            runAction(secret) {
+                                val result = gateway.approve(exact, login, secret)
+                                currentCoroutineContext().ensureActive()
+                                if (owns()) adopt(result)
+                            }
                         }
-                    }
-                },
-                enabled = ready() && !approvalHeld && exactApproved && headLogin.isNotBlank() && headSecret.isNotEmpty(),
-            )
+                    },
+                    enabled = ready() && !approvalHeld && exactApproved && headLogin.isNotBlank() && headSecret.isNotEmpty(),
+                )
+            }
         }
         completed?.let { output ->
             ReturnRightsPreview(output.preview)
-            Text(posResolvedText(language, Res.string.pos_admin_original_root_fingerprint_en, Res.string.pos_admin_original_root_fingerprint_ar, output.rootFingerprint))
+            ExpandableDetailsSection(
+                title = posText(Res.string.pos_w17_cp_tech_signing_title_en, Res.string.pos_w17_cp_tech_signing_title_ar),
+                initiallyExpanded = false,
+            ) {
+                IdentifierText(posResolvedText(language, Res.string.pos_admin_original_root_fingerprint_en, Res.string.pos_admin_original_root_fingerprint_ar, ""), output.rootFingerprint)
+            }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 PosPrimaryButton(
                     text = posText(Res.string.pos_w12_b3_activate_now_en, Res.string.pos_w12_b3_activate_now_ar),
@@ -474,47 +511,48 @@ private fun String.toIntStrict(): Int {
 private fun ReturnRightsEditorFields(input: ReturnRightsEditor, enabled: Boolean, change: (ReturnRightsEditor) -> Unit) {
     val language = LocalAppLanguage.current
     fun rule(index: Int, value: ReturnRightsRuleEditor) { change(input.copy(rules = input.rules.mapIndexed { i, r -> if (i == index) value else r })) }
-    ExpandableDetailsSection(
-        title = posText(Res.string.pos_w12_b3_advanced_id_en, Res.string.pos_w12_b3_advanced_id_ar),
-        subtitle = input.policy.takeLast(12).ifBlank { null },
-        initiallyExpanded = false,
-    ) {
-        PublicationField(input.policy, posText(Res.string.pos_admin_policy_id_explicit_existing_new_uuid_en, Res.string.pos_admin_policy_id_explicit_existing_new_uuid_ar), enabled) { change(input.copy(policy = it)) }
-        PosSecondaryButton(
-            text = posText(Res.string.pos_w12_b3_regenerate_id_en, Res.string.pos_w12_b3_regenerate_id_ar),
-            glyph = Glyph.REFRESH,
-            onClick = { if (enabled) change(input.copy(policy = DomainId.random().value)) },
-            enabled = enabled,
-        )
-    }
-    PublicationField(input.revision, posText(Res.string.pos_admin_company_revision_explicit_decimal_in_en, Res.string.pos_admin_company_revision_explicit_decimal_in_ar), enabled, KeyboardType.Number) { change(input.copy(revision = it)) }
+    Wave17ResponsivePair(
+        first = {
+            PublicationField(input.revision, posText(Res.string.pos_admin_company_revision_explicit_decimal_in_en, Res.string.pos_admin_company_revision_explicit_decimal_in_ar), enabled, KeyboardType.Number) { change(input.copy(revision = it)) }
+        },
+        second = {
+            PosDatePickerField(
+                valueIso = input.accessDate.takeIf { it.isNotBlank() },
+                onValueChange = { change(input.copy(accessDate = it.orEmpty())) },
+                label = posText(Res.string.pos_w12_b3_source_date_label_en, Res.string.pos_w12_b3_source_date_label_ar),
+                enabled = enabled,
+                clearable = true,
+            )
+        },
+    )
     PublicationField(input.source, posText(Res.string.pos_admin_documentary_https_source_not_fetched_en, Res.string.pos_admin_documentary_https_source_not_fetched_ar), enabled) { change(input.copy(source = it)) }
-    PosDatePickerField(
-        valueIso = input.accessDate.takeIf { it.isNotBlank() },
-        onValueChange = { change(input.copy(accessDate = it.orEmpty())) },
-        label = posText(Res.string.pos_w12_b3_source_date_label_en, Res.string.pos_w12_b3_source_date_label_ar),
-        enabled = enabled,
-        clearable = true,
-    )
-    OutlinedTextField(
-        value = input.english,
-        onValueChange = { if (enabled) change(input.copy(english = it)) },
-        enabled = enabled,
-        singleLine = false,
-        minLines = 2,
-        maxLines = 6,
-        label = { Text(posText(Res.string.pos_admin_continuing_rights_notice_english_en, Res.string.pos_admin_continuing_rights_notice_english_ar)) },
-        modifier = Modifier.fillMaxWidth(),
-    )
-    OutlinedTextField(
-        value = input.arabic,
-        onValueChange = { if (enabled) change(input.copy(arabic = it)) },
-        enabled = enabled,
-        singleLine = false,
-        minLines = 2,
-        maxLines = 6,
-        label = { Text(posText(Res.string.pos_admin_continuing_rights_notice_arabic_en, Res.string.pos_admin_continuing_rights_notice_arabic_ar)) },
-        modifier = Modifier.fillMaxWidth(),
+    Wave17ResponsivePair(
+        first = {
+            OutlinedTextField(
+                value = input.english,
+                onValueChange = { if (enabled) change(input.copy(english = it)) },
+                enabled = enabled,
+                singleLine = false,
+                minLines = 2,
+                maxLines = 6,
+                label = { Text(posText(Res.string.pos_admin_continuing_rights_notice_english_en, Res.string.pos_admin_continuing_rights_notice_english_ar)) },
+                shape = RoundedCornerShape(LocalUkkeraTokens.current.radius.xl),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        },
+        second = {
+            OutlinedTextField(
+                value = input.arabic,
+                onValueChange = { if (enabled) change(input.copy(arabic = it)) },
+                enabled = enabled,
+                singleLine = false,
+                minLines = 2,
+                maxLines = 6,
+                label = { Text(posText(Res.string.pos_admin_continuing_rights_notice_arabic_en, Res.string.pos_admin_continuing_rights_notice_arabic_ar)) },
+                shape = RoundedCornerShape(LocalUkkeraTokens.current.radius.xl),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        },
     )
     input.rules.forEachIndexed { index, row ->
         val ruleLabel = row.category.ifBlank {
@@ -525,30 +563,121 @@ private fun ReturnRightsEditorFields(input: ReturnRightsEditor, enabled: Boolean
             initiallyExpanded = index == 0,
         ) {
             PublicationField(row.category, posResolvedText(language, Res.string.pos_admin_exact_category_code_en, Res.string.pos_admin_exact_category_code_ar), enabled) { rule(index, row.copy(category = it)) }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(posText(Res.string.pos_w17_cp_return_reason_label_en, Res.string.pos_w17_cp_return_reason_label_ar), style = MaterialTheme.typography.labelMedium, color = Muted)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 LocalReturnRightsPublicationReason.entries.forEach { reason ->
-                    FilterChip(row.reason == reason, onClick = { if (enabled) rule(index, row.copy(reason = reason)) }, enabled = enabled,
-                        label = { Text(language.text(reason.authoringLabel())) }, modifier = Modifier.touchTarget())
+                    PosChip(
+                        selected = row.reason == reason,
+                        onClick = { if (enabled) rule(index, row.copy(reason = reason)) },
+                        enabled = enabled,
+                        label = language.text(reason.authoringLabel()),
+                    )
                 }
             }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(posText(Res.string.pos_w17_cp_return_treatment_label_en, Res.string.pos_w17_cp_return_treatment_label_ar), style = MaterialTheme.typography.labelMedium, color = Muted)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 LocalReturnRightsPublicationTreatment.entries.forEach { treatment ->
-                    FilterChip(row.treatment == treatment, onClick = { if (enabled) rule(index, row.copy(treatment = treatment)) }, enabled = enabled,
-                        label = { Text(language.text(treatment.authoringLabel())) }, modifier = Modifier.touchTarget())
+                    PosChip(
+                        selected = row.treatment == treatment,
+                        onClick = { if (enabled) rule(index, row.copy(treatment = treatment)) },
+                        enabled = enabled,
+                        label = language.text(treatment.authoringLabel()),
+                    )
                 }
             }
-            PublicationField(row.window, posResolvedText(language, Res.string.pos_admin_receipt_window_days_blank_not_specif_en, Res.string.pos_admin_receipt_window_days_blank_not_specif_ar), enabled, KeyboardType.Number) { rule(index, row.copy(window = it)) }
-            PublicationField(row.resolution, posResolvedText(language, Res.string.pos_admin_covered_resolution_days_blank_not_sp_en, Res.string.pos_admin_covered_resolution_days_blank_not_sp_ar), enabled, KeyboardType.Number) { rule(index, row.copy(resolution = it)) }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                FilterChip(row.exception == null, onClick = { if (enabled) rule(index, row.copy(exception = null)) }, enabled = enabled,
-                    label = { Text(posText(Res.string.pos_admin_no_exception_specified_en, Res.string.pos_admin_no_exception_specified_ar)) }, modifier = Modifier.touchTarget())
+            Wave17ResponsivePair(
+                first = {
+                    val windowDays = normalizeAsciiDigits(row.window.trim()).toIntOrNull()
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        PosQuantityStepper(
+                            value = windowDays ?: 0,
+                            onValueChange = { next ->
+                                if (enabled) rule(index, row.copy(window = if (next <= 0) "" else next.toString()))
+                            },
+                            label = posText(Res.string.pos_w17_cp_return_window_label_en, Res.string.pos_w17_cp_return_window_label_ar),
+                            min = 0,
+                            max = 365,
+                            enabled = enabled,
+                        )
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            PosChip(
+                                selected = row.window.isBlank(),
+                                onClick = { if (enabled) rule(index, row.copy(window = "")) },
+                                enabled = enabled,
+                                label = posText(Res.string.pos_w17_cp_return_days_custom_none_en, Res.string.pos_w17_cp_return_days_custom_none_ar),
+                            )
+                            PosChip(
+                                selected = windowDays == 14,
+                                onClick = { if (enabled) rule(index, row.copy(window = "14")) },
+                                enabled = enabled,
+                                label = posText(Res.string.pos_w17_cp_return_days_14_en, Res.string.pos_w17_cp_return_days_14_ar),
+                            )
+                            PosChip(
+                                selected = windowDays == 30,
+                                onClick = { if (enabled) rule(index, row.copy(window = "30")) },
+                                enabled = enabled,
+                                label = posText(Res.string.pos_w17_cp_return_days_30_en, Res.string.pos_w17_cp_return_days_30_ar),
+                            )
+                        }
+                    }
+                },
+                second = {
+                    val resolutionDays = normalizeAsciiDigits(row.resolution.trim()).toIntOrNull()
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        PosQuantityStepper(
+                            value = resolutionDays ?: 0,
+                            onValueChange = { next ->
+                                if (enabled) rule(index, row.copy(resolution = if (next <= 0) "" else next.toString()))
+                            },
+                            label = posText(Res.string.pos_w17_cp_return_resolution_label_en, Res.string.pos_w17_cp_return_resolution_label_ar),
+                            min = 0,
+                            max = 60,
+                            enabled = enabled,
+                        )
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            PosChip(
+                                selected = row.resolution.isBlank(),
+                                onClick = { if (enabled) rule(index, row.copy(resolution = "")) },
+                                enabled = enabled,
+                                label = posText(Res.string.pos_w17_cp_return_days_custom_none_en, Res.string.pos_w17_cp_return_days_custom_none_ar),
+                            )
+                            listOf(1, 3, 7).forEach { preset ->
+                                PosChip(
+                                    selected = resolutionDays == preset,
+                                    onClick = { if (enabled) rule(index, row.copy(resolution = preset.toString())) },
+                                    enabled = enabled,
+                                    label = posText(Res.string.pos_w17_cp_return_days_value_en, Res.string.pos_w17_cp_return_days_value_ar, language.digits(preset.toString())),
+                                )
+                            }
+                        }
+                    }
+                },
+            )
+            Text(posText(Res.string.pos_w17_cp_return_exception_label_en, Res.string.pos_w17_cp_return_exception_label_ar), style = MaterialTheme.typography.labelMedium, color = Muted)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                PosChip(
+                    selected = row.exception == null,
+                    onClick = { if (enabled) rule(index, row.copy(exception = null)) },
+                    enabled = enabled,
+                    label = posText(Res.string.pos_admin_no_exception_specified_en, Res.string.pos_admin_no_exception_specified_ar),
+                )
                 LocalReturnRightsPublicationException.entries.forEach { basis ->
-                    FilterChip(row.exception == basis, onClick = { if (enabled) rule(index, row.copy(exception = basis)) }, enabled = enabled,
-                        label = { Text(language.text(basis.authoringLabel())) }, modifier = Modifier.touchTarget())
+                    PosChip(
+                        selected = row.exception == basis,
+                        onClick = { if (enabled) rule(index, row.copy(exception = basis)) },
+                        enabled = enabled,
+                        label = language.text(basis.authoringLabel()),
+                    )
                 }
             }
-            if (input.rules.size > 1) OutlinedButton(onClick = { if (enabled) change(input.copy(rules = input.rules.filterIndexed { i, _ -> i != index })) },
-                enabled = enabled, modifier = Modifier.touchTarget()) { Text(posResolvedText(language, Res.string.pos_admin_remove_rule_en, Res.string.pos_admin_remove_rule_ar)) }
+            if (input.rules.size > 1) {
+                PosSecondaryButton(
+                    text = posResolvedText(language, Res.string.pos_admin_remove_rule_en, Res.string.pos_admin_remove_rule_ar),
+                    glyph = Glyph.TRASH,
+                    onClick = { if (enabled) change(input.copy(rules = input.rules.filterIndexed { i, _ -> i != index })) },
+                    enabled = enabled,
+                )
+            }
         }
     }
     PosSecondaryButton(
@@ -557,6 +686,20 @@ private fun ReturnRightsEditorFields(input: ReturnRightsEditor, enabled: Boolean
         onClick = { if (enabled && input.rules.size < 128) change(input.copy(rules = input.rules + ReturnRightsRuleEditor())) },
         enabled = enabled && input.rules.size < 128,
     )
+    ExpandableDetailsSection(
+        title = posText(Res.string.pos_w17_cp_enter_id_manually_en, Res.string.pos_w17_cp_enter_id_manually_ar),
+        subtitle = input.policy.takeLast(12).ifBlank { null },
+        initiallyExpanded = false,
+    ) {
+        PublicationField(input.policy, posText(Res.string.pos_admin_policy_id_explicit_existing_new_uuid_en, Res.string.pos_admin_policy_id_explicit_existing_new_uuid_ar), enabled) { change(input.copy(policy = it)) }
+        PosSecondaryButton(
+            text = posText(Res.string.pos_w12_b3_regenerate_id_en, Res.string.pos_w12_b3_regenerate_id_ar),
+            glyph = Glyph.REFRESH,
+            onClick = { if (enabled) change(input.copy(policy = DomainId.random().value)) },
+            enabled = enabled,
+        )
+        IdentifierText(posResolvedText(language, Res.string.pos_admin_original_publication_id_en, Res.string.pos_admin_original_publication_id_ar, ""), input.publicationId.value)
+    }
 }
 
 @Composable
@@ -580,17 +723,36 @@ private fun PublicationField(
 private fun ReturnRightsPreview(preview: LocalReturnRightsPublicationPreview) {
     val language = LocalAppLanguage.current
     val definition = preview.definition
-    Text(posText(Res.string.pos_admin_exact_retained_documentary_review_en, Res.string.pos_admin_exact_retained_documentary_review_ar), style = MaterialTheme.typography.titleSmall)
-    Text("${preview.companyId.value} / ${definition.policyId.value} / ${definition.companyRevision.value}")
-    Text(definition.publicationId.value)
-    Text("${definition.jurisdictionCode} / ${definition.legalSourceUri} / ${definition.legalSourceAccessDate}")
-    Text(definition.continuingRights.english)
-    Text(definition.continuingRights.arabic)
-    definition.rules.forEach { row ->
-        Text("${row.categoryCode} / ${language.text(row.reason.authoringLabel())} / ${language.text(row.treatment.authoringLabel())}")
-        Text(posResolvedText(language, Res.string.pos_admin_receipt_days_resolution_days_en, Res.string.pos_admin_receipt_days_resolution_days_ar, row.receiptWindowDays ?: "Not specified", row.coveredResolutionDays ?: "Not specified", row.receiptWindowDays ?: "غير محدد", row.coveredResolutionDays ?: "غير محدد"))
-        Text(posResolvedText(language, Res.string.pos_admin_exception_en, Res.string.pos_admin_exception_ar) + (row.exceptionBasis?.let { language.text(it.authoringLabel()) }
-            ?: posResolvedText(language, Res.string.pos_admin_not_specified_en, Res.string.pos_admin_not_specified_ar)))
+    PosCard(subtle = true) {
+        Text(posText(Res.string.pos_admin_exact_retained_documentary_review_en, Res.string.pos_admin_exact_retained_documentary_review_ar), style = MaterialTheme.typography.titleSmall)
+        Wave17SummaryRow(
+            label = posText(Res.string.pos_w12_b3_source_date_label_en, Res.string.pos_w12_b3_source_date_label_ar),
+            value = formatDisplayDate(definition.legalSourceAccessDate, language),
+        )
+        Wave17SummaryRow(
+            label = posText(Res.string.pos_w17_cp_return_rules_count_en, Res.string.pos_w17_cp_return_rules_count_ar),
+            value = language.digits(definition.rules.size.toString()),
+        )
+        if (definition.continuingRights.english.isNotBlank()) Text(definition.continuingRights.english, style = MaterialTheme.typography.bodySmall)
+        if (definition.continuingRights.arabic.isNotBlank()) Text(definition.continuingRights.arabic, style = MaterialTheme.typography.bodySmall)
+        definition.rules.forEach { row ->
+            PosCard {
+                Text("${row.categoryCode} · ${language.text(row.reason.authoringLabel())}", style = MaterialTheme.typography.titleSmall)
+                Text(language.text(row.treatment.authoringLabel()), style = MaterialTheme.typography.bodySmall, color = Muted)
+                Text(posResolvedText(language, Res.string.pos_admin_receipt_days_resolution_days_en, Res.string.pos_admin_receipt_days_resolution_days_ar, row.receiptWindowDays ?: "Not specified", row.coveredResolutionDays ?: "Not specified", row.receiptWindowDays ?: "غير محدد", row.coveredResolutionDays ?: "غير محدد"), style = MaterialTheme.typography.bodySmall)
+                Text(posResolvedText(language, Res.string.pos_admin_exception_en, Res.string.pos_admin_exception_ar) + (row.exceptionBasis?.let { language.text(it.authoringLabel()) }
+                    ?: posResolvedText(language, Res.string.pos_admin_not_specified_en, Res.string.pos_admin_not_specified_ar)), style = MaterialTheme.typography.bodySmall, color = Muted)
+            }
+        }
+        ExpandableDetailsSection(
+            title = posText(Res.string.pos_w17_cp_tech_signing_title_en, Res.string.pos_w17_cp_tech_signing_title_ar),
+            subtitle = posText(Res.string.pos_w17_cp_tech_signing_sub_en, Res.string.pos_w17_cp_tech_signing_sub_ar),
+            initiallyExpanded = false,
+        ) {
+            IdentifierText(posText(Res.string.pos_admin_company_en, Res.string.pos_admin_company_ar, ""), "${preview.companyId.value} / ${definition.policyId.value} / ${definition.companyRevision.value}")
+            IdentifierText(posText(Res.string.pos_admin_publication_en, Res.string.pos_admin_publication_ar), definition.publicationId.value)
+            Text("${definition.jurisdictionCode} · ${definition.legalSourceUri}", style = MaterialTheme.typography.bodySmall, color = Muted)
+        }
     }
 }
 

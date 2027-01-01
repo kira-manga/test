@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.resources.*
+import com.ukkera.pos.app.training.TrainingAnchorIds
 import com.ukkera.pos.types.BackgroundGracePreset
 import com.ukkera.pos.types.PosBackgroundGraceStore
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -102,7 +103,8 @@ internal fun LocalBackgroundGraceSettingsCard(
     PosCard(
         modifier = modifier
             .fillMaxWidth()
-            .testTag("settings-background-grace-card"),
+            .testTag("settings-background-grace-card")
+            .spotlightAnchor(TrainingAnchorIds.SETTINGS_BACKGROUND_GRACE),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),

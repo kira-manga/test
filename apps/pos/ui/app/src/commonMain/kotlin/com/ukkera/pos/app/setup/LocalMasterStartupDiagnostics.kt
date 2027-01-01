@@ -120,7 +120,7 @@ public fun MasterStartupDiagnosticsCard(
                 key(check.category) {
                     val isOk = check.severity == MasterDiagnosticSeverity.OK
                     val isBlock = check.severity == MasterDiagnosticSeverity.BLOCKING
-                    val problem = if (isOk) null else diagnosticProblem(check, diagnosticTitle(check.category))
+                    val problem = if (isOk) null else diagnosticProblem(check, diagnosticTitle(check.category), diagnostics.primaryFix)
                     problem?.let { PosProblemTelemetry(it) }
                     Surface(
                         shape = RoundedCornerShape(10.dp),
@@ -246,7 +246,18 @@ private fun diagnosticDetail(category: MasterDiagnosticCategory): String = when 
 }
 
 /** A support code per failing check. A healthy check has no problem and is never reported. */
-private fun diagnosticProblem(check: MasterDiagnosticCheck, title: String): PosProblem? {
+internal fun diagnosticProblem(
+    check: MasterDiagnosticCheck,
+    title: String,
+    primaryFix: MasterDiagnosticFixKind = MasterDiagnosticFixKind.NONE,
+): PosProblem? {
+    if (check.category == MasterDiagnosticCategory.SERVICE_NOT_INSTALLED &&
+        primaryFix == MasterDiagnosticFixKind.INSTALL_AND_START_SERVICE
+    ) {
+        // First-time in-app service setup (such as macOS LaunchAgent before clicking
+        // "Install & Start Master Service") is an expected setup step, not an ERROR alarm.
+        return null
+    }
     val severity = if (check.severity == MasterDiagnosticSeverity.BLOCKING) ProblemSeverity.ERROR else ProblemSeverity.WARNING
     return when (check.category) {
         MasterDiagnosticCategory.SERVICE_RUNNING, MasterDiagnosticCategory.FIREWALL_OK -> null

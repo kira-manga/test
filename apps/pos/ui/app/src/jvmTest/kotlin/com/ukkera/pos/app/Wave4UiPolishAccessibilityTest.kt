@@ -17,6 +17,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -44,6 +45,7 @@ import com.ukkera.pos.app.ui.BilingualRtlFormatting
 import com.ukkera.pos.app.ui.LocalAppLanguage
 import com.ukkera.pos.app.ui.LocalPeripheralsSettingsSection
 import com.ukkera.pos.app.ui.LocalRoleTemplatesSection
+import com.ukkera.pos.app.ui.PosTestTags
 import com.ukkera.pos.app.ui.PosTheme
 import com.ukkera.pos.app.ui.RecordValues
 import com.ukkera.pos.app.ui.formatLocalizedMoneyText
@@ -110,14 +112,14 @@ class Wave4UiPolishAccessibilityTest {
         compose.onNodeWithText("Save peripheral settings").performScrollTo().performClick()
         compose.onNodeWithText("Station peripheral settings saved.").performScrollTo().assertIsDisplayed()
 
-        compose.onNodeWithText("Print bilingual test receipt").performScrollTo().performClick()
+        compose.onNodeWithTag(PosTestTags.PERIPHERALS_TEST_PRINT_BUTTON).performScrollTo().performClick()
         compose.onNode(hasText("Acknowledged by TCP 127.0.0.1:9100", substring = true)).performScrollTo().assertIsDisplayed()
 
         // Decode an EAN-13 prefix-20 embedded-weight label (PLU 12345, 1.250 kg, check digit 9).
         compose.onNodeWithText("Barcode / EAN-13")
             .performScrollTo()
             .performTextInput("2012345012509")
-        compose.onNodeWithText("Decode scan input").performScrollTo().performClick()
+        compose.onNodeWithTag("peripherals-decode-test-button").performScrollTo().performClick()
         compose.onNode(hasText("PLU 12345 · 1.250 kg", substring = true)).performScrollTo().assertIsDisplayed()
 
         // Switch to Arabic RTL and verify uncertain hardware outcome & balanced BiDi isolates.
@@ -126,10 +128,10 @@ class Wave4UiPolishAccessibilityTest {
             detail = "PRINTER_NO_PAPER",
         )
         compose.runOnIdle { language.value = AppLanguage.ARABIC }
-        compose.onNodeWithText("طباعة إيصال اختبار ثنائي اللغة").performScrollTo().performClick()
+        compose.onNodeWithTag(PosTestTags.PERIPHERALS_TEST_PRINT_BUTTON).performScrollTo().performClick()
         compose.onNode(hasText("نفاد الورق", substring = true)).performScrollTo().assertIsDisplayed()
 
-        compose.onNodeWithText("فك ترميز المسح").performScrollTo().performClick()
+        compose.onNodeWithTag("peripherals-decode-test-button").performScrollTo().performClick()
         compose.onNode(hasText("1.250 kg", substring = true)).performScrollTo().assertIsDisplayed()
 
         assertAllRenderedTextsHaveBalancedIsolates()

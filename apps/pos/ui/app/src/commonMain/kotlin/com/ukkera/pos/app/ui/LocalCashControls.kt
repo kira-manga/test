@@ -1,20 +1,11 @@
 package com.ukkera.pos.app.ui
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -287,18 +278,15 @@ internal fun LocalCashControls(
                     )
                 }
                 if (showSessionActions && peripherals != null && canKickDrawer) {
-                    OutlinedButton(
-                        onClick = { drawerReasonDialogOpen = true },
+                    PosSecondaryButton(
+                        text = posText(
+                            Res.string.pos_workflow_open_cash_drawer_no_sale_en,
+                            Res.string.pos_workflow_open_cash_drawer_no_sale_ar,
+                        ),
+                        glyph = Glyph.WALLET,
                         enabled = enabled && !kicking,
-                        shape = RoundedCornerShape(10.dp),
-                        border = BorderStroke(1.dp, InputOutline),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimary),
-                        modifier = Modifier.touchTarget(),
-                    ) {
-                        PosIcon(Glyph.WALLET, tint = Muted, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(posText(Res.string.pos_workflow_open_cash_drawer_no_sale_en, Res.string.pos_workflow_open_cash_drawer_no_sale_ar))
-                    }
+                        onClick = { drawerReasonDialogOpen = true },
+                    )
                 }
             }
         }

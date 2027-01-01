@@ -16,7 +16,15 @@ final class AppBridge: ObservableObject {
     @Published var hostingStateName: String = "INACTIVE"
     @Published private(set) var primarySceneId: UUID? = nil
 
+    private enum class HostLifecycleState {
+        case initial
+        case foreground
+        case background
+    }
+
     private var activeSceneIds: Set<UUID> = []
+    private var scenePhases: [UUID: ScenePhase] = [:]
+    private var hostLifecycle: HostLifecycleState = .initial
 
     private static func makeSceneHost() -> IosPosSceneHost {
         #if targetEnvironment(simulator)
@@ -57,15 +65,20 @@ final class AppBridge: ObservableObject {
     }
 
     func claimPrimaryScene(_ sceneId: UUID) {
+        let changed = primarySceneId != sceneId
         primarySceneId = sceneId
         if activeSceneIds.contains(sceneId) {
-            host.resumeForForeground()
+            if hostLifecycle != .foreground || changed {
+                hostLifecycle = .foreground
+                host.resumeForForeground()
+            }
             UIApplication.shared.isIdleTimerDisabled = isHostingForeground
         }
     }
 
     func unregisterScene(_ sceneId: UUID) {
         activeSceneIds.remove(sceneId)
+        scenePhases.removeValue(forKey: sceneId)
         if primarySceneId == sceneId {
             primarySceneId = activeSceneIds.first
         }
@@ -75,6 +88,8 @@ final class AppBridge: ObservableObject {
     }
 
     func scenePhaseChanged(_ sceneId: UUID, phase: ScenePhase) {
+        let previousPhase = scenePhases[sceneId]
+        scenePhases[sceneId] = phase
         switch phase {
         case .active:
             activeSceneIds.insert(sceneId)
@@ -82,27 +97,41 @@ final class AppBridge: ObservableObject {
                 primarySceneId = sceneId
             }
             if primarySceneId == sceneId {
-                host.resumeForForeground()
+                // Deduplicate overlapping .onAppear, .onChange(of: scenePhase), and
+                // UIApplication.didBecomeActiveNotification so resumeForForeground() fires
+                // only on actual initial/background -> foreground transitions.
+                if hostLifecycle != .foreground {
+                    hostLifecycle = .foreground
+                    host.resumeForForeground()
+                }
                 UIApplication.shared.isIdleTimerDisabled = isHostingForeground
             }
         case .background:
             activeSceneIds.remove(sceneId)
             if activeSceneIds.isEmpty {
                 UIApplication.shared.isIdleTimerDisabled = false
-                host.pauseForBackground()
-            } else if primarySceneId == sceneId {
+                if hostLifecycle != .background {
+                    hostLifecycle = .background
+                    host.pauseForBackground()
+                }
+            } else if primarySceneId == sceneId && previousPhase != .background {
                 host.flushDiagnostics()
             }
         case .inactive:
             // Keep the privacy shield overlay active without locking out the cashier on
             // transient permission prompts, Control Center peeks, or iPad Split View focus shifts.
             UIApplication.shared.isIdleTimerDisabled = false
-            host.flushDiagnostics()
+            if previousPhase != .inactive {
+                host.flushDiagnostics()
+            }
         @unknown default:
             activeSceneIds.remove(sceneId)
             if activeSceneIds.isEmpty {
                 UIApplication.shared.isIdleTimerDisabled = false
-                host.pauseForBackground()
+                if hostLifecycle != .background {
+                    hostLifecycle = .background
+                    host.pauseForBackground()
+                }
             }
         }
     }

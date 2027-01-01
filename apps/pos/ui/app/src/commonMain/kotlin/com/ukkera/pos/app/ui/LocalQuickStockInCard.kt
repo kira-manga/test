@@ -65,6 +65,7 @@ import com.ukkera.pos.app.navigation.NavigationToken
 import com.ukkera.pos.app.normalizeLocalNumber
 import com.ukkera.pos.app.resources.*
 import com.ukkera.pos.types.DomainId
+import com.ukkera.pos.types.Money
 import com.ukkera.pos.types.OperationId
 import com.ukkera.pos.types.Revision
 import com.ukkera.pos.types.UtcInstant
@@ -678,7 +679,8 @@ internal fun LocalStockQuickActionBar(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            CardHeading(
+            Wave17IconHeader(
+                glyph = Glyph.TRUCK,
                 title = posText(
                     Res.string.pos_workflow_quick_stock_in_card_title_en,
                     Res.string.pos_workflow_quick_stock_in_card_title_ar,
@@ -1092,7 +1094,8 @@ internal fun LocalQuickStockInCard(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (showHeader) {
-                CardHeading(
+                Wave17IconHeader(
+                    glyph = Glyph.TRUCK,
                     title = posText(
                         Res.string.pos_workflow_quick_stock_in_card_title_en,
                         Res.string.pos_workflow_quick_stock_in_card_title_ar,
@@ -1193,31 +1196,78 @@ internal fun LocalQuickStockInCard(
                 }
             }
 
-            // 1. Product Picker (searchable sheet with pagination for stores with >100 SKUs)
-            PosSearchablePickerField(
-                selected = selectedProductOption,
-                options = productPickerOptions,
-                onSelect = { picked ->
-                    selectedProduct = picked?.value
-                    errorNotice = null
-                },
-                label = posText(
-                    Res.string.pos_workflow_quick_stock_in_select_product_en,
-                    Res.string.pos_workflow_quick_stock_in_select_product_ar,
-                ),
-                placeholder = posText(
-                    Res.string.pos_workflow_quick_stock_in_search_product_en,
-                    Res.string.pos_workflow_quick_stock_in_search_product_ar,
-                ),
-                enabled = ready,
-                query = productSearch,
-                onQueryChange = { if (it.length <= 96) productSearch = it },
-                loading = loadingSources || searchingCatalog,
-                hasMore = catalogNextCursor != null,
-                loadingMore = loadingMoreProducts,
-                onLoadMore = ::loadMoreCatalogProducts,
-                testTag = PosTestTags.QUICK_STOCK_IN_SEARCH_INPUT,
-            )
+            // 1. Product Picker (+ Supplier Picker side-by-side when restocking an already-stocked item)
+            val showSupplierPicker = selectedProductHasExistingStock && suppliers.isNotEmpty()
+            val supplierOptions = remember(suppliers, language) {
+                suppliers.map { choice ->
+                    PosPickerOption(
+                        id = choice.reference.id.value,
+                        value = choice,
+                        title = language.text(choice.label),
+                    )
+                }
+            }
+            val selectedSupplierOption = remember(selectedSupplier, language) {
+                selectedSupplier?.let { choice ->
+                    PosPickerOption(
+                        id = choice.reference.id.value,
+                        value = choice,
+                        title = language.text(choice.label),
+                    )
+                }
+            }
+            val productPickerField: @Composable () -> Unit = {
+                PosSearchablePickerField(
+                    selected = selectedProductOption,
+                    options = productPickerOptions,
+                    onSelect = { picked ->
+                        selectedProduct = picked?.value
+                        errorNotice = null
+                    },
+                    label = posText(
+                        Res.string.pos_workflow_quick_stock_in_select_product_en,
+                        Res.string.pos_workflow_quick_stock_in_select_product_ar,
+                    ),
+                    placeholder = posText(
+                        Res.string.pos_workflow_quick_stock_in_search_product_en,
+                        Res.string.pos_workflow_quick_stock_in_search_product_ar,
+                    ),
+                    enabled = ready,
+                    query = productSearch,
+                    onQueryChange = { if (it.length <= 96) productSearch = it },
+                    loading = loadingSources || searchingCatalog,
+                    hasMore = catalogNextCursor != null,
+                    loadingMore = loadingMoreProducts,
+                    onLoadMore = ::loadMoreCatalogProducts,
+                    testTag = PosTestTags.QUICK_STOCK_IN_SEARCH_INPUT,
+                )
+            }
+            if (showSupplierPicker) {
+                Wave17ResponsivePair(
+                    first = productPickerField,
+                    second = {
+                        PosSearchablePickerField(
+                            selected = selectedSupplierOption,
+                            options = supplierOptions,
+                            onSelect = { picked ->
+                                selectedSupplier = picked?.value
+                                errorNotice = null
+                            },
+                            label = posText(
+                                Res.string.pos_w12_b4_quick_stock_in_supplier_en,
+                                Res.string.pos_w12_b4_quick_stock_in_supplier_ar,
+                            ),
+                            placeholder = posText(
+                                Res.string.pos_w12_b4_quick_stock_in_supplier_placeholder_en,
+                                Res.string.pos_w12_b4_quick_stock_in_supplier_placeholder_ar,
+                            ),
+                            enabled = ready,
+                        )
+                    },
+                )
+            } else {
+                productPickerField()
+            }
             if (!loadingSources && products.isEmpty()) {
                 Text(
                     posText(
@@ -1226,45 +1276,6 @@ internal fun LocalQuickStockInCard(
                     ),
                     style = MaterialTheme.typography.bodySmall,
                     color = Muted,
-                )
-            }
-
-            // Supplier Picker when Path B (restocking an already-stocked item) applies
-            if (selectedProductHasExistingStock && suppliers.isNotEmpty()) {
-                val supplierOptions = remember(suppliers, language) {
-                    suppliers.map { choice ->
-                        PosPickerOption(
-                            id = choice.reference.id.value,
-                            value = choice,
-                            title = language.text(choice.label),
-                        )
-                    }
-                }
-                val selectedSupplierOption = remember(selectedSupplier, language) {
-                    selectedSupplier?.let { choice ->
-                        PosPickerOption(
-                            id = choice.reference.id.value,
-                            value = choice,
-                            title = language.text(choice.label),
-                        )
-                    }
-                }
-                PosSearchablePickerField(
-                    selected = selectedSupplierOption,
-                    options = supplierOptions,
-                    onSelect = { picked ->
-                        selectedSupplier = picked?.value
-                        errorNotice = null
-                    },
-                    label = posText(
-                        Res.string.pos_w12_b4_quick_stock_in_supplier_en,
-                        Res.string.pos_w12_b4_quick_stock_in_supplier_ar,
-                    ),
-                    placeholder = posText(
-                        Res.string.pos_w12_b4_quick_stock_in_supplier_placeholder_en,
-                        Res.string.pos_w12_b4_quick_stock_in_supplier_placeholder_ar,
-                    ),
-                    enabled = ready,
                 )
             }
 
@@ -1297,41 +1308,82 @@ internal fun LocalQuickStockInCard(
                 }
             }
 
-            // 3. Quantity + quick chips (10, 50, 100)
-            OutlinedTextField(
-                value = quantityInput,
-                onValueChange = { if (it.length <= 24) { quantityInput = it; errorNotice = null } },
-                enabled = ready,
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                label = {
-                    Text(
-                        posText(
-                            Res.string.pos_workflow_quick_stock_in_quantity_en,
-                            Res.string.pos_workflow_quick_stock_in_quantity_ar,
-                        ),
-                    )
+            // 3. Quantity + Optional Unit Cost side-by-side on wide screens (>= 640.dp)
+            Wave17ResponsivePair(
+                first = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            value = quantityInput,
+                            onValueChange = { if (it.length <= 24) { quantityInput = it; errorNotice = null } },
+                            enabled = ready,
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            label = {
+                                Text(
+                                    posText(
+                                        Res.string.pos_workflow_quick_stock_in_quantity_en,
+                                        Res.string.pos_workflow_quick_stock_in_quantity_ar,
+                                    ),
+                                )
+                            },
+                            shape = RoundedCornerShape(LocalUkkeraTokens.current.radius.xl),
+                            modifier = Modifier.fillMaxWidth().testTag(PosTestTags.QUICK_STOCK_IN_QTY_INPUT),
+                        )
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            listOf("10", "50", "100").forEach { preset ->
+                                PosChip(
+                                    selected = normalizeLocalNumber(quantityInput).trim() == preset,
+                                    enabled = ready,
+                                    onClick = {
+                                        quantityInput = preset
+                                        errorNotice = null
+                                    },
+                                    label = language.digits(preset),
+                                )
+                            }
+                        }
+                    }
                 },
-                modifier = Modifier.fillMaxWidth().testTag(PosTestTags.QUICK_STOCK_IN_QTY_INPUT),
+                second = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        PosMoneyField(
+                            value = unitCostInput,
+                            onValueChange = { if (it.length <= 24) { unitCostInput = it; errorNotice = null } },
+                            label = posText(
+                                Res.string.pos_r2_currency_unit_cost_en,
+                                Res.string.pos_r2_currency_unit_cost_ar,
+                                language.currencyLabel(branchCurrency),
+                            ),
+                            currency = branchCurrency,
+                            enabled = ready,
+                        )
+                        val previewQty = remember(quantityInput) { normalizeQuickStockQuantity(quantityInput, 6) }
+                        val previewCost = remember(unitCostInput, branchCurrency) {
+                            if (unitCostInput.isBlank()) null
+                            else normalizeQuickStockUnitCost(unitCostInput, branchCurrency.fractionDigits)
+                        }
+                        if (previewQty != null && previewCost != null) {
+                            val totalStr = computeQuickStockTotalValue(previewQty, previewCost, branchCurrency.fractionDigits)
+                            val totalMinor = majorToMinorUnits(totalStr, branchCurrency.fractionDigits)
+                            if (totalMinor != null && totalMinor > 0L) {
+                                StatusPill(
+                                    text = posText(
+                                        Res.string.pos_w17_cp_estimated_total_en,
+                                        Res.string.pos_w17_cp_estimated_total_ar,
+                                        formatMoneyGrouped(Money(branchCurrency, totalMinor), language),
+                                    ),
+                                    info = true,
+                                )
+                            }
+                        }
+                    }
+                },
             )
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                listOf("10", "50", "100").forEach { preset ->
-                    PosChip(
-                        selected = normalizeLocalNumber(quantityInput).trim() == preset,
-                        enabled = ready,
-                        onClick = {
-                            quantityInput = preset
-                            errorNotice = null
-                        },
-                        label = preset,
-                    )
-                }
-            }
 
-            // 4. Optional Unit Cost & Note (compact collapsible section)
+            // 4. Optional Delivery / Reason Note (compact collapsible section)
             PosChip(
                 selected = showOptionalDetails,
                 enabled = ready,
@@ -1343,49 +1395,40 @@ internal fun LocalQuickStockInCard(
                 leadingGlyph = if (showOptionalDetails) Glyph.CHEVRON_DOWN else Glyph.CHEVRON_RIGHT,
             )
             AnimatedVisibility(visible = showOptionalDetails) {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedTextField(
-                        value = unitCostInput,
-                        onValueChange = { if (it.length <= 24) { unitCostInput = it; errorNotice = null } },
-                        enabled = ready,
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        label = {
-                            Text(
-                                posText(
-                                    Res.string.pos_r2_currency_unit_cost_en,
-                                    Res.string.pos_r2_currency_unit_cost_ar,
-                                    language.currencyLabel(branchCurrency),
-                                ),
-                            )
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    val hasArabicNote = noteInput.any { it in '\u0600'..'\u06FF' }
-                    OutlinedTextField(
-                        value = noteInput,
-                        onValueChange = { if (it.length <= 96) noteInput = it },
-                        enabled = ready,
-                        singleLine = true,
-                        label = {
-                            Text(
-                                posText(
-                                    Res.string.pos_workflow_quick_stock_in_note_en,
-                                    Res.string.pos_workflow_quick_stock_in_note_ar,
-                                ),
-                            )
-                        },
-                        supportingText = if (hasArabicNote) ({
-                            Text(
-                                posText(
-                                    Res.string.pos_w12_b4_quick_stock_in_arabic_note_hint_en,
-                                    Res.string.pos_w12_b4_quick_stock_in_arabic_note_hint_ar,
-                                ),
-                            )
-                        }) else null,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
+                val hasArabicNote = noteInput.any { it in '\u0600'..'\u06FF' }
+                OutlinedTextField(
+                    value = noteInput,
+                    onValueChange = { if (it.length <= 96) noteInput = it },
+                    enabled = ready,
+                    singleLine = true,
+                    label = {
+                        Text(
+                            posText(
+                                Res.string.pos_workflow_quick_stock_in_note_en,
+                                Res.string.pos_workflow_quick_stock_in_note_ar,
+                            ),
+                        )
+                    },
+                    placeholder = {
+                        Text(
+                            posText(
+                                Res.string.pos_w17_cp_quick_add_note_placeholder_en,
+                                Res.string.pos_w17_cp_quick_add_note_placeholder_ar,
+                            ),
+                            color = LocalUkkeraTokens.current.text.muted,
+                        )
+                    },
+                    supportingText = if (hasArabicNote) ({
+                        Text(
+                            posText(
+                                Res.string.pos_w12_b4_quick_stock_in_arabic_note_hint_en,
+                                Res.string.pos_w12_b4_quick_stock_in_arabic_note_hint_ar,
+                            ),
+                        )
+                    }) else null,
+                    shape = RoundedCornerShape(LocalUkkeraTokens.current.radius.xl),
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
 
             // 5. Actions
@@ -1429,7 +1472,8 @@ internal fun LocalPurchasingAddSupplierBar(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            CardHeading(
+            Wave17IconHeader(
+                glyph = Glyph.PERSON,
                 title = posText(
                     Res.string.pos_w14_purchasing_add_supplier_card_title_en,
                     Res.string.pos_w14_purchasing_add_supplier_card_title_ar,
@@ -1580,35 +1624,43 @@ internal fun LocalQuickAddSupplierForm(
                 screen = "purchasing.quick_supplier",
             )
         }
-        OutlinedTextField(
-            value = englishName,
-            onValueChange = { if (it.length <= 160) { englishName = it; errorMessage = null; errorProblem = null } },
-            enabled = !saving,
-            singleLine = true,
-            label = {
-                Text(
-                    posText(
-                        Res.string.pos_w14_purchasing_supplier_name_en_label_en,
-                        Res.string.pos_w14_purchasing_supplier_name_en_label_ar,
-                    ),
+        Wave17ResponsivePair(
+            first = {
+                OutlinedTextField(
+                    value = englishName,
+                    onValueChange = { if (it.length <= 160) { englishName = it; errorMessage = null; errorProblem = null } },
+                    enabled = !saving,
+                    singleLine = true,
+                    label = {
+                        Text(
+                            posText(
+                                Res.string.pos_w14_purchasing_supplier_name_en_label_en,
+                                Res.string.pos_w14_purchasing_supplier_name_en_label_ar,
+                            ),
+                        )
+                    },
+                    shape = RoundedCornerShape(LocalUkkeraTokens.current.radius.xl),
+                    modifier = Modifier.fillMaxWidth().testTag("quick-supplier-name-en-input"),
                 )
             },
-            modifier = Modifier.fillMaxWidth().testTag("quick-supplier-name-en-input"),
-        )
-        OutlinedTextField(
-            value = arabicName,
-            onValueChange = { if (it.length <= 160) { arabicName = it; errorMessage = null; errorProblem = null } },
-            enabled = !saving,
-            singleLine = true,
-            label = {
-                Text(
-                    posText(
-                        Res.string.pos_w14_purchasing_supplier_name_ar_label_en,
-                        Res.string.pos_w14_purchasing_supplier_name_ar_label_ar,
-                    ),
+            second = {
+                OutlinedTextField(
+                    value = arabicName,
+                    onValueChange = { if (it.length <= 160) { arabicName = it; errorMessage = null; errorProblem = null } },
+                    enabled = !saving,
+                    singleLine = true,
+                    label = {
+                        Text(
+                            posText(
+                                Res.string.pos_w14_purchasing_supplier_name_ar_label_en,
+                                Res.string.pos_w14_purchasing_supplier_name_ar_label_ar,
+                            ),
+                        )
+                    },
+                    shape = RoundedCornerShape(LocalUkkeraTokens.current.radius.xl),
+                    modifier = Modifier.fillMaxWidth().testTag("quick-supplier-name-ar-input"),
                 )
             },
-            modifier = Modifier.fillMaxWidth().testTag("quick-supplier-name-ar-input"),
         )
         OutlinedTextField(
             value = contactNote,
@@ -1623,6 +1675,7 @@ internal fun LocalQuickAddSupplierForm(
                     ),
                 )
             },
+            shape = RoundedCornerShape(LocalUkkeraTokens.current.radius.xl),
             modifier = Modifier.fillMaxWidth().testTag("quick-supplier-contact-input"),
         )
         FlowRow(

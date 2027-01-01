@@ -627,7 +627,8 @@ private fun mapWorkflowPending(op: LocalPendingOperation, allowedAreas: Set<AppA
         submitAllowed = op.submitAllowed,
         requiresApproval = requiresApproval,
         isPhysicalAction = physical,
-        canOneClickSubmit = phase == GlobalPendingPhase.STAGED && !physical && !requiresApproval && (op.submitAllowed || isSetupClosure),
+        canOneClickSubmit = phase in setOf(GlobalPendingPhase.STAGED, GlobalPendingPhase.DISPATCH_UNRESOLVED) &&
+            !physical && !requiresApproval && (op.submitAllowed || isSetupClosure),
         canOneClickConfirm = phase == GlobalPendingPhase.RECORDED_UNACKNOWLEDGED,
         canCheckStatus = phase == GlobalPendingPhase.DISPATCH_UNRESOLVED,
     )

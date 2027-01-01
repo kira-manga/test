@@ -2,12 +2,15 @@ package com.ukkera.pos.app.ui
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -34,10 +37,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.*
 import com.ukkera.pos.app.navigation.NavigationToken
@@ -278,6 +284,137 @@ internal fun normalizeQuickOpeningQty(raw: String, scale: Int): String? {
     if (fracPart.length > scale) return null
     if (intPart == "0" && fracPart.all { it == '0' }) return null
     return if (scale == 0) intPart else "$intPart.${fracPart.padEnd(scale, '0')}"
+}
+
+/**
+ * Shared 2-column responsive layout helper for Catalog, Pricing, Releases, and Purchasing cards:
+ * places [first] and [second] side-by-side when available width is `>= 640.dp`, stacked cleanly on compact phones.
+ */
+@Composable
+internal fun Wave17ResponsivePair(
+    modifier: Modifier = Modifier,
+    breakpoint: Dp = 640.dp,
+    spacing: Dp = 12.dp,
+    first: @Composable () -> Unit,
+    second: @Composable () -> Unit,
+) {
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        if (maxWidth >= breakpoint) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(spacing),
+                verticalAlignment = Alignment.Top,
+            ) {
+                Box(Modifier.weight(1f)) { first() }
+                Box(Modifier.weight(1f)) { second() }
+            }
+        } else {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(spacing),
+            ) {
+                first()
+                second()
+            }
+        }
+    }
+}
+
+/** Crisp icon-badged card header matching the Wave 16 Drawer Hub visual standard. */
+@Composable
+internal fun Wave17IconHeader(
+    glyph: Glyph,
+    title: String,
+    subtitle: String? = null,
+    badge: String? = null,
+    badgeCaution: Boolean = false,
+    badgeError: Boolean = false,
+    badgeInfo: Boolean = true,
+    modifier: Modifier = Modifier,
+) {
+    val tokens = LocalUkkeraTokens.current
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Surface(
+            color = tokens.brand.container,
+            shape = RoundedCornerShape(tokens.radius.lg),
+            border = BorderStroke(1.dp, tokens.brand.containerBorder),
+        ) {
+            PosIcon(
+                glyph = glyph,
+                tint = tokens.brand.action,
+                modifier = Modifier.padding(9.dp).size(20.dp),
+            )
+        }
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = tokens.text.primary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .semantics { heading() },
+                )
+                if (!badge.isNullOrBlank()) {
+                    StatusPill(
+                        text = badge,
+                        caution = badgeCaution,
+                        error = badgeError,
+                        info = badgeInfo && !badgeCaution && !badgeError,
+                    )
+                }
+            }
+            if (!subtitle.isNullOrBlank()) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = tokens.text.secondary,
+                )
+            }
+        }
+    }
+}
+
+/** Clean tabular key-value summary row for review & preview cards. */
+@Composable
+internal fun Wave17SummaryRow(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+) {
+    val tokens = LocalUkkeraTokens.current
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            color = tokens.text.secondary,
+            modifier = Modifier.padding(end = 12.dp),
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+            fontWeight = FontWeight.Medium,
+            color = tokens.text.primary,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
 }
 
 /**
@@ -1101,7 +1238,8 @@ internal fun LocalQuickAddProductCard(
             modifier = Modifier.fillMaxWidth().padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            CardHeading(
+            Wave17IconHeader(
+                glyph = Glyph.BOX,
                 title = posText(
                     Res.string.pos_workflow_quick_add_product_title_en,
                     Res.string.pos_workflow_quick_add_product_title_ar,
@@ -1190,305 +1328,350 @@ internal fun LocalQuickAddProductCard(
 
             val awaitingOwnerSign = pendingReview
             if (awaitingOwnerSign != null) {
-                Notice(
-                    posText(
-                        Res.string.pos_workflow_quick_add_confirm_owner_en,
-                        Res.string.pos_workflow_quick_add_confirm_owner_ar,
-                    ),
-                    info = true,
-                )
-                OutlinedTextField(
-                    value = ownerLogin,
-                    onValueChange = { if (it.length <= 128) ownerLogin = it },
-                    enabled = ready,
-                    singleLine = true,
-                    label = {
-                        Text(
-                            posText(
-                                Res.string.pos_workflow_quick_add_owner_login_en,
-                                Res.string.pos_workflow_quick_add_owner_login_ar,
-                            ),
-                        )
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                PosPasswordField(
-                    value = ownerPassword,
-                    onValueChange = { if (it.length <= 256) ownerPassword = it },
-                    enabled = ready,
-                    label = posText(
-                        Res.string.pos_workflow_quick_add_owner_password_en,
-                        Res.string.pos_workflow_quick_add_owner_password_ar,
-                    ),
-                )
-                val ownerConfirmEnabled = ready && ownerLogin.isNotBlank() && ownerPassword.length in 4..256
-                if (!ownerConfirmEnabled && ready) {
-                    Notice(
-                        posText(
-                            Res.string.pos_workflow_quick_add_owner_confirm_hint_en,
-                            Res.string.pos_workflow_quick_add_owner_confirm_hint_ar,
+                PosCard(subtle = true) {
+                    Wave17IconHeader(
+                        glyph = Glyph.SHIELD,
+                        title = posText(
+                            Res.string.pos_w17_cp_owner_confirm_title_en,
+                            Res.string.pos_w17_cp_owner_confirm_title_ar,
                         ),
-                        info = true,
-                        code = PosUiNoticeCodes.CAT_OWNER_CONFIRM_REQUIRED,
-                        screen = "catalog.quick_add",
-                    )
-                }
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    PosPrimaryButton(
-                        text = posText(
-                            Res.string.pos_workflow_quick_add_confirm_publish_en,
-                            Res.string.pos_workflow_quick_add_confirm_publish_ar,
+                        subtitle = posText(
+                            Res.string.pos_workflow_quick_add_confirm_owner_en,
+                            Res.string.pos_workflow_quick_add_confirm_owner_ar,
                         ),
-                        glyph = Glyph.CHECK,
-                        onClick = { confirmWithOwnerPassword(awaitingOwnerSign) },
-                        enabled = ownerConfirmEnabled,
                     )
-                    PosSecondaryButton(
-                        text = posText(Res.string.pos_admin_cancel_en, Res.string.pos_admin_cancel_ar),
-                        onClick = {
-                            pendingReview = null
-                            ownerPassword = ""
-                            errorProblem = null
-                            errorNotice = null
+                    Wave17ResponsivePair(
+                        first = {
+                            OutlinedTextField(
+                                value = ownerLogin,
+                                onValueChange = { if (it.length <= 128) ownerLogin = it },
+                                enabled = ready,
+                                singleLine = true,
+                                label = {
+                                    Text(
+                                        posText(
+                                            Res.string.pos_workflow_quick_add_owner_login_en,
+                                            Res.string.pos_workflow_quick_add_owner_login_ar,
+                                        ),
+                                    )
+                                },
+                                shape = RoundedCornerShape(LocalUkkeraTokens.current.radius.xl),
+                                modifier = Modifier.fillMaxWidth(),
+                            )
                         },
-                        enabled = ready,
+                        second = {
+                            PosPasswordField(
+                                value = ownerPassword,
+                                onValueChange = { if (it.length <= 256) ownerPassword = it },
+                                enabled = ready,
+                                label = posText(
+                                    Res.string.pos_workflow_quick_add_owner_password_en,
+                                    Res.string.pos_workflow_quick_add_owner_password_ar,
+                                ),
+                            )
+                        },
                     )
+                    val ownerConfirmEnabled = ready && ownerLogin.isNotBlank() && ownerPassword.length in 4..256
+                    if (!ownerConfirmEnabled && ready) {
+                        Notice(
+                            posText(
+                                Res.string.pos_workflow_quick_add_owner_confirm_hint_en,
+                                Res.string.pos_workflow_quick_add_owner_confirm_hint_ar,
+                            ),
+                            info = true,
+                            code = PosUiNoticeCodes.CAT_OWNER_CONFIRM_REQUIRED,
+                            screen = "catalog.quick_add",
+                        )
+                    }
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        PosPrimaryButton(
+                            text = posText(
+                                Res.string.pos_workflow_quick_add_confirm_publish_en,
+                                Res.string.pos_workflow_quick_add_confirm_publish_ar,
+                            ),
+                            glyph = Glyph.CHECK,
+                            onClick = { confirmWithOwnerPassword(awaitingOwnerSign) },
+                            enabled = ownerConfirmEnabled,
+                        )
+                        PosSecondaryButton(
+                            text = posText(Res.string.pos_admin_cancel_en, Res.string.pos_admin_cancel_ar),
+                            onClick = {
+                                pendingReview = null
+                                ownerPassword = ""
+                                errorProblem = null
+                                errorNotice = null
+                            },
+                            enabled = ready,
+                        )
+                    }
                 }
             } else {
-                OutlinedTextField(
-                    value = englishName,
-                    onValueChange = { if (it.length <= 160) { englishName = it; nameTouched = true } },
-                    enabled = ready,
-                    singleLine = true,
-                    label = {
-                        Text(
-                            posText(
-                                Res.string.pos_admin_product_name_english_en,
-                                Res.string.pos_admin_product_name_english_ar,
-                            ),
+                // Row 1: English Name + Arabic Name
+                Wave17ResponsivePair(
+                    first = {
+                        OutlinedTextField(
+                            value = englishName,
+                            onValueChange = { if (it.length <= 160) { englishName = it; nameTouched = true } },
+                            enabled = ready,
+                            singleLine = true,
+                            label = {
+                                Text(
+                                    posText(
+                                        Res.string.pos_admin_product_name_english_en,
+                                        Res.string.pos_admin_product_name_english_ar,
+                                    ),
+                                )
+                            },
+                            shape = RoundedCornerShape(LocalUkkeraTokens.current.radius.xl),
+                            modifier = Modifier.fillMaxWidth(),
                         )
                     },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedTextField(
-                    value = arabicName,
-                    onValueChange = { if (it.length <= 160) { arabicName = it; nameTouched = true } },
-                    enabled = ready,
-                    singleLine = true,
-                    label = {
-                        Text(
-                            posText(
-                                Res.string.pos_admin_product_name_arabic_optional_en,
-                                Res.string.pos_admin_product_name_arabic_optional_ar,
-                            ),
+                    second = {
+                        OutlinedTextField(
+                            value = arabicName,
+                            onValueChange = { if (it.length <= 160) { arabicName = it; nameTouched = true } },
+                            enabled = ready,
+                            singleLine = true,
+                            label = {
+                                Text(
+                                    posText(
+                                        Res.string.pos_admin_product_name_arabic_optional_en,
+                                        Res.string.pos_admin_product_name_arabic_optional_ar,
+                                    ),
+                                )
+                            },
+                            shape = RoundedCornerShape(LocalUkkeraTokens.current.radius.xl),
+                            modifier = Modifier.fillMaxWidth(),
                         )
                     },
-                    modifier = Modifier.fillMaxWidth(),
                 )
-                OutlinedTextField(
-                    value = priceEgp,
-                    onValueChange = { if (it.length <= 32) { priceEgp = it; priceTouched = true } },
-                    enabled = ready,
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    label = {
-                        Text(
-                            posText(
+
+                // Row 2: Selling Price (currency-formatted PosMoneyField) + Optional SKU Code
+                Wave17ResponsivePair(
+                    first = {
+                        PosMoneyField(
+                            value = priceEgp,
+                            onValueChange = { if (it.length <= 32) { priceEgp = it; priceTouched = true } },
+                            label = posText(
                                 Res.string.pos_r2_currency_selling_price_en,
                                 Res.string.pos_r2_currency_selling_price_ar,
                                 language.currencyLabel(branchCurrency),
                             ),
+                            currency = branchCurrency,
+                            enabled = ready,
                         )
                     },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-
-                Text(
-                    posText(Res.string.pos_admin_sold_by_unit_en, Res.string.pos_admin_sold_by_unit_ar),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = Muted,
-                )
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    val serialOnlyCount = stockTracking == LocalCompanyStockTracking.SERIAL
-                    fun selectUnit(code: String, dim: UnitDimension, scale: Int) {
-                        baseUnitCode = code
-                        unitDimension = dim
-                        quantityScale = scale
-                        if (packUnitCode.equals(code, ignoreCase = true)) {
-                            packUnitCode = if (code.equals("CASE", ignoreCase = true)) "CARTON" else "CASE"
-                        }
-                    }
-                    PosChip(
-                        selected = baseUnitCode == "EA" && unitDimension == UnitDimension.COUNT,
-                        enabled = ready,
-                        onClick = { selectUnit("EA", UnitDimension.COUNT, 0) },
-                        label = posText(Res.string.pos_admin_piece_each_en, Res.string.pos_admin_piece_each_ar),
-                    )
-                    PosChip(
-                        selected = baseUnitCode == "KG" && unitDimension == UnitDimension.MASS,
-                        enabled = ready && !serialOnlyCount,
-                        onClick = { selectUnit("KG", UnitDimension.MASS, 3) },
-                        label = posText(Res.string.pos_admin_kilogram_kg_en, Res.string.pos_admin_kilogram_kg_ar),
-                    )
-                    PosChip(
-                        selected = baseUnitCode == "G" && unitDimension == UnitDimension.MASS,
-                        enabled = ready && !serialOnlyCount,
-                        onClick = { selectUnit("G", UnitDimension.MASS, 3) },
-                        label = posText(Res.string.pos_w12_b3_unit_gram_en, Res.string.pos_w12_b3_unit_gram_ar),
-                    )
-                    PosChip(
-                        selected = baseUnitCode == "L" && unitDimension == UnitDimension.VOLUME,
-                        enabled = ready && !serialOnlyCount,
-                        onClick = { selectUnit("L", UnitDimension.VOLUME, 3) },
-                        label = posText(Res.string.pos_admin_liter_l_en, Res.string.pos_admin_liter_l_ar),
-                    )
-                    PosChip(
-                        selected = baseUnitCode == "ML" && unitDimension == UnitDimension.VOLUME,
-                        enabled = ready && !serialOnlyCount,
-                        onClick = { selectUnit("ML", UnitDimension.VOLUME, 3) },
-                        label = posText(Res.string.pos_w12_b3_unit_ml_en, Res.string.pos_w12_b3_unit_ml_ar),
-                    )
-                    PosChip(
-                        selected = baseUnitCode == "BOX" && unitDimension == UnitDimension.COUNT,
-                        enabled = ready,
-                        onClick = { selectUnit("BOX", UnitDimension.COUNT, 0) },
-                        label = posText(Res.string.pos_w12_b3_unit_box_en, Res.string.pos_w12_b3_unit_box_ar),
-                    )
-                    PosChip(
-                        selected = baseUnitCode == "PACK" && unitDimension == UnitDimension.COUNT,
-                        enabled = ready,
-                        onClick = { selectUnit("PACK", UnitDimension.COUNT, 0) },
-                        label = posText(Res.string.pos_w12_b3_unit_pack_en, Res.string.pos_w12_b3_unit_pack_ar),
-                    )
-                }
-
-                Text(
-                    posText(Res.string.pos_admin_tax_en, Res.string.pos_admin_tax_ar),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = Muted,
-                )
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    PosChip(
-                        selected = taxPercent == "14" && taxInclusion == LocalCompanyPriceTaxInclusion.INCLUDED,
-                        enabled = ready,
-                        onClick = {
-                            taxCategory = "VAT_STANDARD"
-                            taxPercent = "14"
-                            taxInclusion = LocalCompanyPriceTaxInclusion.INCLUDED
-                        },
-                        label = posText(
-                            Res.string.pos_admin_s_14_vat_included_en,
-                            Res.string.pos_admin_s_14_vat_included_ar,
-                        ),
-                    )
-                    PosChip(
-                        selected = taxPercent == "14" && taxInclusion == LocalCompanyPriceTaxInclusion.EXCLUDED,
-                        enabled = ready,
-                        onClick = {
-                            taxCategory = "VAT_STANDARD"
-                            taxPercent = "14"
-                            taxInclusion = LocalCompanyPriceTaxInclusion.EXCLUDED
-                        },
-                        label = posText(
-                            Res.string.pos_admin_s_14_vat_added_en,
-                            Res.string.pos_admin_s_14_vat_added_ar,
-                        ),
-                    )
-                    PosChip(
-                        selected = taxPercent == "0" && taxInclusion == LocalCompanyPriceTaxInclusion.INCLUDED,
-                        enabled = ready,
-                        onClick = {
-                            taxCategory = "EXEMPT"
-                            taxPercent = "0"
-                            taxInclusion = LocalCompanyPriceTaxInclusion.INCLUDED
-                        },
-                        label = posText(
-                            Res.string.pos_admin_s_0_tax_exempt_en,
-                            Res.string.pos_admin_s_0_tax_exempt_ar,
-                        ),
-                    )
-                }
-
-                OutlinedTextField(
-                    value = skuCode,
-                    onValueChange = { if (it.length <= 96) skuCode = it },
-                    enabled = ready,
-                    singleLine = true,
-                    label = {
-                        Text(
-                            posText(
-                                Res.string.pos_workflow_quick_add_sku_optional_en,
-                                Res.string.pos_workflow_quick_add_sku_optional_ar,
-                            ),
+                    second = {
+                        OutlinedTextField(
+                            value = skuCode,
+                            onValueChange = { if (it.length <= 96) skuCode = it },
+                            enabled = ready,
+                            singleLine = true,
+                            label = {
+                                Text(
+                                    posText(
+                                        Res.string.pos_workflow_quick_add_sku_optional_en,
+                                        Res.string.pos_workflow_quick_add_sku_optional_ar,
+                                    ),
+                                )
+                            },
+                            shape = RoundedCornerShape(LocalUkkeraTokens.current.radius.xl),
+                            modifier = Modifier.fillMaxWidth(),
                         )
                     },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedTextField(
-                    value = barcode,
-                    onValueChange = { if (it.length <= 1024) barcode = it },
-                    enabled = ready,
-                    singleLine = false,
-                    minLines = 1,
-                    maxLines = 3,
-                    label = {
-                        Text(
-                            posText(
-                                Res.string.pos_admin_barcode_optional_en,
-                                Res.string.pos_admin_barcode_optional_ar,
-                            ),
-                        )
-                    },
-                    supportingText = {
-                        Text(
-                            posText(
-                                Res.string.pos_w12_b3_barcode_hint_en,
-                                Res.string.pos_w12_b3_barcode_hint_ar,
-                            ),
-                        )
-                    },
-                    modifier = Modifier.fillMaxWidth(),
                 )
 
-                if (availableWarehouses.isNotEmpty()) {
-                    OutlinedTextField(
-                        value = initialStockQty,
-                        onValueChange = { if (it.length <= 24) initialStockQty = it },
-                        enabled = ready,
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        label = {
+                // Row 3: Unit Chips + VAT Chips
+                Wave17ResponsivePair(
+                    first = {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
-                                posText(
-                                    Res.string.pos_workflow_quick_add_initial_stock_en,
-                                    Res.string.pos_workflow_quick_add_initial_stock_ar,
-                                ),
+                                posText(Res.string.pos_admin_sold_by_unit_en, Res.string.pos_admin_sold_by_unit_ar),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = Muted,
+                            )
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                val serialOnlyCount = stockTracking == LocalCompanyStockTracking.SERIAL
+                                fun selectUnit(code: String, dim: UnitDimension, scale: Int) {
+                                    baseUnitCode = code
+                                    unitDimension = dim
+                                    quantityScale = scale
+                                    if (packUnitCode.equals(code, ignoreCase = true)) {
+                                        packUnitCode = if (code.equals("CASE", ignoreCase = true)) "CARTON" else "CASE"
+                                    }
+                                }
+                                PosChip(
+                                    selected = baseUnitCode == "EA" && unitDimension == UnitDimension.COUNT,
+                                    enabled = ready,
+                                    onClick = { selectUnit("EA", UnitDimension.COUNT, 0) },
+                                    label = posText(Res.string.pos_admin_piece_each_en, Res.string.pos_admin_piece_each_ar),
+                                )
+                                PosChip(
+                                    selected = baseUnitCode == "KG" && unitDimension == UnitDimension.MASS,
+                                    enabled = ready && !serialOnlyCount,
+                                    onClick = { selectUnit("KG", UnitDimension.MASS, 3) },
+                                    label = posText(Res.string.pos_admin_kilogram_kg_en, Res.string.pos_admin_kilogram_kg_ar),
+                                )
+                                PosChip(
+                                    selected = baseUnitCode == "G" && unitDimension == UnitDimension.MASS,
+                                    enabled = ready && !serialOnlyCount,
+                                    onClick = { selectUnit("G", UnitDimension.MASS, 3) },
+                                    label = posText(Res.string.pos_w12_b3_unit_gram_en, Res.string.pos_w12_b3_unit_gram_ar),
+                                )
+                                PosChip(
+                                    selected = baseUnitCode == "L" && unitDimension == UnitDimension.VOLUME,
+                                    enabled = ready && !serialOnlyCount,
+                                    onClick = { selectUnit("L", UnitDimension.VOLUME, 3) },
+                                    label = posText(Res.string.pos_admin_liter_l_en, Res.string.pos_admin_liter_l_ar),
+                                )
+                                PosChip(
+                                    selected = baseUnitCode == "ML" && unitDimension == UnitDimension.VOLUME,
+                                    enabled = ready && !serialOnlyCount,
+                                    onClick = { selectUnit("ML", UnitDimension.VOLUME, 3) },
+                                    label = posText(Res.string.pos_w12_b3_unit_ml_en, Res.string.pos_w12_b3_unit_ml_ar),
+                                )
+                                PosChip(
+                                    selected = baseUnitCode == "BOX" && unitDimension == UnitDimension.COUNT,
+                                    enabled = ready,
+                                    onClick = { selectUnit("BOX", UnitDimension.COUNT, 0) },
+                                    label = posText(Res.string.pos_w12_b3_unit_box_en, Res.string.pos_w12_b3_unit_box_ar),
+                                )
+                                PosChip(
+                                    selected = baseUnitCode == "PACK" && unitDimension == UnitDimension.COUNT,
+                                    enabled = ready,
+                                    onClick = { selectUnit("PACK", UnitDimension.COUNT, 0) },
+                                    label = posText(Res.string.pos_w12_b3_unit_pack_en, Res.string.pos_w12_b3_unit_pack_ar),
+                                )
+                            }
+                        }
+                    },
+                    second = {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                posText(Res.string.pos_admin_tax_en, Res.string.pos_admin_tax_ar),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = Muted,
+                            )
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                PosChip(
+                                    selected = taxPercent == "14" && taxInclusion == LocalCompanyPriceTaxInclusion.INCLUDED,
+                                    enabled = ready,
+                                    onClick = {
+                                        taxCategory = "VAT_STANDARD"
+                                        taxPercent = "14"
+                                        taxInclusion = LocalCompanyPriceTaxInclusion.INCLUDED
+                                    },
+                                    label = posText(
+                                        Res.string.pos_admin_s_14_vat_included_en,
+                                        Res.string.pos_admin_s_14_vat_included_ar,
+                                    ),
+                                )
+                                PosChip(
+                                    selected = taxPercent == "14" && taxInclusion == LocalCompanyPriceTaxInclusion.EXCLUDED,
+                                    enabled = ready,
+                                    onClick = {
+                                        taxCategory = "VAT_STANDARD"
+                                        taxPercent = "14"
+                                        taxInclusion = LocalCompanyPriceTaxInclusion.EXCLUDED
+                                    },
+                                    label = posText(
+                                        Res.string.pos_admin_s_14_vat_added_en,
+                                        Res.string.pos_admin_s_14_vat_added_ar,
+                                    ),
+                                )
+                                PosChip(
+                                    selected = taxPercent == "0" && taxInclusion == LocalCompanyPriceTaxInclusion.INCLUDED,
+                                    enabled = ready,
+                                    onClick = {
+                                        taxCategory = "EXEMPT"
+                                        taxPercent = "0"
+                                        taxInclusion = LocalCompanyPriceTaxInclusion.INCLUDED
+                                    },
+                                    label = posText(
+                                        Res.string.pos_admin_s_0_tax_exempt_en,
+                                        Res.string.pos_admin_s_0_tax_exempt_ar,
+                                    ),
+                                )
+                            }
+                        }
+                    },
+                )
+
+                // Row 4: Barcode + Optional Opening Stock
+                if (availableWarehouses.isNotEmpty()) {
+                    Wave17ResponsivePair(
+                        first = {
+                            OutlinedTextField(
+                                value = barcode,
+                                onValueChange = { if (it.length <= 1024) barcode = it },
+                                enabled = ready,
+                                singleLine = false,
+                                minLines = 1,
+                                maxLines = 3,
+                                label = {
+                                    Text(
+                                        posText(
+                                            Res.string.pos_admin_barcode_optional_en,
+                                            Res.string.pos_admin_barcode_optional_ar,
+                                        ),
+                                    )
+                                },
+                                supportingText = {
+                                    Text(
+                                        posText(
+                                            Res.string.pos_w12_b3_barcode_hint_en,
+                                            Res.string.pos_w12_b3_barcode_hint_ar,
+                                        ),
+                                    )
+                                },
+                                shape = RoundedCornerShape(LocalUkkeraTokens.current.radius.xl),
+                                modifier = Modifier.fillMaxWidth(),
                             )
                         },
-                        modifier = Modifier.fillMaxWidth(),
+                        second = {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedTextField(
+                                    value = initialStockQty,
+                                    onValueChange = { if (it.length <= 24) initialStockQty = it },
+                                    enabled = ready,
+                                    singleLine = true,
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                    label = {
+                                        Text(
+                                            posText(
+                                                Res.string.pos_workflow_quick_add_initial_stock_en,
+                                                Res.string.pos_workflow_quick_add_initial_stock_ar,
+                                            ),
+                                        )
+                                    },
+                                    shape = RoundedCornerShape(LocalUkkeraTokens.current.radius.xl),
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    listOf("10", "50", "100").forEach { preset ->
+                                        PosChip(
+                                            selected = initialStockQty.trim() == preset,
+                                            enabled = ready,
+                                            onClick = { initialStockQty = if (initialStockQty.trim() == preset) "" else preset },
+                                            label = language.digits(preset),
+                                        )
+                                    }
+                                }
+                            }
+                        },
                     )
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        listOf("10", "50", "100").forEach { preset ->
-                            PosChip(
-                                selected = initialStockQty.trim() == preset,
-                                enabled = ready,
-                                onClick = { initialStockQty = if (initialStockQty.trim() == preset) "" else preset },
-                                label = preset,
-                            )
-                        }
-                    }
                     if (availableWarehouses.size > 1) {
                         Text(
                             posText(
@@ -1512,6 +1695,33 @@ internal fun LocalQuickAddProductCard(
                             }
                         }
                     }
+                } else {
+                    OutlinedTextField(
+                        value = barcode,
+                        onValueChange = { if (it.length <= 1024) barcode = it },
+                        enabled = ready,
+                        singleLine = false,
+                        minLines = 1,
+                        maxLines = 3,
+                        label = {
+                            Text(
+                                posText(
+                                    Res.string.pos_admin_barcode_optional_en,
+                                    Res.string.pos_admin_barcode_optional_ar,
+                                ),
+                            )
+                        },
+                        supportingText = {
+                            Text(
+                                posText(
+                                    Res.string.pos_w12_b3_barcode_hint_en,
+                                    Res.string.pos_w12_b3_barcode_hint_ar,
+                                ),
+                            )
+                        },
+                        shape = RoundedCornerShape(LocalUkkeraTokens.current.radius.xl),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
 
                 if (productTemplate == CompanySkuTemplate.RETAIL) {

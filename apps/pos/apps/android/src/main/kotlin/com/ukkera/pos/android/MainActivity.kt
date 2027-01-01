@@ -438,23 +438,7 @@ class MainActivity : ComponentActivity() {
                 }
             },
         )
-        if (documentFileHost == null) {
-            documentFileHost = (application as PosApplication).documentFiles.bind(this,
-                launch = { liveDocumentPicker.launch(it) }, onInvalidated = {
-                    documentFileHost = null
-                    if (route == LocalStationEntryRoute.EMPLOYEE) runtime.lock(runtime.navigator.token())
-                })
-        }
-        if (trainingDocumentFileHost == null) {
-            trainingDocumentFileHost = (application as PosApplication).trainingDocumentFiles.bind(this,
-                launch = { trainingDocumentPicker.launch(it) }, onInvalidated = {
-                    trainingDocumentFileHost = null
-                    if (route == LocalStationEntryRoute.TRAINING_EMPLOYEE) {
-                        val training = (application as PosApplication).trainingRuntime
-                        training.lock(training.navigator.token())
-                    }
-                })
-        }
+        ensureDocumentFileHostsBound()
         if (pairingDocumentHost == null) {
             pairingDocumentHost = (application as PosApplication).pairingDocuments.bind(this,
                 launch = { pairingDocumentPicker.launch(it) }, onInvalidated = {
@@ -464,10 +448,31 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun ensureDocumentFileHostsBound() {
+        if (documentFileHost?.isAlive != true) {
+            documentFileHost = (application as PosApplication).documentFiles.bind(this,
+                launch = { liveDocumentPicker.launch(it) }, onInvalidated = {
+                    documentFileHost = null
+                    if (route == LocalStationEntryRoute.EMPLOYEE) runtime.lock(runtime.navigator.token())
+                })
+        }
+        if (trainingDocumentFileHost?.isAlive != true) {
+            trainingDocumentFileHost = (application as PosApplication).trainingDocumentFiles.bind(this,
+                launch = { trainingDocumentPicker.launch(it) }, onInvalidated = {
+                    trainingDocumentFileHost = null
+                    if (route == LocalStationEntryRoute.TRAINING_EMPLOYEE) {
+                        val training = (application as PosApplication).trainingRuntime
+                        training.lock(training.navigator.token())
+                    }
+                })
+        }
+    }
+
     override fun onResume() {
         super.onResume()
         lanPermissionGranted = AndroidLocalNetworkPermission.isGranted(this)
         setup.controller.value?.probeLanClientLiveness()
+        ensureDocumentFileHostsBound()
         documentFileHost?.onResume()
         trainingDocumentFileHost?.onResume()
         pairingDocumentHost?.onResume()
@@ -482,8 +487,11 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onUserLeaveHint() {
-        documentFileHost?.onUserLeaving()
-        trainingDocumentFileHost?.onUserLeaving()
+        // Routine app backgrounding detaches SAF bindings fail-closed (cancelling any in-flight
+        // picker with ACCESS_CHANGED) without invoking runtime.lock(); UkkeraRuntime.pauseForBackground
+        // in onStop() owns the configured background grace window.
+        documentFileHost?.detachForBackground()
+        trainingDocumentFileHost?.detachForBackground()
         pairingDocumentHost?.onUserLeaving()
         super.onUserLeaveHint()
     }
@@ -508,15 +516,16 @@ class MainActivity : ComponentActivity() {
         peripheralPermissionHost = null
         // Only one actually launched native document picker can suspend this Activity's
         // presentation. No protected native read/write occurs until it is resumed and the
-        // exact original shared session is current; unrelated stops retain the lock rule.
+        // exact original shared session is current. Routine stops detach SAF fail-closed
+        // without locking out the cashier so pauseForBackground() owns the grace window.
         val returningFromDocumentPicker = documentFileHost?.stopForPicker() == true
         val returningFromTrainingDocumentPicker = trainingDocumentFileHost?.stopForPicker() == true
         if (!returningFromDocumentPicker) {
-            documentFileHost?.close()
+            documentFileHost?.detachForBackground()
             documentFileHost = null
         }
         if (!returningFromTrainingDocumentPicker) {
-            trainingDocumentFileHost?.close()
+            trainingDocumentFileHost?.detachForBackground()
             trainingDocumentFileHost = null
         }
         // Setup remains locked/detached above. Only the matching picker binding survives;

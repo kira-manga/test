@@ -404,7 +404,7 @@ internal class WorkflowLiveReadCoordinator(
             search = if (context.documentaryOnly || cur.workflow == LocalWorkflow.CASH ||
                 context.session.display.workspaceMode == LocalSessionWorkspaceMode.STOCK_TRANSFERS_ONLY) "" else cur.search,
             cashQuery = if (cur.workflow == LocalWorkflow.CASH) cur.cashQuery.copy(section = when (reference?.kind) {
-                LocalRecordKind.CASH_SESSION -> LocalCashSection.OWN_SESSION
+                LocalRecordKind.CASH_SESSION -> if (cur.cashQuery.section == LocalCashSection.CLOSED_REVIEW) LocalCashSection.CLOSED_REVIEW else LocalCashSection.OWN_SESSION
                 LocalRecordKind.TRANSFER -> LocalCashSection.TRANSFER
                 else -> LocalCashSection.MY_CASH
             }, showCounts = false) else cur.cashQuery) }
@@ -454,7 +454,7 @@ internal class WorkflowLiveReadCoordinator(
     }
 
     fun readPending(cursor: String?) {
-        context.mutableState.update { it.copy(pending = emptyList(), pendingLoaded = false, pendingProblem = null) }
+        context.mutableState.update { it.copy(pendingProblem = null) }
         context.runWork(LocalWorkBusy.PENDING, null) { ticket ->
             val result = context.gateway.pending(cursor)
             currentCoroutineContext().ensureActive()
@@ -479,6 +479,9 @@ internal class WorkflowLiveReadCoordinator(
         if (!foodCheckWorkspaceCompatible()) return // Preserve unrelated retained originals without invoking this profile.
         if (!automaticRestart) consecutiveRestartRequiredCount = 0
         val query = currentQuery(cursor)
+        val sameWorkflowRefresh = visibleReadQuery?.workflow == query.workflow &&
+            query.workflow != LocalWorkflow.REPORTS &&
+            !query.workflow.isManagerOrderReview(query.search)
         liveReadSelection.value = null // Fence an old selector before any read can suspend.
         visibleReadQuery = query
         deferredReadUpdate = null
@@ -489,8 +492,13 @@ internal class WorkflowLiveReadCoordinator(
         context.mutableState.update { it.copy(page = null, foodPricePreview = null, foodPricePreviewProblem = null, readProblem = null,
             reconnectingFromOffline = it.reconnectingFromOffline || it.readProblem in connectivityReadProblems,
             form = null, openingCounts = null, referencePicker = null, issue = null,
-            stageProblem = null, pending = emptyList(), pendingLoaded = false, pendingProblem = null,
-            pendingCursor = null, pendingPageIsFirst = true, foodUnavailable = null, liveUpdatesDeferred = false) }
+            stageProblem = null,
+            pending = if (sameWorkflowRefresh) it.pending else emptyList(),
+            pendingLoaded = if (sameWorkflowRefresh) it.pendingLoaded else false,
+            pendingProblem = null,
+            pendingCursor = if (sameWorkflowRefresh) it.pendingCursor else null,
+            pendingPageIsFirst = if (sameWorkflowRefresh) it.pendingPageIsFirst else true,
+            foodUnavailable = null, liveUpdatesDeferred = false) }
         val reportQuery = query.branchReport
         if (query.workflow == LocalWorkflow.REPORTS && reportQuery?.section == LocalBranchReportSection.RETAIL_TENDER_BREAKDOWNS &&
             reportQuery.selectedSaleId == null) {

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -77,17 +78,45 @@ private fun CatalogReleaseMember(member: LocalCatalogReleaseMemberInput, positio
 private fun CatalogReleasePreview(preview: LocalCatalogReleasePublicationPreview) {
     val language = LocalAppLanguage.current
     val value = preview.definition
-    Text(posText(Res.string.pos_admin_exact_complete_retained_catalog_rele_en, Res.string.pos_admin_exact_complete_retained_catalog_rele_ar),
-        style = MaterialTheme.typography.titleSmall)
-    Text(posText(Res.string.pos_admin_company_en, Res.string.pos_admin_company_ar, preview.companyId.value))
-    Text(posText(Res.string.pos_admin_stable_catalog_en, Res.string.pos_admin_stable_catalog_ar, value.catalogId.value))
-    Text(posText(Res.string.pos_admin_release_publication_independent_revi_en, Res.string.pos_admin_release_publication_independent_revi_ar, value.publicationId.value, value.revision.value))
-    value.previous?.let { previous ->
-        Text(posResolvedText(language, Res.string.pos_admin_previous_catalog_publication_revisio_en, Res.string.pos_admin_previous_catalog_publication_revisio_ar, previous.catalogId.value, previous.publicationId.value, previous.revision.value))
-        Text(posResolvedText(language, Res.string.pos_admin_previous_exact_canonical_content_sha_en, Res.string.pos_admin_previous_exact_canonical_content_sha_ar, previous.contentDigest.value))
-    } ?: Text(posText(Res.string.pos_admin_actual_native_revision_0_genesis_no_en, Res.string.pos_admin_actual_native_revision_0_genesis_no_ar))
-    Text(posText(Res.string.pos_admin_all_ordered_members_follow_none_is_i_en, Res.string.pos_admin_all_ordered_members_follow_none_is_i_ar, value.members.size))
-    value.members.forEachIndexed { index, member -> CatalogReleaseMember(member, index + 1) }
+    PosCard(subtle = true) {
+        Text(
+            posText(Res.string.pos_admin_exact_complete_retained_catalog_rele_en, Res.string.pos_admin_exact_complete_retained_catalog_rele_ar),
+            style = MaterialTheme.typography.titleSmall,
+        )
+        Wave17SummaryRow(
+            label = posText(Res.string.pos_w17_cp_release_version_en, Res.string.pos_w17_cp_release_version_ar),
+            value = "#${language.digits(value.revision.value.toString())}",
+        )
+        Wave17SummaryRow(
+            label = posText(Res.string.pos_w17_cp_release_members_count_en, Res.string.pos_w17_cp_release_members_count_ar),
+            value = language.digits(value.members.size.toString()),
+        )
+        Wave17SummaryRow(
+            label = posText(Res.string.pos_w17_cp_summary_label_en, Res.string.pos_w17_cp_summary_label_ar),
+            value = value.previous?.let { prev ->
+                posText(
+                    Res.string.pos_w17_cp_release_follows_en,
+                    Res.string.pos_w17_cp_release_follows_ar,
+                    language.digits(prev.revision.value.toString()),
+                )
+            } ?: posText(Res.string.pos_w17_cp_release_genesis_en, Res.string.pos_w17_cp_release_genesis_ar),
+        )
+        ExpandableDetailsSection(
+            title = posText(Res.string.pos_w17_cp_tech_signing_title_en, Res.string.pos_w17_cp_tech_signing_title_ar),
+            subtitle = posText(Res.string.pos_w17_cp_tech_signing_sub_en, Res.string.pos_w17_cp_tech_signing_sub_ar),
+            initiallyExpanded = false,
+        ) {
+            IdentifierText(posText(Res.string.pos_admin_company_en, Res.string.pos_admin_company_ar, ""), preview.companyId.value)
+            IdentifierText(posText(Res.string.pos_admin_stable_catalog_en, Res.string.pos_admin_stable_catalog_ar, ""), value.catalogId.value)
+            IdentifierText(posText(Res.string.pos_admin_release_publication_independent_revi_en, Res.string.pos_admin_release_publication_independent_revi_ar, value.publicationId.value, value.revision.value), "${value.publicationId.value} / ${value.revision.value}")
+            value.previous?.let { previous ->
+                Text(posResolvedText(language, Res.string.pos_admin_previous_catalog_publication_revisio_en, Res.string.pos_admin_previous_catalog_publication_revisio_ar, previous.catalogId.value, previous.publicationId.value, previous.revision.value))
+                Text(posResolvedText(language, Res.string.pos_admin_previous_exact_canonical_content_sha_en, Res.string.pos_admin_previous_exact_canonical_content_sha_ar, previous.contentDigest.value))
+            } ?: Text(posText(Res.string.pos_admin_actual_native_revision_0_genesis_no_en, Res.string.pos_admin_actual_native_revision_0_genesis_no_ar))
+            Text(posText(Res.string.pos_admin_all_ordered_members_follow_none_is_i_en, Res.string.pos_admin_all_ordered_members_follow_none_is_i_ar, value.members.size))
+            value.members.forEachIndexed { index, member -> CatalogReleaseMember(member, index + 1) }
+        }
+    }
 }
 
 private fun CompanyBusinessPublicationPhase.releaseLabel(): LocalText = when (this) {
@@ -306,8 +335,11 @@ internal fun LocalCatalogReleasePublicationCard(runtime: UkkeraRuntime, token: N
 
 
     PosCard {
-        Text(posText(Res.string.pos_admin_company_catalog_release_publication_en, Res.string.pos_admin_company_catalog_release_publication_ar), style = MaterialTheme.typography.titleMedium)
-        Notice(posText(Res.string.pos_admin_a_release_is_a_separately_signed_com_en, Res.string.pos_admin_a_release_is_a_separately_signed_com_ar), info = true, screen = "catalog.release")
+        Wave17IconHeader(
+            glyph = Glyph.BOX,
+            title = posText(Res.string.pos_w17_cp_release_title_en, Res.string.pos_w17_cp_release_title_ar),
+            subtitle = posText(Res.string.pos_w17_cp_release_sub_en, Res.string.pos_w17_cp_release_sub_ar),
+        )
         PosFixedProgressSlot(visible = working || loadingStatus)
         problem?.let { Notice(localProblem(it), caution = true, screen = "catalog.release", code = "POS-CAT-005") }
         notice?.let { Notice(language.text(it), info = true, screen = "catalog.release") }
@@ -381,13 +413,38 @@ internal fun LocalCatalogReleasePublicationCard(runtime: UkkeraRuntime, token: N
                 enabled = editable,
             )
             input.observedRevision?.let { revision ->
-                Text(posResolvedText(language, Res.string.pos_admin_independent_next_release_revision_en, Res.string.pos_admin_independent_next_release_revision_ar, revision.value))
-                input.previous?.let { previous -> Text(posResolvedText(language, Res.string.pos_admin_exact_predecessor_en, Res.string.pos_admin_exact_predecessor_ar, previous.publicationId.value, previous.revision.value, previous.contentDigest.value), style = MaterialTheme.typography.bodySmall, color = Muted) }
-                    ?: Text(posResolvedText(language, Res.string.pos_admin_authenticated_native_genesis_no_pred_en, Res.string.pos_admin_authenticated_native_genesis_no_pred_ar), style = MaterialTheme.typography.bodySmall, color = Muted)
+                PosCard(subtle = true) {
+                    Wave17SummaryRow(
+                        label = posText(Res.string.pos_w17_cp_release_version_en, Res.string.pos_w17_cp_release_version_ar),
+                        value = "#${language.digits(revision.value.toString())}",
+                    )
+                    Wave17SummaryRow(
+                        label = posText(Res.string.pos_w17_cp_summary_label_en, Res.string.pos_w17_cp_summary_label_ar),
+                        value = input.previous?.let { prev ->
+                            posText(Res.string.pos_w17_cp_release_follows_en, Res.string.pos_w17_cp_release_follows_ar, language.digits(prev.revision.value.toString()))
+                        } ?: posText(Res.string.pos_w17_cp_release_genesis_en, Res.string.pos_w17_cp_release_genesis_ar),
+                    )
+                    input.previous?.let { previous ->
+                        ExpandableDetailsSection(
+                            title = posText(Res.string.pos_w17_cp_tech_signing_title_en, Res.string.pos_w17_cp_tech_signing_title_ar),
+                            initiallyExpanded = false,
+                        ) {
+                            Text(posResolvedText(language, Res.string.pos_admin_exact_predecessor_en, Res.string.pos_admin_exact_predecessor_ar, previous.publicationId.value, previous.revision.value, previous.contentDigest.value), style = MaterialTheme.typography.bodySmall, color = Muted)
+                        }
+                    }
+                }
             }
             val source = status?.source?.takeIf { it.catalogId.value == input.catalogId }
             if (source != null && input.frozenDraft == null) {
-                source.active?.let { active -> Text(posResolvedText(language, Res.string.pos_admin_current_active_release_release_revis_en, Res.string.pos_admin_current_active_release_release_revis_ar, active.publicationId.value, active.revision.value, source.activeStorageRevision?.value)) }
+                source.active?.let { active ->
+                    ExpandableDetailsSection(
+                        title = posText(Res.string.pos_w17_cp_tech_signing_title_en, Res.string.pos_w17_cp_tech_signing_title_ar),
+                        subtitle = "#${language.digits(active.revision.value.toString())}",
+                        initiallyExpanded = false,
+                    ) {
+                        Text(posResolvedText(language, Res.string.pos_admin_current_active_release_release_revis_en, Res.string.pos_admin_current_active_release_release_revis_ar, active.publicationId.value, active.revision.value, source.activeStorageRevision?.value), style = MaterialTheme.typography.bodySmall, color = Muted)
+                    }
+                }
                     ?: Notice((if (source.activeStorageRevision == null) posResolvedText(language, Res.string.pos_admin_the_protected_read_proved_no_active_en, Res.string.pos_admin_the_protected_read_proved_no_active_ar) else posResolvedText(language, Res.string.pos_admin_the_retained_active_pointer_exists_b_en, Res.string.pos_admin_the_retained_active_pointer_exists_b_ar)), info = source.activeStorageRevision == null, caution = source.activeStorageRevision != null, screen = "catalog.release", code = "POS-CAT-004")
                 Text(posResolvedText(language, Res.string.pos_admin_only_authenticated_completed_origina_en, Res.string.pos_admin_only_authenticated_completed_origina_ar))
                 source.members.drop(memberPage * 8).take(8).forEach { choice ->
@@ -475,7 +532,13 @@ internal fun LocalCatalogReleasePublicationCard(runtime: UkkeraRuntime, token: N
             if (input.frozenDraft != null) Notice(posResolvedText(language, Res.string.pos_admin_the_release_sequence_predecessor_and_en, Res.string.pos_admin_the_release_sequence_predecessor_and_ar), info = true)
         }
         original?.let { id ->
-            Text(posResolvedText(language, Res.string.pos_admin_original_native_action_en, Res.string.pos_admin_original_native_action_ar, id.value), style = MaterialTheme.typography.bodySmall, color = Muted)
+            ExpandableDetailsSection(
+                title = posText(Res.string.pos_w17_cp_tech_signing_title_en, Res.string.pos_w17_cp_tech_signing_title_ar),
+                subtitle = id.value.takeLast(12),
+                initiallyExpanded = false,
+            ) {
+                IdentifierText(posResolvedText(language, Res.string.pos_admin_original_native_action_en, Res.string.pos_admin_original_native_action_ar, ""), id.value)
+            }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 PosSecondaryButton(text = posResolvedText(language, Res.string.pos_admin_re_read_original_review_en, Res.string.pos_admin_re_read_original_review_ar), onClick = { if (original == id) runAction {
                     val result = gateway.review(id); currentCoroutineContext().ensureActive(); if (owns()) adopt(result, expectedOriginal = id)
@@ -487,40 +550,70 @@ internal fun LocalCatalogReleasePublicationCard(runtime: UkkeraRuntime, token: N
         }
         review?.let { exact ->
             CatalogReleasePreview(exact.preview)
-            Text(posResolvedText(language, Res.string.pos_admin_company_head_en, Res.string.pos_admin_company_head_ar, exact.displayAction.companyName, exact.displayAction.headName))
-            Text(posResolvedText(language, Res.string.pos_admin_original_root_fingerprint_en, Res.string.pos_admin_original_root_fingerprint_ar, exact.displayAction.rootFingerprint))
-            Text(posResolvedText(language, Res.string.pos_admin_exact_release_content_digest_en, Res.string.pos_admin_exact_release_content_digest_ar, exact.displayAction.proposal.contentDigest.value))
-            if (approvalHeld) Notice(posResolvedText(language, Res.string.pos_admin_approval_was_attempted_recover_or_re_en, Res.string.pos_admin_approval_was_attempted_recover_or_re_ar), caution = true, code = "POS-CAT-001", screen = "catalog.release.publication.card")
-            OutlinedTextField(headLogin, { if (ready() && review === exact && !approvalHeld && it.length <= 96) headLogin = it }, enabled = ready() && !approvalHeld,
-                singleLine = true, label = { Text(posText(Res.string.pos_admin_original_company_head_login_en, Res.string.pos_admin_original_company_head_login_ar)) }, modifier = Modifier.fillMaxWidth())
-            PosPasswordField(
-                value = headSecret,
-                onValueChange = { if (ready() && review === exact && !approvalHeld && it.length <= 4096) headSecret = it },
-                label = posText(Res.string.pos_admin_head_password_transient_en, Res.string.pos_admin_head_password_transient_ar),
-                enabled = ready() && !approvalHeld,
-            )
-            ConfirmRow(posResolvedText(language, Res.string.pos_admin_i_reviewed_all_exact_ordered_member_en, Res.string.pos_admin_i_reviewed_all_exact_ordered_member_ar), exactApproved, ready() && !approvalHeld) {
-                if (ready() && review === exact && !approvalHeld) exactApproved = it
-            }
-            PosPrimaryButton(
-                text = posResolvedText(language, Res.string.pos_admin_authenticate_head_and_sign_exact_com_en, Res.string.pos_admin_authenticate_head_and_sign_exact_com_ar),
-                glyph = Glyph.SHIELD,
-                onClick = {
-                    if (ready() && review === exact && !approvalHeld && exactApproved && headLogin.isNotBlank() && headSecret.isNotEmpty()) {
-                        val login = headLogin; val secret = headSecret.toCharArray(); headSecret = ""; exactApproved = false; approvalHeld = true
-                        runAction(secret) {
-                            val result = gateway.approve(exact, login, secret)
-                            currentCoroutineContext().ensureActive()
-                            if (owns()) adopt(result, expectedOriginal = exact.displayAction.originalActionId, expectedDraft = exact.preview.definition)
+            PosCard(subtle = true) {
+                Wave17IconHeader(
+                    glyph = Glyph.SHIELD,
+                    title = posText(Res.string.pos_w17_cp_owner_confirm_title_en, Res.string.pos_w17_cp_owner_confirm_title_ar),
+                    subtitle = posResolvedText(language, Res.string.pos_admin_company_head_en, Res.string.pos_admin_company_head_ar, exact.displayAction.companyName, exact.displayAction.headName),
+                )
+                ExpandableDetailsSection(
+                    title = posText(Res.string.pos_w17_cp_tech_signing_title_en, Res.string.pos_w17_cp_tech_signing_title_ar),
+                    subtitle = posText(Res.string.pos_w17_cp_tech_signing_sub_en, Res.string.pos_w17_cp_tech_signing_sub_ar),
+                    initiallyExpanded = false,
+                ) {
+                    IdentifierText(posResolvedText(language, Res.string.pos_admin_original_root_fingerprint_en, Res.string.pos_admin_original_root_fingerprint_ar, ""), exact.displayAction.rootFingerprint)
+                    IdentifierText(posResolvedText(language, Res.string.pos_admin_exact_release_content_digest_en, Res.string.pos_admin_exact_release_content_digest_ar, ""), exact.displayAction.proposal.contentDigest.value)
+                }
+                if (approvalHeld) Notice(posResolvedText(language, Res.string.pos_admin_approval_was_attempted_recover_or_re_en, Res.string.pos_admin_approval_was_attempted_recover_or_re_ar), caution = true, code = "POS-CAT-001", screen = "catalog.release.publication.card")
+                Wave17ResponsivePair(
+                    first = {
+                        OutlinedTextField(
+                            headLogin,
+                            { if (ready() && review === exact && !approvalHeld && it.length <= 96) headLogin = it },
+                            enabled = ready() && !approvalHeld,
+                            singleLine = true,
+                            label = { Text(posText(Res.string.pos_admin_original_company_head_login_en, Res.string.pos_admin_original_company_head_login_ar)) },
+                            shape = RoundedCornerShape(LocalUkkeraTokens.current.radius.xl),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    },
+                    second = {
+                        PosPasswordField(
+                            value = headSecret,
+                            onValueChange = { if (ready() && review === exact && !approvalHeld && it.length <= 4096) headSecret = it },
+                            label = posText(Res.string.pos_admin_head_password_transient_en, Res.string.pos_admin_head_password_transient_ar),
+                            enabled = ready() && !approvalHeld,
+                        )
+                    },
+                )
+                ConfirmRow(posResolvedText(language, Res.string.pos_admin_i_reviewed_all_exact_ordered_member_en, Res.string.pos_admin_i_reviewed_all_exact_ordered_member_ar), exactApproved, ready() && !approvalHeld) {
+                    if (ready() && review === exact && !approvalHeld) exactApproved = it
+                }
+                PosPrimaryButton(
+                    text = posResolvedText(language, Res.string.pos_admin_authenticate_head_and_sign_exact_com_en, Res.string.pos_admin_authenticate_head_and_sign_exact_com_ar),
+                    glyph = Glyph.SHIELD,
+                    onClick = {
+                        if (ready() && review === exact && !approvalHeld && exactApproved && headLogin.isNotBlank() && headSecret.isNotEmpty()) {
+                            val login = headLogin; val secret = headSecret.toCharArray(); headSecret = ""; exactApproved = false; approvalHeld = true
+                            runAction(secret) {
+                                val result = gateway.approve(exact, login, secret)
+                                currentCoroutineContext().ensureActive()
+                                if (owns()) adopt(result, expectedOriginal = exact.displayAction.originalActionId, expectedDraft = exact.preview.definition)
+                            }
                         }
-                    }
-                },
-                enabled = ready() && !approvalHeld && exactApproved && headLogin.isNotBlank() && headSecret.isNotEmpty(),
-            )
+                    },
+                    enabled = ready() && !approvalHeld && exactApproved && headLogin.isNotBlank() && headSecret.isNotEmpty(),
+                )
+            }
         }
         completed?.let { output ->
             CatalogReleasePreview(output.preview)
-            Text(posResolvedText(language, Res.string.pos_admin_original_root_fingerprint_en, Res.string.pos_admin_original_root_fingerprint_ar, output.rootFingerprint))
+            ExpandableDetailsSection(
+                title = posText(Res.string.pos_w17_cp_tech_signing_title_en, Res.string.pos_w17_cp_tech_signing_title_ar),
+                initiallyExpanded = false,
+            ) {
+                IdentifierText(posResolvedText(language, Res.string.pos_admin_original_root_fingerprint_en, Res.string.pos_admin_original_root_fingerprint_ar, ""), output.rootFingerprint)
+            }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 PosPrimaryButton(
                     text = posText(Res.string.pos_w12_b3_activate_now_en, Res.string.pos_w12_b3_activate_now_ar),

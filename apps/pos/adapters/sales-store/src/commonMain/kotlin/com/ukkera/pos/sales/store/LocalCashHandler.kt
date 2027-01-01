@@ -13,6 +13,7 @@ import com.ukkera.pos.database.PreparedMutation
 import com.ukkera.pos.database.ProposedOutcome
 import com.ukkera.pos.database.StoredBytes
 import com.ukkera.pos.database.semanticDigest
+import com.ukkera.pos.diagnostics.PosDiag
 import com.ukkera.pos.sales.CashAssignmentOpened
 import com.ukkera.pos.sales.CashAssignmentReadSet
 import com.ukkera.pos.sales.CashAssignmentReleased
@@ -95,7 +96,7 @@ private suspend fun configureDrawer(request: LocalCashRequestV1.ConfigureDrawer,
         view.claim(LocalSalesStoreProfile.activeDrawer(request.drawerId)) != null
     return LocalSalesPrepared(context, SecurityAction.CASH_CONFIGURE, request.drawerId, Revision(0), context.originalActorId,
         "cash.configure.drawer", resources = setOf(cashResource(request.drawerId))) { _, _ ->
-        if (exists) return@LocalSalesPrepared salesRejected(SalesRule.DUPLICATE_SOURCE_ALLOCATION)
+        if (exists) return@LocalSalesPrepared cashRejected("cash.configure.drawer", SalesRule.DUPLICATE_SOURCE_ALLOCATION)
         val state = LocalDrawerState(LocalSalesScope.from(context.scope), request.drawerId, Revision(0), request.label, request.currency)
         salesApplied(LocalSalesAction.DRAWER_CONFIGURED, state.id, listOf(LocalSalesRevision(kind, state.id, state.revision)),
             listOf(rootWrite(kind, state.id, state, LocalDrawerState.serializer(), null)), listOf(ClaimChange.Acquire(claim, state.id)))
@@ -110,7 +111,7 @@ private suspend fun configureCustodian(request: LocalCashRequestV1.ConfigureCust
         view.claim(claim) != null || view.claim(LocalSalesStoreProfile.activeCustodian(request.custodianId)) != null
     return LocalSalesPrepared(context, SecurityAction.CASH_CONFIGURE, request.custodianId, Revision(0), context.originalActorId,
         "cash.configure.custodian", resources = setOf(cashResource(request.custodianId), orderResource(request.custodianId))) { _, _ ->
-        if (exists) return@LocalSalesPrepared salesRejected(SalesRule.DUPLICATE_SOURCE_ALLOCATION)
+        if (exists) return@LocalSalesPrepared cashRejected("cash.configure.custodian", SalesRule.DUPLICATE_SOURCE_ALLOCATION)
         val state = LocalCustodianState(LocalSalesScope.from(context.scope), request.custodianId, Revision(0))
         val work = LocalWorkState(state.scope, state.id, Revision(0))
         salesApplied(LocalSalesAction.CUSTODIAN_CONFIGURED, state.id,
@@ -130,13 +131,13 @@ private suspend fun configureSafe(request: LocalCashRequestV1.ConfigureSafe, vie
         return LocalSalesPrepared(context, SecurityAction.CASH_CONFIGURE, request.custodyId, Revision(0),
             context.originalActorId, "cash.configure.safe",
             resources = setOf(cashResource(request.custodyId), cashResource(request.custodianId))) { _, _ ->
-            salesUnavailable(LocalSalesUnavailable.SOURCE_REQUIRED)
+            cashUnavailable("cash.configure.safe", LocalSalesUnavailable.SOURCE_REQUIRED)
         }
     }
     LocalSalesStorage.custodian(view, request.custodianId)
     return LocalSalesPrepared(context, SecurityAction.CASH_CONFIGURE, request.custodyId, Revision(0), context.originalActorId,
         "cash.configure.safe", resources = setOf(cashResource(request.custodyId), cashResource(request.custodianId))) { _, _ ->
-        if (exists) return@LocalSalesPrepared salesRejected(SalesRule.DUPLICATE_SOURCE_ALLOCATION)
+        if (exists) return@LocalSalesPrepared cashRejected("cash.configure.safe", SalesRule.DUPLICATE_SOURCE_ALLOCATION)
         val state = LocalSafeState(LocalSalesScope.from(context.scope), request.custodyId, Revision(0), request.custodianId,
             request.label, Money(request.currency, 0))
         salesApplied(LocalSalesAction.SAFE_CONFIGURED, state.id, listOf(LocalSalesRevision(kind, state.id, state.revision)),
@@ -156,7 +157,7 @@ private suspend fun open(request: LocalCashRequestV1.Open, view: CommandReadView
             context.originalActorId, "cash.open", request.opening,
             setOf(cashResource(request.drawerId), cashResource(context.originalActorId),
                 orderResource(context.originalActorId), cashResource(request.sessionId), cashResource(request.openingSourceId))) { _, _ ->
-            salesUnavailable(LocalSalesUnavailable.SOURCE_REQUIRED)
+            cashUnavailable("cash.open", LocalSalesUnavailable.SOURCE_REQUIRED)
         }
     }
     val drawer = LocalSalesStorage.drawer(view, request.drawerId)
@@ -168,8 +169,8 @@ private suspend fun open(request: LocalCashRequestV1.Open, view: CommandReadView
     return LocalSalesPrepared(context, SecurityAction.CASH_OPEN, drawer.value.id, request.expectedDrawerRevision,
         custodian.value.id, "cash.open", request.opening,
         setOf(cashResource(drawer.value.id), cashResource(custodian.value.id), cashResource(request.sessionId), cashResource(request.openingSourceId))) { command, _ ->
-        if (exists) return@LocalSalesPrepared salesRejected(SalesRule.DUPLICATE_SOURCE_ALLOCATION)
-        if (drawer.value.currency != request.opening.currency) return@LocalSalesPrepared salesRejected(SalesRule.INVALID_AMOUNT)
+        if (exists) return@LocalSalesPrepared cashRejected("cash.open", SalesRule.DUPLICATE_SOURCE_ALLOCATION)
+        if (drawer.value.currency != request.opening.currency) return@LocalSalesPrepared cashRejected("cash.open", SalesRule.INVALID_AMOUNT)
         val assignments = CashAssignmentReadSet(context.scope, drawer.value.id, drawer.value.revision,
             drawer.value.activeSessionId, drawer.value.closingTransferId, custodian.value.id,
             custodian.value.revision, custodian.value.activeSessionId)
@@ -202,7 +203,7 @@ private suspend fun nonSale(request: LocalCashRequestV1.NonSale, view: CommandRe
         return LocalSalesPrepared(context, SecurityAction.CASH_MOVE, request.sessionId, request.expectedRevision,
             context.originalActorId, request.kind.reasonCode, request.amount,
             setOf(cashResource(request.sessionId), cashResource(request.sourceId))) { _, _ ->
-            salesUnavailable(LocalSalesUnavailable.SOURCE_REQUIRED)
+            cashUnavailable(request.kind.reasonCode, LocalSalesUnavailable.SOURCE_REQUIRED)
         }
     }
     val cut = LocalSalesStorage.cash(view, request.sessionId)
@@ -210,11 +211,11 @@ private suspend fun nonSale(request: LocalCashRequestV1.NonSale, view: CommandRe
     val exists = financialSourceAllocated(view, request.sourceId)
     return LocalSalesPrepared(context, SecurityAction.CASH_MOVE, request.sessionId, request.expectedRevision,
         cut.session.value.custodianId, request.kind.reasonCode, request.amount, cashResources(cut) + cashResource(request.sourceId)) { command, now ->
-        if (request.kind == NonSaleCashKind.INVENTORY_SETTLEMENT) return@LocalSalesPrepared salesUnavailable(LocalSalesUnavailable.SOURCE_REQUIRED)
-        if (exists) return@LocalSalesPrepared salesRejected(SalesRule.DUPLICATE_SOURCE_ALLOCATION)
+        if (request.kind == NonSaleCashKind.INVENTORY_SETTLEMENT) return@LocalSalesPrepared cashUnavailable(request.kind.reasonCode, LocalSalesUnavailable.SOURCE_REQUIRED)
+        if (exists) return@LocalSalesPrepared cashRejected(request.kind.reasonCode, SalesRule.DUPLICATE_SOURCE_ALLOCATION)
         val before = cut.session.value
         if (before.pendingAttemptIds.isNotEmpty() || before.pendingTransferIds.isNotEmpty() || before.reservedCashOut.minor != 0L) {
-            return@LocalSalesPrepared salesRejected(SalesRule.PAYMENT_UNRESOLVED)
+            return@LocalSalesPrepared cashRejected(request.kind.reasonCode, SalesRule.PAYMENT_UNRESOLVED)
         }
         val transition = CashSessions.recordNonSale(command, before, request.expectedRevision, request.sourceId, request.kind.domain,
             request.amount, request.evidence.domain(context.originalActorId), request.reason)
@@ -233,7 +234,7 @@ private suspend fun beginClosing(request: LocalCashRequestV1.BeginClosing, view:
     if (!localCashSessionSourcePresent(view, request.sessionId)) {
         return LocalSalesPrepared(context, SecurityAction.CASH_CLOSE, request.sessionId, request.expectedRevision,
             context.originalActorId, "cash.close.begin", resources = setOf(cashResource(request.sessionId))) { _, _ ->
-            salesUnavailable(LocalSalesUnavailable.SOURCE_REQUIRED)
+            cashUnavailable("cash.close.begin", LocalSalesUnavailable.SOURCE_REQUIRED)
         }
     }
     val cut = LocalSalesStorage.cash(view, request.sessionId)
@@ -243,8 +244,8 @@ private suspend fun beginClosing(request: LocalCashRequestV1.BeginClosing, view:
         cut.session.value.custodianId, "cash.close.begin", resources = cashResources(cut) +
             foodClosingResources(foodWork, cut.session.value.custodianId)) { command, _ ->
         // No food data/effect is published before the exact CASH_CLOSE authorization above.
-        if (foodWork == FoodClosingWork.CapacityRequired) return@LocalSalesPrepared salesUnavailable(LocalSalesUnavailable.CAPACITY_REQUIRED)
-        if (foodIds.isNotEmpty()) return@LocalSalesPrepared salesRejected(SalesRule.CLOSING_BLOCKED)
+        if (foodWork == FoodClosingWork.CapacityRequired) return@LocalSalesPrepared cashUnavailable("cash.close.begin", LocalSalesUnavailable.CAPACITY_REQUIRED)
+        if (foodIds.isNotEmpty()) return@LocalSalesPrepared cashRejected("cash.close.begin", SalesRule.CLOSING_BLOCKED)
         val transition = CashSessions.beginClosing(command, cut.session.value, request.expectedRevision, cut.work.value.readSet(), request.expectedWorkRevision)
         cashOnly(command, cut, transition, LocalSalesAction.CASH_CLOSING,
             listOf(SalesVersionCheck(SalesAggregate.CLOSING_WORK_INDEX, cut.work.value.id, cut.work.value.revision)))
@@ -255,14 +256,14 @@ private suspend fun cancelClosing(request: LocalCashRequestV1.CancelClosing, vie
     if (!localCashSessionSourcePresent(view, request.sessionId)) {
         return LocalSalesPrepared(context, SecurityAction.CASH_CLOSE, request.sessionId, request.expectedRevision,
             context.originalActorId, "cash.close.cancel", resources = setOf(cashResource(request.sessionId))) { _, _ ->
-            salesUnavailable(LocalSalesUnavailable.SOURCE_REQUIRED)
+            cashUnavailable("cash.close.cancel", LocalSalesUnavailable.SOURCE_REQUIRED)
         }
     }
     val cut = LocalSalesStorage.cash(view, request.sessionId)
     val count = LocalCashCountStorage.head(view, cut.session.value)
     return LocalSalesPrepared(context, SecurityAction.CASH_CLOSE, request.sessionId, request.expectedRevision,
         cut.session.value.custodianId, "cash.close.cancel", resources = cashResources(cut)) { command, _ ->
-        if (count?.transfer != null) return@LocalSalesPrepared salesRejected(SalesRule.CUSTODY_UNRESOLVED)
+        if (count?.transfer != null) return@LocalSalesPrepared cashRejected("cash.close.cancel", SalesRule.CUSTODY_UNRESOLVED)
         cashOnly(command, cut, CashSessions.cancelClosing(command, cut.session.value, request.expectedRevision), LocalSalesAction.CASH_CLOSING_CANCELLED)
     }
 }
@@ -273,7 +274,7 @@ private suspend fun submitClose(request: LocalCashRequestV1.SubmitClose, view: C
         return LocalSalesPrepared(context, SecurityAction.CASH_CLOSE, request.sessionId, request.expectedRevision,
             context.originalActorId, "cash.close.submit", request.counted,
             setOf(cashResource(request.sessionId)) + listOfNotNull(request.receivingCustodyId?.let(::cashResource))) { _, _ ->
-            salesUnavailable(LocalSalesUnavailable.SOURCE_REQUIRED)
+            cashUnavailable("cash.close.submit", LocalSalesUnavailable.SOURCE_REQUIRED)
         }
     }
     val cut = LocalSalesStorage.cash(view, request.sessionId)
@@ -291,15 +292,15 @@ private suspend fun submitClose(request: LocalCashRequestV1.SubmitClose, view: C
             listOfNotNull(safe?.value?.id?.let(::cashResource), safe?.value?.custodianId?.let(::cashResource))) { command, _ ->
         // Historical combined-close commands retain their bytes, not a way around a newly
         // recorded count or a delivery which must not be repeated under a second command.
-        if (count?.transfer != null) return@LocalSalesPrepared salesRejected(SalesRule.CUSTODY_UNRESOLVED)
+        if (count?.transfer != null) return@LocalSalesPrepared cashRejected("cash.close.submit", SalesRule.CUSTODY_UNRESOLVED)
         if (count != null)
-            return@LocalSalesPrepared salesRejected(SalesRule.REVISION_CONFLICT)
-        if (foodWork == FoodClosingWork.CapacityRequired) return@LocalSalesPrepared salesUnavailable(LocalSalesUnavailable.CAPACITY_REQUIRED)
-        if (foodIds.isNotEmpty()) return@LocalSalesPrepared salesRejected(SalesRule.CLOSING_BLOCKED)
-        if (transferExists) return@LocalSalesPrepared salesRejected(SalesRule.DUPLICATE_SOURCE_ALLOCATION)
-        if (cut.work.value.orderIds.isNotEmpty() || cut.work.value.returnIds.isNotEmpty()) return@LocalSalesPrepared salesRejected(SalesRule.CLOSING_BLOCKED)
+            return@LocalSalesPrepared cashRejected("cash.close.submit", SalesRule.REVISION_CONFLICT)
+        if (foodWork == FoodClosingWork.CapacityRequired) return@LocalSalesPrepared cashUnavailable("cash.close.submit", LocalSalesUnavailable.CAPACITY_REQUIRED)
+        if (foodIds.isNotEmpty()) return@LocalSalesPrepared cashRejected("cash.close.submit", SalesRule.CLOSING_BLOCKED)
+        if (transferExists) return@LocalSalesPrepared cashRejected("cash.close.submit", SalesRule.DUPLICATE_SOURCE_ALLOCATION)
+        if (cut.work.value.orderIds.isNotEmpty() || cut.work.value.returnIds.isNotEmpty()) return@LocalSalesPrepared cashRejected("cash.close.submit", SalesRule.CLOSING_BLOCKED)
         if (safe != null && (safe.value.revision != request.expectedSafeRevision || safe.value.received.currency != request.counted.currency ||
-                safe.value.custodianId == context.originalActorId)) return@LocalSalesPrepared salesRejected(SalesRule.CUSTODY_UNRESOLVED)
+                safe.value.custodianId == context.originalActorId)) return@LocalSalesPrepared cashRejected("cash.close.submit", SalesRule.CUSTODY_UNRESOLVED)
         val transition = CashSessions.submitClose(command, cut.session.value, request.expectedRevision, cut.assignments(),
             CountedCash(request.counted, request.countEvidence.domain(context.originalActorId)), request.retainedFloat,
             request.transferId, request.receivingCustodyId, request.varianceReason, request.deliveryEvidence?.domain(context.originalActorId))
@@ -333,7 +334,7 @@ private suspend fun review(request: LocalCashRequestV1.Review, view: CommandRead
     if (!localCashSessionSourcePresent(view, request.sessionId)) {
         return LocalSalesPrepared(context, SecurityAction.CASH_REVIEW, request.sessionId, request.expectedRevision,
             context.originalActorId, "cash.close.review", resources = setOf(cashResource(request.sessionId))) { _, _ ->
-            salesUnavailable(LocalSalesUnavailable.SOURCE_REQUIRED)
+            cashUnavailable("cash.close.review", LocalSalesUnavailable.SOURCE_REQUIRED)
         }
     }
     val cut = LocalSalesStorage.cash(view, request.sessionId)
@@ -349,7 +350,7 @@ private suspend fun dropToSafe(request: LocalCashRequestV1.DropToSafe, view: Com
         return LocalSalesPrepared(context, SecurityAction.CASH_TRANSFER, request.sessionId, request.expectedRevision,
             context.originalActorId, "cash.safe.send", request.amount,
             setOf(cashResource(request.sessionId), cashResource(request.receivingCustodyId), cashResource(request.transferId))) { _, _ ->
-            salesUnavailable(LocalSalesUnavailable.SOURCE_REQUIRED)
+            cashUnavailable("cash.safe.send", LocalSalesUnavailable.SOURCE_REQUIRED)
         }
     }
     val cut = LocalSalesStorage.cash(view, request.sessionId)
@@ -362,12 +363,12 @@ private suspend fun dropToSafe(request: LocalCashRequestV1.DropToSafe, view: Com
     return LocalSalesPrepared(context, SecurityAction.CASH_TRANSFER, request.sessionId, request.expectedRevision,
         cut.session.value.custodianId, "cash.safe.send", request.amount,
         cashResources(cut) + setOf(cashResource(safe.value.id), cashResource(safe.value.custodianId), cashResource(request.transferId))) { command, now ->
-        if (exists) return@LocalSalesPrepared salesRejected(SalesRule.DUPLICATE_SOURCE_ALLOCATION)
-        if (safe.value.revision != request.expectedSafeRevision) return@LocalSalesPrepared salesRejected(SalesRule.REVISION_CONFLICT)
+        if (exists) return@LocalSalesPrepared cashRejected("cash.safe.send", SalesRule.DUPLICATE_SOURCE_ALLOCATION)
+        if (safe.value.revision != request.expectedSafeRevision) return@LocalSalesPrepared cashRejected("cash.safe.send", SalesRule.REVISION_CONFLICT)
         if (safe.value.received.currency != request.amount.currency || safe.value.custodianId == context.originalActorId) {
-            return@LocalSalesPrepared salesRejected(SalesRule.CUSTODY_UNRESOLVED)
+            return@LocalSalesPrepared cashRejected("cash.safe.send", SalesRule.CUSTODY_UNRESOLVED)
         }
-        if (cut.session.value.pendingAttemptIds.isNotEmpty()) return@LocalSalesPrepared salesRejected(SalesRule.PAYMENT_UNRESOLVED)
+        if (cut.session.value.pendingAttemptIds.isNotEmpty()) return@LocalSalesPrepared cashRejected("cash.safe.send", SalesRule.PAYMENT_UNRESOLVED)
         val transition = CashSessions.dropToSafe(command, cut.session.value, request.expectedRevision, request.transferId,
             request.receivingCustodyId, request.amount, request.evidence.domain(context.originalActorId))
         val after = transition.value.session
@@ -389,7 +390,7 @@ private suspend fun receiveSafe(request: LocalCashRequestV1.ReceiveSafe, view: C
     if (!localTransferSourcePresent(view, request.transferId)) {
         return LocalSalesPrepared(context, SecurityAction.CASH_RECEIVE, request.transferId, request.expectedTransferRevision,
             context.originalActorId, "cash.safe.receive", resources = setOf(cashResource(request.transferId))) { _, _ ->
-            salesUnavailable(LocalSalesUnavailable.SOURCE_REQUIRED)
+            cashUnavailable("cash.safe.receive", LocalSalesUnavailable.SOURCE_REQUIRED)
         }
     }
     val transfer = LocalSalesStorage.transfer(view, request.transferId)
@@ -403,9 +404,9 @@ private suspend fun receiveSafe(request: LocalCashRequestV1.ReceiveSafe, view: C
     return LocalSalesPrepared(context, SecurityAction.CASH_RECEIVE, request.transferId, request.expectedTransferRevision,
         safe.value.custodianId, "cash.safe.receive", transfer.value.amount,
         cashResources(cut) + setOf(cashResource(safe.value.id), cashResource(safe.value.custodianId), cashResource(request.transferId))) { command, _ ->
-        if (exists) return@LocalSalesPrepared salesRejected(SalesRule.DUPLICATE_SOURCE_ALLOCATION)
-        if (safe.value.revision != request.expectedSafeRevision) return@LocalSalesPrepared salesRejected(SalesRule.REVISION_CONFLICT)
-        if (safe.value.received.currency != transfer.value.amount.currency) return@LocalSalesPrepared salesRejected(SalesRule.INVALID_AMOUNT)
+        if (exists) return@LocalSalesPrepared cashRejected("cash.safe.receive", SalesRule.DUPLICATE_SOURCE_ALLOCATION)
+        if (safe.value.revision != request.expectedSafeRevision) return@LocalSalesPrepared cashRejected("cash.safe.receive", SalesRule.REVISION_CONFLICT)
+        if (safe.value.received.currency != transfer.value.amount.currency) return@LocalSalesPrepared cashRejected("cash.safe.receive", SalesRule.INVALID_AMOUNT)
         val evidence = request.evidence.domain(context.originalActorId)
         val transition = CashSessions.receiveSafeTransfer(command, transfer.value, request.expectedTransferRevision,
             cut.session.value, request.expectedSessionRevision, safe.value.readSet(), evidence,
@@ -459,4 +460,22 @@ internal suspend fun claimed(view: CommandReadView, keys: List<ClaimKey>): Boole
     var any = false
     for (key in keys) if (view.claim(key) != null) any = true
     return any
+}
+
+internal fun cashRejected(operation: String, rule: SalesRule): ProposedOutcome {
+    PosDiag.warn(
+        component = "sales.cash",
+        event = "cash_command_rejected",
+        fields = mapOf("operation" to operation, "outcome" to "REJECTED", "reason" to rule.name),
+    )
+    return salesRejected(rule)
+}
+
+internal fun cashUnavailable(operation: String, reason: LocalSalesUnavailable): ProposedOutcome {
+    PosDiag.warn(
+        component = "sales.cash",
+        event = "cash_command_rejected",
+        fields = mapOf("operation" to operation, "outcome" to "UNAVAILABLE", "reason" to reason.name),
+    )
+    return salesUnavailable(reason)
 }

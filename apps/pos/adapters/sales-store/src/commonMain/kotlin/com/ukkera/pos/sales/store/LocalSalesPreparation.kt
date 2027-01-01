@@ -4,6 +4,7 @@ import com.ukkera.pos.database.CommandContext
 import com.ukkera.pos.database.PreparedMutation
 import com.ukkera.pos.database.PreparedMutationAdmissionRestriction
 import com.ukkera.pos.database.ProposedOutcome
+import com.ukkera.pos.diagnostics.PosDiag
 import com.ukkera.pos.recovery.RecoveryResourceKey
 import com.ukkera.pos.recovery.RecoveryResourceKind
 import com.ukkera.pos.sales.SalesCommand
@@ -48,6 +49,13 @@ internal class LocalSalesPrepared(
         return try {
             proposal(command, recordedAt)
         } catch (violation: SalesRuleViolation) {
+            if (reason.startsWith("cash.")) {
+                PosDiag.warn(
+                    component = "sales.cash",
+                    event = "cash_command_rejected",
+                    fields = mapOf("operation" to reason, "outcome" to "REJECTED", "reason" to violation.rule.name),
+                )
+            }
             salesRejected(violation.rule)
         } catch (unavailable: LocalSalesQuoteUnavailable) {
             salesUnavailable(when (unavailable.reason) {

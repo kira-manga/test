@@ -71,6 +71,12 @@ internal interface ClientJournalNative {
     fun keyExists(name: String): Boolean
     fun createKey(name: String, protection: SelfOwnedKeyProtectionV1)
     fun deleteKey(name: String)
+    /**
+     * Atomically replaces [oldName] with [newName] when the platform stores anti-rollback heads
+     * in a single atomic file (returning true to eliminate redundant create+delete double commit).
+     * Platforms with key-per-entry stores keep the default false and use 2-phase createKey/deleteKey.
+     */
+    fun replaceHeadKey(oldName: String, newName: String, protection: SelfOwnedKeyProtectionV1): Boolean = false
     /** Inspects one key's policy; returns an opaque security observation compared by equality. */
     fun inspectKey(name: String, protection: SelfOwnedKeyProtectionV1): Any
     fun encrypt(name: String, aad: ByteArray, plaintext: ByteArray): Pair<ByteArray, ByteArray>
@@ -130,8 +136,13 @@ internal class ClientJournalHead(private val native: ClientJournalNative, privat
         check(retained == listOf(old) && previousDigest != nextDigest)
         val next = head(Math.addExact(old.sequence, 1), nextDigest)
         headsVerifiedInTask = false
-        native.requireActive(); native.createKey(next.alias, protection)
-        val expected = listOf(old, next)
+        native.requireActive()
+        val expected = if (native.replaceHeadKey(old.alias, next.alias, protection)) {
+            listOf(next)
+        } else {
+            native.createKey(next.alias, protection)
+            listOf(old, next)
+        }
         check(readHeads() == expected); retained = expected
         if (insideOwnedTask) headsVerifiedInTask = true
     }
@@ -257,22 +268,22 @@ internal abstract class ClientJournalFileCore(
 
     fun openNative(enroll: Boolean, recoverWrites: Boolean, onSettledNamespace: (() -> Unit)? = null) {
         check(phase == Phase.NEW)
-        known(!enroll || !recoverWrites)
-        known(binding.isCurrent() && (!enroll || binding.permitsEnrollment()))
+        known(!enroll || !recoverWrites, "open_enroll_recover_conflict")
+        known(binding.isCurrent() && (!enroll || binding.permitsEnrollment()), "open_binding_not_current")
         phase = Phase.OPENING
         head = ClientJournalHead(native, "${binding.headAliasNamespace}${journalId.value}/${keyId.value}/", protection)
         native.openCustody(binding.rootName, journalId, intents, enroll, enrollChecks = {
-            known(binding.permitsEnrollment())
+            known(binding.permitsEnrollment(), "enroll_not_permitted")
             // The original fixed key alias is the once-only native enrollment intent, created BEFORE
             // filesystem creation. A partial/unknown intent is never replaced.
-            known(!native.keyExists(alias))
-            known(native.keyNames("${binding.keyAliasNamespace}${journalId.value}/").isEmpty())
+            known(!native.keyExists(alias), "enroll_key_exists")
+            known(native.keyNames("${binding.keyAliasNamespace}${journalId.value}/").isEmpty(), "enroll_key_namespace_nonempty")
             requireNotNull(head).requireAbsent()
         }, createDataKey = { native.createKey(alias, protection) })
         val hasWriteAhead = !enroll && native.exists(ClientJournalWriteCodecV1.FILE_NAME)
         val hasTemporary = !enroll && native.exists(TEMPORARY)
         if (!enroll) {
-            known((!hasWriteAhead && !hasTemporary) || (recoverWrites && hasWriteAhead))
+            known((!hasWriteAhead && !hasTemporary) || (recoverWrites && hasWriteAhead), "open_pending_write_unrecovered")
             checkNames(pending = hasTemporary, writeAhead = hasWriteAhead)
         }
         native.acquireLock(enroll)
@@ -302,7 +313,7 @@ internal abstract class ClientJournalFileCore(
     }
 
     fun admitNativeHead(enroll: Boolean) {
-        known(!headAdmitted)
+        known(!headAdmitted, "head_already_admitted")
         val digest = completeDigest()
         when {
             enroll -> requireNotNull(head).enroll(digest)
@@ -319,16 +330,16 @@ internal abstract class ClientJournalFileCore(
      * and uncertain close are fenced by this same retained work owner.
      */
     protected fun attachAdmittedOwner(owner: ClientJournalPhysicalOwner) {
-        known(phase == Phase.OPEN && headAdmitted)
+        known(phase == Phase.OPEN && headAdmitted, "attach_not_open")
         work.attachSuccessfulOwner(owner)
-        known(work.isCurrentOwner(owner))
+        known(work.isCurrentOwner(owner), "attach_owner_not_current")
     }
 
     /** Sequence-zero complete head: the FIRST journal never held work. */
     protected fun requireInitialHead() = requireNotNull(head).requireInitial(completeDigest())
 
     private fun createInitialManifest() {
-        known(binding.permitsEnrollment() && !native.exists(MANIFEST))
+        known(binding.permitsEnrollment() && !native.exists(MANIFEST), "init_manifest_conflict")
         initialManifest().useWiped { plain ->
             // No witness exists yet: inspect (not witness-check) the newly created original key.
             encrypt(plain, "manifest", checked = false).useWiped { native.writeNewFile(MANIFEST, it, maximumManifest + ENVELOPE_BYTES) }
@@ -503,11 +514,11 @@ internal abstract class ClientJournalFileCore(
     }
 
     fun readManifest(maximumBytes: Int): ByteArray {
-        known(maximumBytes == maximumManifest)
+        known(maximumBytes == maximumManifest, "manifest_max_mismatch")
         native.assertBase()
         val snapshot = native.readSnapshot(MANIFEST, false, maximumBytes + ENVELOPE_BYTES)
         try {
-            known(snapshot.mark == manifestStamp)
+            known(snapshot.mark == manifestStamp, "manifest_stamp_mismatch")
             checkedKey()
             val plain = decrypt(snapshot.bytes, "manifest", maximumBytes)
             try { native.assertBase(); checkedKey(); return plain }
@@ -516,7 +527,7 @@ internal abstract class ClientJournalFileCore(
     }
 
     fun replaceManifest(plaintext: ByteArray, maximumBytes: Int) {
-        known(maximumBytes == maximumManifest && plaintext.size in 1..maximumBytes)
+        known(maximumBytes == maximumManifest && plaintext.size in 1..maximumBytes, "manifest_replace_bounds")
         assertContinuity()
         encrypt(plaintext, "manifest").useWiped { encrypted -> writeForced(MANIFEST, null, encrypted) }
         assertContinuity()
@@ -543,7 +554,7 @@ internal abstract class ClientJournalFileCore(
         prunedSegmentFloor: Long = 0L,
         prunedHeadDigest: String? = null,
     ): ArchiveInventorySummary {
-        known(intents && prunedSegmentFloor >= 0L)
+        known(intents && prunedSegmentFloor >= 0L, "archive_inv_precondition")
         native.assertBase()
         checkedKey()
         val previous = archiveStamps
@@ -552,12 +563,12 @@ internal abstract class ClientJournalFileCore(
         val looseIds = HashSet<OperationId>()
         val segments = ArrayList<Triple<Long, String, ClientJournalMark>>()
         native.archiveNames { name ->
-            known(name !in observed && observed.size < CLIENT_JOURNAL_MAX_ARCHIVES_V1)
+            known(name !in observed && observed.size < CLIENT_JOURNAL_MAX_ARCHIVES_V1, "archive_inv_bounds")
             val segIndex = ClientArchiveSegmentCodecV2.parseSegmentIndex(name)
             if (segIndex != null) {
                 val snapshot = native.readSnapshot(name, true, MAX_SEGMENT_ENVELOPE_BYTES)
                 try {
-                    if (previous != null) known(previous[name] == snapshot.mark)
+                    if (previous != null) known(previous[name] == snapshot.mark, "archive_seg_stamp")
                     observed[name] = snapshot.mark
                     segments += Triple(segIndex, name, snapshot.mark)
                 } finally { snapshot.clear() }
@@ -565,29 +576,29 @@ internal abstract class ClientJournalFileCore(
                 val id = archiveId(name)
                 val snapshot = native.readSnapshot(name, true, MAX_CLIENT_ENTRY_BYTES + ENVELOPE_BYTES)
                 try {
-                    if (previous != null) known(previous[name] == snapshot.mark)
+                    if (previous != null) known(previous[name] == snapshot.mark, "archive_loose_stamp")
                     decrypt(snapshot.bytes, "archive/" + id.value, MAX_CLIENT_ENTRY_BYTES).useWiped { visitLoose(id, it) }
                     observed[name] = snapshot.mark
-                    known(looseIds.add(id))
+                    known(looseIds.add(id), "archive_loose_dup")
                 } finally { snapshot.clear() }
             }
         }
-        if (previous != null) known(previous.keys == observed.keys)
+        if (previous != null) known(previous.keys == observed.keys, "archive_keys_changed")
         segments.sortBy { it.first }
         val newSealedIndex = HashMap<OperationId, String>(segments.size * ClientArchiveSegmentCodecV2.SEGMENT_TRIGGER_COUNT)
         var expectedPrevDigest: String? = prunedHeadDigest
         for (i in segments.indices) {
             val (segIndex, segName, segMark) = segments[i]
-            known(segIndex == prunedSegmentFloor + (i + 1).toLong())
+            known(segIndex == prunedSegmentFloor + (i + 1).toLong(), "archive_seg_sequence")
             val snapshot = native.readSnapshot(segName, true, MAX_SEGMENT_ENVELOPE_BYTES)
             try {
-                known(snapshot.mark == segMark)
+                known(snapshot.mark == segMark, "archive_seg_recheck_stamp")
                 decrypt(snapshot.bytes, "archive-segment/" + segName, ClientArchiveSegmentCodecV2.MAX_SEGMENT_PLAIN_BYTES).useWiped { plain ->
                     val parsed = ClientArchiveSegmentCodecV2.readIndex(plain, expectedSegmentIndex = segIndex)
-                    known(parsed.previousSegmentDigest == expectedPrevDigest)
+                    known(parsed.previousSegmentDigest == expectedPrevDigest, "archive_seg_chain")
                     for (opId in parsed.operationIds) {
-                        known(opId !in looseIds)
-                        known(newSealedIndex.put(opId, segName) == null)
+                        known(opId !in looseIds, "archive_seg_loose_dup")
+                        known(newSealedIndex.put(opId, segName) == null, "archive_seg_op_dup")
                         onSealedOperation(opId)
                     }
                     onSealedSegment?.invoke(segName, plain)
@@ -682,26 +693,26 @@ internal abstract class ClientJournalFileCore(
     internal fun invalidateVerifiedArchiveCensus() { intentArchiveCensus = null }
 
     internal fun hasArchive(operationId: OperationId): Boolean {
-        known(intents)
+        known(intents, "not_intent_journal")
         val expected = requireNotNull(archiveStamps)
         if (archiveName(operationId) in expected) return true
         return sealedArchiveIndex?.containsKey(operationId) == true
     }
 
     internal fun archiveCount(): Long {
-        known(intents)
+        known(intents, "not_intent_journal")
         val expected = requireNotNull(archiveStamps)
         val sealedCount = sealedArchiveIndex?.size?.toLong() ?: 0L
         return Math.addExact((expected.size - sealedSegmentFileCount).toLong(), sealedCount)
     }
 
     internal fun archiveFileCount(): Int {
-        known(intents)
+        known(intents, "not_intent_journal")
         return requireNotNull(archiveStamps).size
     }
 
     internal fun looseArchiveOperationIds(): List<OperationId> {
-        known(intents)
+        known(intents, "not_intent_journal")
         val expected = requireNotNull(archiveStamps)
         val out = ArrayList<OperationId>(expected.size - sealedSegmentFileCount)
         for (name in expected.keys) {
@@ -713,13 +724,13 @@ internal abstract class ClientJournalFileCore(
     }
 
     internal fun readLooseArchiveIfPresent(operationId: OperationId, decode: (ByteArray) -> Unit): Boolean {
-        known(intents)
+        known(intents, "not_intent_journal")
         val name = archiveName(operationId)
         val expectedMark = requireNotNull(archiveStamps)[name] ?: return false
         native.assertBase()
         val snapshot = native.readSnapshot(name, true, MAX_CLIENT_ENTRY_BYTES + ENVELOPE_BYTES)
         try {
-            known(snapshot.mark == expectedMark)
+            known(snapshot.mark == expectedMark, "loose_archive_stamp")
             checkedKey()
             decrypt(snapshot.bytes, "archive/" + operationId.value, MAX_CLIENT_ENTRY_BYTES).useWiped(decode)
         } finally { snapshot.clear() }
@@ -728,21 +739,21 @@ internal abstract class ClientJournalFileCore(
     }
 
     internal fun readArchiveIfPresent(operationId: OperationId, decode: (ByteArray) -> Unit): Boolean {
-        known(intents)
+        known(intents, "not_intent_journal")
         if (readLooseArchiveIfPresent(operationId, decode)) return true
         val segName = sealedArchiveIndex?.get(operationId) ?: return false
-        val expectedMark = requireNotNull(archiveStamps)[segName] ?: error("client.journal.unavailable")
+        val expectedMark = requireNotNull(archiveStamps)[segName] ?: error("client.journal.unavailable:sealed_seg_missing")
         native.assertBase()
         val snapshot = native.readSnapshot(segName, true, MAX_SEGMENT_ENVELOPE_BYTES)
         try {
-            known(snapshot.mark == expectedMark)
+            known(snapshot.mark == expectedMark, "sealed_seg_stamp")
             checkedKey()
             decrypt(snapshot.bytes, "archive-segment/" + segName, ClientArchiveSegmentCodecV2.MAX_SEGMENT_PLAIN_BYTES).useWiped { plain ->
                 val extracted = ClientArchiveSegmentCodecV2.extractEntry(
                     plain,
                     operationId,
                     ClientArchiveSegmentCodecV2.parseSegmentIndex(segName),
-                ) ?: error("client.journal.unavailable")
+                ) ?: error("client.journal.unavailable:sealed_entry_missing")
                 extracted.useWiped(decode)
             }
         } finally { snapshot.clear() }
@@ -754,12 +765,12 @@ internal abstract class ClientJournalFileCore(
         segmentName: String,
         visit: (segmentDigestHex: String, plaintext: ByteArray, ciphertextByteCount: Long) -> Unit,
     ) {
-        known(intents && ClientArchiveSegmentCodecV2.isSegmentName(segmentName))
-        val expectedMark = requireNotNull(archiveStamps)[segmentName] ?: error("client.journal.unavailable")
+        known(intents && ClientArchiveSegmentCodecV2.isSegmentName(segmentName), "inspect_seg_name")
+        val expectedMark = requireNotNull(archiveStamps)[segmentName] ?: error("client.journal.unavailable:inspect_seg_missing")
         native.assertBase()
         val snapshot = native.readSnapshot(segmentName, true, MAX_SEGMENT_ENVELOPE_BYTES)
         try {
-            known(snapshot.mark == expectedMark)
+            known(snapshot.mark == expectedMark, "inspect_seg_stamp")
             val byteCount = snapshot.bytes.size.toLong()
             checkedKey()
             decrypt(snapshot.bytes, "archive-segment/" + segmentName, ClientArchiveSegmentCodecV2.MAX_SEGMENT_PLAIN_BYTES).useWiped { plain ->
@@ -774,19 +785,19 @@ internal abstract class ClientJournalFileCore(
         prunedOperationIds: List<OperationId>,
         buildNextManifestPlaintext: () -> ByteArray,
     ) {
-        known(intents && prunedSegmentNames.size in 1..ClientJournalWriteCodecV1.MAX_PRUNE_SEGMENTS)
+        known(intents && prunedSegmentNames.size in 1..ClientJournalWriteCodecV1.MAX_PRUNE_SEGMENTS, "prune_args")
         val sortedNames = prunedSegmentNames.sorted()
-        known(sortedNames.distinct().size == sortedNames.size)
+        known(sortedNames.distinct().size == sortedNames.size, "prune_dup_names")
         assertContinuity()
-        known(headAdmitted)
+        known(headAdmitted, "prune_head_unadmitted")
         val retained = requireNotNull(archiveStamps)
-        known(sortedNames.all { ClientArchiveSegmentCodecV2.isSegmentName(it) && it in retained })
+        known(sortedNames.all { ClientArchiveSegmentCodecV2.isSegmentName(it) && it in retained }, "prune_missing_seg")
         val removedSet = sortedNames.toHashSet()
         intentArchiveCensus = null
         val beforeDigest = completeDigest()
         val sequence = requireNotNull(head).settledSequence(beforeDigest)
         val encryptedManifest = buildNextManifestPlaintext().useWiped { plain ->
-            known(plain.size in 1..maximumManifest)
+            known(plain.size in 1..maximumManifest, "prune_manifest_bounds")
             encrypt(plain, "manifest")
         }
         try {
@@ -812,7 +823,7 @@ internal abstract class ClientJournalFileCore(
                     native.writeNewFile(ClientJournalWriteCodecV1.FILE_NAME, encoded, maximumWriteAhead)
                 }
                 native.assertBase(); checkNames(writeAhead = true); requireWriteAhead(ahead)
-                known(completeDigest() == beforeDigest)
+                known(completeDigest() == beforeDigest, "prune_pre_digest")
                 taskMutatedNative = true
                 checkedKey()
                 requireNotNull(head).prepare(sequence, beforeDigest, write.nextDigest)
@@ -825,11 +836,11 @@ internal abstract class ClientJournalFileCore(
     }
 
     fun appendArchive(operationId: OperationId, plaintext: ByteArray) {
-        known(intents && plaintext.size in 1..MAX_CLIENT_ENTRY_BYTES)
+        known(intents && plaintext.size in 1..MAX_CLIENT_ENTRY_BYTES, "append_archive_bounds")
         val name = archiveName(operationId)
         assertContinuity()
         val retained = requireNotNull(archiveStamps)
-        known(name !in retained && sealedArchiveIndex?.containsKey(operationId) != true && retained.size < CLIENT_JOURNAL_MAX_ARCHIVES_V1)
+        known(name !in retained && sealedArchiveIndex?.containsKey(operationId) != true && retained.size < CLIENT_JOURNAL_MAX_ARCHIVES_V1, "append_archive_conflict")
         intentArchiveCensus = null
         encrypt(plaintext, "archive/" + operationId.value).useWiped { encrypted -> writeForced(name, operationId, encrypted) }
         assertContinuity()
@@ -841,15 +852,15 @@ internal abstract class ClientJournalFileCore(
         segmentPlaintext: ByteArray,
         buildNextManifestPlaintext: (segmentCiphertextDigest: String) -> ByteArray,
     ): String {
-        known(intents && ClientArchiveSegmentCodecV2.isSegmentName(segmentName))
-        known(compactedOperationIds.size in 1..ClientArchiveSegmentCodecV2.SEGMENT_TRIGGER_COUNT)
-        known(segmentPlaintext.size in 1..ClientArchiveSegmentCodecV2.MAX_SEGMENT_PLAIN_BYTES)
+        known(intents && ClientArchiveSegmentCodecV2.isSegmentName(segmentName), "compact_seg_name")
+        known(compactedOperationIds.size in 1..ClientArchiveSegmentCodecV2.SEGMENT_TRIGGER_COUNT, "compact_op_count")
+        known(segmentPlaintext.size in 1..ClientArchiveSegmentCodecV2.MAX_SEGMENT_PLAIN_BYTES, "compact_plain_bounds")
         assertContinuity()
-        known(headAdmitted)
+        known(headAdmitted, "compact_head_unadmitted")
         val retained = requireNotNull(archiveStamps)
-        known(segmentName !in retained && retained.size <= CLIENT_JOURNAL_MAX_ARCHIVES_V1)
+        known(segmentName !in retained && retained.size <= CLIENT_JOURNAL_MAX_ARCHIVES_V1, "compact_seg_exists")
         val compactedNames = compactedOperationIds.map(::archiveName).sorted()
-        known(compactedNames.size == compactedOperationIds.size && compactedNames.all { it in retained })
+        known(compactedNames.size == compactedOperationIds.size && compactedNames.all { it in retained }, "compact_missing_loose")
         val compactedNameSet = compactedNames.toHashSet()
         intentArchiveCensus = null
         val beforeDigest = completeDigest()
@@ -860,7 +871,7 @@ internal abstract class ClientJournalFileCore(
             val segmentDigest = digest(segmentCiphertext).useWiped(::encodeHex)
             val nextManifestBytes = buildNextManifestPlaintext(segmentDigest)
             val encryptedManifest = nextManifestBytes.useWiped { plain ->
-                known(plain.size in 1..maximumManifest)
+                known(plain.size in 1..maximumManifest, "compact_manifest_bounds")
                 encrypt(plain, "manifest")
             }
             manifestCiphertext = encryptedManifest
@@ -889,7 +900,7 @@ internal abstract class ClientJournalFileCore(
                     native.writeNewFile(ClientJournalWriteCodecV1.FILE_NAME, encoded, maximumWriteAhead)
                 }
                 native.assertBase(); checkNames(writeAhead = true); requireWriteAhead(ahead)
-                known(completeDigest() == beforeDigest)
+                known(completeDigest() == beforeDigest, "compact_pre_digest")
                 taskMutatedNative = true
                 checkedKey()
                 requireNotNull(head).prepare(sequence, beforeDigest, write.nextDigest)
@@ -906,7 +917,7 @@ internal abstract class ClientJournalFileCore(
     fun assertContinuity() {
         native.assertBase(); checkNames()
         val current = native.readSnapshot(MANIFEST, false, maximumManifest + ENVELOPE_BYTES)
-        try { known(current.mark == manifestStamp) } finally { current.clear() }
+        try { known(current.mark == manifestStamp, "continuity_manifest_stamp") } finally { current.clear() }
         if (intents) checkArchiveMarks()
         checkedKey()
         if (headAdmitted) requireNotNull(head).requireCurrent(completeDigest())
@@ -918,16 +929,16 @@ internal abstract class ClientJournalFileCore(
         if (intents) allowed.add(ARCHIVE)
         if (pending) allowed.add(TEMPORARY)
         if (writeAhead) allowed.add(ClientJournalWriteCodecV1.FILE_NAME)
-        known(native.journalNames() == allowed)
+        known(native.journalNames() == allowed, "journal_names_mismatch")
     }
 
     private fun checkArchiveNamesMatchExpected(expected: Map<String, ClientJournalMark>) {
         val seen = HashSet<String>(expected.size * 2 + 1)
         native.archiveNames { name ->
             validateArchiveFileName(name)
-            known(name in expected && seen.size < CLIENT_JOURNAL_MAX_ARCHIVES_V1 && seen.add(name))
+            known(name in expected && seen.size < CLIENT_JOURNAL_MAX_ARCHIVES_V1 && seen.add(name), "archive_name_unexpected")
         }
-        known(seen.size == expected.size)
+        known(seen.size == expected.size, "archive_count_mismatch")
     }
 
     private fun checkArchiveMarks() {
@@ -945,23 +956,23 @@ internal abstract class ClientJournalFileCore(
         val found = mutableSetOf<String>()
         native.archiveNames { name ->
             val maxBytes = validateArchiveFileName(name)
-            known(found.size < CLIENT_JOURNAL_MAX_ARCHIVES_V1 && found.add(name))
+            known(found.size < CLIENT_JOURNAL_MAX_ARCHIVES_V1 && found.add(name), "archive_mark_bounds")
             val actual = native.readSnapshot(name, true, maxBytes)
-            try { known(expected[name] == actual.mark) } finally { actual.clear() }
+            try { known(expected[name] == actual.mark, "archive_mark_mismatch") } finally { actual.clear() }
         }
-        known(found == expected.keys)
+        known(found == expected.keys, "archive_set_mismatch")
         val dirAfter = native.archiveDirectoryState()
         if (dirBefore != null && dirBefore == dirAfter) verifiedArchiveDirState = dirAfter
     }
 
     private fun writeForced(name: String, archiveId: OperationId?, bytes: ByteArray) {
         val maximum = if (archiveId != null) MAX_CLIENT_ENTRY_BYTES + ENVELOPE_BYTES else maximumManifest + ENVELOPE_BYTES
-        known(bytes.size in 1..maximum)
+        known(bytes.size in 1..maximum, "write_forced_bounds")
         assertContinuity()
-        known(headAdmitted)
+        known(headAdmitted, "write_head_unadmitted")
         val beforeDigest = completeDigest()
         val sequence = requireNotNull(head).settledSequence(beforeDigest)
-        known(name == (archiveId?.let(::archiveName) ?: MANIFEST))
+        known(name == (archiveId?.let(::archiveName) ?: MANIFEST), "write_target_name")
         val write = ClientJournalWrite.Single(sequence, beforeDigest, projectedDigest(archiveId, bytes), archiveId, bytes.copyOf())
         try {
             val ahead = ClientJournalWriteCodecV1.encode(write, maximum).useWiped { encoded ->
@@ -969,7 +980,7 @@ internal abstract class ClientJournalFileCore(
             }
             // Recheck the entire old cut and exact write-ahead bytes BEFORE advancing native authority.
             native.assertBase(); checkNames(writeAhead = true); requireWriteAhead(ahead)
-            known(capturePreparedCut(write) == beforeDigest)
+            known(capturePreparedCut(write) == beforeDigest, "write_pre_digest")
             taskMutatedNative = true
             checkedKey()
             requireNotNull(head).prepare(sequence, beforeDigest, write.nextDigest)
@@ -986,7 +997,7 @@ internal abstract class ClientJournalFileCore(
 
     /** Only the explicit recovery action reaches this; ordinary opening never changes files. */
     private fun recoverPreparedWrite() {
-        known(!headAdmitted && !recoveredWriteHead)
+        known(!headAdmitted && !recoveredWriteHead, "recover_state_invalid")
         val ahead = native.readSnapshot(ClientJournalWriteCodecV1.FILE_NAME, false, maximumWriteAhead)
         try {
             val write = ClientJournalWriteCodecV1.decode(
@@ -1002,12 +1013,12 @@ internal abstract class ClientJournalFileCore(
                         finishPreparedWrite(write, ahead.mark)
                     }
                     is ClientJournalWrite.Compact -> {
-                        known(intents)
+                        known(intents, "recover_compact_not_intent")
                         requireNotNull(head).recoverPrepared(write.previousSequence, write.previousDigest, write.nextDigest)
                         finishPreparedCompaction(write, ahead.mark)
                     }
                     is ClientJournalWrite.Prune -> {
-                        known(intents)
+                        known(intents, "recover_prune_not_intent")
                         requireNotNull(head).recoverPrepared(write.previousSequence, write.previousDigest, write.nextDigest)
                         finishPreparedPrune(write, ahead.mark, prunedOperationIds = null)
                     }
@@ -1019,19 +1030,19 @@ internal abstract class ClientJournalFileCore(
 
     private fun writeMaximum(write: ClientJournalWrite.Single): Int {
         val maximum = if (write.archiveId == null) maximumManifest + ENVELOPE_BYTES else {
-            known(intents); archiveName(write.archiveId); MAX_CLIENT_ENTRY_BYTES + ENVELOPE_BYTES
+            known(intents, "write_max_not_intent"); archiveName(write.archiveId); MAX_CLIENT_ENTRY_BYTES + ENVELOPE_BYTES
         }
-        known(write.ciphertext.size in (ENVELOPE_BYTES + 1)..maximum)
+        known(write.ciphertext.size in (ENVELOPE_BYTES + 1)..maximum, "write_cipher_bounds")
         return maximum
     }
 
     private fun projectedDigest(archiveId: OperationId?, ciphertext: ByteArray): String {
         val next = digest(ciphertext).useWiped(::encodeHex)
         if (archiveId == null) return completeDigest(manifestDigest = next)
-        known(intents)
+        known(intents, "project_not_intent")
         val stamps = requireNotNull(archiveStamps)
         val name = archiveName(archiveId)
-        known(name !in stamps && stamps.size < CLIENT_JOURNAL_MAX_ARCHIVES_V1)
+        known(name !in stamps && stamps.size < CLIENT_JOURNAL_MAX_ARCHIVES_V1, "project_archive_conflict")
         return completeDigestWithArchiveDelta(
             manifestDigest = requireNotNull(manifestStamp).digest,
             addedName = name,
@@ -1041,7 +1052,7 @@ internal abstract class ClientJournalFileCore(
 
     private fun requireWriteAhead(expected: ClientJournalMark) {
         val actual = native.readSnapshot(ClientJournalWriteCodecV1.FILE_NAME, false, maximumWriteAhead)
-        try { known(actual.mark == expected) } finally { actual.clear() }
+        try { known(actual.mark == expected, "wal_stamp_mismatch") } finally { actual.clear() }
     }
 
     /** Census every file; the only accepted two-link entry is the exact archive/temporary pair. */
@@ -1052,7 +1063,7 @@ internal abstract class ClientJournalFileCore(
         val previousManifest = requireNotNull(manifestStamp)
         val manifest = native.readSnapshot(MANIFEST, false, maximumManifest + ENVELOPE_BYTES)
         try {
-            if (write.archiveId != null || manifest.mark.digest == previousManifest.digest) known(manifest.mark == previousManifest)
+            if (write.archiveId != null || manifest.mark.digest == previousManifest.digest) known(manifest.mark == previousManifest, "cut_manifest_stamp")
             if (manifest.mark != previousManifest) cachedCompleteDigest = null
             manifestStamp = manifest.mark
         } finally { manifest.clear() }
@@ -1075,9 +1086,9 @@ internal abstract class ClientJournalFileCore(
                             val seen = HashSet<String>(previous.size * 2 + 2)
                             native.archiveNames { name ->
                                 validateArchiveFileName(name)
-                                known((name in previous || name == target) && seen.size < CLIENT_JOURNAL_MAX_ARCHIVES_V1 && seen.add(name))
+                                known((name in previous || name == target) && seen.size < CLIENT_JOURNAL_MAX_ARCHIVES_V1 && seen.add(name), "cut_fast_archive_name")
                             }
-                            known(target in seen && seen.size == previous.size + 1)
+                            known(target in seen && seen.size == previous.size + 1, "cut_fast_archive_count")
                             val dirAfter = native.archiveDirectoryState()
                             previous[target] = targetActual.mark
                             clearArchiveDigestCache()
@@ -1095,17 +1106,17 @@ internal abstract class ClientJournalFileCore(
                 var segCount = 0
                 native.archiveNames { name ->
                     val maxBytes = validateArchiveFileName(name)
-                    known(observed.size < CLIENT_JOURNAL_MAX_ARCHIVES_V1 && name !in observed)
+                    known(observed.size < CLIENT_JOURNAL_MAX_ARCHIVES_V1 && name !in observed, "cut_archive_bounds")
                     val linked = native.archiveHasTwoLinks(name)
-                    if (linked) known(hasTemporary && target == name && native.archiveLinkedWithTemporary(name))
+                    if (linked) known(hasTemporary && target == name && native.archiveLinkedWithTemporary(name), "cut_archive_link")
                     val actual = native.readSnapshot(name, true, maxBytes, allowTwoLinks = linked)
                     try {
-                        if (previous != null && name != target) known(previous[name] == actual.mark)
+                        if (previous != null && name != target) known(previous[name] == actual.mark, "cut_archive_stamp")
                         observed[name] = actual.mark
                         if (ClientArchiveSegmentCodecV2.isSegmentName(name)) segCount++
                     } finally { actual.clear() }
                 }
-                if (previous != null) known(previous.keys.filterNot { it == target }.toSet() == observed.keys.filterNot { it == target }.toSet())
+                if (previous != null) known(previous.keys.filterNot { it == target }.toSet() == observed.keys.filterNot { it == target }.toSet(), "cut_archive_keys")
                 archiveStamps = observed
                 sealedSegmentFileCount = segCount
                 clearArchiveDigestCache()
@@ -1129,10 +1140,10 @@ internal abstract class ClientJournalFileCore(
         val archive = write.archiveId != null
         when (capturePreparedCut(write)) {
             write.previousDigest -> {
-                known(projectedDigest(write.archiveId, write.ciphertext) == write.nextDigest)
+                known(projectedDigest(write.archiveId, write.ciphertext) == write.nextDigest, "finish_projected_digest")
                 native.publishPrepared(name, archive, write.ciphertext, maximum) {
                     requireWriteAhead(ahead)
-                    known(capturePreparedCut(write) == write.previousDigest)
+                    known(capturePreparedCut(write) == write.previousDigest, "finish_pre_publish_digest")
                     requireNotNull(head).requireCurrent(write.nextDigest)
                 }
                 native.assertBase(); checkNames(writeAhead = true)
@@ -1144,9 +1155,9 @@ internal abstract class ClientJournalFileCore(
         }
         // Force the actual target and affected directory entries, then hash the complete cut.
         val actual = native.readSnapshot(name, archive, maximum, force = true)
-        try { known(actual.bytes.contentEquals(write.ciphertext)) } finally { actual.clear() }
+        try { known(actual.bytes.contentEquals(write.ciphertext), "finish_readback_mismatch") } finally { actual.clear() }
         native.syncDirectories(archive)
-        known(capturePreparedCut(write, expectTargetPublished = true) == write.nextDigest)
+        known(capturePreparedCut(write, expectTargetPublished = true) == write.nextDigest, "finish_post_digest")
         requireWriteAhead(ahead)
         requireNotNull(head).finishPrepared(write.nextDigest)
         native.assertBase(); checkNames(writeAhead = true); requireWriteAhead(ahead)
@@ -1162,7 +1173,7 @@ internal abstract class ClientJournalFileCore(
         ahead: ClientJournalMark,
         prunedOperationIds: List<OperationId>?,
     ) {
-        known(intents)
+        known(intents, "finish_prune_not_intent")
         requireWriteAhead(ahead)
         requireNotNull(head).requireCurrent(write.nextDigest)
         checkedKey()
@@ -1191,7 +1202,7 @@ internal abstract class ClientJournalFileCore(
         // Step C: Force-read published manifest, refresh archive stamps/index, verify exact post-prune digest.
         val manifestForced = native.readSnapshot(MANIFEST, false, maximumManifest + ENVELOPE_BYTES, force = true)
         val newManifestMark = try {
-            known(manifestForced.bytes.contentEquals(write.manifestCiphertext))
+            known(manifestForced.bytes.contentEquals(write.manifestCiphertext), "prune_manifest_readback")
             manifestForced.mark
         } finally { manifestForced.clear() }
         native.syncDirectories(archive = true)
@@ -1218,7 +1229,7 @@ internal abstract class ClientJournalFileCore(
             var segCount = 0
             native.archiveNames { name ->
                 val maxBytes = validateArchiveFileName(name)
-                known(observed.size < CLIENT_JOURNAL_MAX_ARCHIVES_V1 && name !in observed)
+                known(observed.size < CLIENT_JOURNAL_MAX_ARCHIVES_V1 && name !in observed, "prune_archive_bounds")
                 val snap = native.readSnapshot(name, true, maxBytes)
                 try {
                     observed[name] = snap.mark
@@ -1233,7 +1244,7 @@ internal abstract class ClientJournalFileCore(
         val dirAfter = native.archiveDirectoryState()
         verifiedArchiveDirState = if (dirBefore != null && dirBefore == dirAfter) dirAfter else null
         checkedKey(); native.assertBase()
-        known(completeDigest() == write.nextDigest)
+        known(completeDigest() == write.nextDigest, "prune_post_digest")
 
         // Step D: Prune old anti-rollback head and remove write-ahead.
         requireWriteAhead(ahead)
@@ -1247,14 +1258,14 @@ internal abstract class ClientJournalFileCore(
 
     /** Complete a native-fenced archive compaction write-ahead (normal commit or crash recovery). */
     private fun finishPreparedCompaction(write: ClientJournalWrite.Compact, ahead: ClientJournalMark) {
-        known(intents)
+        known(intents, "finish_compact_not_intent")
         requireWriteAhead(ahead)
         requireNotNull(head).requireCurrent(write.nextDigest)
         checkedKey()
         val compactedIds = write.compactedNames.map(::archiveId)
         decrypt(write.segmentCiphertext, "archive-segment/" + write.segmentName, ClientArchiveSegmentCodecV2.MAX_SEGMENT_PLAIN_BYTES).useWiped { plain ->
             val parsed = ClientArchiveSegmentCodecV2.readIndex(plain, ClientArchiveSegmentCodecV2.parseSegmentIndex(write.segmentName))
-            known(parsed.operationIds == compactedIds)
+            known(parsed.operationIds == compactedIds, "compact_seg_ops_mismatch")
         }
         decrypt(write.manifestCiphertext, "manifest", maximumManifest).useWiped { }
 
@@ -1267,7 +1278,7 @@ internal abstract class ClientJournalFileCore(
         } else {
             val linked = native.archiveHasTwoLinks(write.segmentName)
             val segSnap = native.readSnapshot(write.segmentName, true, MAX_SEGMENT_ENVELOPE_BYTES, allowTwoLinks = linked)
-            try { known(segSnap.bytes.contentEquals(write.segmentCiphertext)) } finally { segSnap.clear() }
+            try { known(segSnap.bytes.contentEquals(write.segmentCiphertext), "compact_seg_existing_mismatch") } finally { segSnap.clear() }
             if (linked) {
                 native.removePublishedTemporary(write.segmentName, true, write.segmentCiphertext, MAX_SEGMENT_ENVELOPE_BYTES) {
                     requireNotNull(head).requireCurrent(write.nextDigest)
@@ -1298,12 +1309,12 @@ internal abstract class ClientJournalFileCore(
         // Step D: Force-read published artifacts, refresh stamps/index, verify exact post-compaction digest.
         val segForced = native.readSnapshot(write.segmentName, true, MAX_SEGMENT_ENVELOPE_BYTES, force = true)
         val segMark = try {
-            known(segForced.bytes.contentEquals(write.segmentCiphertext))
+            known(segForced.bytes.contentEquals(write.segmentCiphertext), "compact_seg_readback")
             segForced.mark
         } finally { segForced.clear() }
         val manifestForced = native.readSnapshot(MANIFEST, false, maximumManifest + ENVELOPE_BYTES, force = true)
         val newManifestMark = try {
-            known(manifestForced.bytes.contentEquals(write.manifestCiphertext))
+            known(manifestForced.bytes.contentEquals(write.manifestCiphertext), "compact_manifest_readback")
             manifestForced.mark
         } finally { manifestForced.clear() }
         native.syncDirectories(archive = true)
@@ -1326,7 +1337,7 @@ internal abstract class ClientJournalFileCore(
             var segCount = 0
             native.archiveNames { name ->
                 val maxBytes = validateArchiveFileName(name)
-                known(observed.size < CLIENT_JOURNAL_MAX_ARCHIVES_V1 && name !in observed)
+                known(observed.size < CLIENT_JOURNAL_MAX_ARCHIVES_V1 && name !in observed, "compact_archive_bounds")
                 val snap = native.readSnapshot(name, true, maxBytes)
                 try {
                     observed[name] = snap.mark
@@ -1341,7 +1352,7 @@ internal abstract class ClientJournalFileCore(
         val dirAfter = native.archiveDirectoryState()
         verifiedArchiveDirState = if (dirBefore != null && dirBefore == dirAfter) dirAfter else null
         checkedKey(); native.assertBase()
-        known(completeDigest() == write.nextDigest)
+        known(completeDigest() == write.nextDigest, "compact_post_digest")
 
         // Step E: Prune old anti-rollback head and remove write-ahead.
         requireWriteAhead(ahead)
@@ -1357,7 +1368,7 @@ internal abstract class ClientJournalFileCore(
         if (checked) checkedKey() else inspectDataKey()
         val (nonce, ciphertext) = aad(purpose).useWiped { native.encrypt(alias, it, plaintext) }
         try {
-            known(nonce.size == 12 && ciphertext.size == plaintext.size + 16)
+            known(nonce.size == 12 && ciphertext.size == plaintext.size + 16, "encrypt_envelope_size")
             val encoded = ByteBuffer.allocate(ENVELOPE_BYTES + plaintext.size).putInt(ENVELOPE_MAGIC).put(nonce).put(ciphertext).array()
             try {
                 if (checked) { checkedKey(); native.assertBase() }
@@ -1367,16 +1378,16 @@ internal abstract class ClientJournalFileCore(
     }
 
     private fun decrypt(encrypted: ByteArray, purpose: String, maximum: Int): ByteArray {
-        known(encrypted.size in (ENVELOPE_BYTES + 1)..(maximum + ENVELOPE_BYTES))
+        known(encrypted.size in (ENVELOPE_BYTES + 1)..(maximum + ENVELOPE_BYTES), "decrypt_size_bounds")
         val input = ByteBuffer.wrap(encrypted)
-        known(input.int == ENVELOPE_MAGIC)
+        known(input.int == ENVELOPE_MAGIC, "decrypt_magic")
         val nonce = ByteArray(12)
         try {
             input.get(nonce)
             val ciphertext = encrypted.copyOfRange(16, encrypted.size)
             try {
                 val plain = aad(purpose).useWiped { native.decrypt(alias, nonce, ciphertext, it) }
-                try { known(plain.size in 1..maximum); return plain } catch (failure: Throwable) { plain.fill(0); throw failure }
+                try { known(plain.size in 1..maximum, "decrypt_plain_bounds"); return plain } catch (failure: Throwable) { plain.fill(0); throw failure }
             } finally { ciphertext.fill(0) }
         } finally { nonce.fill(0) }
     }
@@ -1389,7 +1400,7 @@ internal abstract class ClientJournalFileCore(
         }
         inspectDataKey()
         decrypt(requireNotNull(keyWitness), "manifest", maximumManifest).useWiped { plain ->
-            digest(plain).useWiped { known(MessageDigest.isEqual(it, requireNotNull(keyWitnessDigest))) }
+            digest(plain).useWiped { known(MessageDigest.isEqual(it, requireNotNull(keyWitnessDigest)), "key_witness_mismatch") }
         }
         work.requireActive()
         if (insideOwnedTask) keyVerifiedInCurrentTask = true
@@ -1398,9 +1409,9 @@ internal abstract class ClientJournalFileCore(
     private fun inspectDataKey() {
         work.requireActive()
         val names = native.keyNames(binding.keyAliasNamespace + journalId.value + "/")
-        known(names == listOf(alias) && native.keyExists(alias))
+        known(names == listOf(alias) && native.keyExists(alias), "key_namespace_mismatch")
         val security = native.inspectKey(alias, protection)
-        known(keySecurity == null || keySecurity == security)
+        known(keySecurity == null || keySecurity == security, "key_security_changed")
         keySecurity = security
         work.requireActive()
     }
@@ -1458,16 +1469,18 @@ internal abstract class ClientJournalFileCore(
         }
 
     private fun archiveName(id: OperationId): String {
-        known(CLIENT_JOURNAL_UUID_V1.matches(id.value))
+        known(CLIENT_JOURNAL_UUID_V1.matches(id.value), "archive_id_format")
         return id.value + ".v1.enc"
     }
     private fun archiveId(name: String): OperationId {
-        known(name.length == 43 && name.endsWith(".v1.enc"))
+        known(name.length == 43 && name.endsWith(".v1.enc"), "archive_name_format")
         val id = name.removeSuffix(".v1.enc")
-        known(CLIENT_JOURNAL_UUID_V1.matches(id))
+        known(CLIENT_JOURNAL_UUID_V1.matches(id), "archive_name_uuid")
         return OperationId(id)
     }
-    protected fun known(value: Boolean) { check(value) { "client.journal.unavailable" } }
+    protected fun known(value: Boolean, reason: String = "check_failed") {
+        check(value) { "client.journal.unavailable:$reason" }
+    }
 
     companion object {
         const val LOCK = "client.lock"

@@ -14,12 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -185,14 +180,13 @@ internal fun LocalSetupClosureScreen(
                                 horizontalArrangement = Arrangement.End,
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                OutlinedButton(
+                                PosSecondaryButton(
+                                    text = posText(Res.string.pos_setup_reload_checkpoints_and_saved_rows_en, Res.string.pos_setup_reload_checkpoints_and_saved_rows_ar),
                                     onClick = { controller.loadCheckpoints(token) },
                                     enabled = !state.busy,
-                                    shape = RoundedCornerShape(10.dp),
-                                    modifier = Modifier.touchTarget().testTag(PosTestTags.SETUP_CLOSURE_REFRESH_BUTTON),
-                                ) {
-                                    Text(posText(Res.string.pos_setup_reload_checkpoints_and_saved_rows_en, Res.string.pos_setup_reload_checkpoints_and_saved_rows_ar))
-                                }
+                                    glyph = Glyph.REFRESH,
+                                    modifier = Modifier.testTag(PosTestTags.SETUP_CLOSURE_REFRESH_BUTTON),
+                                )
                             }
                         }
                     }
@@ -251,13 +245,13 @@ private fun MainHeader(state: LocalSetupClosureState, controller: LocalSetupClos
     )
     PosFixedProgressSlot(visible = state.busy)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        OutlinedButton(
+        PosSecondaryButton(
+            text = posText(Res.string.pos_setup_reload_protected_reads_en, Res.string.pos_setup_reload_protected_reads_ar),
             onClick = { controller.refresh(token) },
             enabled = !state.busy,
-            modifier = Modifier.touchTarget().testTag(PosTestTags.SETUP_CLOSURE_REFRESH_BUTTON),
-        ) {
-            Text(posText(Res.string.pos_setup_reload_protected_reads_en, Res.string.pos_setup_reload_protected_reads_ar))
-        }
+            glyph = Glyph.REFRESH,
+            modifier = Modifier.testTag(PosTestTags.SETUP_CLOSURE_REFRESH_BUTTON),
+        )
     }
 }
 
@@ -371,81 +365,84 @@ private fun ResultSection(state: LocalSetupClosureState, controller: LocalSetupC
     }
     val ack = result?.acknowledgement
     var ackConfirmed by remember(result?.original?.installationId, ack?.operationId) { mutableStateOf(false) }
-    SectionHeading(posText(Res.string.pos_setup_voluntary_delivery_acknowledgement_en, Res.string.pos_setup_voluntary_delivery_acknowledgement_ar))
-    if (ack == null) {
-        Notice(posText(Res.string.pos_setup_this_records_product_acknowledgement_en, Res.string.pos_setup_this_records_product_acknowledgement_ar))
-        CheckBoxRow(
-            checked = ackConfirmed,
-            label = posText(Res.string.pos_setup_i_voluntarily_confirm_delivery_of_th_en, Res.string.pos_setup_i_voluntarily_confirm_delivery_of_th_ar),
-            enabled = state.canMutate,
-        ) { ackConfirmed = it }
-        // Optional step: opening the branch below is this screen's one primary action.
-        OutlinedButton(
-            onClick = { controller.acknowledge(token) },
-            enabled = state.canMutate && ackConfirmed && state.acknowledgeOperation == null,
-            modifier = Modifier.touchTarget(),
-        ) { Text(posText(Res.string.pos_setup_acknowledge_saved_result_delivery_en, Res.string.pos_setup_acknowledge_saved_result_delivery_ar)) }
-        if (!state.busy) {
-            state.acknowledgeOperation?.let {
-                Notice(posText(Res.string.pos_setup_an_unresolved_acknowledgement_origin_en, Res.string.pos_setup_an_unresolved_acknowledgement_origin_ar, it.value), caution = true, code = "POS-SET-050", screen = "setup.closure.screen")
-            }
-        }
-    } else {
-        Surface(shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, Outline)) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                StatusPill(posText(Res.string.pos_setup_delivery_acknowledged_en, Res.string.pos_setup_delivery_acknowledged_ar))
-                ReviewField(posText(Res.string.pos_setup_acknowledged_at_utc_en, Res.string.pos_setup_acknowledged_at_utc_ar), formatDisplayDateTime(ack.acknowledgedAt.canonicalString(), LocalAppLanguage.current), code = false)
-                ExpandableDetailsSection(
-                    title = posText(Res.string.pos_w12_b6_adm_technical_details_en, Res.string.pos_w12_b6_adm_technical_details_ar),
-                    initiallyExpanded = false,
-                ) {
-                    ReviewField(posText(Res.string.pos_setup_actor_en, Res.string.pos_setup_actor_ar), ack.actorId.value)
-                    ReviewField(posText(Res.string.pos_setup_operation_en, Res.string.pos_setup_operation_ar), ack.operationId.value)
-                    ReviewField(posText(Res.string.pos_admin_policy_revision_en, Res.string.pos_admin_policy_revision_ar), ack.policyRevision.value.toString())
+    PosCard {
+        CardHeading(
+            title = posText(Res.string.pos_w17_stp_ack_title_en, Res.string.pos_w17_stp_ack_title_ar),
+            subtitle = posText(Res.string.pos_w17_stp_ack_sub_en, Res.string.pos_w17_stp_ack_sub_ar),
+        )
+        if (ack == null) {
+            CheckBoxRow(
+                checked = ackConfirmed,
+                label = posText(Res.string.pos_w17_stp_ack_check_en, Res.string.pos_w17_stp_ack_check_ar),
+                enabled = state.canMutate,
+            ) { ackConfirmed = it }
+            PosSecondaryButton(
+                text = posText(Res.string.pos_w17_stp_ack_btn_en, Res.string.pos_w17_stp_ack_btn_ar),
+                onClick = { controller.acknowledge(token) },
+                enabled = state.canMutate && ackConfirmed && state.acknowledgeOperation == null,
+                glyph = Glyph.CHECK,
+            )
+            if (!state.busy) {
+                state.acknowledgeOperation?.let {
+                    Notice(posText(Res.string.pos_setup_an_unresolved_acknowledgement_origin_en, Res.string.pos_setup_an_unresolved_acknowledgement_origin_ar, it.value), caution = true, code = "POS-SET-050", screen = "setup.closure.screen")
                 }
+            }
+        } else {
+            StatusPill(posText(Res.string.pos_setup_delivery_acknowledged_en, Res.string.pos_setup_delivery_acknowledged_ar))
+            ReviewField(posText(Res.string.pos_setup_acknowledged_at_utc_en, Res.string.pos_setup_acknowledged_at_utc_ar), formatDisplayDateTime(ack.acknowledgedAt.canonicalString(), LocalAppLanguage.current), code = false)
+            ExpandableDetailsSection(
+                title = posText(Res.string.pos_w12_b6_adm_technical_details_en, Res.string.pos_w12_b6_adm_technical_details_ar),
+                initiallyExpanded = false,
+            ) {
+                ReviewField(posText(Res.string.pos_setup_actor_en, Res.string.pos_setup_actor_ar), ack.actorId.value)
+                ReviewField(posText(Res.string.pos_setup_operation_en, Res.string.pos_setup_operation_ar), ack.operationId.value)
+                ReviewField(posText(Res.string.pos_admin_policy_revision_en, Res.string.pos_admin_policy_revision_ar), ack.policyRevision.value.toString())
             }
         }
     }
     val goLive = result?.goLive
     var goLiveConfirmed by remember(result?.original?.installationId, goLive?.operationId) { mutableStateOf(false) }
-    SectionHeading(posText(Res.string.pos_setup_responsible_business_go_live_en, Res.string.pos_setup_responsible_business_go_live_ar))
-    if (goLive == null) {
-        val prerequisitesReady = state.allPrerequisitesSettled
-        if (result != null && !prerequisitesReady) {
-            Notice(
-                posText(Res.string.pos_setup_the_last_read_contains_unsettled_pre_en, Res.string.pos_setup_the_last_read_contains_unsettled_pre_ar),
-                info = true,
-            )
-        }
-        CheckBoxRow(
-            checked = goLiveConfirmed,
-            label = posText(Res.string.pos_setup_i_am_the_responsible_current_local_a_en, Res.string.pos_setup_i_am_the_responsible_current_local_a_ar),
-            enabled = state.canMutate && prerequisitesReady,
-        ) { goLiveConfirmed = it }
-        Button(
-            onClick = { controller.goLive(token) },
-            enabled = state.canMutate && prerequisitesReady && goLiveConfirmed && state.goLiveOperation == null,
-            modifier = Modifier.touchTarget(),
-        ) { Text(posText(Res.string.pos_setup_record_responsible_go_live_en, Res.string.pos_setup_record_responsible_go_live_ar)) }
-        if (!state.busy) {
-            state.goLiveOperation?.let {
-                Notice(posText(Res.string.pos_setup_an_unresolved_go_live_original_is_re_en, Res.string.pos_setup_an_unresolved_go_live_original_is_re_ar, it.value), caution = true, code = "POS-SET-048", screen = "setup.closure.screen")
+    PosCard {
+        CardHeading(
+            title = posText(Res.string.pos_w17_stp_golive_title_en, Res.string.pos_w17_stp_golive_title_ar),
+            subtitle = posText(Res.string.pos_w17_stp_golive_sub_en, Res.string.pos_w17_stp_golive_sub_ar),
+        )
+        if (goLive == null) {
+            val prerequisitesReady = state.allPrerequisitesSettled
+            if (result != null && !prerequisitesReady) {
+                Notice(
+                    posText(Res.string.pos_setup_the_last_read_contains_unsettled_pre_en, Res.string.pos_setup_the_last_read_contains_unsettled_pre_ar),
+                    info = true,
+                )
             }
-        }
-    } else {
-        Surface(shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, Outline)) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                StatusPill(posText(Res.string.pos_setup_business_go_live_recorded_en, Res.string.pos_setup_business_go_live_recorded_ar))
-                ReviewField(posText(Res.string.pos_setup_occurred_at_utc_en, Res.string.pos_setup_occurred_at_utc_ar), formatDisplayDateTime(goLive.occurredAt.canonicalString(), LocalAppLanguage.current), code = false)
-                Notice(posText(Res.string.pos_setup_this_is_a_local_responsible_business_en, Res.string.pos_setup_this_is_a_local_responsible_business_ar))
-                ExpandableDetailsSection(
-                    title = posText(Res.string.pos_w12_b6_adm_technical_details_en, Res.string.pos_w12_b6_adm_technical_details_ar),
-                    initiallyExpanded = false,
-                ) {
-                    ReviewField(posText(Res.string.pos_setup_responsible_actor_en, Res.string.pos_setup_responsible_actor_ar), goLive.actorId.value)
-                    ReviewField(posText(Res.string.pos_setup_operation_en, Res.string.pos_setup_operation_ar), goLive.operationId.value)
-                    ReviewField(posText(Res.string.pos_admin_policy_revision_en, Res.string.pos_admin_policy_revision_ar), goLive.policyRevision.value.toString())
+            CheckBoxRow(
+                checked = goLiveConfirmed,
+                label = posText(Res.string.pos_w17_stp_golive_check_en, Res.string.pos_w17_stp_golive_check_ar),
+                enabled = state.canMutate && prerequisitesReady,
+            ) { goLiveConfirmed = it }
+            PosPrimaryButton(
+                text = posText(Res.string.pos_w17_stp_golive_btn_en, Res.string.pos_w17_stp_golive_btn_ar),
+                onClick = { controller.goLive(token) },
+                enabled = state.canMutate && prerequisitesReady && goLiveConfirmed && state.goLiveOperation == null,
+                glyph = Glyph.CHECK_CIRCLE,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            if (!state.busy) {
+                state.goLiveOperation?.let {
+                    Notice(posText(Res.string.pos_setup_an_unresolved_go_live_original_is_re_en, Res.string.pos_setup_an_unresolved_go_live_original_is_re_ar, it.value), caution = true, code = "POS-SET-048", screen = "setup.closure.screen")
                 }
+            }
+        } else {
+            StatusPill(posText(Res.string.pos_setup_business_go_live_recorded_en, Res.string.pos_setup_business_go_live_recorded_ar))
+            ReviewField(posText(Res.string.pos_setup_occurred_at_utc_en, Res.string.pos_setup_occurred_at_utc_ar), formatDisplayDateTime(goLive.occurredAt.canonicalString(), LocalAppLanguage.current), code = false)
+            Notice(posText(Res.string.pos_setup_this_is_a_local_responsible_business_en, Res.string.pos_setup_this_is_a_local_responsible_business_ar))
+            ExpandableDetailsSection(
+                title = posText(Res.string.pos_w12_b6_adm_technical_details_en, Res.string.pos_w12_b6_adm_technical_details_ar),
+                initiallyExpanded = false,
+            ) {
+                ReviewField(posText(Res.string.pos_setup_responsible_actor_en, Res.string.pos_setup_responsible_actor_ar), goLive.actorId.value)
+                ReviewField(posText(Res.string.pos_setup_operation_en, Res.string.pos_setup_operation_ar), goLive.operationId.value)
+                ReviewField(posText(Res.string.pos_admin_policy_revision_en, Res.string.pos_admin_policy_revision_ar), goLive.policyRevision.value.toString())
             }
         }
     }
@@ -500,25 +497,52 @@ private fun PendingSection(state: LocalSetupClosureState, controller: LocalSetup
         return
     }
     state.pending.forEach { entry ->
-        Surface(shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, Outline)) {
-            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(operationName(entry.kind), style = MaterialTheme.typography.titleMedium)
+        PosCard {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(operationName(entry.kind), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                StatusPill(
+                    text = if (entry.recorded) {
+                        posText(Res.string.pos_w12_b6_adm_step_done_en, Res.string.pos_w12_b6_adm_step_done_ar)
+                    } else {
+                        posText(Res.string.pos_w12_b6_adm_step_pending_en, Res.string.pos_w12_b6_adm_step_pending_ar)
+                    },
+                    caution = !entry.recorded,
+                )
+            }
+            ExpandableDetailsSection(
+                title = posText(Res.string.pos_w17_stp_pending_details_en, Res.string.pos_w17_stp_pending_details_ar),
+                initiallyExpanded = false,
+            ) {
                 ReviewField(posText(Res.string.pos_setup_original_operation_en, Res.string.pos_setup_original_operation_ar), entry.operationId.value)
                 ReviewField(posText(Res.string.pos_setup_phase_en, Res.string.pos_setup_phase_ar), entry.phase)
                 if (entry.recorded) ReviewField(posText(Res.string.pos_setup_retained_result_en, Res.string.pos_setup_retained_result_ar), entry.recordedCode.orEmpty())
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { controller.lookup(token, entry.operationId) },
-                        enabled = !state.busy, modifier = Modifier.touchTarget()) {
-                        Text(posText(Res.string.pos_setup_look_up_same_original_en, Res.string.pos_setup_look_up_same_original_ar))
-                    }
-                    if (!entry.recorded) OutlinedButton(onClick = { controller.resume(token, entry.operationId) },
-                        enabled = !state.busy, modifier = Modifier.touchTarget()) {
-                        Text(posText(Res.string.pos_setup_resume_same_original_en, Res.string.pos_setup_resume_same_original_ar))
-                    }
-                    if (entry.recorded) OutlinedButton(onClick = { controller.acknowledgeRecorded(token, entry.operationId) },
-                        enabled = !state.busy, modifier = Modifier.touchTarget()) {
-                        Text(posText(Res.string.pos_setup_archive_reviewed_result_en, Res.string.pos_setup_archive_reviewed_result_ar))
-                    }
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                PosSecondaryButton(
+                    text = posText(Res.string.pos_setup_look_up_same_original_en, Res.string.pos_setup_look_up_same_original_ar),
+                    onClick = { controller.lookup(token, entry.operationId) },
+                    enabled = !state.busy,
+                    glyph = Glyph.SEARCH,
+                )
+                if (!entry.recorded) {
+                    PosPrimaryButton(
+                        text = posText(Res.string.pos_setup_resume_same_original_en, Res.string.pos_setup_resume_same_original_ar),
+                        onClick = { controller.resume(token, entry.operationId) },
+                        enabled = !state.busy,
+                        glyph = Glyph.REFRESH,
+                    )
+                }
+                if (entry.recorded) {
+                    PosSecondaryButton(
+                        text = posText(Res.string.pos_setup_archive_reviewed_result_en, Res.string.pos_setup_archive_reviewed_result_ar),
+                        onClick = { controller.acknowledgeRecorded(token, entry.operationId) },
+                        enabled = !state.busy,
+                        glyph = Glyph.CHECK,
+                    )
                 }
             }
         }
@@ -805,7 +829,8 @@ private fun CatalogImportSection(
         SetupTextField(posText(Res.string.pos_setup_retained_catalog_source_operation_uu_en, Res.string.pos_setup_retained_catalog_source_operation_uu_ar), catalogOperation, { catalogOperation = it })
         localProblem?.let { Notice(LocalAppLanguage.current.text(it), caution = true, code = "POS-SET-043", screen = "setup.closure.screen") }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(
+            PosSecondaryButton(
+                text = posText(Res.string.pos_setup_add_already_retained_reference_only_en, Res.string.pos_setup_add_already_retained_reference_only_ar),
                 onClick = {
                     val row = parseCatalogRow(sourceId, skuId, catalogOperation)
                     if (row == null) {
@@ -816,9 +841,9 @@ private fun CatalogImportSection(
                     }
                 },
                 enabled = state.canMutate,
-                modifier = Modifier.touchTarget(),
-            ) { Text(posText(Res.string.pos_setup_add_already_retained_reference_only_en, Res.string.pos_setup_add_already_retained_reference_only_ar)) }
-            Button(
+            )
+            PosPrimaryButton(
+                text = posText(Res.string.pos_setup_record_new_catalog_row_en, Res.string.pos_setup_record_new_catalog_row_ar),
                 onClick = {
                     val row = parseCatalogRow(sourceId, skuId, catalogOperation)
                     if (row == null) {
@@ -829,8 +854,7 @@ private fun CatalogImportSection(
                     }
                 },
                 enabled = state.canMutate && state.catalogRowOperation == null,
-                modifier = Modifier.touchTarget(),
-            ) { Text(posText(Res.string.pos_setup_record_new_catalog_row_en, Res.string.pos_setup_record_new_catalog_row_ar)) }
+            )
         }
         if (state.catalogRows.isEmpty()) {
             Notice(posText(Res.string.pos_setup_a_declared_manifest_needs_at_least_o_en, Res.string.pos_setup_a_declared_manifest_needs_at_least_o_ar), info = true, screen = "setup.closure.import")
@@ -840,14 +864,15 @@ private fun CatalogImportSection(
             label = posText(Res.string.pos_setup_i_confirm_the_exact_count_digest_and_en, Res.string.pos_setup_i_confirm_the_exact_count_digest_and_ar),
             enabled = state.canMutate && state.catalogRows.isNotEmpty(),
         ) { confirmedManifest = it }
-        Button(
+        PosPrimaryButton(
+            text = posText(Res.string.pos_setup_complete_catalog_import_checkpoint_en, Res.string.pos_setup_complete_catalog_import_checkpoint_ar),
             onClick = {
                 localProblem = null
                 controller.completeCatalogImport(token, explicitNoImport = false)
             },
             enabled = state.canMutate && confirmedManifest && state.catalogRows.isNotEmpty(),
-            modifier = Modifier.touchTarget(),
-        ) { Text(posText(Res.string.pos_setup_complete_catalog_import_checkpoint_en, Res.string.pos_setup_complete_catalog_import_checkpoint_ar)) }
+            glyph = Glyph.CHECK,
+        )
     }
 
     if (pickingSku) {
@@ -1024,37 +1049,35 @@ private fun OpeningSection(
         SetupTextField(posText(Res.string.pos_setup_closure_stock_receipt_reference_en, Res.string.pos_setup_closure_stock_receipt_reference_ar), stockReceipt, { stockReceipt = it })
         SetupTextField(posText(Res.string.pos_setup_retained_stock_opening_operation_uui_en, Res.string.pos_setup_retained_stock_opening_operation_uui_ar), stockOperation, { stockOperation = it })
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(
+            PosSecondaryButton(
+                text = posText(Res.string.pos_setup_add_retained_stock_reference_only_en, Res.string.pos_setup_add_retained_stock_reference_only_ar),
                 onClick = {
                     val row = parseStockRow(stockSource, stockReceipt, stockOperation)
                     if (row == null) localProblem = posLocalText(Res.string.pos_setup_enter_exact_stock_source_receipt_and_en, Res.string.pos_setup_enter_exact_stock_source_receipt_and_ar)
                     else { localProblem = null; controller.addOpeningStockReference(token, row) }
                 },
                 enabled = state.canMutate,
-                modifier = Modifier.touchTarget(),
-            ) { Text(posText(Res.string.pos_setup_add_retained_stock_reference_only_en, Res.string.pos_setup_add_retained_stock_reference_only_ar)) }
-            Button(
+            )
+            PosPrimaryButton(
+                text = posText(Res.string.pos_setup_record_new_stock_row_en, Res.string.pos_setup_record_new_stock_row_ar),
                 onClick = {
                     val row = parseStockRow(stockSource, stockReceipt, stockOperation)
                     if (row == null) localProblem = posLocalText(Res.string.pos_setup_enter_exact_stock_source_receipt_and_en, Res.string.pos_setup_enter_exact_stock_source_receipt_and_ar)
                     else { localProblem = null; controller.recordOpeningStockRow(token, row) }
                 },
                 enabled = state.canMutate && state.openingStockOperation == null,
-                modifier = Modifier.touchTarget(),
-            ) { Text(posText(Res.string.pos_setup_record_new_stock_row_en, Res.string.pos_setup_record_new_stock_row_ar)) }
+            )
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(
+            PosChip(
                 selected = stockChoice == "DECLARED",
                 onClick = { stockChoice = "DECLARED" },
-                label = { Text(posText(Res.string.pos_setup_declared_stock_en, Res.string.pos_setup_declared_stock_ar, state.openingStockRows.size)) },
-                modifier = Modifier.touchTarget(),
+                label = posText(Res.string.pos_setup_declared_stock_en, Res.string.pos_setup_declared_stock_ar, state.openingStockRows.size),
             )
-            FilterChip(
+            PosChip(
                 selected = stockChoice == "ZERO",
                 onClick = { stockChoice = "ZERO" },
-                label = { Text(posText(Res.string.pos_setup_no_opening_stock_explicit_zero_en, Res.string.pos_setup_no_opening_stock_explicit_zero_ar)) },
-                modifier = Modifier.touchTarget(),
+                label = posText(Res.string.pos_setup_no_opening_stock_explicit_zero_en, Res.string.pos_setup_no_opening_stock_explicit_zero_ar),
             )
         }
         if (stockChoice == "ZERO") Notice(posText(Res.string.pos_setup_explicit_zero_opening_stock_no_stock_en, Res.string.pos_setup_explicit_zero_opening_stock_no_stock_ar), info = true, screen = "setup.closure.opening")
@@ -1077,37 +1100,35 @@ private fun OpeningSection(
         SetupTextField(posText(Res.string.pos_setup_closure_cash_session_reference_en, Res.string.pos_setup_closure_cash_session_reference_ar), floatSession, { floatSession = it })
         SetupTextField(posText(Res.string.pos_setup_closure_opening_transaction_reference_en, Res.string.pos_setup_closure_opening_transaction_reference_ar), floatOperation, { floatOperation = it })
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(
+            PosSecondaryButton(
+                text = posText(Res.string.pos_setup_add_retained_float_reference_only_en, Res.string.pos_setup_add_retained_float_reference_only_ar),
                 onClick = {
                     val row = parseFloatRow(floatSource, floatSession, floatOperation)
                     if (row == null) localProblem = posLocalText(Res.string.pos_setup_enter_exact_float_source_cash_sessio_en, Res.string.pos_setup_enter_exact_float_source_cash_sessio_ar)
                     else { localProblem = null; controller.addOpeningFloatReference(token, row) }
                 },
                 enabled = state.canMutate,
-                modifier = Modifier.touchTarget(),
-            ) { Text(posText(Res.string.pos_setup_add_retained_float_reference_only_en, Res.string.pos_setup_add_retained_float_reference_only_ar)) }
-            Button(
+            )
+            PosPrimaryButton(
+                text = posText(Res.string.pos_setup_record_new_float_row_en, Res.string.pos_setup_record_new_float_row_ar),
                 onClick = {
                     val row = parseFloatRow(floatSource, floatSession, floatOperation)
                     if (row == null) localProblem = posLocalText(Res.string.pos_setup_enter_exact_float_source_cash_sessio_en, Res.string.pos_setup_enter_exact_float_source_cash_sessio_ar)
                     else { localProblem = null; controller.recordOpeningFloatRow(token, row) }
                 },
                 enabled = state.canMutate && state.openingFloatOperation == null,
-                modifier = Modifier.touchTarget(),
-            ) { Text(posText(Res.string.pos_setup_record_new_float_row_en, Res.string.pos_setup_record_new_float_row_ar)) }
+            )
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(
+            PosChip(
                 selected = floatChoice == "DECLARED",
                 onClick = { floatChoice = "DECLARED" },
-                label = { Text(posText(Res.string.pos_setup_declared_float_en, Res.string.pos_setup_declared_float_ar, state.openingFloatRows.size)) },
-                modifier = Modifier.touchTarget(),
+                label = posText(Res.string.pos_setup_declared_float_en, Res.string.pos_setup_declared_float_ar, state.openingFloatRows.size),
             )
-            FilterChip(
+            PosChip(
                 selected = floatChoice == "ZERO",
                 onClick = { floatChoice = "ZERO" },
-                label = { Text(posText(Res.string.pos_setup_no_opening_float_explicit_zero_en, Res.string.pos_setup_no_opening_float_explicit_zero_ar)) },
-                modifier = Modifier.touchTarget(),
+                label = posText(Res.string.pos_setup_no_opening_float_explicit_zero_en, Res.string.pos_setup_no_opening_float_explicit_zero_ar),
             )
         }
         if (floatChoice == "ZERO") Notice(posText(Res.string.pos_setup_explicit_zero_opening_float_no_float_en, Res.string.pos_setup_explicit_zero_opening_float_no_float_ar), info = true, screen = "setup.closure.opening")
@@ -1119,11 +1140,12 @@ private fun OpeningSection(
             label = posText(Res.string.pos_setup_i_confirm_the_exact_stock_float_coun_en, Res.string.pos_setup_i_confirm_the_exact_stock_float_coun_ar),
             enabled = state.canMutate,
         ) { confirmed = it }
-        Button(
+        PosPrimaryButton(
+            text = posText(Res.string.pos_setup_complete_opening_checkpoint_en, Res.string.pos_setup_complete_opening_checkpoint_ar),
             onClick = {
                 if (stockChoice == null || floatChoice == null) {
                     localProblem = posLocalText(Res.string.pos_setup_choose_both_stock_and_float_decision_en, Res.string.pos_setup_choose_both_stock_and_float_decision_ar)
-                    return@Button
+                    return@PosPrimaryButton
                 }
                 localProblem = null
                 controller.completeOpening(
@@ -1135,8 +1157,8 @@ private fun OpeningSection(
             enabled = state.canMutate && confirmed && stockChoice != null && floatChoice != null &&
                 (stockChoice == "ZERO" || state.openingStockRows.isNotEmpty()) &&
                 (floatChoice == "ZERO" || state.openingFloatRows.isNotEmpty()),
-            modifier = Modifier.touchTarget(),
-        ) { Text(posText(Res.string.pos_setup_complete_opening_checkpoint_en, Res.string.pos_setup_complete_opening_checkpoint_ar)) }
+            glyph = Glyph.CHECK,
+        )
     }
 }
 
@@ -1164,9 +1186,11 @@ private fun ReferenceRow(sourceId: DomainId, first: String, second: String, enab
                 Text(first, style = MaterialTheme.typography.bodySmall, color = Muted)
                 Text(second, style = MaterialTheme.typography.bodySmall, color = Muted)
             }
-            OutlinedButton(onClick = remove, enabled = enabled, modifier = Modifier.touchTarget()) {
-                Text(posText(Res.string.pos_setup_remove_en, Res.string.pos_setup_remove_ar))
-            }
+            PosSecondaryButton(
+                text = posText(Res.string.pos_setup_remove_en, Res.string.pos_setup_remove_ar),
+                onClick = remove,
+                enabled = enabled,
+            )
         }
     }
 }

@@ -4,6 +4,7 @@ import com.ukkera.pos.database.LocalMasterChangesBatchReplyV1
 import com.ukkera.pos.database.LocalMasterChangesBatchRpcProtocolV1
 import com.ukkera.pos.database.LocalMasterChangesBindingV1
 import com.ukkera.pos.database.LocalMasterChangesFailureV1
+import com.ukkera.pos.database.LocalMasterChangesPullBatchReplyV1
 import com.ukkera.pos.database.LocalMasterChangesReplyV1
 import com.ukkera.pos.database.LocalMasterChangesRpcAccessResultV1
 import com.ukkera.pos.database.LocalMasterChangesRpcAuthorizationV1
@@ -16,6 +17,8 @@ import com.ukkera.pos.database.LocalMasterRpcBindingAuthentication
 import com.ukkera.pos.database.LocalMasterRpcBusinessAccess
 import com.ukkera.pos.database.LocalMasterRpcChangesBatchRequestV1
 import com.ukkera.pos.database.LocalMasterRpcChangesBatchResponseV1
+import com.ukkera.pos.database.LocalMasterRpcChangesPullBatchRequestV1
+import com.ukkera.pos.database.LocalMasterRpcChangesPullBatchResponseV1
 import com.ukkera.pos.database.LocalMasterRpcChangesRequestV1
 import com.ukkera.pos.database.LocalMasterRpcChangesResponseV1
 import com.ukkera.pos.database.LocalMasterRpcExecuteRequestV1
@@ -231,6 +234,21 @@ internal class LocalRpcMasterSessionIngress(
             },
             authorize = ::authorizeChanges,
             handler = ::snapshotBatchBusiness,
+        )
+        configuration.registerScopedWithPhysicalSession(
+            ownedBusinessProcedure(LocalMasterChangesBatchRpcProtocolV1.PULL),
+            authenticate = { context, request ->
+                authenticateChanges(
+                    context,
+                    request,
+                    LocalMasterRpcWorkflowProfile.LAN_BUSINESS,
+                    request.selections,
+                    LocalMasterChangesBatchRpcProtocolV1.PULL.name,
+                    request.bindingDigest,
+                )
+            },
+            authorize = ::authorizeChanges,
+            handler = ::pullBatchBusiness,
         )
         configuration.registerScopedWithPhysicalSession(
             ownedBusinessProcedure(LocalMasterEmployeeCreationRpcProtocolV1.PROCEDURE),
@@ -1375,6 +1393,58 @@ internal class LocalRpcMasterSessionIngress(
             },
         )
 
+    private suspend fun pullBatchBusiness(
+        context: RpcCallContext,
+        request: LocalMasterRpcChangesPullBatchRequestV1,
+    ): RpcReply<LocalMasterRpcChangesPullBatchResponseV1, LocalMasterChangesFailureV1> =
+        changesReply(
+            context, request, LocalMasterRpcWorkflowProfile.LAN_BUSINESS, request.selections,
+            LocalMasterChangesBatchRpcProtocolV1.PULL.name, request.bindingDigest,
+            { credentials, peer, session ->
+                registration.pullBatchBusiness(
+                    credentials, LocalMasterRpcWorkflowProfile.LAN_BUSINESS, request.items, peer, session,
+                )
+            },
+            { (it as? LocalMasterChangesPullBatchReplyV1.Unavailable)?.reason },
+            {
+                (it as? LocalMasterChangesPullBatchReplyV1.Results)?.replies?.mapNotNull { reply ->
+                    when (reply) {
+                        is LocalMasterChangesReplyV1.Snapshot -> reply.cursor
+                        is LocalMasterChangesReplyV1.Unchanged -> reply.cursor
+                        is LocalMasterChangesReplyV1.Unavailable -> null
+                    }
+                }.orEmpty()
+            },
+            LocalMasterChangesBatchRpcProtocolV1::capturePull,
+            { it },
+            consumePrefetched = { snapshots ->
+                if (snapshots.size != request.items.size) {
+                    null
+                } else {
+                    val resolved = ArrayList<LocalMasterChangesReplyV1>(request.items.size)
+                    var compatible = true
+                    for (index in request.items.indices) {
+                        val cursor = request.items[index].cursor
+                        val snap = snapshots[index]
+                        if (samePrefetchedChangeBinding(cursor, snap.cursor) &&
+                            cursor.selectorDigest == snap.cursor.selectorDigest &&
+                            samePrefetchedChangeCut(cursor, snap.cursor)
+                        ) {
+                            resolved += if (cursor.projectionDigest == snap.cursor.projectionDigest) {
+                                LocalMasterChangesReplyV1.Unchanged(cursor, snap.data.observedAt)
+                            } else {
+                                snap
+                            }
+                        } else {
+                            compatible = false
+                            break
+                        }
+                    }
+                    if (compatible) LocalMasterChangesPullBatchReplyV1.Results(resolved) else null
+                }
+            },
+        )
+
     /** A plain READ contains no retained cursor. Cursor-returning procedures remain exact-cut
      * bound; both modes reproduce the full protected projection and current identity. */
     private fun projectionBinding(
@@ -1639,7 +1709,19 @@ internal class LocalRpcMasterSessionIngress(
                         reportLocalMasterRpcReadFailure(LocalMasterRpcReadStage.QUERY_AUTHORIZATION, IllegalStateException())
                         return@withCallback businessUnavailable()
                     }
-                    val result = call(credentials, entry.peer, entry.scope.session)
+                    var executeDisclosureVerified = false
+                    var executeVerifiedHistoryGen = -1L
+                    @Suppress("UNCHECKED_CAST")
+                    val result: T = if (directLanExecute && original is LocalMasterRpcBusinessAccess.Execute) {
+                        val verifiedExec = registration.executeLanBusinessVerified(
+                            credentials, original.request, entry.peer, entry.scope.session,
+                        )
+                        executeDisclosureVerified = verifiedExec.recoveryDisclosureVerified
+                        executeVerifiedHistoryGen = verifiedExec.verifiedHistoryGeneration
+                        verifiedExec.reply as T
+                    } else {
+                        call(credentials, entry.peer, entry.scope.session)
+                    }
                     currentCoroutineContext().ensureActive()
                     if (directLanExecute && result is com.ukkera.pos.database.MutationReply.Deferred &&
                         result.reason in setOf(
@@ -1662,6 +1744,10 @@ internal class LocalRpcMasterSessionIngress(
                         // For LAN_BUSINESS Lookup, authorizeBusiness(Lookup) above already checked
                         // recoveryPolicy + direct-lookup disclosure requirements; if historyGeneration
                         // is unchanged, allow authorizeBusiness(Success) to reuse that verified cut once.
+                        // For LAN_BUSINESS Execute, if recovery disclosure was verified inside the same
+                        // writer transaction and historyGeneration matches the exact post-commit cut
+                        // while the session fence remains active, allow authorizeBusiness(Success) to
+                        // reuse that verified cut once; any intervening write or revocation falls back.
                         if (fenceBackedLan && original is LocalMasterRpcBusinessAccess.Lookup &&
                             scopeResource != null && historyGenBefore >= 0L &&
                             registration.currentHistoryGeneration() == historyGenBefore
@@ -1673,6 +1759,22 @@ internal class LocalRpcMasterSessionIngress(
                                     resource = scopeResource,
                                     historyGeneration = historyGenBefore,
                                     observedAt = observedBefore,
+                                ),
+                            )
+                        } else if (fenceBackedLan && original is LocalMasterRpcBusinessAccess.Execute &&
+                            result is com.ukkera.pos.database.MutationReply.Recorded &&
+                            executeDisclosureVerified && executeVerifiedHistoryGen >= 0L &&
+                            scopeResource != null &&
+                            registration.currentHistoryGeneration() == executeVerifiedHistoryGen &&
+                            registration.isRetainedResourceSessionCurrent(entry.peer, entry.scope.session)
+                        ) {
+                            entry.verifiedBusinessSuccesses.put(
+                                scopeResource,
+                                VerifiedBusinessSuccess(
+                                    procedure = procName,
+                                    resource = scopeResource,
+                                    historyGeneration = executeVerifiedHistoryGen,
+                                    observedAt = registration.observeMonotonicMoment(),
                                 ),
                             )
                         } else if (scopeResource != null) {

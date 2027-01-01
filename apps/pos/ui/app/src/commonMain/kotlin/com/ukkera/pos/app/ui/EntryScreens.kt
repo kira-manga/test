@@ -65,8 +65,37 @@ import com.ukkera.pos.app.localEnrollmentInputSupported
 import com.ukkera.pos.app.localSignInInputSupported
 import com.ukkera.pos.app.navigation.NavigationAction
 import com.ukkera.pos.app.navigation.NavigationToken
+import com.ukkera.pos.app.training.TrainingAnchorIds
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.ukkera.pos.app.resources.*
+
+internal const val REVOCATION_PENDING_CAUTION_GRACE_MS: Long = 1_500L
+
+@Composable
+private fun RevocationPendingStatus(revocationPending: Boolean) {
+    var escalatedToCaution by remember { mutableStateOf(false) }
+    LaunchedEffect(revocationPending) {
+        if (!revocationPending) {
+            escalatedToCaution = false
+        } else {
+            escalatedToCaution = false
+            delay(REVOCATION_PENDING_CAUTION_GRACE_MS)
+            escalatedToCaution = true
+        }
+    }
+    if (!revocationPending) return
+    if (escalatedToCaution) {
+        Notice(copy(Copy.REVOCATION_PENDING), caution = true, code = "POS-ENT-014", screen = "entry.screens")
+    } else {
+        Text(
+            text = copy(Copy.REVOCATION_PENDING),
+            style = MaterialTheme.typography.bodySmall,
+            color = Muted,
+            modifier = Modifier.testTag("revocation-pending-grace-status"),
+        )
+    }
+}
 
 @Composable
 internal fun WelcomeScreen(runtime: UkkeraRuntime, token: NavigationToken, onLocalSetupRequest: (() -> Unit)? = null) {
@@ -146,7 +175,11 @@ private fun WorkspaceChoices(
                 text = copy(Copy.SIGN_IN),
                 onClick = { runtime.openSignIn(company = false, token) },
                 glyph = Glyph.PERSON,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag(PosTestTags.WELCOME_BRANCH_SIGN_IN_BUTTON),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 52.dp)
+                    .testTag(PosTestTags.WELCOME_BRANCH_SIGN_IN_BUTTON)
+                    .spotlightAnchor(TrainingAnchorIds.ENTRY_EMPLOYEE_SIGN_IN),
             )
             onLocalSetupRequest?.let { setup ->
                 HorizontalDivider(color = Outline)
@@ -155,7 +188,10 @@ private fun WorkspaceChoices(
                         text = posText(Res.string.pos_setup_device_setup_en, Res.string.pos_setup_device_setup_ar),
                         onClick = { if (!runtime.closed && runtime.navigator.isCurrent(token)) setup() },
                         glyph = Glyph.SETTINGS,
-                        modifier = Modifier.fillMaxWidth().testTag(PosTestTags.WELCOME_DEVICE_SETUP_BUTTON),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag(PosTestTags.WELCOME_DEVICE_SETUP_BUTTON)
+                            .spotlightAnchor(TrainingAnchorIds.ENTRY_BRANCH_SETUP),
                     )
                     Text(
                         posText(Res.string.pos_setup_connect_this_device_to_your_branch_en, Res.string.pos_setup_connect_this_device_to_your_branch_ar),
@@ -178,22 +214,22 @@ private fun WorkspaceChoices(
         }
 
         if (onLocalSetupRequest == null) {
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                TextButton(
+            PosActionCardGroup {
+                PosActionRow(
+                    title = posText(Res.string.pos_w17_shell_guided_training_title_en, Res.string.pos_w17_shell_guided_training_title_ar),
+                    subtitle = posText(Res.string.pos_w17_shell_guided_training_sub_en, Res.string.pos_w17_shell_guided_training_sub_ar),
+                    glyph = Glyph.BOOK_OPEN,
+                    accent = true,
                     onClick = { runtime.openTraining(company = false, token) },
-                    modifier = Modifier.touchTarget(),
-                ) {
-                    Text(
-                        copy(Copy.START_TRAINING),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = tokens.brand.action,
-                    )
-                }
+                    modifier = Modifier
+                        .testTag(PosTestTags.ENTRY_GUIDED_TRAINING_BUTTON)
+                        .spotlightAnchor(TrainingAnchorIds.ENTRY_GUIDED_TRAINING),
+                )
             }
         }
 
         if (presentation.locallyLocked) Notice(copy(Copy.LOCK_NOTICE))
-        if (presentation.revocationPending) Notice(copy(Copy.REVOCATION_PENDING), caution = true, code = "POS-ENT-014", screen = "entry.screens")
+        RevocationPendingStatus(presentation.revocationPending)
         presentation.sessionProblem?.let { Notice(localReadProblem(it, presentation.remoteMasterClient), caution = true, code = "POS-ENT-013", screen = "entry.screens") }
         LockedClientCleanup(runtime, token)
 
@@ -315,9 +351,7 @@ internal fun SignInScreen(
                 )
                 if (!company) {
                     if (presentation.locallyLocked) Notice(copy(Copy.LOCK_NOTICE))
-                    if (presentation.revocationPending) {
-                        Notice(copy(Copy.REVOCATION_PENDING), caution = true, code = "POS-ENT-014", screen = "entry.screens")
-                    }
+                    RevocationPendingStatus(presentation.revocationPending)
                     presentation.sessionProblem?.let {
                         Notice(localReadProblem(it, presentation.remoteMasterClient), caution = true, code = "POS-ENT-013", screen = "entry.screens")
                     }
@@ -329,7 +363,10 @@ internal fun SignInScreen(
                             text = posText(Res.string.pos_setup_open_master_pos_en, Res.string.pos_setup_open_master_pos_ar),
                             onClick = { if (!runtime.closed && runtime.navigator.isCurrent(token)) onMasterServiceRequest() },
                             glyph = Glyph.BAG,
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 52.dp)
+                                .spotlightAnchor(TrainingAnchorIds.ENTRY_MASTER_SETUP),
                         )
                     }
                     if (onLocalSetupRequest != null && !company) {
@@ -374,7 +411,10 @@ internal fun SignInScreen(
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp),
                     colors = fieldColors,
-                    modifier = Modifier.fillMaxWidth().testTag(PosTestTags.SIGN_IN_ACCOUNT_INPUT),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag(PosTestTags.SIGN_IN_ACCOUNT_INPUT)
+                        .spotlightAnchor(TrainingAnchorIds.SIGN_IN_ACCOUNT),
                     keyboardOptions = SIGN_IN_ACCOUNT_KEYBOARD_OPTIONS,
                     keyboardActions = KeyboardActions(onNext = { focus.moveFocus(FocusDirection.Next) }),
                 )
@@ -389,6 +429,7 @@ internal fun SignInScreen(
                     keyboardActions = KeyboardActions(onDone = { submit() }),
                     testTag = PosTestTags.SIGN_IN_PASSWORD_INPUT,
                     toggleTestTag = "sign-in-password-toggle",
+                    modifier = Modifier.spotlightAnchor(TrainingAnchorIds.SIGN_IN_PASSWORD),
                 )
                 if (account.length > LOCAL_CREDENTIAL_ACCOUNT_MAX_LENGTH || secret.length > secretMaxLength) {
                     Notice(copy(if (secretMaxLength == 1024) Copy.REMOTE_SIGN_IN_ENTRY_INVALID else Copy.CREDENTIAL_ENTRY_INVALID), caution = true, code = "POS-ENT-011", screen = "entry.screens")
@@ -419,7 +460,12 @@ internal fun SignInScreen(
                 Button(
                     onClick = ::submit,
                     enabled = configured && !presentation.signingIn && localSignInInputSupported(account, secret.length, secretMaxLength),
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).touchTarget().testTag(PosTestTags.SIGN_IN_SUBMIT_BUTTON),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 52.dp)
+                        .touchTarget()
+                        .testTag(PosTestTags.SIGN_IN_SUBMIT_BUTTON)
+                        .spotlightAnchor(TrainingAnchorIds.SIGN_IN_SUBMIT),
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = PrimaryEmerald,

@@ -132,7 +132,7 @@ public class LocalMasterEndpoint internal constructor(
     private val administration: LocalAdministrationService? = null,
     private val lifecycle: LocalMasterLifecycleService? = null,
     private val originalReadAccess: RoomLocalAccessPrincipalVerifier? = null,
-) : LocalMasterClient, LocalMasterChangesClient, LocalMasterChangesBatchClient, LocalMasterEnrollmentClient, LocalMasterApprovalClient, LocalMasterAdministrationClient, LocalMasterSerialPublications {
+) : LocalMasterClient, LocalMasterChangesClient, LocalMasterChangesBatchClient, LocalMasterChangesPullBatchClient, LocalMasterEnrollmentClient, LocalMasterApprovalClient, LocalMasterAdministrationClient, LocalMasterSerialPublications {
     init {
         require(workers in 1..32 && maximumQueuedRequests in 1..1024)
         require(maximumRequestMillis in 1_000..300_000)
@@ -671,6 +671,22 @@ public class LocalMasterEndpoint internal constructor(
         return submit(ChangesBatchReadWork(credentials.copyOwned(), profile, selections.toList(), resource))
     }
 
+    override public suspend fun pullBatch(credentials: LocalGatewayCredentials, profile: LocalMasterRpcWorkflowProfile,
+        items: List<LocalMasterChangesPullItemV1>): LocalMasterChangesPullBatchReplyV1 {
+        if (items.size !in 1..LOCAL_MASTER_CHANGES_BATCH_MAX_SELECTORS_V1)
+            return LocalMasterChangesPullBatchReplyV1.Unavailable(LocalMasterChangesFailureV1.MALFORMED_REQUEST)
+        return submit(ChangesPullBatchReadWork(credentials.copyOwned(), profile, items.toList(), null))
+    }
+
+    internal suspend fun pullBatchRpcOriginal(credentials: LocalGatewayCredentials,
+        profile: LocalMasterRpcWorkflowProfile, items: List<LocalMasterChangesPullItemV1>,
+        resource: LocalMasterRpcResourceSession): LocalMasterChangesPullBatchReplyV1 {
+        if (profile != LocalMasterRpcWorkflowProfile.LAN_BUSINESS ||
+            items.size !in 1..LOCAL_MASTER_CHANGES_BATCH_MAX_SELECTORS_V1)
+            return LocalMasterChangesPullBatchReplyV1.Unavailable(LocalMasterChangesFailureV1.MALFORMED_REQUEST)
+        return submit(ChangesPullBatchReadWork(credentials.copyOwned(), profile, items.toList(), resource))
+    }
+
     internal suspend fun authorizeChangesBusiness(credentials: LocalGatewayCredentials,
         profile: LocalMasterRpcWorkflowProfile, selections: List<ReadRequest>,
         resource: LocalMasterRpcResourceSession): LocalMasterChangesRpcAuthorizationV1 {
@@ -733,6 +749,12 @@ public class LocalMasterEndpoint internal constructor(
         observeLocalWorkflowCall(RuntimeHistoryDiagnosticStage.LOCAL_MUTATION_ENTERED,
             RuntimeHistoryDiagnosticStage.LOCAL_MUTATION_RETURNED) {
             submit(MutationWork(credentials.copyOwned(), request, allowForeignSupervisorAudit = false))
+        }
+
+    internal suspend fun executeLanBusinessVerified(credentials: LocalGatewayCredentials, request: MutationRequest): LanBusinessExecuteResult =
+        observeLocalWorkflowCall(RuntimeHistoryDiagnosticStage.LOCAL_MUTATION_ENTERED,
+            RuntimeHistoryDiagnosticStage.LOCAL_MUTATION_RETURNED) {
+            submit(LanBusinessMutationWork(credentials.copyOwned(), request))
         }
 
     internal suspend fun lookupRpcBusiness(credentials: LocalGatewayCredentials, identity: OperationIdentity,
@@ -1386,6 +1408,48 @@ public class LocalMasterEndpoint internal constructor(
         override fun uncertain(value: MutationReply): Boolean = value is MutationReply.Deferred && value.reason == DeferredReason.STORAGE_UNCERTAIN
     }
 
+    private inner class LanBusinessMutationWork(
+        val credentials: LocalGatewayCredentials,
+        val request: MutationRequest,
+    ) : Work<LanBusinessExecuteResult>() {
+        override fun unavailable(): LanBusinessExecuteResult =
+            LanBusinessExecuteResult(MutationReply.Deferred(request.operationId, DeferredReason.STORAGE_UNCERTAIN), false, -1L)
+        override fun busy(): LanBusinessExecuteResult =
+            LanBusinessExecuteResult(MutationReply.Deferred(request.operationId, DeferredReason.SERVICE_BUSY), false, -1L)
+        override fun denied(): LanBusinessExecuteResult =
+            LanBusinessExecuteResult(MutationReply.Deferred(request.operationId, DeferredReason.AUTHORIZATION_DENIED), false, -1L)
+        override suspend fun perform(): LanBusinessExecuteResult {
+            val verifier = originalReadAccess
+            if (verifier != null) {
+                val verified = store.executeLanBusinessVerifiedAtWriter(credentials, request, verifier)
+                if (verified != null) return verified
+            }
+            val fallback = store.executeInternal(
+                principals.authenticateLocal(credentials), request, null,
+                allowForeignSupervisorAudit = false,
+            )
+            return LanBusinessExecuteResult(fallback, false, -1L)
+        }
+        override suspend fun performOwned(physicalIngress: PhysicalRecordingOwnedIngress): LanBusinessExecuteResult {
+            val verifier = originalReadAccess
+            if (verifier != null) {
+                val verified = store.executeLanBusinessVerifiedAtWriter(credentials, request, verifier)
+                if (verified != null) return verified
+            }
+            val fallback = store.executeFromOwnedIngress(
+                principals.authenticateLocal(credentials), request, physicalIngress,
+                allowForeignSupervisorAudit = false,
+            )
+            return LanBusinessExecuteResult(fallback, false, -1L)
+        }
+        override fun clearInput() { credentials.bearer.destroy() }
+        override fun discard(value: LanBusinessExecuteResult) {
+            (value.reply as? MutationReply.Recorded)?.physicalStart?.denyDelivery()
+        }
+        override fun uncertain(value: LanBusinessExecuteResult): Boolean =
+            value.reply is MutationReply.Deferred && value.reply.reason == DeferredReason.STORAGE_UNCERTAIN
+    }
+
     /** Reuses the ACTUAL bounded clean worker, not a client-side planner or a new scope. */
     private inner class PhysicalStartWork(val credentials: LocalGatewayCredentials, val request: MutationRequest,
         val lifetime: PhysicalInteractiveRequestLifetime) : Work<PhysicalFreshStartReply>() {
@@ -1593,6 +1657,35 @@ public class LocalMasterEndpoint internal constructor(
         override fun clearInput() { credentials.bearer.destroy() }
         override fun uncertain(value: LocalMasterChangesBatchReplyV1): Boolean =
             value is LocalMasterChangesBatchReplyV1.Unavailable && value.reason == LocalMasterChangesFailureV1.STORAGE_UNCERTAIN
+    }
+
+    private inner class ChangesPullBatchReadWork(val credentials: LocalGatewayCredentials,
+        val profile: LocalMasterRpcWorkflowProfile, val items: List<LocalMasterChangesPullItemV1>,
+        val resource: LocalMasterRpcResourceSession?) : Work<LocalMasterChangesPullBatchReplyV1>() {
+        override val readOnly: Boolean get() = true
+        override fun unavailable(): LocalMasterChangesPullBatchReplyV1 =
+            LocalMasterChangesPullBatchReplyV1.Unavailable(LocalMasterChangesFailureV1.STORAGE_UNCERTAIN)
+        override fun busy(): LocalMasterChangesPullBatchReplyV1 =
+            LocalMasterChangesPullBatchReplyV1.Unavailable(LocalMasterChangesFailureV1.SERVICE_BUSY)
+        override fun denied(): LocalMasterChangesPullBatchReplyV1 =
+            LocalMasterChangesPullBatchReplyV1.Unavailable(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
+        override suspend fun perform(): LocalMasterChangesPullBatchReplyV1 {
+            if (resource != null && !resource.current()) return denied()
+            val readAccess = originalReadAccess
+            if (readAccess != null && resource != null && profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS) {
+                val result = store.pullBatchRpcOriginal(credentials, profile, items, resource, readAccess)
+                currentCoroutineContext().ensureActive()
+                return if (resource.current()) result else denied()
+            }
+            val principal = principals.authenticateLocal(credentials) ?: return denied()
+            if (resource != null && !resource.matchesOriginal(principal)) return denied()
+            val result = store.pullBatch(principal, profile, items)
+            currentCoroutineContext().ensureActive()
+            return if (resource == null || resource.current()) result else denied()
+        }
+        override fun clearInput() { credentials.bearer.destroy() }
+        override fun uncertain(value: LocalMasterChangesPullBatchReplyV1): Boolean =
+            value is LocalMasterChangesPullBatchReplyV1.Unavailable && value.reason == LocalMasterChangesFailureV1.STORAGE_UNCERTAIN
     }
 
     private inner class ChangesBusinessAccessWork(val credentials: LocalGatewayCredentials,

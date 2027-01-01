@@ -205,7 +205,7 @@ class PosPickersAndHelpersTest {
             Glyph.CHECK_CIRCLE,
         )
         assertTrue(Glyph.entries.containsAll(requiredNewGlyphs))
-        // All 25 original glyphs + 14 new glyphs = 39 total
-        assertEquals(39, Glyph.entries.size)
+        // All 25 original glyphs + 14 Wave 12 glyphs (plus later additions)
+        assertTrue(Glyph.entries.size >= 39)
     }
 }

@@ -1,12 +1,15 @@
 package com.ukkera.pos.app.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Switch
@@ -142,35 +145,28 @@ internal fun LocalRoleTemplatesSection(
                 onClick = { openEditorFrom(null, existing = false) },
                 enabled = enabled,
             )
-            OutlinedButton(
+            PosSecondaryButton(
+                text = posText(Res.string.pos_admin_start_from_cashier_en, Res.string.pos_admin_start_from_cashier_ar),
                 onClick = { openEditorFrom(BranchRoleTemplateDefaultsV1.cashierTemplate(DomainId.random(), currency = selectedCurrency), existing = false) },
                 enabled = enabled,
-                shape = RoundedCornerShape(10.dp),
-                modifier = Modifier.touchTarget(),
-            ) { Text(posText(Res.string.pos_admin_start_from_cashier_en, Res.string.pos_admin_start_from_cashier_ar)) }
-            OutlinedButton(
+            )
+            PosSecondaryButton(
+                text = posText(Res.string.pos_admin_start_from_manager_en, Res.string.pos_admin_start_from_manager_ar),
                 onClick = { openEditorFrom(BranchRoleTemplateDefaultsV1.branchManagerTemplate(DomainId.random(), currency = selectedCurrency), existing = false) },
                 enabled = enabled,
-                shape = RoundedCornerShape(10.dp),
-                modifier = Modifier.touchTarget(),
-            ) { Text(posText(Res.string.pos_admin_start_from_manager_en, Res.string.pos_admin_start_from_manager_ar)) }
-            OutlinedButton(
+            )
+            PosSecondaryButton(
+                text = posText(Res.string.pos_admin_refresh_templates_en, Res.string.pos_admin_refresh_templates_ar),
                 onClick = { controller.refreshRoleTemplates(token, ws.includeArchived) },
                 enabled = enabled,
-                shape = RoundedCornerShape(10.dp),
-                modifier = Modifier.touchTarget(),
-            ) { Text(posText(Res.string.pos_admin_refresh_templates_en, Res.string.pos_admin_refresh_templates_ar)) }
-            OutlinedButton(
+                glyph = Glyph.REFRESH,
+            )
+            PosSecondaryButton(
+                text = if (ws.includeArchived) posText(Res.string.pos_admin_hide_archived_en, Res.string.pos_admin_hide_archived_ar)
+                else posText(Res.string.pos_admin_show_archived_en, Res.string.pos_admin_show_archived_ar),
                 onClick = { controller.refreshRoleTemplates(token, !ws.includeArchived) },
                 enabled = enabled,
-                shape = RoundedCornerShape(10.dp),
-                modifier = Modifier.touchTarget(),
-            ) {
-                Text(
-                    if (ws.includeArchived) posText(Res.string.pos_admin_hide_archived_en, Res.string.pos_admin_hide_archived_ar)
-                    else posText(Res.string.pos_admin_show_archived_en, Res.string.pos_admin_show_archived_ar),
-                )
-            }
+            )
         }
 
         PosFixedProgressSlot(visible = state.working)
@@ -189,7 +185,7 @@ internal fun LocalRoleTemplatesSection(
         ws.lastSavedTemplateId?.let { savedId ->
             val savedName = ws.templates.firstOrNull { it.templateId == savedId }?.displayName
                 ?: lastSavedTemplateName
-                ?: BilingualRtlFormatting.isolateCode("…${savedId.value.takeLast(6)}")
+                ?: posText(Res.string.pos_admin_role_templates_en, Res.string.pos_admin_role_templates_ar)
             Notice(
                 posText(
                     Res.string.pos_w12_b6_adm_saved_template_named_en,
@@ -208,54 +204,108 @@ internal fun LocalRoleTemplatesSection(
             )
         }
 
-        ws.templates.forEach { template ->
-            key(template.templateId.value) {
-            PosCard(subtle = true, padding = PaddingValues(14.dp)) {
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Text(
-                        template.displayName,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = TextPrimary,
-                    )
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        StatusPill(
-                            text = "${posText(Res.string.pos_admin_rev_en, Res.string.pos_admin_rev_ar)} ${BilingualRtlFormatting.isolateCode(template.revision.value.toString())}",
-                            info = true,
-                        )
-                        if (template.archived) {
-                            StatusPill(
-                                text = posText(Res.string.pos_admin_archived_en, Res.string.pos_admin_archived_ar),
-                                caution = true,
-                            )
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val columns = if (maxWidth >= 680.dp) 2 else 1
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                ws.templates.chunked(columns).forEach { rowTemplates ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        rowTemplates.forEach { template ->
+                            key(template.templateId.value) {
+                                PosCard(
+                                    modifier = Modifier.weight(1f),
+                                    subtle = true,
+                                    padding = PaddingValues(14.dp),
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        PosIcon(
+                                            glyph = Glyph.SHIELD,
+                                            tint = LocalUkkeraTokens.current.brand.action,
+                                            size = 18.dp,
+                                        )
+                                        Text(
+                                            template.displayName,
+                                            style = MaterialTheme.typography.titleMedium,
+                                            color = TextPrimary,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        if (template.archived) {
+                                            StatusPill(
+                                                text = posText(Res.string.pos_admin_archived_en, Res.string.pos_admin_archived_ar),
+                                                caution = true,
+                                            )
+                                        }
+                                    }
+                                    Text(
+                                        posText(
+                                            Res.string.pos_admin_grants_max_sessions_approval_s_en,
+                                            Res.string.pos_admin_grants_max_sessions_approval_s_ar,
+                                            template.grants.size,
+                                            template.maximumConcurrentSessions,
+                                            template.approvalValidityMillis / 1000,
+                                            BilingualRtlFormatting.isolateCode(template.grants.size.toString()),
+                                            BilingualRtlFormatting.isolateCode(template.maximumConcurrentSessions.toString()),
+                                            BilingualRtlFormatting.isolateCode((template.approvalValidityMillis / 1000).toString()),
+                                        ),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = Muted,
+                                    )
+                                    ExpandableDetailsSection(
+                                        title = posText(
+                                            Res.string.pos_w17_adm_role_grants_details_en,
+                                            Res.string.pos_w17_adm_role_grants_details_ar,
+                                            language.digits(template.grants.size.toString()),
+                                        ),
+                                        subtitle = posText(
+                                            Res.string.pos_w17_adm_role_grants_details_sub_en,
+                                            Res.string.pos_w17_adm_role_grants_details_sub_ar,
+                                        ),
+                                        initiallyExpanded = false,
+                                    ) {
+                                        template.grants.forEach { grant ->
+                                            val permLabel = humanRolePermissionLabel(grant.action, grant.verb)
+                                            Text(
+                                                text = "${effectLabel(grant.effect)} · $permLabel (${ownerAccessLabel(grant.ownerAccess)})",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = TextPrimary,
+                                            )
+                                        }
+                                    }
+                                    if (!template.archived) {
+                                        FlowRow(
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                                        ) {
+                                            PosSecondaryButton(
+                                                text = posText(Res.string.pos_admin_edit_template_en, Res.string.pos_admin_edit_template_ar),
+                                                onClick = { openEditorFrom(template, existing = true) },
+                                                enabled = enabled,
+                                                glyph = Glyph.EDIT,
+                                            )
+                                            PosSecondaryButton(
+                                                text = posText(Res.string.pos_admin_archive_en, Res.string.pos_admin_archive_ar),
+                                                onClick = { controller.archiveRoleTemplate(token, template.templateId, template.revision) },
+                                                enabled = enabled,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        if (columns == 2 && rowTemplates.size == 1) {
+                            Spacer(modifier = Modifier.weight(1f))
                         }
                     }
                 }
-                Text(
-                    posText(Res.string.pos_admin_grants_max_sessions_approval_s_en, Res.string.pos_admin_grants_max_sessions_approval_s_ar, template.grants.size, template.maximumConcurrentSessions, template.approvalValidityMillis / 1000, BilingualRtlFormatting.isolateCode(template.grants.size.toString()), BilingualRtlFormatting.isolateCode(template.maximumConcurrentSessions.toString()), BilingualRtlFormatting.isolateCode((template.approvalValidityMillis / 1000).toString())),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Muted,
-                )
-                if (!template.archived) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(
-                            onClick = { openEditorFrom(template, existing = true) },
-                            enabled = enabled,
-                            shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.touchTarget(),
-                        ) { Text(posText(Res.string.pos_admin_edit_template_en, Res.string.pos_admin_edit_template_ar)) }
-                        OutlinedButton(
-                            onClick = { controller.archiveRoleTemplate(token, template.templateId, template.revision) },
-                            enabled = enabled,
-                            shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.touchTarget(),
-                        ) { Text(posText(Res.string.pos_admin_archive_en, Res.string.pos_admin_archive_ar)) }
-                    }
-                }
-            }
             }
         }
 
@@ -475,44 +525,51 @@ internal fun LocalRoleTemplatesSection(
                     ) { Text(posText(Res.string.pos_admin_add_update_grant_en, Res.string.pos_admin_add_update_grant_ar)) }
                 }
 
-                Text(
-                    posText(Res.string.pos_admin_template_grants_en, Res.string.pos_admin_template_grants_ar, draftGrants.size, BilingualRtlFormatting.isolateCode(draftGrants.size.toString())),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = TextPrimary,
-                )
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    draftGrants.forEach { grant ->
-                        key(grant.action, grant.verb) {
-                        PosCard(subtle = true, padding = PaddingValues(12.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                val ceilingLabel = when {
-                                    grant.noMonetaryCeilingCurrency != null -> posText(Res.string.pos_admin_no_ceiling_en, Res.string.pos_admin_no_ceiling_ar, grant.noMonetaryCeilingCurrency, BilingualRtlFormatting.isolateCode(grant.noMonetaryCeilingCurrency.toString()))
-                                    grant.maximumAmountMinor != null && grant.maximumAmountCurrency != null ->
-                                        formatMoneyGrouped(Money(grant.maximumAmountCurrency!!, grant.maximumAmountMinor!!), language)
-                                    else -> "—"
+                ExpandableDetailsSection(
+                    title = posText(
+                        Res.string.pos_w17_adm_role_grants_details_en,
+                        Res.string.pos_w17_adm_role_grants_details_ar,
+                        language.digits(draftGrants.size.toString()),
+                    ),
+                    subtitle = posText(
+                        Res.string.pos_w17_adm_role_grants_details_sub_en,
+                        Res.string.pos_w17_adm_role_grants_details_sub_ar,
+                    ),
+                    initiallyExpanded = false,
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        draftGrants.forEach { grant ->
+                            key(grant.action, grant.verb) {
+                                PosCard(subtle = true, padding = PaddingValues(12.dp)) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        val ceilingLabel = when {
+                                            grant.noMonetaryCeilingCurrency != null -> posText(Res.string.pos_admin_no_ceiling_en, Res.string.pos_admin_no_ceiling_ar, grant.noMonetaryCeilingCurrency, BilingualRtlFormatting.isolateCode(grant.noMonetaryCeilingCurrency.toString()))
+                                            grant.maximumAmountMinor != null && grant.maximumAmountCurrency != null ->
+                                                formatMoneyGrouped(Money(grant.maximumAmountCurrency!!, grant.maximumAmountMinor!!), language)
+                                            else -> "—"
+                                        }
+                                        val pctLabel = grant.maximumPercentageBasisPoints?.let {
+                                            " · ${BilingualRtlFormatting.isolateCode("${basisPointsToPercent(it)}%")}"
+                                        }.orEmpty()
+                                        val permLabel = humanRolePermissionLabel(grant.action, grant.verb)
+                                        Text(
+                                            "${effectLabel(grant.effect)} · $permLabel (${ownerAccessLabel(grant.ownerAccess)}) · $ceilingLabel$pctLabel",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = TextPrimary,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        PosSecondaryButton(
+                                            text = posText(Res.string.pos_setup_remove_en, Res.string.pos_setup_remove_ar),
+                                            onClick = { draftGrants = draftGrants.filterNot { it.action == grant.action && it.verb == grant.verb } },
+                                            enabled = enabled,
+                                        )
+                                    }
                                 }
-                                val pctLabel = grant.maximumPercentageBasisPoints?.let {
-                                    " · ${BilingualRtlFormatting.isolateCode("${basisPointsToPercent(it)}%")}"
-                                }.orEmpty()
-                                val permLabel = humanRolePermissionLabel(grant.action, grant.verb)
-                                Text(
-                                    "${effectLabel(grant.effect)} · $permLabel (${ownerAccessLabel(grant.ownerAccess)}) · $ceilingLabel$pctLabel",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = TextPrimary,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                OutlinedButton(
-                                    onClick = { draftGrants = draftGrants.filterNot { it.action == grant.action && it.verb == grant.verb } },
-                                    enabled = enabled,
-                                    shape = RoundedCornerShape(10.dp),
-                                    modifier = Modifier.touchTarget(),
-                                ) { Text(posText(Res.string.pos_setup_remove_en, Res.string.pos_setup_remove_ar)) }
                             }
-                        }
                         }
                     }
                 }

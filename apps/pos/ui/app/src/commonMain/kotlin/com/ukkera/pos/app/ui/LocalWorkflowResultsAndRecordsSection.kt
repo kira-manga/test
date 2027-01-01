@@ -2,24 +2,25 @@ package com.ukkera.pos.app.ui
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -27,6 +28,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -36,10 +38,12 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.LocalAction
 import com.ukkera.pos.app.LocalOperationResult
 import com.ukkera.pos.app.LocalPendingOperation
+import com.ukkera.pos.app.LocalPendingPhase
 import com.ukkera.pos.app.LocalRecord
 import com.ukkera.pos.app.LocalRecordKind
 import com.ukkera.pos.app.LocalRecordedDecision
@@ -79,6 +83,100 @@ internal fun LocalSupplierCashWorkspace.hasActiveWork(): Boolean =
         inputProblem || notice != null || capture != null || preview != null || saved.isNotEmpty() ||
         selected != null || progress != null || pendingLoaded || facts.isNotEmpty()
 
+private fun LocalPendingOperation.belongsToWorkflow(activeWorkflow: LocalWorkflow): Boolean = when {
+    action.workflow == activeWorkflow -> true
+    activeWorkflow == LocalWorkflow.KITCHEN && action in setOf(
+        LocalAction.FOOD_STATION_START,
+        LocalAction.FOOD_STATION_READY,
+        LocalAction.FOOD_CONFIRM_UNSTARTED,
+        LocalAction.FOOD_DISCARD_STARTED,
+    ) -> true
+    activeWorkflow == LocalWorkflow.RETURNS && action in setOf(
+        LocalAction.RETURN_CREATE,
+        LocalAction.RETURN_REFUND,
+        LocalAction.RETURN_DISPOSITION,
+        LocalAction.RETAIL_REFUND_START,
+        LocalAction.RETAIL_REFUND_APPLY,
+        LocalAction.RETAIL_REFUND_RESOLUTION,
+    ) -> true
+    else -> false
+}
+
+private fun actionGlyph(action: LocalAction): Glyph {
+    val name = action.name
+    return when {
+        "CREATE" in name || "ADD" in name || "OPEN" in name || "NEW" in name || "RECORD" in name || "CAPTURE" in name -> Glyph.PLUS
+        "UPDATE" in name || "EDIT" in name || "CHANGE" in name || "ADJUST" in name || "SET" in name -> Glyph.EDIT
+        "PRINT" in name || "REPRINT" in name -> Glyph.PRINTER
+        "DELIVER" in name || "DISPATCH" in name || "RECEIVE" in name || "ARRIVAL" in name || "TRANSFER" in name -> Glyph.TRUCK
+        "CASH" in name || "PAY" in name || "REFUND" in name || "SETTLEMENT" in name || "DEPOSIT" in name -> Glyph.WALLET
+        "CONFIGURE" in name || "SETUP" in name || "BACKUP" in name -> Glyph.SETTINGS
+        "CANCEL" in name || "REMOVE" in name || "DELETE" in name || "DISCARD" in name -> Glyph.TRASH
+        "APPROVE" in name || "ACCEPT" in name || "ACTIVATE" in name || "COMPLETE" in name || "FINALIZE" in name -> Glyph.CHECK
+        else -> Glyph.PLAY
+    }
+}
+
+@Composable
+private fun OtherWorkflowPendingBanner(
+    operations: List<LocalPendingOperation>,
+    onOpenPendingDrawer: () -> Unit,
+) {
+    val language = LocalAppLanguage.current
+    val tokens = LocalUkkeraTokens.current
+    val workflows = remember(operations) { operations.map { it.action.workflow }.distinct() }
+    val countDigits = language.digits(operations.size.toString())
+    val subtitle = if (workflows.size == 1) {
+        val wfTitle = workflowTitle(workflows.single())
+        posText(
+            Res.string.pos_w17_other_area_pending_body_en,
+            Res.string.pos_w17_other_area_pending_body_ar,
+            countDigits,
+            wfTitle,
+        )
+    } else {
+        posText(
+            Res.string.pos_w17_other_area_pending_multi_body_en,
+            Res.string.pos_w17_other_area_pending_multi_body_ar,
+            countDigits,
+        )
+    }
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = tokens.status.info.surface,
+        shape = RoundedCornerShape(tokens.radius.xxl),
+        border = BorderStroke(1.dp, tokens.status.info.border),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Surface(color = tokens.brand.container, shape = RoundedCornerShape(10.dp)) {
+                PosIcon(Glyph.PENDING, tint = tokens.brand.action, modifier = Modifier.padding(9.dp).size(18.dp))
+            }
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    posText(Res.string.pos_w17_other_area_pending_title_en, Res.string.pos_w17_other_area_pending_title_ar),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = tokens.text.primary,
+                )
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = tokens.text.secondary,
+                )
+            }
+            PosPrimaryButton(
+                text = posText(Res.string.pos_w12_b4_open_pending_actions_en, Res.string.pos_w12_b4_open_pending_actions_ar),
+                onClick = onOpenPendingDrawer,
+                glyph = Glyph.PENDING,
+            )
+        }
+    }
+}
+
 internal fun LazyListScope.workflowStatusBannerItems(
     controller: LocalWorkflowController,
     state: LocalWorkspaceState,
@@ -87,7 +185,11 @@ internal fun LazyListScope.workflowStatusBannerItems(
     remoteMasterClient: Boolean = false,
 ) {
     if (state.liveUpdatesDeferred) item {
-        Notice(posText(Res.string.pos_workflow_shared_updates_are_ready_your_curren_en, Res.string.pos_workflow_shared_updates_are_ready_your_curren_ar), info = true, screen = "workflow.live")
+        Notice(
+            posText(Res.string.pos_workflow_shared_updates_are_ready_your_curren_en, Res.string.pos_workflow_shared_updates_are_ready_your_curren_ar),
+            info = true,
+            screen = "workflow.live",
+        )
     }
     state.readProblem?.let { problem ->
         item {
@@ -101,20 +203,23 @@ internal fun LazyListScope.workflowStatusBannerItems(
                         localReadProblem(problem, remoteMasterClient)
                     },
                     caution = true,
-                    screen = "workflow.live", code = "POS-OPS-039")
-                OutlinedButton(
+                    screen = "workflow.live",
+                    code = "POS-OPS-039",
+                )
+                PosSecondaryButton(
+                    text = posText(Res.string.pos_workflow_retry_en, Res.string.pos_workflow_retry_ar),
                     onClick = { controller.refresh(token) },
                     enabled = !localBusy && !state.formFrozen,
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.touchTarget().testTag(PosTestTags.WORKFLOW_RETRY_BUTTON),
-                ) { Text(posText(Res.string.pos_workflow_retry_en, Res.string.pos_workflow_retry_ar)) }
+                    glyph = Glyph.REFRESH,
+                    modifier = Modifier.testTag(PosTestTags.WORKFLOW_RETRY_BUTTON),
+                )
             }
         }
     }
     state.page?.notice?.let { notice ->
         item {
             val language = LocalAppLanguage.current
-            Surface(color = SurfaceSubtle, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
+            Surface(color = SurfaceSubtle, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
                 Row(
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -190,16 +295,27 @@ internal fun SavedOperationsBody(
     localBusy: Boolean,
     onOpenPendingDrawer: (() -> Unit)? = null,
 ) {
-    if (state.hasConfirmedRecoveryBlocker) Notice(copy(Copy.RECOVERY_BLOCKS_NEW), caution = true, code = "POS-OPS-038", screen = "workflow.results.and.records.section")
-    else if (!state.pendingLoaded) Text(copy(Copy.LOADING_LOCAL), style = MaterialTheme.typography.bodySmall, color = Muted)
-    state.pendingProblem?.let { Notice(localProblem(it), caution = true, code = "POS-OPS-037", screen = "workflow.results.and.records.section") }
-    if (invoiceOnly && state.pendingProblem != null) Notice(
-        posText(Res.string.pos_workflow_saved_history_availability_is_unreso_en, Res.string.pos_workflow_saved_history_availability_is_unreso_ar),
-        caution = true, code = "POS-OPS-036", screen = "workflow.results.and.records.section")
-    if (state.pendingLoaded && state.pending.isEmpty() && state.pendingCursor == null && state.pendingPageIsFirst)
+    if (state.hasConfirmedRecoveryBlocker) {
+        Notice(copy(Copy.RECOVERY_BLOCKS_NEW), caution = true, code = "POS-OPS-038", screen = "workflow.results.and.records.section")
+    } else if (!state.pendingLoaded) {
+        Text(copy(Copy.LOADING_LOCAL), style = MaterialTheme.typography.bodySmall, color = Muted)
+    }
+    state.pendingProblem?.let {
+        Notice(localProblem(it), caution = true, code = "POS-OPS-037", screen = "workflow.results.and.records.section")
+    }
+    if (invoiceOnly && state.pendingProblem != null) {
+        Notice(
+            posText(Res.string.pos_workflow_saved_history_availability_is_unreso_en, Res.string.pos_workflow_saved_history_availability_is_unreso_ar),
+            caution = true,
+            code = "POS-OPS-036",
+            screen = "workflow.results.and.records.section",
+        )
+    }
+    if (state.pendingLoaded && state.pending.isEmpty() && state.pendingCursor == null && state.pendingPageIsFirst) {
         Text(copy(Copy.NO_PENDING), style = MaterialTheme.typography.bodySmall, color = Muted)
+    }
     val singleRecordedPending = state.pending.singleOrNull()
-        ?.takeIf { it.phase == com.ukkera.pos.app.LocalPendingPhase.RECORDED_UNACKNOWLEDGED && it.recordedDecision != null }
+        ?.takeIf { it.phase == LocalPendingPhase.RECORDED_UNACKNOWLEDGED && it.recordedDecision != null }
     if (singleRecordedPending != null && state.operation == null) {
         state.acknowledgementProblem?.let {
             Notice(localProblem(it), caution = true, code = "POS-OPS-046", screen = "workflow.results.and.records.section")
@@ -229,21 +345,19 @@ internal fun SavedOperationsBody(
                 )
             }
         }
-        OutlinedButton(
+        PosSecondaryButton(
+            text = copy(if (state.pendingPageIsFirst) Copy.PENDING_REFRESH else Copy.PENDING_FIRST),
             onClick = { controller.refreshPending(token) },
             enabled = !localBusy && (state.form == null || state.formFrozen),
-            shape = RoundedCornerShape(10.dp),
-            modifier = Modifier.touchTarget(),
-        ) {
-            Text(copy(if (state.pendingPageIsFirst) Copy.PENDING_REFRESH else Copy.PENDING_FIRST))
-        }
-        if (state.pendingCursor != null) OutlinedButton(
-            onClick = { controller.refreshPending(token, nextPage = true) },
-            enabled = !localBusy && (state.form == null || state.formFrozen),
-            shape = RoundedCornerShape(10.dp),
-            modifier = Modifier.touchTarget(),
-        ) {
-            Text(copy(Copy.PENDING_NEXT))
+            glyph = Glyph.REFRESH,
+        )
+        if (state.pendingCursor != null) {
+            PosSecondaryButton(
+                text = copy(Copy.PENDING_NEXT),
+                onClick = { controller.refreshPending(token, nextPage = true) },
+                enabled = !localBusy && (state.form == null || state.formFrozen),
+                glyph = Glyph.ARROW_FORWARD,
+            )
         }
     }
     ExpandableDetailsSection(
@@ -256,17 +370,18 @@ internal fun SavedOperationsBody(
             label = { Text(posText(Res.string.pos_workflow_original_operation_id_en, Res.string.pos_workflow_original_operation_id_ar)) },
             enabled = !localBusy,
             singleLine = true,
+            shape = RoundedCornerShape(LocalUkkeraTokens.current.radius.xl),
             modifier = Modifier.fillMaxWidth(),
         )
-        OutlinedButton(
+        PosSecondaryButton(
+            text = posText(Res.string.pos_workflow_look_up_original_result_en, Res.string.pos_workflow_look_up_original_result_ar),
             onClick = { controller.lookupOriginal(token) },
             enabled = !localBusy && state.canLookupOriginal,
-            shape = RoundedCornerShape(10.dp),
-            modifier = Modifier.touchTarget(),
-        ) {
-            Text(posText(Res.string.pos_workflow_look_up_original_result_en, Res.string.pos_workflow_look_up_original_result_ar))
+            glyph = Glyph.SEARCH,
+        )
+        state.originalLookupProblem?.let {
+            Notice(localProblem(it), caution = true, code = "POS-OPS-035", screen = "workflow.results.and.records.section")
         }
-        state.originalLookupProblem?.let { Notice(localProblem(it), caution = true, code = "POS-OPS-035", screen = "workflow.results.and.records.section") }
     }
 }
 
@@ -282,37 +397,71 @@ internal fun LazyListScope.workflowSavedAndOperationItems(
     hasActiveSavedOperations: Boolean,
     onReviewOperation: (LocalPendingOperation) -> Unit,
 ) {
-    if (!state.managerOrderReview && hasActiveSavedOperations) item(key = "workflow-saved-operations-active") {
-        PosCard(padding = PaddingValues(18.dp)) {
-            CardHeading(copy(Copy.PENDING_OPERATIONS))
-            SavedOperationsBody(
-                state = state,
-                controller = controller,
-                token = token,
-                invoiceOnly = invoiceOnly,
-                localBusy = localBusy,
+    val allVisiblePending = if (state.managerOrderReview) {
+        emptyList()
+    } else {
+        state.pending.filterNot { it.operationId == state.operationId }
+    }
+    val (matchingPending, otherWorkflowPending) = allVisiblePending.partition { it.belongsToWorkflow(state.workflow) }
+    val onlyOtherWorkflowPending = !state.managerOrderReview &&
+        matchingPending.isEmpty() &&
+        otherWorkflowPending.isNotEmpty() &&
+        state.operation == null &&
+        state.pendingProblem == null &&
+        state.pendingLoaded
+
+    if (onlyOtherWorkflowPending) {
+        // Cross-workflow pending fix (P0-6): never dump POS-OPS-038/045 cards onto unrelated screens.
+        item(key = "workflow-other-area-pending-banner") {
+            OtherWorkflowPendingBanner(
+                operations = otherWorkflowPending,
                 onOpenPendingDrawer = { runtime.openPendingDrawer() },
             )
         }
-    }
-    val visiblePending = if (state.managerOrderReview) emptyList() else state.pending.filterNot { it.operationId == state.operationId }
-    items(
-        visiblePending,
-        key = { "pending-${it.operationId.value}" },
-        contentType = { "pending-op" },
-    ) { operation ->
-        SavedOperationCard(
-            operation,
-            canWork = !localBusy && state.form == null && !state.formFrozen,
-            canReview = operation.submitAllowed && operation.summary.isNotEmpty(),
-            lookup = { controller.lookup(operation.operationId, token) },
-            submit = { onReviewOperation(operation) },
-            approve = { controller.reviewActionApproval(operation.operationId, token) },
-            confirmRecorded = { controller.confirmRecordedPending(operation.operationId, token) },
-        )
+    } else {
+        if (!state.managerOrderReview && hasActiveSavedOperations &&
+            (matchingPending.isNotEmpty() || state.pendingProblem != null || !state.pendingLoaded || state.operation != null)
+        ) {
+            item(key = "workflow-saved-operations-active") {
+                PosCard(padding = PaddingValues(18.dp)) {
+                    CardHeading(copy(Copy.PENDING_OPERATIONS))
+                    SavedOperationsBody(
+                        state = state,
+                        controller = controller,
+                        token = token,
+                        invoiceOnly = invoiceOnly,
+                        localBusy = localBusy,
+                        onOpenPendingDrawer = { runtime.openPendingDrawer() },
+                    )
+                }
+            }
+        }
+        items(
+            matchingPending,
+            key = { "pending-${it.operationId.value}" },
+            contentType = { "pending-op" },
+        ) { operation ->
+            SavedOperationCard(
+                operation,
+                canWork = !localBusy && state.form == null && !state.formFrozen,
+                canReview = operation.submitAllowed && operation.summary.isNotEmpty(),
+                lookup = { controller.lookup(operation.operationId, token) },
+                submit = { onReviewOperation(operation) },
+                approve = { controller.reviewActionApproval(operation.operationId, token) },
+                confirmRecorded = { controller.confirmRecordedPending(operation.operationId, token) },
+            )
+        }
+        if (!state.managerOrderReview && otherWorkflowPending.isNotEmpty()) {
+            item(key = "workflow-other-area-pending-banner-secondary") {
+                OtherWorkflowPendingBanner(
+                    operations = otherWorkflowPending,
+                    onOpenPendingDrawer = { runtime.openPendingDrawer() },
+                )
+            }
+        }
     }
     state.operation?.takeUnless { state.managerOrderReview }?.let { result ->
-        item {
+        item(key = "workflow-active-operation-result") {
             val language = LocalAppLanguage.current
             when (result) {
                 is LocalOperationResult.Pending -> SavedOperationCard(
@@ -330,20 +479,35 @@ internal fun LazyListScope.workflowSavedAndOperationItems(
                         if (read?.recorded == true) posText(Res.string.pos_workflow_the_original_outcome_was_recorded_ea_en, Res.string.pos_workflow_the_original_outcome_was_recorded_ea_ar)
                         else copy(Copy.OPERATION_UNKNOWN),
                         caution = true,
-                        modifier = Modifier.semantics { liveRegion = if (read?.recorded == true) LiveRegionMode.Polite else LiveRegionMode.Assertive }, code = "POS-OPS-034", screen = "workflow.results.and.records.section")
-                    IdentifierText(copy(Copy.OPERATION_ID), result.operationId.value)
-                    if (read != null && !read.recorded) Notice(posText(Res.string.pos_workflow_read_the_original_request_with_curre_en, Res.string.pos_workflow_read_the_original_request_with_curre_ar), info = true)
-                    if (read == null) Notice(localProblem(result.problem), caution = true, code = "POS-OPS-033", screen = "workflow.results.and.records.section")
-                    else read.problem?.let { Notice(localProblem(it), caution = true, code = "POS-OPS-032", screen = "workflow.results.and.records.section") }
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        PosPrimaryButton(text = copy(Copy.CHECK_OUTCOME), onClick = { controller.lookup(result.operationId, token) }, enabled = !localBusy)
-                        if (state.stageUncertain && read == null) OutlinedButton(
-                            onClick = { controller.retryStage(token) },
-                            enabled = !localBusy,
-                            shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.touchTarget(),
-                        ) { Text(copy(Copy.SAME_ID_STAGE)) }
+                        modifier = Modifier.semantics { liveRegion = if (read?.recorded == true) LiveRegionMode.Polite else LiveRegionMode.Assertive },
+                        code = "POS-OPS-034",
+                        screen = "workflow.results.and.records.section",
+                    )
+                    if (read != null && !read.recorded) {
+                        Notice(posText(Res.string.pos_workflow_read_the_original_request_with_curre_en, Res.string.pos_workflow_read_the_original_request_with_curre_ar), info = true)
                     }
+                    if (read == null) {
+                        Notice(localProblem(result.problem), caution = true, code = "POS-OPS-033", screen = "workflow.results.and.records.section")
+                    } else {
+                        read.problem?.let { Notice(localProblem(it), caution = true, code = "POS-OPS-032", screen = "workflow.results.and.records.section") }
+                    }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        PosPrimaryButton(
+                            text = copy(Copy.CHECK_OUTCOME),
+                            onClick = { controller.lookup(result.operationId, token) },
+                            enabled = !localBusy,
+                            glyph = Glyph.REFRESH,
+                        )
+                        if (state.stageUncertain && read == null) {
+                            PosSecondaryButton(
+                                text = copy(Copy.SAME_ID_STAGE),
+                                onClick = { controller.retryStage(token) },
+                                enabled = !localBusy,
+                                glyph = Glyph.REFRESH,
+                            )
+                        }
+                    }
+                    IdentifierText(copy(Copy.OPERATION_ID), result.operationId.value)
                 }
                 is LocalOperationResult.Recorded -> PosCard(padding = PaddingValues(18.dp)) {
                     StatusPill(
@@ -357,10 +521,9 @@ internal fun LazyListScope.workflowSavedAndOperationItems(
                         color = TextPrimary,
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     )
-                    IdentifierText(copy(Copy.OPERATION_ID), result.operationId.value)
                     if (result.replayed) Text(copy(Copy.RECORDED_REPLAY), style = MaterialTheme.typography.bodySmall, color = Muted)
                     result.result?.let { recorded ->
-                        RecordContents(recorded)
+                        RecordContents(recorded, collapseTechnicalIds = true)
                         if (result.decision == LocalRecordedDecision.APPLIED &&
                             recorded.reference.kind == LocalRecordKind.SALE
                         ) {
@@ -374,9 +537,10 @@ internal fun LazyListScope.workflowSavedAndOperationItems(
                     }
                     result.food?.let { FoodRecordedDetails(it) }
                     Text(copy(Copy.DURABLE_NOTE), style = MaterialTheme.typography.bodySmall, color = Muted)
-                    if (state.recordedAcknowledged) Text(copy(Copy.RESULT_ACKNOWLEDGED), style = MaterialTheme.typography.bodySmall, color = Muted)
-                    else {
-                        Notice(copy(Copy.RESULT_AWAITING_ACK))
+                    if (state.recordedAcknowledged) {
+                        Text(copy(Copy.RESULT_ACKNOWLEDGED), style = MaterialTheme.typography.bodySmall, color = Muted)
+                    } else {
+                        Notice(copy(Copy.RESULT_AWAITING_ACK), info = true)
                         state.acknowledgementProblem?.let {
                             Notice(copy(Copy.RESULT_ACK_UNKNOWN), caution = true, code = "POS-OPS-031", screen = "workflow.results.and.records.section")
                             Text(localProblem(it), style = MaterialTheme.typography.bodySmall, color = Muted)
@@ -385,8 +549,10 @@ internal fun LazyListScope.workflowSavedAndOperationItems(
                             text = copy(Copy.ACKNOWLEDGE_RESULT),
                             onClick = { controller.acknowledgeRecorded(result.operationId, token) },
                             enabled = !localBusy,
+                            glyph = Glyph.CHECK,
                         )
                     }
+                    IdentifierText(copy(Copy.OPERATION_ID), result.operationId.value)
                 }
             }
         }
@@ -413,15 +579,15 @@ internal fun LazyListScope.workflowPageRecordsItems(
         val availableForms = page.forms.filterNot { it.action in foodSelectionActions }
             .filter { form -> invoiceAction?.let { form.isInvoiceUiForm(it, state.reference) } != false }
         page.returnRights?.let { rights ->
-            item {
+            item(key = "return-rights-header") {
                 val language = LocalAppLanguage.current
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SectionHeading(
+                PosCard(padding = PaddingValues(18.dp)) {
+                    CardHeading(
                         if (rights.historical) posText(Res.string.pos_workflow_historical_return_rights_policy_en, Res.string.pos_workflow_historical_return_rights_policy_ar)
                         else posText(Res.string.pos_workflow_current_return_rights_policy_en, Res.string.pos_workflow_current_return_rights_policy_ar),
                     )
                     RecordValues(rights.attribution)
-                    Text(language.text(rights.continuingRights))
+                    Text(language.text(rights.continuingRights), style = MaterialTheme.typography.bodyMedium, color = Muted)
                 }
             }
             items(
@@ -429,29 +595,53 @@ internal fun LazyListScope.workflowPageRecordsItems(
                 key = { "rights-${it.categoryCode}-${it.reasonCode}" },
                 contentType = { "rights-rule" },
             ) { rule ->
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                PosCard(subtle = true, padding = PaddingValues(14.dp)) {
                     RecordValues(rule.values)
                 }
             }
         }
-        if (availableForms.isNotEmpty() && !hideDefaultActionsCard) item {
+        if (availableForms.isNotEmpty() && !hideDefaultActionsCard) item(key = "workflow-local-actions-bar") {
             val language = LocalAppLanguage.current
+            val tokens = LocalUkkeraTokens.current
             PosCard(padding = PaddingValues(16.dp)) {
-                CardHeading(copy(Copy.LOCAL_ACTIONS))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Surface(color = tokens.brand.container, shape = RoundedCornerShape(10.dp)) {
+                        PosIcon(areaGlyph(area), tint = tokens.brand.action, modifier = Modifier.padding(8.dp).size(17.dp))
+                    }
+                    Text(
+                        posText(Res.string.pos_w17_records_actions_heading_en, Res.string.pos_w17_records_actions_heading_ar),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = tokens.text.primary,
+                    )
+                }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    availableForms.forEach { form ->
-                        Button(
-                            onClick = { controller.openForm(form.action, token) },
-                            enabled = state.canStart,
-                            shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.touchTarget(),
-                        ) { Text(language.text(form.title)) }
+                    availableForms.forEachIndexed { idx, form ->
+                        if (idx == 0) {
+                            PosPrimaryButton(
+                                text = language.text(form.title),
+                                onClick = { controller.openForm(form.action, token) },
+                                enabled = state.canStart,
+                                glyph = actionGlyph(form.action),
+                            )
+                        } else {
+                            PosSecondaryButton(
+                                text = language.text(form.title),
+                                onClick = { controller.openForm(form.action, token) },
+                                enabled = state.canStart,
+                                glyph = actionGlyph(form.action),
+                            )
+                        }
                     }
                 }
             }
         }
         if (!page.workflow.usesFoodQueries) {
-            if (state.readProblem == null && !state.working && filteredRecords.isEmpty()) item {
+            if (state.readProblem == null && !state.working && filteredRecords.isEmpty()) item(key = "workflow-records-empty") {
                 if (paymentCorrectionsOnly) {
                     PosEmptyState(
                         glyph = Glyph.SEARCH,
@@ -472,94 +662,129 @@ internal fun LazyListScope.workflowPageRecordsItems(
                     )
                 }
             }
-            itemsIndexed(
-                filteredRecords,
-                key = { index, it ->
-                    if (state.workflow == LocalWorkflow.EXCEPTIONS) "exc-$index-${it.reference.kind}-${it.reference.id.value}"
-                    else "record-${it.reference.kind}-${it.reference.id.value}"
-                },
-                contentType = { _, it -> "workflow-record-${it.reference.kind}" },
-            ) { _, record ->
-                val language = LocalAppLanguage.current
-                val isSelected = state.reference == record.reference
-                val actionHint = if (record.selectable) {
-                    language.text(when (state.workflow) {
-                        LocalWorkflow.RECEIVING, LocalWorkflow.INVENTORY, LocalWorkflow.CASH ->
-                            posLocalText(Res.string.pos_workflow_inspect_en, Res.string.pos_workflow_inspect_ar)
-                        LocalWorkflow.EXCEPTIONS, LocalWorkflow.RETURNS, LocalWorkflow.ORDERS ->
-                            posLocalText(Res.string.pos_workflow_review_en, Res.string.pos_workflow_review_ar)
-                        else -> posLocalText(Res.string.pos_admin_open_en, Res.string.pos_admin_open_ar)
-                    })
-                } else null
-                val openRecord: () -> Unit = {
-                    if (modePolicy.mode == LocalSessionWorkspaceMode.POLICY_FILTERED &&
-                        state.workflow == LocalWorkflow.ORDERS && state.search.isEmpty() &&
-                        record.reference.kind == LocalRecordKind.ORDER && state.reference == null
-                    ) runtime.navigate(NavigationAction.Push(AppRoute.Order(record.reference.id)), token)
-                    else controller.selectRecord(record.reference, token)
-                }
-                Surface(
-                    onClick = openRecord,
-                    enabled = record.selectable && !localBusy && !state.formFrozen,
-                    color = if (isSelected) Mint else SurfaceWhite,
-                    shadowElevation = if (isSelected) 2.dp else 1.dp,
-                    modifier = Modifier.fillMaxWidth().visibleKeyboardFocus(),
-                    shape = RoundedCornerShape(16.dp),
-                    border = BorderStroke(
-                        width = if (isSelected) 1.5.dp else 1.dp,
-                        color = if (isSelected) PrimaryEmerald else Outline,
-                    ),
-                ) {
-                    Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        val showOrdersQuickActions = state.workflow == LocalWorkflow.ORDERS &&
-                            runtimePresentation.display?.workspaceMode == LocalSessionWorkspaceMode.POLICY_FILTERED &&
-                            !state.managerOrderContext
-                        val showReprint = state.workflow in setOf(LocalWorkflow.ORDERS, LocalWorkflow.CHECKOUT) &&
-                            record.reference.kind == LocalRecordKind.SALE
-                        val collapseStockIds = state.workflow == LocalWorkflow.INVENTORY &&
-                            record.reference.kind in setOf(LocalRecordKind.SKU, LocalRecordKind.STOCK_CUT)
-                        RecordContents(
-                            record = record,
-                            selected = isSelected,
-                            actionHint = actionHint.takeUnless { showOrdersQuickActions },
-                            collapseTechnicalIds = collapseStockIds,
-                        )
-                        if (showOrdersQuickActions) {
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                itemVerticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                if (actionHint != null) PosPrimaryButton(
-                                    text = actionHint, onClick = openRecord, enabled = !localBusy && !state.formFrozen,
-                                )
-                                @Composable
-                                fun actions(label: String? = null, print: (() -> Unit)? = null) {
-                                    LocalOrdersRecordQuickActions(
-                                        record = record,
-                                        enabled = !localBusy && !state.formFrozen,
-                                        onApplySelector = { selector -> controller.applyQuickSelector(selector, token) },
-                                        uiHints = runtimePresentation.display.uiHints,
-                                        reprintLabel = label,
-                                        onReprint = print,
-                                    )
+            if (filteredRecords.isNotEmpty()) {
+                item(key = "workflow-records-grid") {
+                    val language = LocalAppLanguage.current
+                    val tokens = LocalUkkeraTokens.current
+                    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                        val columns = if (maxWidth >= 720.dp && state.reference == null && filteredRecords.size > 1) 2 else 1
+                        val recordRows = remember(filteredRecords, columns) { filteredRecords.chunked(columns) }
+                        Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            recordRows.forEachIndexed { rowIdx, rowRecords ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                ) {
+                                    rowRecords.forEachIndexed { colIdx, record ->
+                                        val index = rowIdx * columns + colIdx
+                                        val keyId = if (state.workflow == LocalWorkflow.EXCEPTIONS) {
+                                            "exc-$index-${record.reference.kind}-${record.reference.id.value}"
+                                        } else {
+                                            "record-${record.reference.kind}-${record.reference.id.value}"
+                                        }
+                                        key(keyId) {
+                                            val isSelected = state.reference == record.reference
+                                            val actionHint = if (record.selectable) {
+                                                language.text(
+                                                    when (state.workflow) {
+                                                        LocalWorkflow.RECEIVING, LocalWorkflow.INVENTORY, LocalWorkflow.CASH ->
+                                                            posLocalText(Res.string.pos_workflow_inspect_en, Res.string.pos_workflow_inspect_ar)
+                                                        LocalWorkflow.EXCEPTIONS, LocalWorkflow.RETURNS, LocalWorkflow.ORDERS ->
+                                                            posLocalText(Res.string.pos_workflow_review_en, Res.string.pos_workflow_review_ar)
+                                                        else -> posLocalText(Res.string.pos_admin_open_en, Res.string.pos_admin_open_ar)
+                                                    },
+                                                )
+                                            } else null
+                                            val openRecord: () -> Unit = {
+                                                if (modePolicy.mode == LocalSessionWorkspaceMode.POLICY_FILTERED &&
+                                                    state.workflow == LocalWorkflow.ORDERS && state.search.isEmpty() &&
+                                                    record.reference.kind == LocalRecordKind.ORDER && state.reference == null
+                                                ) {
+                                                    runtime.navigate(NavigationAction.Push(AppRoute.Order(record.reference.id)), token)
+                                                } else {
+                                                    controller.selectRecord(record.reference, token)
+                                                }
+                                            }
+                                            Surface(
+                                                onClick = openRecord,
+                                                enabled = record.selectable && !localBusy && !state.formFrozen,
+                                                color = if (isSelected) tokens.brand.container else tokens.surface.card,
+                                                shadowElevation = if (isSelected) 2.dp else 1.dp,
+                                                modifier = Modifier.weight(1f).visibleKeyboardFocus(),
+                                                shape = RoundedCornerShape(tokens.radius.xxl),
+                                                border = BorderStroke(
+                                                    width = if (isSelected) 1.5.dp else 1.dp,
+                                                    color = if (isSelected) tokens.brand.action else tokens.border.default,
+                                                ),
+                                            ) {
+                                                Column(
+                                                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+                                                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                                                ) {
+                                                    val showOrdersQuickActions = state.workflow == LocalWorkflow.ORDERS &&
+                                                        runtimePresentation.display?.workspaceMode == LocalSessionWorkspaceMode.POLICY_FILTERED &&
+                                                        !state.managerOrderContext
+                                                    val showReprint = state.workflow in setOf(LocalWorkflow.ORDERS, LocalWorkflow.CHECKOUT) &&
+                                                        record.reference.kind == LocalRecordKind.SALE
+                                                    RecordContents(
+                                                        record = record,
+                                                        selected = isSelected,
+                                                        actionHint = actionHint.takeUnless { showOrdersQuickActions },
+                                                        collapseTechnicalIds = true,
+                                                    )
+                                                    if (showOrdersQuickActions || showReprint) {
+                                                        HorizontalDivider(color = tokens.border.subtle)
+                                                    }
+                                                    if (showOrdersQuickActions) {
+                                                        FlowRow(
+                                                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                                                            itemVerticalAlignment = Alignment.CenterVertically,
+                                                        ) {
+                                                            if (actionHint != null) {
+                                                                PosPrimaryButton(
+                                                                    text = actionHint,
+                                                                    onClick = openRecord,
+                                                                    enabled = !localBusy && !state.formFrozen,
+                                                                )
+                                                            }
+                                                            @Composable
+                                                            fun actions(label: String? = null, print: (() -> Unit)? = null) {
+                                                                LocalOrdersRecordQuickActions(
+                                                                    record = record,
+                                                                    enabled = !localBusy && !state.formFrozen,
+                                                                    onApplySelector = { selector -> controller.applyQuickSelector(selector, token) },
+                                                                    uiHints = runtimePresentation.display.uiHints,
+                                                                    reprintLabel = label,
+                                                                    onReprint = print,
+                                                                )
+                                                            }
+                                                            if (showReprint) {
+                                                                SaleReprintActionRow(
+                                                                    record = record,
+                                                                    branchName = runtimePresentation.display.branchName,
+                                                                    actorName = runtimePresentation.display.actorName,
+                                                                    peripherals = runtime.dependencies.peripherals,
+                                                                ) { label, ready, print -> actions(label, print.takeIf { ready }) }
+                                                            } else {
+                                                                actions()
+                                                            }
+                                                        }
+                                                    } else if (showReprint) {
+                                                        SaleReprintActionRow(
+                                                            record = record,
+                                                            branchName = runtimePresentation.display?.branchName,
+                                                            actorName = runtimePresentation.display?.actorName,
+                                                            peripherals = runtime.dependencies.peripherals,
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                    repeat(columns - rowRecords.size) { Spacer(Modifier.weight(1f)) }
                                 }
-                                if (showReprint) {
-                                    // Keep the print job and its outcome alive when the menu closes.
-                                    SaleReprintActionRow(
-                                        record = record,
-                                        branchName = runtimePresentation.display.branchName,
-                                        actorName = runtimePresentation.display.actorName,
-                                        peripherals = runtime.dependencies.peripherals,
-                                    ) { label, ready, print -> actions(label, print.takeIf { ready }) }
-                                } else actions()
                             }
-                        } else if (showReprint) {
-                            SaleReprintActionRow(
-                                record = record,
-                                branchName = runtimePresentation.display?.branchName,
-                                actorName = runtimePresentation.display?.actorName,
-                                peripherals = runtime.dependencies.peripherals,
-                            )
                         }
                     }
                 }
@@ -569,7 +794,7 @@ internal fun LazyListScope.workflowPageRecordsItems(
                     item(key = "manager-original-quote") {
                         PosCard(padding = PaddingValues(18.dp)) {
                             CardHeading(posText(Res.string.pos_workflow_original_pricing_snapshot_en, Res.string.pos_workflow_original_pricing_snapshot_ar))
-                            Notice(posText(Res.string.pos_workflow_exact_amounts_are_stored_ratios_not_en, Res.string.pos_workflow_exact_amounts_are_stored_ratios_not_ar))
+                            Notice(posText(Res.string.pos_workflow_exact_amounts_are_stored_ratios_not_en, Res.string.pos_workflow_exact_amounts_are_stored_ratios_not_ar), info = true)
                             RecordValues(original.values)
                         }
                     }
@@ -595,6 +820,7 @@ internal fun LazyListScope.workflowPageRecordsItems(
                                 else if (details.originalQuote != null) posLocalText(Res.string.pos_workflow_original_posted_component_amounts_af_en, Res.string.pos_workflow_original_posted_component_amounts_af_ar)
                                 else posLocalText(Res.string.pos_workflow_these_are_the_original_posted_compon_en, Res.string.pos_workflow_these_are_the_original_posted_compon_ar),
                             ),
+                            info = true,
                         )
                     }
                 }
@@ -603,19 +829,18 @@ internal fun LazyListScope.workflowPageRecordsItems(
                     key = { "manager-component-${it.key}" },
                     contentType = { "manager-component" },
                 ) { component ->
-                    // No clickable Surface, selectable target, form or operation is attached.
                     PosCard(padding = PaddingValues(18.dp)) {
                         RecordValues(component.values)
                     }
                 }
             }
-            if (page.nextCursor != null) item {
-                OutlinedButton(
+            if (page.nextCursor != null) item(key = "workflow-records-next-page") {
+                PosSecondaryButton(
+                    text = copy(Copy.NEXT_PAGE),
                     onClick = { controller.refresh(token, nextPage = true) },
                     enabled = !localBusy && !state.formFrozen,
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.touchTarget(),
-                ) { Text(copy(Copy.NEXT_PAGE)) }
+                    glyph = Glyph.ARROW_FORWARD,
+                )
             }
         }
     }
@@ -693,23 +918,28 @@ internal fun DiscardFormDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
+    PosModalSheet(
+        visible = true,
         onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(20.dp),
-        containerColor = SurfaceWhite,
-        title = { Text(copy(Copy.DISCARD_TITLE)) },
-        text = { Text(copy(Copy.LIVE_DISCARD_BODY)) },
-        confirmButton = {
-            TextButton(onClick = onConfirm, modifier = Modifier.touchTarget()) {
-                Text(copy(Copy.DISCARD_LEAVE))
-            }
+        title = copy(Copy.DISCARD_TITLE),
+        footer = {
+            PosSecondaryButton(
+                text = copy(Copy.KEEP_WORKING),
+                onClick = onDismiss,
+            )
+            PosPrimaryButton(
+                text = copy(Copy.DISCARD_LEAVE),
+                onClick = onConfirm,
+                glyph = Glyph.TRASH,
+            )
         },
-        dismissButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.touchTarget()) {
-                Text(copy(Copy.KEEP_WORKING))
-            }
-        },
-    )
+    ) {
+        Text(
+            copy(Copy.LIVE_DISCARD_BODY),
+            style = MaterialTheme.typography.bodyMedium,
+            color = LocalUkkeraTokens.current.text.primary,
+        )
+    }
 }
 
 @Composable
@@ -720,30 +950,41 @@ internal fun ReviewSavedOperationDialog(
     onDismiss: () -> Unit,
 ) {
     val language = LocalAppLanguage.current
-    AlertDialog(
+    val (techSummary, primarySummary) = remember(operation.summary) {
+        operation.summary.partition { isTechnicalRecordValue(it) }
+    }
+    PosModalSheet(
+        visible = true,
         onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(20.dp),
-        containerColor = SurfaceWhite,
-        title = { Text(copy(Copy.REVIEW_SAVED)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(language.text(operation.label), style = MaterialTheme.typography.titleMedium, color = TextPrimary)
-                IdentifierText(copy(Copy.OPERATION_ID), operation.operationId.value)
-                RecordValues(operation.summary)
-                Text(copy(Copy.NO_RECOLLECT), style = MaterialTheme.typography.bodySmall, color = Muted)
-            }
-        },
-        confirmButton = {
-            TextButton(
+        title = copy(Copy.REVIEW_SAVED),
+        subtitle = language.text(operation.label),
+        footer = {
+            PosSecondaryButton(
+                text = copy(Copy.CLOSE),
+                onClick = onDismiss,
+            )
+            PosPrimaryButton(
+                text = copy(Copy.CONFIRM_SUBMIT),
                 onClick = onConfirmSubmit,
                 enabled = !localBusy,
-                modifier = Modifier.touchTarget().testTag(PosTestTags.WORKFLOW_CONFIRM_SUBMIT_BUTTON),
-            ) { Text(copy(Copy.CONFIRM_SUBMIT)) }
+                glyph = Glyph.CHECK,
+                modifier = Modifier.testTag(PosTestTags.WORKFLOW_CONFIRM_SUBMIT_BUTTON),
+            )
         },
-        dismissButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.touchTarget()) {
-                Text(copy(Copy.CLOSE))
+    ) {
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (primarySummary.isNotEmpty()) RecordValues(primarySummary)
+            Text(copy(Copy.NO_RECOLLECT), style = MaterialTheme.typography.bodySmall, color = Muted)
+            ExpandableDetailsSection(
+                title = posText(Res.string.pos_w17_records_reference_details_en, Res.string.pos_w17_records_reference_details_ar),
+                initiallyExpanded = false,
+            ) {
+                IdentifierText(copy(Copy.OPERATION_ID), operation.operationId.value)
+                if (techSummary.isNotEmpty()) RecordValues(techSummary)
             }
-        },
-    )
+        }
+    }
 }

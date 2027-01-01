@@ -4,22 +4,19 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -38,9 +35,10 @@ import com.ukkera.pos.app.LocalInventorySection
 import com.ukkera.pos.app.LocalRecord
 import com.ukkera.pos.app.LocalRecordKind
 import com.ukkera.pos.app.LocalReferenceChoice
-import com.ukkera.pos.app.LocalText
+import com.ukkera.pos.app.LocalServiceProblem
 import com.ukkera.pos.app.LocalWorkflowController
 import com.ukkera.pos.app.resources.*
+import com.ukkera.pos.app.training.TrainingAnchorIds
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.UtcInstant
 import kotlin.time.Clock
@@ -94,6 +92,7 @@ internal fun LocalCatalogQuickGuideCard(
                 onClick = { onOpen(CatalogPublicationStep.QUICK_ADD) },
                 enabled = enabled,
                 glyph = Glyph.PLUS,
+                modifier = Modifier.spotlightAnchor(TrainingAnchorIds.CATALOG_QUICK_ADD),
             )
         }
         if (!canAuthorCatalog) {
@@ -130,6 +129,11 @@ internal fun LocalCatalogQuickGuideCard(
                 onClick = { showMoreTools = !showMoreTools },
                 label = posText(Res.string.pos_workflow_more_catalog_tools_en, Res.string.pos_workflow_more_catalog_tools_ar),
                 leadingGlyph = if (showMoreTools) Glyph.CHEVRON_DOWN else Glyph.CHEVRON_RIGHT,
+                modifier = if (!showMoreTools && everydayTools.any { it.first == CatalogPublicationStep.PRODUCT_SKU }) {
+                    Modifier.spotlightAnchor(TrainingAnchorIds.CATALOG_DETAILED_ADD)
+                } else {
+                    Modifier
+                },
             )
             AnimatedVisibility(visible = showMoreTools) {
                 FlowRow(
@@ -138,7 +142,16 @@ internal fun LocalCatalogQuickGuideCard(
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     everydayTools.forEach { (step, _, label) ->
-                        PosSecondaryButton(text = label, onClick = { onOpen(step) }, enabled = enabled)
+                        PosSecondaryButton(
+                            text = label,
+                            onClick = { onOpen(step) },
+                            enabled = enabled,
+                            modifier = if (step == CatalogPublicationStep.PRODUCT_SKU) {
+                                Modifier.spotlightAnchor(TrainingAnchorIds.CATALOG_DETAILED_ADD)
+                            } else {
+                                Modifier
+                            },
+                        )
                     }
                 }
             }
@@ -202,6 +215,7 @@ internal fun LocalOrdersQuickControls(
     uiHints: com.ukkera.pos.app.LocalSessionUiHints = com.ukkera.pos.app.LocalSessionUiHints.ALL,
 ) {
     val language = LocalAppLanguage.current
+    val tokens = LocalUkkeraTokens.current
     val initialMode = when {
         currentSearch.startsWith("handoff:") -> OrdersLookupMode.INCOMING_HANDOFF
         currentSearch.startsWith("manager:") -> OrdersLookupMode.MANAGER_REVIEW
@@ -241,7 +255,7 @@ internal fun LocalOrdersQuickControls(
     }
     var showMoreOrderTools by remember(initialMode) { mutableStateOf(initialMode != OrdersLookupMode.MY_OPEN_ORDERS) }
 
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (lookupTabs.isNotEmpty() || views != null) {
             Row(
                 modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -264,53 +278,81 @@ internal fun LocalOrdersQuickControls(
                 PosChip(
                     selected = showMoreOrderTools || mode != OrdersLookupMode.MY_OPEN_ORDERS,
                     enabled = enabled,
-                    onClick = { showMoreOrderTools = !showMoreOrderTools },
+                    onClick = {
+                        showMoreOrderTools = !showMoreOrderTools
+                        if (showMoreOrderTools && mode == OrdersLookupMode.MY_OPEN_ORDERS) {
+                            mode = lookupTabs.first().first
+                        }
+                    },
                     label = posText(Res.string.pos_w12_b4_support_id_lookup_en, Res.string.pos_w12_b4_support_id_lookup_ar),
                     leadingGlyph = if (showMoreOrderTools) Glyph.CHEVRON_DOWN else Glyph.SEARCH,
                 )
             }
         }
         AnimatedVisibility(visible = showMoreOrderTools && lookupTabs.isNotEmpty()) {
-            Box {
-                var expanded by remember(enabled) { mutableStateOf(false) }
-                val selected = lookupTabs.firstOrNull { it.first == mode }
-                TextButton(enabled = enabled, onClick = { expanded = true }) {
-                    Text(selected?.second?.let { language.text(it) } ?: posText(Res.string.pos_workflow_choose_an_action_en, Res.string.pos_workflow_choose_an_action_ar))
-                    PosIcon(Glyph.CHEVRON_DOWN)
-                }
-                DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                    lookupTabs.forEach { (tab, label) ->
-                        DropdownMenuItem(text = { Text(language.text(label)) }, onClick = {
-                            expanded = false
-                            mode = tab
-                        }, enabled = enabled)
+            val selector = buildOrderModeSelector(mode, targetId)
+            val dropdownOptions = remember(lookupTabs, language) {
+                lookupTabs.map { (tab, label) -> PosDropdownOption(value = tab, label = language.text(label)) }
+            }
+            PosCard(padding = PaddingValues(16.dp)) {
+                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                    val wide = maxWidth >= 640.dp
+                    val modePicker: @Composable (Modifier) -> Unit = { m ->
+                        PosDropdownField(
+                            selected = mode.takeIf { m0 -> lookupTabs.any { it.first == m0 } },
+                            options = dropdownOptions,
+                            onSelect = { mode = it },
+                            label = posText(Res.string.pos_w17_lookup_orders_action_label_en, Res.string.pos_w17_lookup_orders_action_label_ar),
+                            placeholder = posText(Res.string.pos_workflow_choose_an_action_en, Res.string.pos_workflow_choose_an_action_ar),
+                            enabled = enabled,
+                            modifier = m,
+                        )
+                    }
+                    val inputField: @Composable (Modifier) -> Unit = { m ->
+                        OutlinedTextField(
+                            value = targetId,
+                            onValueChange = { targetId = it.take(64) },
+                            enabled = enabled,
+                            singleLine = true,
+                            shape = RoundedCornerShape(tokens.radius.xl),
+                            leadingIcon = { PosIcon(Glyph.SEARCH, tint = tokens.text.secondary, size = 18.dp) },
+                            isError = targetId.isNotBlank() && selector == null,
+                            label = {
+                                Text(posText(Res.string.pos_w17_lookup_orders_label_en, Res.string.pos_w17_lookup_orders_label_ar))
+                            },
+                            supportingText = {
+                                Text(
+                                    if (targetId.isNotBlank() && selector == null) {
+                                        posText(Res.string.pos_w17_lookup_invalid_reference_en, Res.string.pos_w17_lookup_invalid_reference_ar)
+                                    } else {
+                                        posText(Res.string.pos_w17_lookup_orders_helper_en, Res.string.pos_w17_lookup_orders_helper_ar)
+                                    },
+                                )
+                            },
+                            modifier = m,
+                        )
+                    }
+                    if (wide) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.Top,
+                        ) {
+                            modePicker(Modifier.weight(0.42f))
+                            inputField(Modifier.weight(0.58f))
+                        }
+                    } else {
+                        Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            modePicker(Modifier.fillMaxWidth())
+                            inputField(Modifier.fillMaxWidth())
+                        }
                     }
                 }
-            }
-        }
-        if (showMoreOrderTools && lookupTabs.any { it.first == mode }) {
-            val selector = buildOrderModeSelector(mode, targetId)
-            val isSaleMode = mode == OrdersLookupMode.PAYMENT_CORRECTION || mode == OrdersLookupMode.GOODS_RECEIPT
-            PosCard(padding = PaddingValues(14.dp)) {
-                OutlinedTextField(
-                    value = targetId,
-                    onValueChange = { targetId = it.take(64) },
-                    enabled = enabled,
-                    singleLine = true,
-                    isError = targetId.isNotBlank() && selector == null,
-                    label = {
-                        Text(language.text(if (isSaleMode) posLocalText(Res.string.pos_workflow_paid_sale_id_en, Res.string.pos_workflow_paid_sale_id_ar)
-                            else posLocalText(Res.string.pos_workflow_order_id_en, Res.string.pos_workflow_order_id_ar)))
-                    },
-                    supportingText = {
-                        Text(posText(Res.string.pos_workflow_paste_or_tap_an_order_sale_id_below_en, Res.string.pos_workflow_paste_or_tap_an_order_sale_id_below_ar))
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                )
                 PosPrimaryButton(
                     text = posText(Res.string.pos_workflow_open_selected_view_en, Res.string.pos_workflow_open_selected_view_ar),
                     onClick = { selector?.let(onApplySelector) },
                     enabled = enabled && selector != null,
+                    glyph = Glyph.SEARCH,
                 )
             }
         }
@@ -344,15 +386,17 @@ internal fun LocalOrdersRecordQuickActions(
     if (actions.isEmpty() && trailing == null) return
     fun apply(prefix: String) = onApplySelector(prefix + ":" + record.reference.id.value)
     if (actions.size == 1 && trailing == null) {
-        TextButton(onClick = { apply(actions.single().first) }, enabled = enabled) { Text(actions.single().second) }
+        PosSecondaryButton(text = actions.single().second, onClick = { apply(actions.single().first) }, enabled = enabled)
         return
     }
     Box {
         var expanded by remember(record.reference, enabled) { mutableStateOf(false) }
-        TextButton(onClick = { expanded = true }, enabled = enabled) {
-            Text(posText(Res.string.pos_workflow_more_actions_en, Res.string.pos_workflow_more_actions_ar))
-            PosIcon(Glyph.CHEVRON_DOWN)
-        }
+        PosSecondaryButton(
+            text = posText(Res.string.pos_workflow_more_actions_en, Res.string.pos_workflow_more_actions_ar),
+            onClick = { expanded = true },
+            enabled = enabled,
+            glyph = Glyph.CHEVRON_DOWN,
+        )
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             actions.forEach { (prefix, label) ->
                 DropdownMenuItem(text = { Text(label) }, onClick = {
@@ -424,6 +468,7 @@ internal fun LocalReceivingQuickControls(
     loadChoices: suspend (LocalRecordKind, String?, DomainId?) -> LocalWorkflowController.ReceivingChoices,
 ) {
     val language = LocalAppLanguage.current
+    val tokens = LocalUkkeraTokens.current
     var mode by remember(currentSearch) {
         mutableStateOf(
             when {
@@ -447,40 +492,42 @@ internal fun LocalReceivingQuickControls(
         )
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            if (canReceiveDelivery) PosPrimaryButton(
-                text = posText(Res.string.pos_workflow_receive_delivery_en, Res.string.pos_workflow_receive_delivery_ar),
-                onClick = {
-                    mode = if (mode == ReceivingLookupMode.NEW_ARRIVAL) ReceivingLookupMode.ALL_DELIVERIES
-                        else ReceivingLookupMode.NEW_ARRIVAL
-                },
-                enabled = enabled,
-                glyph = Glyph.PLUS,
-            )
-            val tabs = listOf(
-                ReceivingLookupMode.ALL_DELIVERIES to posLocalText(Res.string.pos_workflow_all_deliveries_en, Res.string.pos_workflow_all_deliveries_ar),
-                ReceivingLookupMode.UNPRICED_ARRIVALS to posLocalText(Res.string.pos_workflow_unpriced_arrivals_en, Res.string.pos_workflow_unpriced_arrivals_ar),
-                ReceivingLookupMode.FIND_ARRIVAL to posLocalText(Res.string.pos_workflow_find_arrival_en, Res.string.pos_workflow_find_arrival_ar),
-                ReceivingLookupMode.FIND_SERIAL to posLocalText(Res.string.pos_workflow_find_serial_en, Res.string.pos_workflow_find_serial_ar),
-            )
-            tabs.forEach { (tab, label) ->
-                PosChip(
-                    selected = mode == tab,
-                    enabled = enabled,
+    val browseTabs = listOf(
+        ReceivingLookupMode.ALL_DELIVERIES to posText(Res.string.pos_workflow_all_deliveries_en, Res.string.pos_workflow_all_deliveries_ar),
+        ReceivingLookupMode.UNPRICED_ARRIVALS to posText(Res.string.pos_workflow_unpriced_arrivals_en, Res.string.pos_workflow_unpriced_arrivals_ar),
+        ReceivingLookupMode.FIND_ARRIVAL to posText(Res.string.pos_workflow_find_arrival_en, Res.string.pos_workflow_find_arrival_ar),
+        ReceivingLookupMode.FIND_SERIAL to posText(Res.string.pos_workflow_find_serial_en, Res.string.pos_workflow_find_serial_ar),
+    )
+
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (canReceiveDelivery) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                PosPrimaryButton(
+                    text = posText(Res.string.pos_workflow_receive_delivery_en, Res.string.pos_workflow_receive_delivery_ar),
                     onClick = {
-                        mode = tab
-                        if (tab == ReceivingLookupMode.ALL_DELIVERIES) onApplySelector("")
-                        else if (tab == ReceivingLookupMode.UNPRICED_ARRIVALS) onApplySelector("arrivals2")
+                        mode = if (mode == ReceivingLookupMode.NEW_ARRIVAL) ReceivingLookupMode.ALL_DELIVERIES
+                        else ReceivingLookupMode.NEW_ARRIVAL
                     },
-                    label = language.text(label),
+                    enabled = enabled,
+                    glyph = if (mode == ReceivingLookupMode.NEW_ARRIVAL) Glyph.CLOSE else Glyph.PLUS,
                 )
             }
         }
+        PosTabBar(
+            tabs = browseTabs.map { (tab, label) -> PosTabItem(id = tab.name, label = label) },
+            selectedIndex = browseTabs.indexOfFirst { it.first == mode }.coerceAtLeast(0),
+            onSelect = { idx ->
+                if (!enabled) return@PosTabBar
+                val tab = browseTabs.getOrNull(idx)?.first ?: return@PosTabBar
+                mode = tab
+                if (tab == ReceivingLookupMode.ALL_DELIVERIES) onApplySelector("")
+                else if (tab == ReceivingLookupMode.UNPRICED_ARRIVALS) onApplySelector("arrivals2")
+            },
+        )
         if (canReceiveDelivery && mode == ReceivingLookupMode.NEW_ARRIVAL) {
             val documents = LocalRecordKind.PURCHASING_DOCUMENT
             fun choices(kind: LocalRecordKind) = selected.filter { it.reference.kind == kind }
@@ -495,98 +542,181 @@ internal fun LocalReceivingQuickControls(
                 LocalRecordKind.SKU to posLocalText(Res.string.pos_workflow_receiving_picker_product_optional_en, Res.string.pos_workflow_receiving_picker_product_optional_ar),
                 if (canViewDocuments) documents to posLocalText(Res.string.pos_workflow_receiving_picker_documents_en, Res.string.pos_workflow_receiving_picker_documents_ar) else null,
             )
-            PosCard(padding = PaddingValues(14.dp)) {
-                Text(posText(Res.string.pos_workflow_prepare_unpriced_supplier_arrival_en, Res.string.pos_workflow_prepare_unpriced_supplier_arrival_ar), style = MaterialTheme.typography.titleSmall, color = TextPrimary)
-                labels.forEach { (kind, label) ->
-                    val current = choices(kind)
-                    OutlinedButton(
-                        onClick = { picking = kind },
-                        enabled = enabled && (kind != documents || current.size < 2 && choices(LocalRecordKind.SUPPLIER).isNotEmpty()),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) { Text(language.text(label)) }
-                    current.forEach { choice ->
-                        TextButton(onClick = {
-                            selected = selected.filterNot { it == choice || kind == LocalRecordKind.SUPPLIER && it.reference.kind == documents }
-                        }, enabled = enabled) {
-                            Text(language.text(choice.label) + " ×")
+            PosCard(padding = PaddingValues(16.dp)) {
+                CardHeading(posText(Res.string.pos_workflow_prepare_unpriced_supplier_arrival_en, Res.string.pos_workflow_prepare_unpriced_supplier_arrival_ar))
+                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                    val columns = if (maxWidth >= 640.dp) 2 else 1
+                    val rows = remember(labels, columns) { labels.chunked(columns) }
+                    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        rows.forEach { rowItems ->
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                rowItems.forEach { (kind, label) ->
+                                    val current = choices(kind)
+                                    val canPick = enabled && (kind != documents || (current.size < 2 && choices(LocalRecordKind.SUPPLIER).isNotEmpty()))
+                                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        PosSecondaryButton(
+                                            text = language.text(label),
+                                            onClick = { picking = kind },
+                                            enabled = canPick,
+                                            glyph = Glyph.SEARCH,
+                                            modifier = Modifier.fillMaxWidth(),
+                                        )
+                                        if (kind == documents && choices(LocalRecordKind.SUPPLIER).isEmpty()) {
+                                            Text(
+                                                posText(Res.string.pos_w17_receiving_select_supplier_first_en, Res.string.pos_w17_receiving_select_supplier_first_ar),
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = tokens.text.secondary,
+                                            )
+                                        }
+                                        if (current.isNotEmpty()) {
+                                            FlowRow(
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                                            ) {
+                                                current.forEach { choice ->
+                                                    PosChip(
+                                                        selected = true,
+                                                        enabled = enabled,
+                                                        onClick = {
+                                                            selected = selected.filterNot {
+                                                                it == choice || (kind == LocalRecordKind.SUPPLIER && it.reference.kind == documents)
+                                                            }
+                                                        },
+                                                        label = language.text(choice.label),
+                                                        leadingGlyph = Glyph.CLOSE,
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                if (rowItems.size < columns) Box(Modifier.weight(1f))
+                            }
                         }
                     }
                 }
                 picking?.let { kind ->
                     var cursor by remember(kind) { mutableStateOf<String?>(null) }
-                    var page by remember(kind, cursor) { mutableStateOf<LocalWorkflowController.ReceivingChoices?>(null) }
+                    var accumulatedChoices by remember(kind) { mutableStateOf<List<LocalReferenceChoice>>(emptyList()) }
+                    var nextCursor by remember(kind) { mutableStateOf<String?>(null) }
+                    var loadingFirst by remember(kind) { mutableStateOf(true) }
+                    var loadingMore by remember(kind) { mutableStateOf(false) }
+                    var pickerProblem by remember(kind) { mutableStateOf<LocalServiceProblem?>(null) }
                     val currentLoadChoices by rememberUpdatedState(loadChoices)
                     val supplierId = choices(LocalRecordKind.SUPPLIER).singleOrNull()?.reference?.id
                     LaunchedEffect(kind, cursor, supplierId) {
-                        page = try {
+                        if (cursor == null) loadingFirst = true else loadingMore = true
+                        pickerProblem = null
+                        val result = try {
                             currentLoadChoices(kind, cursor, supplierId)
                         } catch (cancelled: CancellationException) {
                             throw cancelled
                         } catch (_: Exception) {
-                            LocalWorkflowController.ReceivingChoices(problem = com.ukkera.pos.app.LocalServiceProblem.UNAVAILABLE)
+                            LocalWorkflowController.ReceivingChoices(problem = LocalServiceProblem.UNAVAILABLE)
+                        }
+                        pickerProblem = result.problem
+                        if (result.problem == null) {
+                            accumulatedChoices = if (cursor == null) {
+                                result.choices
+                            } else {
+                                (accumulatedChoices + result.choices).distinctBy {
+                                    "${it.reference.kind}-${it.reference.id.value}-${it.reference.revision?.value}"
+                                }
+                            }
+                            nextCursor = result.next
+                        }
+                        loadingFirst = false
+                        loadingMore = false
+                    }
+                    val pickerOptions = remember(accumulatedChoices, selected, kind, language) {
+                        accumulatedChoices.map { choice ->
+                            val alreadyPicked = selected.any { it.reference.id == choice.reference.id && it.reference.kind == kind }
+                            PosPickerOption(
+                                id = "${choice.reference.kind}-${choice.reference.id.value}-${choice.reference.revision?.value}",
+                                value = choice,
+                                title = language.text(choice.label),
+                                enabled = enabled && !alreadyPicked,
+                            )
                         }
                     }
-                    AlertDialog(
-                        onDismissRequest = { picking = null },
-                        title = { Text(language.text(labels.first { it.first == kind }.second)) },
-                        text = {
-                            LazyColumn(Modifier.heightIn(max = 420.dp)) {
-                                item(key = "receiving-picker-progress", contentType = "progress") { PosFixedProgressSlot(visible = page == null) }
-                                page?.problem?.let { problem ->
-                                    item(key = "receiving-picker-problem", contentType = "notice") {
-                                        Notice(localProblem(problem), caution = true, code = "POS-OPS-987", screen = "receiving.references")
-                                    }
-                                }
-                                if (page?.problem == null && page?.choices?.isEmpty() == true) {
-                                    item(key = "receiving-picker-empty", contentType = "empty") { Text(copy(Copy.NO_RECORDS)) }
-                                }
-                                items(
-                                    page?.choices.orEmpty(),
-                                    key = { "receiving-choice-${it.reference.kind}-${it.reference.id.value}-${it.reference.revision?.value}" },
-                                    contentType = { "receiving-choice" },
-                                ) { choice ->
-                                    TextButton(
-                                        enabled = enabled && selected.none { it.reference.id == choice.reference.id && it.reference.kind == kind },
-                                        onClick = {
-                                            selected = selected.filterNot {
-                                                kind != documents && (it.reference.kind == kind ||
-                                                    kind == LocalRecordKind.SUPPLIER && it.reference.kind == documents)
-                                            } + choice
-                                            picking = null
-                                        },
-                                    ) { Text(language.text(choice.label)) }
-                                }
-                            }
-                        },
-                        dismissButton = {
-                            TextButton(onClick = { picking = null }) { Text(posText(Res.string.back_en, Res.string.back_ar)) }
-                        },
-                        confirmButton = {
-                            page?.next?.let { next ->
-                                TextButton(onClick = { cursor = next }) { Text(foodCopy(FoodCopy.NEXT)) }
-                            }
-                        },
-                    )
+                    val selectedIds = remember(selected, kind) {
+                        selected.filter { it.reference.kind == kind }
+                            .map { "${it.reference.kind}-${it.reference.id.value}-${it.reference.revision?.value}" }
+                            .toSet()
+                    }
+                    if (pickerProblem != null) {
+                        PosModalSheet(
+                            visible = true,
+                            onDismissRequest = { picking = null },
+                            title = language.text(labels.first { it.first == kind }.second),
+                            footer = {
+                                PosSecondaryButton(
+                                    text = posText(Res.string.back_en, Res.string.back_ar),
+                                    onClick = { picking = null },
+                                )
+                            },
+                        ) {
+                            Notice(
+                                localProblem(pickerProblem!!),
+                                caution = true,
+                                code = "POS-OPS-987",
+                                screen = "receiving.references",
+                            )
+                        }
+                    } else {
+                        PosSearchablePickerSheet(
+                            visible = true,
+                            title = language.text(labels.first { it.first == kind }.second),
+                            options = pickerOptions,
+                            selectedIds = selectedIds,
+                            searchPlaceholder = posText(Res.string.pos_w17_receiving_picker_search_hint_en, Res.string.pos_w17_receiving_picker_search_hint_ar),
+                            loading = loadingFirst,
+                            hasMore = nextCursor != null,
+                            loadingMore = loadingMore,
+                            onLoadMore = { nextCursor?.let { cursor = it } },
+                            emptyTitle = copy(Copy.NO_RECORDS),
+                            onOptionClick = { picked ->
+                                val choice = picked.value
+                                selected = selected.filterNot {
+                                    kind != documents && (it.reference.kind == kind ||
+                                        (kind == LocalRecordKind.SUPPLIER && it.reference.kind == documents))
+                                } + choice
+                                picking = null
+                            },
+                            onDismissRequest = { picking = null },
+                        )
+                    }
                 }
                 PosPrimaryButton(
                     text = posText(Res.string.pos_workflow_open_arrival_form_en, Res.string.pos_workflow_open_arrival_form_ar),
                     onClick = { built?.let(onApplySelector) },
                     enabled = enabled && built != null,
+                    glyph = Glyph.TRUCK,
                 )
             }
         } else if (mode == ReceivingLookupMode.FIND_ARRIVAL || mode == ReceivingLookupMode.FIND_SERIAL) {
             val built = buildReceivingLookupSelector(mode, lookupId)
-            PosCard(padding = PaddingValues(14.dp)) {
+            PosCard(padding = PaddingValues(16.dp)) {
                 OutlinedTextField(
                     value = lookupId,
                     onValueChange = { lookupId = it.take(64) },
                     enabled = enabled,
                     singleLine = true,
+                    shape = RoundedCornerShape(tokens.radius.xl),
+                    leadingIcon = { PosIcon(Glyph.SEARCH, tint = tokens.text.secondary, size = 18.dp) },
                     isError = lookupId.isNotBlank() && built == null,
                     label = {
-                        Text(language.text(if (mode == ReceivingLookupMode.FIND_ARRIVAL) posLocalText(Res.string.pos_workflow_arrival_id_en, Res.string.pos_workflow_arrival_id_ar)
-                            else posLocalText(Res.string.pos_workflow_serial_registration_id_en, Res.string.pos_workflow_serial_registration_id_ar)))
+                        Text(
+                            if (mode == ReceivingLookupMode.FIND_ARRIVAL) {
+                                posText(Res.string.pos_w17_lookup_receiving_arrival_label_en, Res.string.pos_w17_lookup_receiving_arrival_label_ar)
+                            } else {
+                                posText(Res.string.pos_w17_lookup_receiving_serial_label_en, Res.string.pos_w17_lookup_receiving_serial_label_ar)
+                            },
+                        )
                     },
+                    supportingText = if (lookupId.isNotBlank() && built == null) ({
+                        Text(posText(Res.string.pos_w17_lookup_invalid_reference_en, Res.string.pos_w17_lookup_invalid_reference_ar))
+                    }) else null,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 PosPrimaryButton(
@@ -622,6 +752,7 @@ internal fun LocalInventoryQuickControls(
     onOpenReceiving: (() -> Unit)? = null,
 ) {
     val language = LocalAppLanguage.current
+    val tokens = LocalUkkeraTokens.current
     var mode by remember(currentSearch) {
         mutableStateOf(
             when {
@@ -739,10 +870,10 @@ internal fun LocalInventoryQuickControls(
             }
         }
         AnimatedVisibility(visible = showAdvancedStockTools && (supportsLookup || showSetupOption)) {
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(),
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (supportsLookup) {
                     listOf(
@@ -788,22 +919,32 @@ internal fun LocalInventoryQuickControls(
             Text(
                 posText(Res.string.pos_workflow_viewing_inventory_costs_requires_act_en, Res.string.pos_workflow_viewing_inventory_costs_requires_act_ar),
                 style = MaterialTheme.typography.bodySmall,
-                color = Muted,
+                color = tokens.text.secondary,
             )
         }
         if (supportsLookup && mode != InventoryLookupMode.BROWSE) {
             val built = buildInventoryLookupSelector(mode, lookupId)
-            PosCard(padding = PaddingValues(14.dp)) {
+            PosCard(padding = PaddingValues(16.dp)) {
                 OutlinedTextField(
                     value = lookupId,
                     onValueChange = { lookupId = it.take(64) },
                     enabled = enabled,
                     singleLine = true,
+                    shape = RoundedCornerShape(tokens.radius.xl),
+                    leadingIcon = { PosIcon(Glyph.SEARCH, tint = tokens.text.secondary, size = 18.dp) },
                     isError = lookupId.isNotBlank() && built == null,
                     label = {
-                        Text(language.text(if (mode == InventoryLookupMode.FIND_SKU) posLocalText(Res.string.pos_workflow_sku_id_en, Res.string.pos_workflow_sku_id_ar)
-                            else posLocalText(Res.string.pos_workflow_transfer_id_en, Res.string.pos_workflow_transfer_id_ar)))
+                        Text(
+                            if (mode == InventoryLookupMode.FIND_SKU) {
+                                posText(Res.string.pos_w17_lookup_stock_item_label_en, Res.string.pos_w17_lookup_stock_item_label_ar)
+                            } else {
+                                posText(Res.string.pos_w17_lookup_stock_transfer_label_en, Res.string.pos_w17_lookup_stock_transfer_label_ar)
+                            },
+                        )
                     },
+                    supportingText = if (lookupId.isNotBlank() && built == null) ({
+                        Text(posText(Res.string.pos_w17_lookup_invalid_reference_en, Res.string.pos_w17_lookup_invalid_reference_ar))
+                    }) else null,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 PosPrimaryButton(

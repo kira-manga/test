@@ -1,9 +1,13 @@
 package com.ukkera.pos.app.ui
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.*
 import com.ukkera.pos.app.navigation.NavigationToken
@@ -45,32 +49,61 @@ internal data class SerialRegistrationEditor(
 @Composable
 private fun SerialPublicationPreview(preview: LocalSerialPublicationPreview) {
     val language = LocalAppLanguage.current
-    when (preview) {
-        is LocalSerialPublicationPreview.Authority -> {
-            val value = preview.definition
-            Text(posResolvedText(language, Res.string.pos_admin_permanent_sole_exact_code_authority_en, Res.string.pos_admin_permanent_sole_exact_code_authority_ar))
-            Text(posResolvedText(language, Res.string.pos_admin_company_branch_en, Res.string.pos_admin_company_branch_ar, value.company.companyId.value, value.origin.originalScope.branchId.value))
-            Text(posResolvedText(language, Res.string.pos_admin_authority_publication_en, Res.string.pos_admin_authority_publication_ar, value.authorityId.value, value.publicationId.value))
-            Text(posResolvedText(language, Res.string.pos_admin_original_issuer_head_en, Res.string.pos_admin_original_issuer_head_ar, value.origin.originalIssuerId.value, value.origin.headAuthorityId.value))
-            Text(posResolvedText(language, Res.string.pos_admin_original_allocation_en, Res.string.pos_admin_original_allocation_ar, value.origin.originalAllocationId.value, value.origin.originalAllocationDigest.value))
-            Text(posResolvedText(language, Res.string.pos_admin_root_fingerprint_d09051_en, Res.string.pos_admin_root_fingerprint_d09051_ar, value.origin.rootFingerprint))
-            Text(posResolvedText(language, Res.string.pos_admin_founding_root_root_key_en, Res.string.pos_admin_founding_root_root_key_ar, value.origin.foundingActionId.value, value.origin.rootId.value, value.origin.rootKeyId.value))
-            Text(posResolvedText(language, Res.string.pos_admin_root_document_digest_en, Res.string.pos_admin_root_document_digest_ar, value.origin.rootDocumentDigest.value))
-            Text(posResolvedText(language, Res.string.pos_admin_head_enrollment_issuer_key_en, Res.string.pos_admin_head_enrollment_issuer_key_ar, value.origin.headEnrollmentId.value, value.origin.originalIssuerKeyId.value))
-            Text(posResolvedText(language, Res.string.pos_admin_issuer_delegation_digest_en, Res.string.pos_admin_issuer_delegation_digest_ar, value.origin.originalIssuerDelegationDigest.value))
-            Text(posResolvedText(language, Res.string.pos_admin_permanent_purpose_en, Res.string.pos_admin_permanent_purpose_ar, value.purpose))
-        }
-        is LocalSerialPublicationPreview.Registration -> {
-            val value = preview.definition
-            Text(posResolvedText(language, Res.string.pos_admin_company_branch_en, Res.string.pos_admin_company_branch_ar, value.company.companyId.value, value.scope.branchId.value))
-            Text(posResolvedText(language, Res.string.pos_admin_registration_publication_revision_en, Res.string.pos_admin_registration_publication_revision_ar, value.registrationId.value, value.publicationId.value, value.revision.value))
-            Text(posResolvedText(language, Res.string.pos_admin_exact_serial_code_en, Res.string.pos_admin_exact_serial_code_ar, value.serialId.value, value.serialCode))
-            Text(posResolvedText(language, Res.string.pos_admin_sku_publication_digest_en, Res.string.pos_admin_sku_publication_digest_ar, value.skuId.value, value.skuPublicationId.value, value.skuPublicationDigest.value))
-            Text(posResolvedText(language, Res.string.pos_admin_authority_publication_en, Res.string.pos_admin_authority_publication_ar, value.serialAuthority.authorityId.value, value.serialAuthority.publicationId.value))
-            Text(posResolvedText(language, Res.string.pos_admin_authority_content_origin_digests_en, Res.string.pos_admin_authority_content_origin_digests_ar, value.serialAuthority.contentDigest.value, value.serialAuthority.issuerOriginDigest.value))
-            Text(posResolvedText(language, Res.string.pos_admin_allocation_digest_en, Res.string.pos_admin_allocation_digest_ar, value.allocationId.value, value.allocationDigest.value))
-            Text(posResolvedText(language, Res.string.pos_admin_valid_from_utc_milliseconds_exclusiv_en, Res.string.pos_admin_valid_from_utc_milliseconds_exclusiv_ar, value.validFrom.value.toEpochMilliseconds(), value.validUntil?.value?.toEpochMilliseconds() ?: "none", value.validUntil?.value?.toEpochMilliseconds() ?: "بلا نهاية"))
-            Text(posResolvedText(language, Res.string.pos_admin_exact_predecessor_3b90d9_en, Res.string.pos_admin_exact_predecessor_3b90d9_ar, value.previous?.let { "${it.publicationId.value} / ${it.revision.value} / ${it.contentDigest.value}" } ?: "genesis", value.previous?.let { "${it.publicationId.value} / ${it.revision.value} / ${it.contentDigest.value}" } ?: "بداية"))
+    PosCard(subtle = true) {
+        when (preview) {
+            is LocalSerialPublicationPreview.Authority -> {
+                val value = preview.definition
+                Wave17IconHeader(
+                    glyph = Glyph.SHIELD,
+                    title = posText(Res.string.pos_w17_cp_serial_authority_summary_en, Res.string.pos_w17_cp_serial_authority_summary_ar),
+                    subtitle = value.purpose,
+                )
+                ExpandableDetailsSection(
+                    title = posText(Res.string.pos_w17_cp_tech_signing_title_en, Res.string.pos_w17_cp_tech_signing_title_ar),
+                    subtitle = posText(Res.string.pos_w17_cp_tech_signing_sub_en, Res.string.pos_w17_cp_tech_signing_sub_ar),
+                    initiallyExpanded = false,
+                ) {
+                    Text(posResolvedText(language, Res.string.pos_admin_permanent_sole_exact_code_authority_en, Res.string.pos_admin_permanent_sole_exact_code_authority_ar))
+                    Text(posResolvedText(language, Res.string.pos_admin_company_branch_en, Res.string.pos_admin_company_branch_ar, value.company.companyId.value, value.origin.originalScope.branchId.value))
+                    Text(posResolvedText(language, Res.string.pos_admin_authority_publication_en, Res.string.pos_admin_authority_publication_ar, value.authorityId.value, value.publicationId.value))
+                    Text(posResolvedText(language, Res.string.pos_admin_original_issuer_head_en, Res.string.pos_admin_original_issuer_head_ar, value.origin.originalIssuerId.value, value.origin.headAuthorityId.value))
+                    Text(posResolvedText(language, Res.string.pos_admin_original_allocation_en, Res.string.pos_admin_original_allocation_ar, value.origin.originalAllocationId.value, value.origin.originalAllocationDigest.value))
+                    Text(posResolvedText(language, Res.string.pos_admin_root_fingerprint_d09051_en, Res.string.pos_admin_root_fingerprint_d09051_ar, value.origin.rootFingerprint))
+                    Text(posResolvedText(language, Res.string.pos_admin_founding_root_root_key_en, Res.string.pos_admin_founding_root_root_key_ar, value.origin.foundingActionId.value, value.origin.rootId.value, value.origin.rootKeyId.value))
+                    Text(posResolvedText(language, Res.string.pos_admin_root_document_digest_en, Res.string.pos_admin_root_document_digest_ar, value.origin.rootDocumentDigest.value))
+                    Text(posResolvedText(language, Res.string.pos_admin_head_enrollment_issuer_key_en, Res.string.pos_admin_head_enrollment_issuer_key_ar, value.origin.headEnrollmentId.value, value.origin.originalIssuerKeyId.value))
+                    Text(posResolvedText(language, Res.string.pos_admin_issuer_delegation_digest_en, Res.string.pos_admin_issuer_delegation_digest_ar, value.origin.originalIssuerDelegationDigest.value))
+                    Text(posResolvedText(language, Res.string.pos_admin_permanent_purpose_en, Res.string.pos_admin_permanent_purpose_ar, value.purpose))
+                }
+            }
+            is LocalSerialPublicationPreview.Registration -> {
+                val value = preview.definition
+                Wave17SummaryRow(
+                    label = posText(Res.string.pos_w17_cp_serial_code_label_en, Res.string.pos_w17_cp_serial_code_label_ar),
+                    value = value.serialCode,
+                )
+                val validFromText = formatDisplayDateTime(value.validFrom.value.toEpochMilliseconds(), language)
+                val validUntilText = value.validUntil?.let { formatDisplayDateTime(it.value.toEpochMilliseconds(), language) }
+                    ?: posText(Res.string.pos_admin_no_expiry_specified_en, Res.string.pos_admin_no_expiry_specified_ar)
+                Wave17SummaryRow(
+                    label = posText(Res.string.pos_w17_cp_serial_validity_label_en, Res.string.pos_w17_cp_serial_validity_label_ar),
+                    value = "$validFromText – $validUntilText",
+                )
+                ExpandableDetailsSection(
+                    title = posText(Res.string.pos_w17_cp_tech_signing_title_en, Res.string.pos_w17_cp_tech_signing_title_ar),
+                    subtitle = posText(Res.string.pos_w17_cp_tech_signing_sub_en, Res.string.pos_w17_cp_tech_signing_sub_ar),
+                    initiallyExpanded = false,
+                ) {
+                    Text(posResolvedText(language, Res.string.pos_admin_company_branch_en, Res.string.pos_admin_company_branch_ar, value.company.companyId.value, value.scope.branchId.value))
+                    Text(posResolvedText(language, Res.string.pos_admin_registration_publication_revision_en, Res.string.pos_admin_registration_publication_revision_ar, value.registrationId.value, value.publicationId.value, value.revision.value))
+                    Text(posResolvedText(language, Res.string.pos_admin_exact_serial_code_en, Res.string.pos_admin_exact_serial_code_ar, value.serialId.value, value.serialCode))
+                    Text(posResolvedText(language, Res.string.pos_admin_sku_publication_digest_en, Res.string.pos_admin_sku_publication_digest_ar, value.skuId.value, value.skuPublicationId.value, value.skuPublicationDigest.value))
+                    Text(posResolvedText(language, Res.string.pos_admin_authority_publication_en, Res.string.pos_admin_authority_publication_ar, value.serialAuthority.authorityId.value, value.serialAuthority.publicationId.value))
+                    Text(posResolvedText(language, Res.string.pos_admin_authority_content_origin_digests_en, Res.string.pos_admin_authority_content_origin_digests_ar, value.serialAuthority.contentDigest.value, value.serialAuthority.issuerOriginDigest.value))
+                    Text(posResolvedText(language, Res.string.pos_admin_allocation_digest_en, Res.string.pos_admin_allocation_digest_ar, value.allocationId.value, value.allocationDigest.value))
+                    Text(posResolvedText(language, Res.string.pos_admin_exact_predecessor_3b90d9_en, Res.string.pos_admin_exact_predecessor_3b90d9_ar, value.previous?.let { "${it.publicationId.value} / ${it.revision.value} / ${it.contentDigest.value}" } ?: "genesis", value.previous?.let { "${it.publicationId.value} / ${it.revision.value} / ${it.contentDigest.value}" } ?: "بداية"))
+                }
+            }
         }
     }
 }
@@ -158,13 +191,13 @@ internal fun LocalSerialRegistrationPublicationCard(runtime: UkkeraRuntime, toke
     var notice by remember(identity) { mutableStateOf<LocalText?>(null) }
     var stagedNeedsPending by remember(identity) { mutableStateOf(false) }
     var generatedRegistrationId by remember(identity) { mutableStateOf(DomainId.random()) }
-    var skuPickerVisible by remember(identity) { mutableStateOf(false) }
     var skuOptions by remember(identity) { mutableStateOf<List<PosPickerOption<LocalRecord>>>(emptyList()) }
     var skuOptionsLoading by remember(identity) { mutableStateOf(false) }
     var skuLoadingMore by remember(identity) { mutableStateOf(false) }
     var skuNextCursor by remember(identity) { mutableStateOf<String?>(null) }
     var skuSearchQuery by remember(identity) { mutableStateOf("") }
-    var selectedSkuLabel by remember(identity) { mutableStateOf<String?>(null) }
+    var selectedSkuOption by remember(identity) { mutableStateOf<PosPickerOption<LocalRecord>?>(null) }
+    var serialScanDraft by remember(identity) { mutableStateOf("") }
     var page by remember(identity) { mutableIntStateOf(0) }
     var editor by drafts.editor
     var original by drafts.original
@@ -192,8 +225,7 @@ internal fun LocalSerialRegistrationPublicationCard(runtime: UkkeraRuntime, toke
         }
     }
 
-    LaunchedEffect(skuPickerVisible, skuSearchQuery, session, attachment) {
-        if (!skuPickerVisible) return@LaunchedEffect
+    LaunchedEffect(skuSearchQuery, session, attachment) {
         if (skuSearchQuery.isNotBlank()) kotlinx.coroutines.delay(250)
         skuOptionsLoading = true
         val loaded = runCatching {
@@ -333,9 +365,10 @@ internal fun LocalSerialRegistrationPublicationCard(runtime: UkkeraRuntime, toke
     ) { readStatus() }
     val loadingStatus = statusPhase == PublicationStatusState.Idle || statusPhase == PublicationStatusState.Loading
     PosCard {
-        CardHeading(
-            title = posText(Res.string.pos_admin_original_local_serial_registration_en, Res.string.pos_admin_original_local_serial_registration_ar),
-            subtitle = posText(Res.string.pos_admin_signing_does_not_activate_or_receive_en, Res.string.pos_admin_signing_does_not_activate_or_receive_ar),
+        Wave17IconHeader(
+            glyph = Glyph.GRID,
+            title = posText(Res.string.pos_w17_cp_serial_title_en, Res.string.pos_w17_cp_serial_title_ar),
+            subtitle = posText(Res.string.pos_w17_cp_serial_sub_en, Res.string.pos_w17_cp_serial_sub_ar),
         )
         problem?.let { Notice(localProblem(it), caution = true, code = "POS-CAT-027", screen = "catalog.serial_registration") }
         notice?.let { Notice(language.text(it), info = true, screen = "catalog.serial_registration") }
@@ -358,60 +391,62 @@ internal fun LocalSerialRegistrationPublicationCard(runtime: UkkeraRuntime, toke
                 )
                 PosSecondaryButton(
                     text = posText(Res.string.pos_admin_review_the_sole_original_company_aut_en, Res.string.pos_admin_review_the_sole_original_company_aut_ar),
+                    glyph = Glyph.SHIELD,
                     onClick = { run { val result = gateway.prepareAuthority(); if (owns()) adopt(result) } },
                     enabled = ready() && latestStart && !drafts.lifetime.accessDenied && !editor.dirty,
                 )
             }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                PosSecondaryButton(
-                    text = posText(Res.string.pos_w12_b3_pick_product_en, Res.string.pos_w12_b3_pick_product_ar),
-                    glyph = Glyph.SEARCH,
-                    onClick = { if (ready() && editor.frozen == null) skuPickerVisible = true },
-                    enabled = ready() && editor.frozen == null,
-                )
-                selectedSkuLabel?.let { label ->
-                    StatusPill(
-                        text = posResolvedText(language, Res.string.pos_w12_b3_selected_product_label_en, Res.string.pos_w12_b3_selected_product_label_ar, label),
-                        info = true,
-                    )
-                }
-            }
-            OutlinedTextField(
-                value = editor.skuId,
-                onValueChange = { if (ready() && editor.frozen == null) { editor = editor.copy(skuId = it, source = null); selectedSkuLabel = null } },
-                label = { Text(posText(Res.string.pos_admin_current_serial_tracked_sku_id_en, Res.string.pos_admin_current_serial_tracked_sku_id_ar)) },
+            val activeSkuOption = selectedSkuOption?.takeIf { it.id == editor.skuId }
+                ?: skuOptions.firstOrNull { it.id == editor.skuId }
+            PosSearchablePickerField(
+                selected = activeSkuOption,
+                options = skuOptions,
+                onSelect = { opt ->
+                    if (ready() && editor.frozen == null) {
+                        selectedSkuOption = opt
+                        editor = editor.copy(skuId = opt?.value?.reference?.id?.value.orEmpty(), source = null)
+                    }
+                },
+                label = posText(Res.string.pos_w17_cp_serial_product_label_en, Res.string.pos_w17_cp_serial_product_label_ar),
+                sheetTitle = posText(Res.string.pos_w12_b3_pick_serial_sku_title_en, Res.string.pos_w12_b3_pick_serial_sku_title_ar),
+                placeholder = posText(Res.string.pos_w17_cp_serial_product_placeholder_en, Res.string.pos_w17_cp_serial_product_placeholder_ar),
                 enabled = ready() && editor.frozen == null,
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            ExpandableDetailsSection(
-                title = posText(Res.string.pos_w12_b3_advanced_id_en, Res.string.pos_w12_b3_advanced_id_ar),
-                subtitle = effectiveRegistrationId.takeLast(12),
-                initiallyExpanded = false,
-            ) {
-                OutlinedTextField(
-                    value = effectiveRegistrationId,
-                    onValueChange = { if (ready() && editor.frozen == null) editor = editor.copy(registrationId = it, source = null) },
-                    label = { Text(posText(Res.string.pos_admin_registration_id_en, Res.string.pos_admin_registration_id_ar)) },
-                    enabled = ready() && editor.frozen == null,
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                PosSecondaryButton(
-                    text = posText(Res.string.pos_w12_b3_regenerate_id_en, Res.string.pos_w12_b3_regenerate_id_ar),
-                    glyph = Glyph.REFRESH,
-                    onClick = {
-                        if (ready() && editor.frozen == null) {
-                            val fresh = DomainId.random()
-                            generatedRegistrationId = fresh
-                            editor = editor.copy(registrationId = fresh.value, source = null)
+                clearable = true,
+                query = skuSearchQuery,
+                onQueryChange = { skuSearchQuery = it },
+                loading = skuOptionsLoading,
+                hasMore = skuNextCursor != null,
+                loadingMore = skuLoadingMore,
+                onLoadMore = {
+                    val cursor = skuNextCursor ?: return@PosSearchablePickerField
+                    if (skuLoadingMore || skuOptionsLoading) return@PosSearchablePickerField
+                    skuLoadingMore = true
+                    fallbackScope.launch {
+                        try {
+                            val loaded = runCatching {
+                                session.workflows.read(
+                                    LocalWorkflowQuery(
+                                        LocalWorkflow.CATALOG,
+                                        search = skuSearchQuery.trim(),
+                                        cursor = cursor,
+                                    ),
+                                )
+                            }.onFailure { if (it is CancellationException) throw it }.getOrNull()
+                            val availablePage = (loaded as? LocalReadResult.Available)?.page
+                            if (availablePage != null) {
+                                val nextOpts = toSerialPickerOptions(availablePage.records)
+                                skuOptions = (skuOptions + nextOpts).distinctBy { it.id }
+                                skuNextCursor = availablePage.nextCursor
+                            }
+                        } finally {
+                            skuLoadingMore = false
                         }
-                    },
-                    enabled = ready() && editor.frozen == null,
-                )
-            }
+                    }
+                },
+            )
             PosSecondaryButton(
                 text = posText(Res.string.pos_admin_load_exact_native_current_sku_and_pr_en, Res.string.pos_admin_load_exact_native_current_sku_and_pr_ar),
+                glyph = Glyph.REFRESH,
                 onClick = {
                     val regId = editor.registrationId.ifBlank { generatedRegistrationId.value }
                     val preparedEditor = if (editor.registrationId.isBlank()) editor.copy(registrationId = regId) else editor
@@ -436,39 +471,144 @@ internal fun LocalSerialRegistrationPublicationCard(runtime: UkkeraRuntime, toke
                 enabled = ready() && latestStart && !drafts.lifetime.accessDenied && editor.frozen == null && editor.skuId.isNotBlank(),
             )
             editor.source?.let { source ->
-                Notice(
-                    posResolvedText(language, Res.string.pos_admin_pinned_sku_publication_next_revision_en, Res.string.pos_admin_pinned_sku_publication_next_revision_ar, source.skuPublicationId.value, source.nextRevision?.value),
-                    info = true,
+                ExpandableDetailsSection(
+                    title = posText(Res.string.pos_w17_cp_tech_signing_title_en, Res.string.pos_w17_cp_tech_signing_title_ar),
+                    subtitle = source.nextRevision?.let { "#${language.digits(it.value.toString())}" },
+                    initiallyExpanded = false,
+                ) {
+                    Text(
+                        posResolvedText(language, Res.string.pos_admin_pinned_sku_publication_next_revision_en, Res.string.pos_admin_pinned_sku_publication_next_revision_ar, source.skuPublicationId.value, source.nextRevision?.value),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Muted,
+                    )
+                }
+            }
+            // Scan-to-add serial chip input
+            val canEditSerial = ready() && editor.frozen == null && editor.source?.previous == null
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                PosTextField(
+                    value = serialScanDraft,
+                    label = posText(Res.string.pos_w17_cp_serial_scan_label_en, Res.string.pos_w17_cp_serial_scan_label_ar),
+                    placeholder = posText(Res.string.pos_w17_cp_serial_scan_placeholder_en, Res.string.pos_w17_cp_serial_scan_placeholder_ar),
+                    onChange = { next ->
+                        if (canEditSerial) {
+                            serialScanDraft = next
+                            editor = editor.copy(serialCode = next)
+                        }
+                    },
+                    enabled = canEditSerial,
+                    ltr = true,
+                    imeAction = ImeAction.Done,
+                    keyboardActions = KeyboardActions(
+                        onDone = {
+                            if (canEditSerial && serialScanDraft.isNotBlank()) {
+                                editor = editor.copy(serialCode = serialScanDraft)
+                                serialScanDraft = ""
+                            }
+                        },
+                    ),
+                    modifier = Modifier.weight(1f),
+                )
+                PosSecondaryButton(
+                    text = posText(Res.string.pos_w17_cp_serial_add_btn_en, Res.string.pos_w17_cp_serial_add_btn_ar),
+                    glyph = Glyph.PLUS,
+                    onClick = {
+                        if (canEditSerial && serialScanDraft.isNotBlank()) {
+                            editor = editor.copy(serialCode = serialScanDraft)
+                            serialScanDraft = ""
+                        }
+                    },
+                    enabled = canEditSerial && serialScanDraft.isNotBlank(),
                 )
             }
-            OutlinedTextField(
-                value = editor.serialCode,
-                onValueChange = { if (ready() && editor.frozen == null && editor.source?.previous == null) editor = editor.copy(serialCode = it) },
-                label = { Text(posText(Res.string.pos_admin_exact_serial_code_case_and_zeros_pre_en, Res.string.pos_admin_exact_serial_code_case_and_zeros_pre_ar)) },
-                enabled = ready() && editor.frozen == null && editor.source?.previous == null,
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            PosEpochMillisDateTimePickerField(
-                valueEpochMillis = editor.from.toLongOrNull(),
-                onValueChange = { millis ->
-                    if (ready() && editor.frozen == null) editor = editor.copy(from = millis?.toString().orEmpty())
+            if (editor.serialCode.isNotBlank()) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    PosChip(
+                        selected = true,
+                        onClick = {
+                            if (canEditSerial) {
+                                editor = editor.copy(serialCode = "")
+                                serialScanDraft = ""
+                            }
+                        },
+                        enabled = canEditSerial,
+                        label = posText(Res.string.pos_w17_cp_serial_active_chip_en, Res.string.pos_w17_cp_serial_active_chip_ar, editor.serialCode),
+                        leadingGlyph = if (canEditSerial) Glyph.CLOSE else Glyph.CHECK,
+                    )
+                }
+            }
+            Wave17ResponsivePair(
+                first = {
+                    PosEpochMillisDateTimePickerField(
+                        valueEpochMillis = editor.from.toLongOrNull(),
+                        onValueChange = { millis ->
+                            if (ready() && editor.frozen == null) editor = editor.copy(from = millis?.toString().orEmpty())
+                        },
+                        label = posText(Res.string.pos_w12_b3_valid_from_label_en, Res.string.pos_w12_b3_valid_from_label_ar),
+                        enabled = ready() && editor.frozen == null,
+                        allowNoExpiry = false,
+                        showNowChip = true,
+                    )
                 },
-                label = posText(Res.string.pos_w12_b3_valid_from_label_en, Res.string.pos_w12_b3_valid_from_label_ar),
-                enabled = ready() && editor.frozen == null,
-                allowNoExpiry = false,
-                showNowChip = true,
-            )
-            PosEpochMillisDateTimePickerField(
-                valueEpochMillis = editor.until.toLongOrNull(),
-                onValueChange = { millis ->
-                    if (ready() && editor.frozen == null) editor = editor.copy(until = millis?.toString().orEmpty())
+                second = {
+                    PosEpochMillisDateTimePickerField(
+                        valueEpochMillis = editor.until.toLongOrNull(),
+                        onValueChange = { millis ->
+                            if (ready() && editor.frozen == null) editor = editor.copy(until = millis?.toString().orEmpty())
+                        },
+                        label = posText(Res.string.pos_w12_b3_valid_until_label_en, Res.string.pos_w12_b3_valid_until_label_ar),
+                        enabled = ready() && editor.frozen == null,
+                        allowNoExpiry = true,
+                        showNowChip = true,
+                    )
                 },
-                label = posText(Res.string.pos_w12_b3_valid_until_label_en, Res.string.pos_w12_b3_valid_until_label_ar),
-                enabled = ready() && editor.frozen == null,
-                allowNoExpiry = true,
-                showNowChip = true,
             )
+            ExpandableDetailsSection(
+                title = posText(Res.string.pos_w17_cp_enter_id_manually_en, Res.string.pos_w17_cp_enter_id_manually_ar),
+                subtitle = posText(Res.string.pos_w17_cp_enter_id_manually_sub_en, Res.string.pos_w17_cp_enter_id_manually_sub_ar),
+                initiallyExpanded = false,
+            ) {
+                Wave17ResponsivePair(
+                    first = {
+                        OutlinedTextField(
+                            value = editor.skuId,
+                            onValueChange = { if (ready() && editor.frozen == null) { editor = editor.copy(skuId = it, source = null); selectedSkuOption = null } },
+                            label = { Text(posText(Res.string.pos_admin_current_serial_tracked_sku_id_en, Res.string.pos_admin_current_serial_tracked_sku_id_ar)) },
+                            enabled = ready() && editor.frozen == null,
+                            singleLine = true,
+                            shape = RoundedCornerShape(LocalUkkeraTokens.current.radius.xl),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    },
+                    second = {
+                        OutlinedTextField(
+                            value = effectiveRegistrationId,
+                            onValueChange = { if (ready() && editor.frozen == null) editor = editor.copy(registrationId = it, source = null) },
+                            label = { Text(posText(Res.string.pos_admin_registration_id_en, Res.string.pos_admin_registration_id_ar)) },
+                            enabled = ready() && editor.frozen == null,
+                            singleLine = true,
+                            shape = RoundedCornerShape(LocalUkkeraTokens.current.radius.xl),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    },
+                )
+                PosSecondaryButton(
+                    text = posText(Res.string.pos_w12_b3_regenerate_id_en, Res.string.pos_w12_b3_regenerate_id_ar),
+                    glyph = Glyph.REFRESH,
+                    onClick = {
+                        if (ready() && editor.frozen == null) {
+                            val fresh = DomainId.random()
+                            generatedRegistrationId = fresh
+                            editor = editor.copy(registrationId = fresh.value, source = null)
+                        }
+                    },
+                    enabled = ready() && editor.frozen == null,
+                )
+            }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 PosPrimaryButton(
                     text = posText(Res.string.pos_admin_prepare_exact_registration_review_en, Res.string.pos_admin_prepare_exact_registration_review_ar),
@@ -496,79 +636,137 @@ internal fun LocalSerialRegistrationPublicationCard(runtime: UkkeraRuntime, toke
                         if (ready()) {
                             editor = SerialRegistrationEditor()
                             generatedRegistrationId = DomainId.random()
-                            selectedSkuLabel = null
+                            selectedSkuOption = null
+                            serialScanDraft = ""
                         }
                     },
                     enabled = ready(),
                 )
             }
-            status?.references?.drop(page * 8)?.take(8)?.forEach { ref ->
-                val kindLabel = if (ref.kind == CompanyBusinessPublicationKind.SERIAL_AUTHORITY_V1) {
-                    posResolvedText(language, Res.string.pos_w12_b3_serial_kind_authority_en, Res.string.pos_w12_b3_serial_kind_authority_ar)
-                } else {
-                    posResolvedText(language, Res.string.pos_w12_b3_serial_kind_registration_en, Res.string.pos_w12_b3_serial_kind_registration_ar)
-                }
-                PosSecondaryButton(
-                    text = "$kindLabel #${ref.entityId.value.takeLast(6).uppercase()} · ${language.text(ref.phase.authoringLabel())}",
-                    onClick = { run { original = ref.originalActionId; held = ref.phase != CompanyBusinessPublicationPhase.PREPARED; val result = gateway.review(ref.originalActionId); if (owns()) adopt(result, ref.originalActionId) } },
-                    enabled = ready(),
+            val retainedRefs = status?.references.orEmpty()
+            if (retainedRefs.isNotEmpty()) {
+                Text(
+                    posText(Res.string.pos_w17_cp_serial_list_heading_en, Res.string.pos_w17_cp_serial_list_heading_ar),
+                    style = MaterialTheme.typography.titleSmall,
                 )
-            }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (page > 0) PosSecondaryButton(text = posText(Res.string.pos_admin_previous_en, Res.string.pos_admin_previous_ar), onClick = { if (ready()) page-- }, enabled = ready())
-                if ((page + 1) * 8 < (status?.references?.size ?: 0)) PosSecondaryButton(text = posText(Res.string.pos_admin_next_en, Res.string.pos_admin_next_ar), onClick = { if (ready()) page++ }, enabled = ready())
+                retainedRefs.drop(page * 8).take(8).forEach { ref ->
+                    val kindLabel = if (ref.kind == CompanyBusinessPublicationKind.SERIAL_AUTHORITY_V1) {
+                        posResolvedText(language, Res.string.pos_w12_b3_serial_kind_authority_en, Res.string.pos_w12_b3_serial_kind_authority_ar)
+                    } else {
+                        posResolvedText(language, Res.string.pos_w12_b3_serial_kind_registration_en, Res.string.pos_w12_b3_serial_kind_registration_ar)
+                    }
+                    PosCard(subtle = true) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text("$kindLabel #${ref.entityId.value.takeLast(6).uppercase()}", style = MaterialTheme.typography.titleSmall)
+                                StatusPill(
+                                    text = language.text(ref.phase.authoringLabel()),
+                                    caution = ref.phase == CompanyBusinessPublicationPhase.SIGNING_INTENT,
+                                    info = ref.phase != CompanyBusinessPublicationPhase.SIGNING_INTENT,
+                                )
+                            }
+                            PosSecondaryButton(
+                                text = posResolvedText(language, Res.string.pos_admin_open_en, Res.string.pos_admin_open_ar),
+                                onClick = { run { original = ref.originalActionId; held = ref.phase != CompanyBusinessPublicationPhase.PREPARED; val result = gateway.review(ref.originalActionId); if (owns()) adopt(result, ref.originalActionId) } },
+                                enabled = ready(),
+                            )
+                        }
+                    }
+                }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (page > 0) PosSecondaryButton(text = posText(Res.string.pos_admin_previous_en, Res.string.pos_admin_previous_ar), onClick = { if (ready()) page-- }, enabled = ready())
+                    if ((page + 1) * 8 < retainedRefs.size) PosSecondaryButton(text = posText(Res.string.pos_admin_next_en, Res.string.pos_admin_next_ar), onClick = { if (ready()) page++ }, enabled = ready())
+                }
             }
         }
         review?.let { selected ->
-            Text(posResolvedText(language, Res.string.pos_admin_original_action_signing_key_en, Res.string.pos_admin_original_action_signing_key_ar, selected.displayAction.originalActionId.value, selected.displayAction.signingKeyId.value))
-            Text(posResolvedText(language, Res.string.pos_admin_content_digest_root_fingerprint_en, Res.string.pos_admin_content_digest_root_fingerprint_ar, selected.displayAction.proposal.contentDigest.value, selected.displayAction.rootFingerprint))
             SerialPublicationPreview(selected.preview)
-            OutlinedTextField(login, { if (ready() && !held) login = it }, label = { Text(posText(Res.string.pos_admin_head_login_en, Res.string.pos_admin_head_login_ar)) }, enabled = ready() && !held, singleLine = true, modifier = Modifier.fillMaxWidth())
-            PosPasswordField(
-                value = secret,
-                onValueChange = { if (ready() && !held) secret = it },
-                label = posText(Res.string.pos_admin_head_password_never_saved_en, Res.string.pos_admin_head_password_never_saved_ar),
-                enabled = ready() && !held,
-            )
-            ConfirmRow(
-                label = posResolvedText(language, Res.string.pos_admin_i_reviewed_this_exact_immutable_publ_en, Res.string.pos_admin_i_reviewed_this_exact_immutable_publ_ar),
-                checked = confirmed,
-                enabled = ready() && !held,
-            ) { confirmed = it }
-            PosPrimaryButton(
-                text = posResolvedText(language, Res.string.pos_admin_approve_exact_original_en, Res.string.pos_admin_approve_exact_original_ar),
-                glyph = Glyph.SHIELD,
-                onClick = {
-                    val selectedLogin = login
-                    val buffer = secret.toCharArray()
-                    secret = ""; confirmed = false
-                    var launched = false
-                    try {
-                        run {
-                            held = true
-                            try {
-                                val result = gateway.approve(selected, selectedLogin, buffer)
-                                currentCoroutineContext().ensureActive()
-                                if (owns()) adopt(result, selected.displayAction.originalActionId)
-                            } finally {
-                                buffer.fill('\u0000')
+            PosCard(subtle = true) {
+                Wave17IconHeader(
+                    glyph = Glyph.SHIELD,
+                    title = posText(Res.string.pos_w17_cp_owner_confirm_title_en, Res.string.pos_w17_cp_owner_confirm_title_ar),
+                    subtitle = posText(Res.string.pos_w17_cp_owner_confirm_sub_en, Res.string.pos_w17_cp_owner_confirm_sub_ar),
+                )
+                ExpandableDetailsSection(
+                    title = posText(Res.string.pos_w17_cp_tech_signing_title_en, Res.string.pos_w17_cp_tech_signing_title_ar),
+                    subtitle = posText(Res.string.pos_w17_cp_tech_signing_sub_en, Res.string.pos_w17_cp_tech_signing_sub_ar),
+                    initiallyExpanded = false,
+                ) {
+                    Text(posResolvedText(language, Res.string.pos_admin_original_action_signing_key_en, Res.string.pos_admin_original_action_signing_key_ar, selected.displayAction.originalActionId.value, selected.displayAction.signingKeyId.value), style = MaterialTheme.typography.bodySmall, color = Muted)
+                    Text(posResolvedText(language, Res.string.pos_admin_content_digest_root_fingerprint_en, Res.string.pos_admin_content_digest_root_fingerprint_ar, selected.displayAction.proposal.contentDigest.value, selected.displayAction.rootFingerprint), style = MaterialTheme.typography.bodySmall, color = Muted)
+                }
+                Wave17ResponsivePair(
+                    first = {
+                        OutlinedTextField(
+                            login,
+                            { if (ready() && !held) login = it },
+                            label = { Text(posText(Res.string.pos_admin_head_login_en, Res.string.pos_admin_head_login_ar)) },
+                            enabled = ready() && !held,
+                            singleLine = true,
+                            shape = RoundedCornerShape(LocalUkkeraTokens.current.radius.xl),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    },
+                    second = {
+                        PosPasswordField(
+                            value = secret,
+                            onValueChange = { if (ready() && !held) secret = it },
+                            label = posText(Res.string.pos_admin_head_password_never_saved_en, Res.string.pos_admin_head_password_never_saved_ar),
+                            enabled = ready() && !held,
+                        )
+                    },
+                )
+                ConfirmRow(
+                    label = posResolvedText(language, Res.string.pos_admin_i_reviewed_this_exact_immutable_publ_en, Res.string.pos_admin_i_reviewed_this_exact_immutable_publ_ar),
+                    checked = confirmed,
+                    enabled = ready() && !held,
+                ) { confirmed = it }
+                PosPrimaryButton(
+                    text = posResolvedText(language, Res.string.pos_admin_approve_exact_original_en, Res.string.pos_admin_approve_exact_original_ar),
+                    glyph = Glyph.SHIELD,
+                    onClick = {
+                        val selectedLogin = login
+                        val buffer = secret.toCharArray()
+                        secret = ""; confirmed = false
+                        var launched = false
+                        try {
+                            run {
+                                held = true
+                                try {
+                                    val result = gateway.approve(selected, selectedLogin, buffer)
+                                    currentCoroutineContext().ensureActive()
+                                    if (owns()) adopt(result, selected.displayAction.originalActionId)
+                                } finally {
+                                    buffer.fill('\u0000')
+                                }
                             }
+                            val active = work
+                            if (active != null) {
+                                launched = true
+                                active.invokeOnCompletion { buffer.fill('\u0000') }
+                            }
+                        } finally {
+                            if (!launched) buffer.fill('\u0000')
                         }
-                        val active = work
-                        if (active != null) {
-                            launched = true
-                            active.invokeOnCompletion { buffer.fill('\u0000') }
-                        }
-                    } finally {
-                        if (!launched) buffer.fill('\u0000')
-                    }
-                },
-                enabled = ready() && !held && confirmed && login.isNotBlank() && secret.isNotEmpty(),
-            )
+                    },
+                    enabled = ready() && !held && confirmed && login.isNotBlank() && secret.isNotEmpty(),
+                )
+            }
         }
         original?.let { id ->
+            ExpandableDetailsSection(
+                title = posText(Res.string.pos_w17_cp_tech_signing_title_en, Res.string.pos_w17_cp_tech_signing_title_ar),
+                subtitle = id.value.takeLast(12),
+                initiallyExpanded = false,
+            ) {
+                IdentifierText(posResolvedText(language, Res.string.pos_admin_original_native_action_en, Res.string.pos_admin_original_native_action_ar, ""), id.value)
+            }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                PosSecondaryButton(text = posResolvedText(language, Res.string.pos_admin_re_read_original_en, Res.string.pos_admin_re_read_original_ar, id), onClick = { run { val result = gateway.review(id); if (owns()) adopt(result, id) } }, enabled = ready())
+                PosSecondaryButton(text = posResolvedText(language, Res.string.pos_admin_re_read_original_review_en, Res.string.pos_admin_re_read_original_review_ar), onClick = { run { val result = gateway.review(id); if (owns()) adopt(result, id) } }, enabled = ready())
                 PosSecondaryButton(text = posResolvedText(language, Res.string.pos_admin_recover_original_completion_only_en, Res.string.pos_admin_recover_original_completion_only_ar), onClick = { run { val result = gateway.completed(id); if (owns()) adopt(result, id) } }, enabled = ready())
             }
         }
@@ -597,7 +795,7 @@ internal fun LocalSerialRegistrationPublicationCard(runtime: UkkeraRuntime, toke
                                         runtime.notifyPendingChanged()
                                         if (entryOwned) {
                                             original = null; editor = SerialRegistrationEditor()
-                                            generatedRegistrationId = DomainId.random(); selectedSkuLabel = null
+                                            generatedRegistrationId = DomainId.random(); selectedSkuOption = null; serialScanDraft = ""
                                             markStaged()
                                         }
                                         if (owns()) {
@@ -646,7 +844,7 @@ internal fun LocalSerialRegistrationPublicationCard(runtime: UkkeraRuntime, toke
                                     runtime.notifyPendingChanged()
                                     if (entryOwned) {
                                         original = null; editor = SerialRegistrationEditor()
-                                        generatedRegistrationId = DomainId.random(); selectedSkuLabel = null
+                                        generatedRegistrationId = DomainId.random(); selectedSkuOption = null; serialScanDraft = ""
                                         markStaged()
                                     }
                                     if (owns()) {
@@ -679,55 +877,9 @@ internal fun LocalSerialRegistrationPublicationCard(runtime: UkkeraRuntime, toke
                 }
             } else PosSecondaryButton(
                 text = posResolvedText(language, Res.string.pos_admin_continue_to_registration_en, Res.string.pos_admin_continue_to_registration_ar),
-                onClick = { if (ready()) { original = null; completed = null; editor = SerialRegistrationEditor(); held = false } },
+                onClick = { if (ready()) { original = null; completed = null; editor = SerialRegistrationEditor(); selectedSkuOption = null; serialScanDraft = ""; held = false } },
                 enabled = ready(),
             )
         }
     }
-
-    PosSearchablePickerSheet(
-        visible = skuPickerVisible,
-        title = posText(Res.string.pos_w12_b3_pick_serial_sku_title_en, Res.string.pos_w12_b3_pick_serial_sku_title_ar),
-        options = skuOptions,
-        selectedIds = editor.skuId.takeIf { it.isNotBlank() }?.let { setOf(it) } ?: emptySet(),
-        onOptionClick = { opt ->
-            if (ready() && editor.frozen == null) {
-                editor = editor.copy(skuId = opt.value.reference.id.value, source = null)
-                selectedSkuLabel = opt.title
-            }
-        },
-        onDismissRequest = { skuPickerVisible = false },
-        query = skuSearchQuery,
-        onQueryChange = { skuSearchQuery = it },
-        loading = skuOptionsLoading,
-        hasMore = skuNextCursor != null,
-        loadingMore = skuLoadingMore,
-        onLoadMore = {
-            val cursor = skuNextCursor ?: return@PosSearchablePickerSheet
-            if (skuLoadingMore || skuOptionsLoading) return@PosSearchablePickerSheet
-            skuLoadingMore = true
-            fallbackScope.launch {
-                try {
-                    val loaded = runCatching {
-                        session.workflows.read(
-                            LocalWorkflowQuery(
-                                LocalWorkflow.CATALOG,
-                                search = skuSearchQuery.trim(),
-                                cursor = cursor,
-                            ),
-                        )
-                    }.onFailure { if (it is CancellationException) throw it }.getOrNull()
-                    val availablePage = (loaded as? LocalReadResult.Available)?.page
-                    if (availablePage != null) {
-                        val nextOpts = toSerialPickerOptions(availablePage.records)
-                        skuOptions = (skuOptions + nextOpts).distinctBy { it.id }
-                        skuNextCursor = availablePage.nextCursor
-                    }
-                } finally {
-                    skuLoadingMore = false
-                }
-            }
-        },
-        emptyTitle = posText(Res.string.pos_w12_b3_no_serial_products_en, Res.string.pos_w12_b3_no_serial_products_ar),
-    )
 }

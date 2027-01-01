@@ -14,6 +14,9 @@ import com.ukkera.pos.database.LocalMasterChangesBatchClient
 import com.ukkera.pos.database.LocalMasterChangesBatchReplyV1
 import com.ukkera.pos.database.LocalMasterChangesClient
 import com.ukkera.pos.database.LocalMasterChangesFailureV1
+import com.ukkera.pos.database.LocalMasterChangesPullBatchClient
+import com.ukkera.pos.database.LocalMasterChangesPullBatchReplyV1
+import com.ukkera.pos.database.LocalMasterChangesPullItemV1
 import com.ukkera.pos.database.LocalMasterChangesReplyV1
 import com.ukkera.pos.database.LocalMasterLanBusinessRpcKeysV1
 import com.ukkera.pos.database.LocalMasterProjectionCacheV1
@@ -128,7 +131,7 @@ internal class LocalWorkflowReadViewCoordinator(
                 try {
                     val collected = mutableListOf<LocalMasterChangesReplyV1.Snapshot>()
                     discover(access, query, expectedCut, selections, collected, render, pollingAllowed)
-                    if (collected.size == 1 && selections.size == 1 &&
+                    if (collected.isNotEmpty() && collected.size == selections.size &&
                         isCoherentSnapshotList(collected, access)
                     ) {
                         discoveredSnapshots = collected
@@ -182,7 +185,7 @@ internal class LocalWorkflowReadViewCoordinator(
                         invalidate(clearSelectors = false)
                         return render(access, query)
                     }
-                    if (recovered.size == 1 && selections.size == 1 && isCoherentSnapshotList(recovered, access)) {
+                    if (recovered.isNotEmpty() && recovered.size == selections.size && isCoherentSnapshotList(recovered, access)) {
                         recovered
                     } else {
                         snapshotBatch(access, selections)
@@ -271,33 +274,76 @@ internal class LocalWorkflowReadViewCoordinator(
             return LocalWorkflowReadUpdate.Unavailable(LocalServiceProblem.SESSION_ENDED)
         }
         var changed = false
-        for (page in batch.pages) {
+        val pullBatchClient = client as? LocalMasterChangesPullBatchClient
+        if (batch.pages.size > 1 && pullBatchClient != null && profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS) {
             requirePolling(pollingAllowed)
-            val original = page.snapshot()
-            when (val reply = client.pull(access.lease.credentials, profile, page.selection(), original.cursor)) {
-                is LocalMasterChangesReplyV1.Unchanged -> {
-                    // Never retain an advancing cursor without a new page, even if a peer labels
-                    // it Unchanged. Clock-only projection changes require a replacement too.
-                    if (reply.cursor != original.cursor)
+            val pullItems = batch.pages.map { page ->
+                LocalMasterChangesPullItemV1(page.selection(), page.snapshot().cursor)
+            }
+            when (val reply = pullBatchClient.pullBatch(access.lease.credentials, profile, pullItems)) {
+                is LocalMasterChangesPullBatchReplyV1.Results -> {
+                    if (reply.replies.size != batch.pages.size)
                         throw GatewayFailure(LocalServiceProblem.STORAGE_UNCERTAIN)
+                    for (index in batch.pages.indices) {
+                        val original = batch.pages[index].snapshot()
+                        when (val itemReply = reply.replies[index]) {
+                            is LocalMasterChangesReplyV1.Unchanged -> {
+                                if (itemReply.cursor != original.cursor)
+                                    throw GatewayFailure(LocalServiceProblem.STORAGE_UNCERTAIN)
+                            }
+                            is LocalMasterChangesReplyV1.Snapshot -> {
+                                if (itemReply.cursor.authority == original.cursor.authority &&
+                                    itemReply.cursor.sequence < original.cursor.sequence
+                                ) throw GatewayFailure(LocalServiceProblem.STORAGE_UNCERTAIN)
+                                changed = true
+                            }
+                            is LocalMasterChangesReplyV1.Unavailable ->
+                                throw GatewayFailure(LocalServiceProblem.STORAGE_UNCERTAIN)
+                        }
+                    }
                 }
-                is LocalMasterChangesReplyV1.Snapshot -> {
-                    if (reply.cursor.authority == original.cursor.authority && reply.cursor.sequence < original.cursor.sequence)
-                        throw GatewayFailure(LocalServiceProblem.STORAGE_UNCERTAIN)
-                    changed = true; break
-                }
-                is LocalMasterChangesReplyV1.Unavailable -> {
+                is LocalMasterChangesPullBatchReplyV1.Unavailable -> {
                     if (reply.reason == LocalMasterChangesFailureV1.CURSOR_EXPIRED) {
                         access.lease.invalidateCachedView()
-                        changed = true; break
+                        changed = true
+                    } else {
+                        if (reply.reason == LocalMasterChangesFailureV1.AUTHORIZATION_DENIED) {
+                            access.lease.invalidateCachedView()
+                        }
+                        throw GatewayFailure(changesProblem(reply.reason))
                     }
-                    if (reply.reason == LocalMasterChangesFailureV1.AUTHORIZATION_DENIED) {
-                        access.lease.invalidateCachedView()
-                    }
-                    throw GatewayFailure(changesProblem(reply.reason))
                 }
             }
             access.checkCurrent()
+        } else {
+            for (page in batch.pages) {
+                requirePolling(pollingAllowed)
+                val original = page.snapshot()
+                when (val reply = client.pull(access.lease.credentials, profile, page.selection(), original.cursor)) {
+                    is LocalMasterChangesReplyV1.Unchanged -> {
+                        // Never retain an advancing cursor without a new page, even if a peer labels
+                        // it Unchanged. Clock-only projection changes require a replacement too.
+                        if (reply.cursor != original.cursor)
+                            throw GatewayFailure(LocalServiceProblem.STORAGE_UNCERTAIN)
+                    }
+                    is LocalMasterChangesReplyV1.Snapshot -> {
+                        if (reply.cursor.authority == original.cursor.authority && reply.cursor.sequence < original.cursor.sequence)
+                            throw GatewayFailure(LocalServiceProblem.STORAGE_UNCERTAIN)
+                        changed = true; break
+                    }
+                    is LocalMasterChangesReplyV1.Unavailable -> {
+                        if (reply.reason == LocalMasterChangesFailureV1.CURSOR_EXPIRED) {
+                            access.lease.invalidateCachedView()
+                            changed = true; break
+                        }
+                        if (reply.reason == LocalMasterChangesFailureV1.AUTHORIZATION_DENIED) {
+                            access.lease.invalidateCachedView()
+                        }
+                        throw GatewayFailure(changesProblem(reply.reason))
+                    }
+                }
+                access.checkCurrent()
+            }
         }
         access.checkCurrent()
         if (!changed) return null
@@ -336,6 +382,26 @@ internal class LocalWorkflowReadViewCoordinator(
                 cursor.deviceId == access.view.deviceId && cursor.profile == profile &&
                 cursor.policyRevision == access.view.policy.revision &&
                 cursor.sessionGeneration.value < access.view.generation.value
+        }
+    }
+
+    /**
+     * Returns a defensive copy of a selector's Master-verified projection from the current
+     * session- and policy-bound read view batch, or null if absent/unbound. Never substitutes
+     * for Master mutation authorization.
+     */
+    suspend fun retainedRead(access: GatewayAccess, request: ReadRequest): ReadReply.Data? {
+        val batch = try {
+            stored()
+        } catch (_: GatewayFailure) {
+            null
+        } ?: return null
+        if (!bound(batch, access)) return null
+        val match = batch.pages.firstOrNull { sameSelection(it.selection(), request) } ?: return null
+        return try {
+            LocalMasterProjectionCacheV1.copy(match.snapshot()).data
+        } catch (_: Exception) {
+            null
         }
     }
 

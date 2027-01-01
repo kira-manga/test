@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -75,6 +77,7 @@ import com.ukkera.pos.app.EntryPresentation
 import com.ukkera.pos.app.LocalText
 import com.ukkera.pos.app.peripherals.LocalDecodedScanV1
 import com.ukkera.pos.app.peripherals.LocalScanInputCoordinatorV1
+import com.ukkera.pos.app.training.TrainingAnchorIds
 import com.ukkera.pos.app.training.TrainingBasket
 import com.ukkera.pos.app.training.TrainingCategory
 import com.ukkera.pos.app.training.TrainingLine
@@ -210,7 +213,10 @@ internal fun CashierScreen(training: TrainingWorkspace, state: EntryPresentation
                         } else {
                             LazyVerticalGrid(
                                 columns = GridCells.Adaptive((168 * LocalDensity.current.fontScale.coerceAtLeast(1f)).dp),
-                                modifier = Modifier.weight(1f).fillMaxWidth(),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxWidth()
+                                    .spotlightAnchor(TrainingAnchorIds.CASHIER_GRID),
                                 verticalArrangement = Arrangement.spacedBy(12.dp),
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
@@ -244,7 +250,11 @@ private fun CatalogSearch(query: String, change: (String) -> Unit, searchFocus: 
         ),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(onSearch = { scan() }),
-        modifier = Modifier.fillMaxWidth().focusRequester(searchFocus).onPreviewKeyEvent { event ->
+        modifier = Modifier
+            .fillMaxWidth()
+            .spotlightAnchor(TrainingAnchorIds.CASHIER_SEARCH)
+            .focusRequester(searchFocus)
+            .onPreviewKeyEvent { event ->
             if (event.key != Key.Enter && event.key != Key.NumPadEnter) false
             else {
                 if (event.type == KeyEventType.KeyUp) enterHeld = false
@@ -314,6 +324,7 @@ private fun CompactBasketSummary(basket: TrainingBasket, review: () -> Unit) {
     val countLabel = basketItemCount(basket.count)
     val hasItems = basket.lines.isNotEmpty()
     Surface(
+        modifier = Modifier.spotlightAnchor(TrainingAnchorIds.CASHIER_TICKET),
         color = if (hasItems) tokens.brand.action else SurfaceWhite,
         shape = RoundedCornerShape(16.dp),
         border = if (hasItems) null else BorderStroke(1.dp, Outline),
@@ -349,7 +360,12 @@ private fun CompactBasketSummary(basket: TrainingBasket, review: () -> Unit) {
                     disabledContainerColor = DisabledSurface,
                     disabledContentColor = DisabledText,
                 ),
-                modifier = Modifier.fillMaxWidth().touchTarget().semantics { contentDescription = countLabel },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .touchTarget()
+                    .spotlightAnchor(TrainingAnchorIds.CASHIER_PAY_CASH)
+                    .spotlightAnchor(TrainingAnchorIds.CASHIER_PAY_REVIEW)
+                    .semantics { contentDescription = countLabel },
             ) {
                 Text(copy(Copy.REVIEW_QUOTE), style = MaterialTheme.typography.labelLarge)
             }
@@ -523,10 +539,11 @@ private fun ProductTile(product: TrainingProduct, add: () -> Unit) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun BasketPanel(training: TrainingWorkspace, basket: TrainingBasket, modifier: Modifier, review: () -> Unit) {
     Surface(
-        modifier = modifier,
+        modifier = modifier.spotlightAnchor(TrainingAnchorIds.CASHIER_TICKET),
         color = SurfaceWhite,
         shape = RoundedCornerShape(18.dp),
         border = BorderStroke(1.dp, Outline),
@@ -544,16 +561,23 @@ private fun BasketPanel(training: TrainingWorkspace, basket: TrainingBasket, mod
                     color = TextPrimary,
                     modifier = Modifier.weight(1f),
                 )
-                if (basket.lines.isNotEmpty()) {
-                    StatusPill(basketItemCount(basket.count))
-                }
+                StatusPill(basketItemCount(basket.count))
             }
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    basketItemCount(basket.count),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Muted,
-                    modifier = Modifier.weight(1f),
+            FlowRow(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                PosSecondaryButton(
+                    text = posText(Res.string.pos_w17_trn_sandbox_cashier_hold_btn_en, Res.string.pos_w17_trn_sandbox_cashier_hold_btn_ar),
+                    onClick = {},
+                    enabled = basket.lines.isNotEmpty(),
+                    modifier = Modifier.spotlightAnchor(TrainingAnchorIds.CASHIER_HOLD),
+                )
+                PosSecondaryButton(
+                    text = posText(Res.string.pos_w17_trn_sandbox_cashier_parked_btn_en, Res.string.pos_w17_trn_sandbox_cashier_parked_btn_ar),
+                    onClick = {},
+                    modifier = Modifier.spotlightAnchor(TrainingAnchorIds.CASHIER_PARKED),
                 )
                 TextButton(
                     onClick = training::clear,
@@ -585,11 +609,29 @@ private fun BasketPanel(training: TrainingWorkspace, basket: TrainingBasket, mod
                 }
             }
             BasketTotals(basket)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                PosSuccessButton(
+                    text = posText(Res.string.pos_w17_trn_sandbox_cashier_cash_btn_en, Res.string.pos_w17_trn_sandbox_cashier_cash_btn_ar),
+                    onClick = review,
+                    enabled = basket.lines.isNotEmpty(),
+                    glyph = Glyph.WALLET,
+                    modifier = Modifier.weight(1f).spotlightAnchor(TrainingAnchorIds.CASHIER_PAY_CASH),
+                )
+                PosSecondaryButton(
+                    text = posText(Res.string.pos_w17_trn_sandbox_cashier_card_btn_en, Res.string.pos_w17_trn_sandbox_cashier_card_btn_ar),
+                    onClick = review,
+                    enabled = basket.lines.isNotEmpty(),
+                    modifier = Modifier.weight(1f).spotlightAnchor(TrainingAnchorIds.CASHIER_PAY_CARD),
+                )
+            }
             PosPrimaryButton(
                 text = copy(Copy.REVIEW_QUOTE),
                 onClick = review,
                 enabled = basket.lines.isNotEmpty(),
-                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 52.dp)
+                    .spotlightAnchor(TrainingAnchorIds.CASHIER_PAY_REVIEW),
             )
             Text(copy(Copy.NO_TAX_POLICY), style = MaterialTheme.typography.bodySmall, color = Muted)
         }
@@ -687,13 +729,12 @@ internal fun QuoteScreen(training: TrainingWorkspace, back: () -> Unit) {
                         modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                     )
                     Text(copy(Copy.NO_LIVE_PAYMENT), style = MaterialTheme.typography.bodyMedium, color = Muted)
-                    OutlinedButton(
+                    PosSecondaryButton(
+                        text = copy(Copy.CONTINUE_BASKET),
                         onClick = back,
-                        shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, Outline),
-                        colors = ButtonDefaults.outlinedButtonColors(containerColor = SurfaceWhite, contentColor = TextPrimary),
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp).touchTarget(),
-                    ) { Text(copy(Copy.CONTINUE_BASKET), style = MaterialTheme.typography.labelLarge) }
+                        glyph = Glyph.BACK,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
+                    )
                 }
             }
         }

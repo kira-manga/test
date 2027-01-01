@@ -361,7 +361,13 @@ public fun PosEmptyState(
             Surface(color = tokens.surface.sunken, shape = CircleShape) {
                 PosIcon(glyph, tint = tokens.brand.action, modifier = Modifier.padding(14.dp).size(24.dp))
             }
-            Text(title, style = MaterialTheme.typography.titleMedium, color = tokens.text.primary, textAlign = TextAlign.Center)
+            Text(
+                title,
+                style = MaterialTheme.typography.titleMedium,
+                color = tokens.text.primary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.semantics { heading() },
+            )
             if (!subtitle.isNullOrBlank()) {
                 Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = tokens.text.secondary, textAlign = TextAlign.Center)
             }

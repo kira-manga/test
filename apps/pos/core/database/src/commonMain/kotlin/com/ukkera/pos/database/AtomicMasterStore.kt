@@ -312,6 +312,12 @@ public class AtomicMasterStore internal constructor(
     internal suspend fun snapshotBatchRpcOriginal(credentials: LocalGatewayCredentials, profile: LocalMasterRpcWorkflowProfile, selections: List<ReadRequest>, resource: LocalMasterRpcResourceSession, verifier: RoomLocalAccessPrincipalVerifier): LocalMasterChangesBatchReplyV1 =
         changefeedReader.snapshotBatchRpcOriginal(credentials, profile, selections, resource, verifier)
 
+    public suspend fun pullBatch(principal: AuthenticatedPrincipal?, profile: LocalMasterRpcWorkflowProfile, items: List<LocalMasterChangesPullItemV1>): LocalMasterChangesPullBatchReplyV1 =
+        changefeedReader.pullBatch(principal, profile, items)
+
+    internal suspend fun pullBatchRpcOriginal(credentials: LocalGatewayCredentials, profile: LocalMasterRpcWorkflowProfile, items: List<LocalMasterChangesPullItemV1>, resource: LocalMasterRpcResourceSession, verifier: RoomLocalAccessPrincipalVerifier): LocalMasterChangesPullBatchReplyV1 =
+        changefeedReader.pullBatchRpcOriginal(credentials, profile, items, resource, verifier)
+
     internal suspend fun authorizeChangesBusiness(principal: AuthenticatedPrincipal?, profile: LocalMasterRpcWorkflowProfile, selections: List<ReadRequest>): LocalMasterChangesRpcAuthorizationV1 =
         changefeedReader.authorizeChangesBusiness(principal, profile, selections)
 
@@ -346,6 +352,40 @@ public class AtomicMasterStore internal constructor(
         allowForeignSupervisorAudit: Boolean = true,
     ): MutationReply =
         executeInternal(principal, request, ingress, allowForeignSupervisorAudit = allowForeignSupervisorAudit)
+
+    internal suspend fun executeLanBusinessVerifiedAtWriter(
+        credentials: LocalGatewayCredentials,
+        request: MutationRequest,
+        verifier: RoomLocalAccessPrincipalVerifier,
+    ): LanBusinessExecuteResult? {
+        if (request.actionApprovalId != null || !permitsBorrowedLocalLookup(verifier)) return null
+        if (retailCashierPreview || !LocalMasterLanBusinessRpcKeysV1.accepts(request.command)) return null
+        val handler = handlers[request.command] ?: return null
+        val normalized = try { handler.normalize(request.payload) }
+        catch (cancelled: CancellationException) { throw cancelled }
+        catch (_: Exception) { return null }
+        try { if (handler.physicalRecordingAction(normalized) != null) return null }
+        catch (cancelled: CancellationException) { throw cancelled }
+        catch (_: Exception) { return null }
+        val genBefore = database.runtimeHistoryOwner?.currentHistoryGeneration ?: -1L
+        val caller = CommandExecutionCaller.AtWriter(credentials, verifier, stagedIdentity = null)
+        val kernelReply = executeTransaction(
+            caller, request, handler, normalized, null, false, null,
+            allowForeignSupervisorAudit = false,
+            verifyLanBusinessRecoveryDisclosure = true,
+        )
+        val genAfter = database.runtimeHistoryOwner?.currentHistoryGeneration ?: -1L
+        val published = publish(kernelReply, request.operationId)
+        val verifiedGen = if (kernelReply is KernelReply.Recorded && kernelReply.lanRecoveryDisclosureVerified &&
+            genBefore >= 0L && genAfter >= 0L &&
+            ((!kernelReply.replayed && genAfter == genBefore + 1L) || (kernelReply.replayed && genAfter == genBefore))
+        ) genAfter else -1L
+        return LanBusinessExecuteResult(
+            reply = published,
+            recoveryDisclosureVerified = verifiedGen >= 0L,
+            verifiedHistoryGeneration = verifiedGen,
+        )
+    }
 
     internal suspend fun executeOrdinaryCollectionAtWriter(
         credentials: LocalGatewayCredentials,
@@ -502,6 +542,7 @@ public class AtomicMasterStore internal constructor(
         ticket: PhysicalRecordingTicket?,
         rpcAudience: RoomLocalDisplayRpcAudience? = null,
         allowForeignSupervisorAudit: Boolean = true,
+        verifyLanBusinessRecoveryDisclosure: Boolean = false,
     ): KernelReply {
         // Captured only inside the transaction; converted to a public result AFTER
         // useWriterConnection returns, including outer COMMIT/invalidation failures.
@@ -553,7 +594,8 @@ public class AtomicMasterStore internal constructor(
                         rpcAudience?.let { view.bindLocalDisplayRpcAudience(it) }
                         val reply = run transactionBody@ {
                             val stagedSubmission = caller is CommandExecutionCaller.AtWriter && caller.stagedIdentity != null
-                            val canReuseStagedPolicy = stagedSubmission && authorizationSource is RoomCurrentLocalAuthorizationSource
+                            val canReuseStagedPolicy = (stagedSubmission || verifyLanBusinessRecoveryDisclosure) &&
+                                authorizationSource is RoomCurrentLocalAuthorizationSource
                             var initialRead = verification
                             var stagedPolicy: AuthorizationSnapshot? = null
                             val provider = CurrentAuthorizationProvider { actor ->
@@ -582,25 +624,55 @@ public class AtomicMasterStore internal constructor(
                             view.bindBusinessPointCheckpoint()
                             val settledOriginal = view.settledOriginalForKernel(request.operationId)
                             val existing = commandPersister.retainedOperation(settledOriginal)
-                            if (existing != null) {
-                                return@transactionBody readAndLookupExecutor.recoverRetainedResult(
+                            val executed = if (existing != null) {
+                                readAndLookupExecutor.recoverRetainedResult(
                                     existing, settledOriginal, request, handler, normalized, digest, identity,
                                     principal, provider, actionPolicy, view, rpcAudience,
                                     allowForeignSupervisorAudit = allowForeignSupervisorAudit,
                                 )
+                            } else {
+                                if (stagedSubmission) {
+                                    val currentPolicy = stagedPolicy
+                                    val recoveryProvider = if (currentPolicy == null) provider else
+                                        CurrentAuthorizationProvider { actor -> currentPolicy.takeIf { actor === principal } }
+                                    if (recoveryPolicy(recoveryProvider).authorize(principal, scope, principal.actorId,
+                                            request.operationId) !is ResultRecoveryDecision.Allowed)
+                                        return@transactionBody KernelReply.Deferred(DeferredReason.AUTHORIZATION_DENIED)
+                                }
+                                commandPersister.prepareAndPersistCommand(
+                                    connection, selected, request, handler, normalized, view, branch,
+                                    streamingPlanCommand, actionPolicy, physicalAction, preflight, ticket, rpcAudience,
+                                )
                             }
-                            if (stagedSubmission) {
-                                val currentPolicy = stagedPolicy
-                                val recoveryProvider = if (currentPolicy == null) provider else
-                                    CurrentAuthorizationProvider { actor -> currentPolicy.takeIf { actor === principal } }
-                                if (recoveryPolicy(recoveryProvider).authorize(principal, scope, principal.actorId,
-                                        request.operationId) !is ResultRecoveryDecision.Allowed)
-                                    return@transactionBody KernelReply.Deferred(DeferredReason.AUTHORIZATION_DENIED)
-                            }
-                            commandPersister.prepareAndPersistCommand(
-                                connection, selected, request, handler, normalized, view, branch,
-                                streamingPlanCommand, actionPolicy, physicalAction, preflight, ticket, rpcAudience,
-                            )
+                            if (verifyLanBusinessRecoveryDisclosure && executed is KernelReply.Recorded && !executed.replayed) {
+                                val cachedPolicy = stagedPolicy
+                                val verified = if (cachedPolicy == null) {
+                                    false
+                                } else {
+                                    val disclosureProvider = CurrentAuthorizationProvider { actor ->
+                                        cachedPolicy.takeIf { actor === principal }
+                                    }
+                                    val disclosurePolicy = AuthorizationPolicy(disclosureProvider)
+                                    try {
+                                        rpcBusinessAuthorizer.verifyLanBusinessExecuteDisclosureInTransaction(
+                                            principal = principal,
+                                            provider = disclosureProvider,
+                                            policy = disclosurePolicy,
+                                            request = request,
+                                            handler = handler,
+                                            normalized = normalized,
+                                            digest = digest,
+                                            committed = executed.row.outcome == "committed",
+                                            replayed = executed.replayed,
+                                        )
+                                    } catch (cancelled: CancellationException) {
+                                        throw cancelled
+                                    } catch (_: Exception) {
+                                        false
+                                    }
+                                }
+                                executed.copy(lanRecoveryDisclosureVerified = verified)
+                            } else executed
                         }
                         // EVERY normal body return, including replay/conflict/denial, goes
                         // through the typed finalizer. Nothing is validated while unwinding.
@@ -706,10 +778,24 @@ internal sealed interface KernelReply {
         val mustCommitBefore: UtcInstant? = null,
         val physicalOutcome: PhysicalRecordingOutcome? = null,
         val journalHash: PayloadDigest? = null,
+        val lanRecoveryDisclosureVerified: Boolean = false,
     ) : KernelReply
     class PhysicalAdmission(val admission: PhysicalRecordingAdmission, val caller: CommandExecutionCaller.Existing) : KernelReply
     data class Deferred(val reason: DeferredReason) : KernelReply
     data object Conflict : KernelReply
+}
+
+/**
+ * In-process LAN_BUSINESS execute result carrying the exact post-commit history generation when
+ * recovery disclosure was verified inside the same writer transaction. Never serialized on wire
+ * and never an access grant.
+ */
+public class LanBusinessExecuteResult internal constructor(
+    public val reply: MutationReply,
+    public val recoveryDisclosureVerified: Boolean,
+    public val verifiedHistoryGeneration: Long,
+) {
+    override fun toString(): String = "LanBusinessExecuteResult([REDACTED])"
 }
 
 /** Public only to trusted typed handlers; canonical input comes from their own decoder. */

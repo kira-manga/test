@@ -323,4 +323,22 @@ class AppNavigatorTest {
         nav.navigate(NavigationAction.Push(AppRoute.QuotePreview), nav.token())
         assertFalse(nav.checkpoint()!!.contains("quote-preview.v1"))
     }
+
+    @Test fun restoreAfterAuthenticationDoesNotRemountWhenRoutesAlreadyMatch() = runTest {
+        val source = navigator()
+        val checkpoint = source.checkpoint()!!
+        var departures = 0
+        val target = AppNavigator(beforeEntryDeparture = { departures++ })
+        assertTrue(target.quarantineRestore(checkpoint))
+        target.replaceRoot(SecurityRoot.BRANCH_WORKSPACE, branch)
+        val departuresAfterReplace = departures
+        val entryBefore = target.state.value.activeEntry
+        val revisionBefore = target.state.value.revision
+        val authorized = mutableListOf<AppRoute>()
+        assertTrue(target.restoreAfterAuthentication { authorized += it; true })
+        assertEquals(departuresAfterReplace, departures, "Identical checkpoint must not fire beforeEntryDeparture")
+        assertEquals(entryBefore, target.state.value.activeEntry, "Identical checkpoint must not mint new NavigationEntry IDs")
+        assertEquals(revisionBefore, target.state.value.revision, "Identical checkpoint must not churn navigation revision")
+        assertTrue(authorized.contains(AppRoute.Cashier), "Authorization must still run before short-circuiting")
+    }
 }

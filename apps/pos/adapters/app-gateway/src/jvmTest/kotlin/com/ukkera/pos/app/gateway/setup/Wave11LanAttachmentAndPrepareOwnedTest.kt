@@ -457,4 +457,61 @@ class Wave11LanAttachmentAndPrepareOwnedTest {
             attachment.retainedScope.cancel()
         }
     }
+
+    @Test
+    fun w17_p02_foregroundProbePreservesPublishedAuthenticationAcrossInPlaceReconnect() = runTest {
+        val transportAlive = AtomicBoolean(false)
+        val inPlaceRecoverCalls = AtomicInteger(0)
+        val fullRecoverCalls = AtomicInteger(0)
+        val connectCalls = AtomicInteger(0)
+        val abortGraceCalls = AtomicInteger(0)
+        val denyAuthCalls = AtomicInteger(0)
+
+        val fakeAuth = object : LocalSetupLanAuthentication {
+            override val gateway: com.ukkera.pos.app.BranchUiGateway get() = error("unused")
+            override fun isCurrent(): Boolean = denyAuthCalls.get() == 0
+            override fun denyNewWork() { denyAuthCalls.incrementAndGet() }
+        }
+        val fakeClient = object : LocalSetupLanClient, InPlaceReconnectLanClient {
+            override fun transportConnectedNow(): Boolean = transportAlive.get()
+            override fun beginTransportReconnectGrace(): Boolean = true
+            override suspend fun recoverTransportInPlace() { inPlaceRecoverCalls.incrementAndGet() }
+            override fun abortTransportReconnectGrace() { abortGraceCalls.incrementAndGet() }
+            override suspend fun recoverTransport(replacement: LocalSetupLanSettings?) { fullRecoverCalls.incrementAndGet() }
+            override suspend fun connect(endpoint: LocalSetupLanEndpoint) {
+                connectCalls.incrementAndGet()
+                transportAlive.set(true)
+            }
+            override suspend fun authentication(): LocalSetupLanAuthentication = fakeAuth
+            override suspend fun close() { transportAlive.set(false) }
+        }
+
+        val (host, attachment, hostScope) = createHostAndLanClient(fakeClient) { listOf(wlanNetwork) }
+        try {
+            withSetupLock(host.gate) {
+                attachment.status = LocalSetupLanStatus.CONNECTED
+                attachment.connectedOnce = true
+                attachment.preparedOnce = true
+                attachment.authentication = fakeAuth
+                attachment.authenticationPublished = true
+            }
+
+            // Foreground probe detects dead iOS background socket -> must recover IN PLACE without denying auth!
+            host.lanAttachmentCoordinator.probeLanClientLiveness()
+            runCurrent()
+            advanceTimeBy(100L)
+            runCurrent()
+
+            assertEquals(1, inPlaceRecoverCalls.get(), "Foreground probe disconnect must use recoverTransportInPlace")
+            assertEquals(0, fullRecoverCalls.get(), "Must not call destructive recoverTransport on transient disconnect")
+            assertEquals(0, denyAuthCalls.get(), "Active authentication must NOT be denied during in-place reconnect")
+            assertEquals(0, abortGraceCalls.get(), "Reconnect grace must not abort on successful recovery")
+            assertEquals(1, connectCalls.get(), "Must reconnect to pinned endpoint")
+            assertEquals(LocalSetupLanStatus.CONNECTED, attachment.status)
+            assertTrue(attachment.authenticationPublished)
+        } finally {
+            hostScope.cancel()
+            attachment.retainedScope.cancel()
+        }
+    }
 }

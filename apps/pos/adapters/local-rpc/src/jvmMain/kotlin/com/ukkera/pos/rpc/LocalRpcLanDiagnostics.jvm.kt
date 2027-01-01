@@ -7,6 +7,7 @@ import java.net.Inet4Address
 import java.net.Inet6Address
 import java.net.NetworkInterface
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -15,20 +16,169 @@ import kotlinx.coroutines.launch
 private val jvmLanDiagBridgeStarted = AtomicBoolean(false)
 private val jvmLanDiagBridgeScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
+internal object JvmLanDiagTraceFilter {
+    internal const val COALESCE_WINDOW_MS: Long = 60_000L
+    private const val MAX_TRACKED_KEYS: Int = 64
+
+    private val transitionOrErrorKeywords = listOf(
+        "bind",
+        "listen",
+        "advertise",
+        "browse",
+        "discover",
+        "dial",
+        "connect",
+        "handshake",
+        "accept",
+        "close",
+        "stop",
+        "start",
+        "error",
+        "fail",
+        "refus",
+        "reject",
+        "timeout",
+        "mismatch",
+        "exception",
+        "warn",
+    )
+
+    private val nicProbeKeywords = listOf(
+        "nic",
+        "iface",
+        "interface",
+        "networkinterface",
+        "localaddr",
+        "adapter",
+        "subnet",
+        "candidates",
+        "ipv4",
+        "ipv6",
+        "ip4",
+        "ip6",
+        "addresses=",
+    )
+
+    private data class WindowState(val lastEmittedMs: Long, val suppressedCount: Long)
+
+    private val lock = Any()
+    private val origin = TimeSource.Monotonic.markNow()
+    private var clockOverride: (() -> Long)? = null
+    private var lastNicDumpLine: String? = null
+    private var nicDumpWindow: WindowState? = null
+    private val repeatWindows = LinkedHashMap<String, WindowState>()
+
+    private fun nowMillis(): Long = clockOverride?.invoke() ?: origin.elapsedNow().inWholeMilliseconds
+
+    internal fun resetForTest(clock: (() -> Long)? = null) {
+        synchronized(lock) {
+            clockOverride = clock
+            lastNicDumpLine = null
+            nicDumpWindow = null
+            repeatWindows.clear()
+        }
+    }
+
+    internal fun isLifecycleOrErrorTransition(line: String): Boolean {
+        val lower = line.lowercase()
+        return transitionOrErrorKeywords.any { lower.contains(it) }
+    }
+
+    internal fun isVerboseNicProbeLine(line: String): Boolean {
+        if (isLifecycleOrErrorTransition(line)) return false
+        val lower = line.lowercase()
+        return nicProbeKeywords.any { lower.contains(it) }
+    }
+
+    internal fun record(line: String) {
+        // [lan/slow-path] watchdog lines are already forwarded (and coalesced) by
+        // LocalRpcPosDiagP2pLogger under p2pkit.sdk; skip forwarding duplicates here.
+        if (isSlowPathWatchdogLine(line)) return
+
+        // Always preserve bind/advertise/browse/dial/error transitions immediately at INFO.
+        if (isLifecycleOrErrorTransition(line)) {
+            PosDiag.info(
+                component = "p2pkit.lan",
+                event = "trace",
+                message = line,
+            )
+            return
+        }
+
+        val now = nowMillis()
+        if (isVerboseNicProbeLine(line)) {
+            var emitInfo = false
+            var emitDebug = false
+            var suppressed = 0L
+            synchronized(lock) {
+                val previous = lastNicDumpLine
+                val window = nicDumpWindow
+                if (previous == null || previous != line) {
+                    suppressed = window?.suppressedCount ?: 0L
+                    lastNicDumpLine = line
+                    nicDumpWindow = WindowState(lastEmittedMs = now, suppressedCount = 0L)
+                    emitInfo = true
+                } else if (window != null && now - window.lastEmittedMs < COALESCE_WINDOW_MS) {
+                    nicDumpWindow = window.copy(suppressedCount = window.suppressedCount + 1L)
+                } else {
+                    suppressed = window?.suppressedCount ?: 0L
+                    nicDumpWindow = WindowState(lastEmittedMs = now, suppressedCount = 0L)
+                    emitDebug = true
+                }
+            }
+            if (emitInfo) {
+                val fields = if (suppressed > 0L) mapOf("suppressedCount" to suppressed.toString()) else emptyMap()
+                PosDiag.info(
+                    component = "p2pkit.lan",
+                    event = "trace",
+                    message = line,
+                    fields = fields,
+                )
+            } else if (emitDebug) {
+                val fields = if (suppressed > 0L) mapOf("suppressedCount" to suppressed.toString()) else emptyMap()
+                PosDiag.debug(
+                    component = "p2pkit.lan",
+                    event = "nic_probe_unchanged",
+                    message = line,
+                    fields = fields,
+                )
+            }
+            return
+        }
+
+        var emitSuppressed: Long? = null
+        synchronized(lock) {
+            val existing = repeatWindows[line]
+            if (existing != null && now - existing.lastEmittedMs < COALESCE_WINDOW_MS) {
+                repeatWindows[line] = existing.copy(suppressedCount = existing.suppressedCount + 1L)
+            } else {
+                emitSuppressed = existing?.suppressedCount ?: 0L
+                repeatWindows.remove(line)
+                while (repeatWindows.size >= MAX_TRACKED_KEYS) {
+                    val oldest = repeatWindows.entries.firstOrNull()?.key ?: break
+                    repeatWindows.remove(oldest)
+                }
+                repeatWindows[line] = WindowState(lastEmittedMs = now, suppressedCount = 0L)
+            }
+        }
+        val suppressed = emitSuppressed ?: return
+        val fields = if (suppressed > 0L) mapOf("suppressedCount" to suppressed.toString()) else emptyMap()
+        PosDiag.info(
+            component = "p2pkit.lan",
+            event = "trace",
+            message = line,
+            fields = fields,
+        )
+    }
+}
+
 internal actual fun ensureLocalRpcPlatformDiagnosticsStarted() {
     if (!jvmLanDiagBridgeStarted.compareAndSet(false, true)) return
     // Enable P2pKit's non-frame LAN lifecycle trace (bind/advertise/browse/dial) and bridge into PosDiag (#897).
     JvmLanDiag.enabled = true
     jvmLanDiagBridgeScope.launch {
         JvmLanDiag.events.collect { line ->
-            // [lan/slow-path] watchdog lines are already forwarded (and coalesced) by
-            // LocalRpcPosDiagP2pLogger under p2pkit.sdk; skip forwarding duplicates here.
-            if (isSlowPathWatchdogLine(line)) return@collect
-            PosDiag.info(
-                component = "p2pkit.lan",
-                event = "trace",
-                message = line,
-            )
+            JvmLanDiagTraceFilter.record(line)
         }
     }
 }

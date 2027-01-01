@@ -65,11 +65,22 @@ import com.ukkera.pos.app.ui.PosWizardStepper
 import com.ukkera.pos.app.ui.ScopeDetails
 import com.ukkera.pos.app.ui.SectionHeading
 import com.ukkera.pos.app.ui.StatusPill
+import com.ukkera.pos.app.ui.spotlightAnchor
 import com.ukkera.pos.app.ui.touchTarget
+import com.ukkera.pos.app.training.TrainingAnchorIds
 import com.ukkera.pos.security.LocalSetupCompositionMode
+import com.ukkera.pos.security.SecurityAction
 import com.ukkera.pos.types.Currency
+import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.app.resources.*
 import com.ukkera.pos.app.ui.posText
+
+private val SETUP_HUB_CASH_CUSTODY_ACTIONS: Set<SecurityAction> = setOf(
+    SecurityAction.CASH_OPEN,
+    SecurityAction.CASH_READ,
+    SecurityAction.ORDER_CREATE,
+    SecurityAction.CASH_CONFIGURE,
+)
 
 /**
  * Real setup commands and honest bounded progress. No training/demo completion, automatic
@@ -164,6 +175,21 @@ public fun LocalSetupScreen(
         }
     }
     var showMasterRoleResetConfirm by remember(controller) { mutableStateOf(false) }
+    var setupHubApprovedCashRequests by remember(controller) { mutableStateOf<Set<DomainId>>(emptySet()) }
+    var showCustodianAwaitingOwnerBanner by remember(controller) { mutableStateOf(false) }
+    LaunchedEffect(view.pendingEmployeeRegistrations, setupHubApprovedCashRequests) {
+        if (setupHubApprovedCashRequests.isNotEmpty()) {
+            val approvedIds = view.pendingEmployeeRegistrations
+                .filter { it.status == LocalSelfRegistrationStatus.APPROVED }
+                .map { it.requestId }
+                .toSet()
+            val completedCash = setupHubApprovedCashRequests.intersect(approvedIds)
+            if (completedCash.isNotEmpty()) {
+                showCustodianAwaitingOwnerBanner = true
+                setupHubApprovedCashRequests = setupHubApprovedCashRequests - completedCash
+            }
+        }
+    }
     LaunchedEffect(controller, view.phase, view.locked, interrupted) {
         if (!view.locked && (interrupted || view.phase in setOf(LocalSetupPhase.CHOOSE_ROUTE, LocalSetupPhase.INSTALLATION_RETAINED))) {
             controller.refreshExistingLocalRoleState()
@@ -447,7 +473,7 @@ public fun LocalSetupScreen(
                                     {
                                         logSetupUiAction(view.phase, "choose_create_store")
                                         controller.chooseNewLocalCompany()
-                                    }, Modifier.fillMaxWidth().testTag(PosTestTags.SETUP_CREATE_STORE_BUTTON), editable && !interrupted)
+                                    }, Modifier.fillMaxWidth().testTag(PosTestTags.SETUP_CREATE_STORE_BUTTON).spotlightAnchor(TrainingAnchorIds.SETUP_CREATE_STORE), editable && !interrupted)
                                 if (!masterOnlyMode && controller.compositionProfile != null) {
                                     SetupAction(posText(Res.string.pos_setup_register_device_en, Res.string.pos_setup_register_device_ar), editable && !interrupted) {
                                         logSetupUiAction(view.phase, "choose_register_device")
@@ -456,7 +482,9 @@ public fun LocalSetupScreen(
                                     }
                                 }
                             }
-                            LocalSetupPhase.NEW_COMPANY_DETAILS -> PosCard {
+                            LocalSetupPhase.NEW_COMPANY_DETAILS -> PosCard(
+                                modifier = Modifier.spotlightAnchor(TrainingAnchorIds.SETUP_CREATE_STORE),
+                            ) {
                                 CreateYourStoreCard(editable, initialCurrency = activeBranchCurrency) { input, password ->
                                     logSetupUiAction(view.phase, "quick_store_submit")
                                     selectedBranchCurrency = Currency.entries.firstOrNull { it.name == input.currencyCode } ?: Currency.EGP
@@ -527,6 +555,7 @@ public fun LocalSetupScreen(
                                                 else -> posText(Res.string.pos_setup_master_ready_en, Res.string.pos_setup_master_ready_ar)
                                             },
                                             info = !lanListening,
+                                            modifier = Modifier.spotlightAnchor(TrainingAnchorIds.SETUP_STORE_STATUS),
                                         )
                                     }
                                     if (onOpenRegister != null) {
@@ -537,7 +566,7 @@ public fun LocalSetupScreen(
                                                 onOpenRegister()
                                             },
                                             glyph = Glyph.BAG,
-                                            modifier = Modifier.fillMaxWidth().testTag(PosTestTags.SETUP_OPEN_REGISTER_BUTTON),
+                                            modifier = Modifier.fillMaxWidth().testTag(PosTestTags.SETUP_OPEN_REGISTER_BUTTON).spotlightAnchor(TrainingAnchorIds.SETUP_OPEN_REGISTER),
                                             enabled = editable,
                                         )
                                     }
@@ -576,9 +605,23 @@ public fun LocalSetupScreen(
                                 MasterPendingEmployeeApprovalsCard(
                                     pending = view.pendingEmployeeRegistrations,
                                     enabled = editable,
-                                    onApprove = { reqId, actions -> controller.approvePendingEmployeeRegistration(reqId, actions) },
+                                    onApprove = { reqId, actions ->
+                                        if (actions.any { it in SETUP_HUB_CASH_CUSTODY_ACTIONS }) {
+                                            setupHubApprovedCashRequests = setupHubApprovedCashRequests + reqId
+                                        }
+                                        controller.approvePendingEmployeeRegistration(reqId, actions)
+                                    },
                                     onReject = { reqId -> controller.rejectPendingEmployeeRegistration(reqId) },
                                 )
+                                if (showCustodianAwaitingOwnerBanner) {
+                                    Notice(
+                                        posText(
+                                            Res.string.pos_w17_stp_custodian_awaiting_owner_en,
+                                            Res.string.pos_w17_stp_custodian_awaiting_owner_ar,
+                                        ),
+                                        info = true,
+                                    )
+                                }
                                 PosActionCardGroup(headerTitle = posText(Res.string.pos_setup_manage_store_en, Res.string.pos_setup_manage_store_ar)) {
                                     if (onOpenRegister == null && onPairCounterRegister != null) {
                                         PosActionRow(
@@ -600,6 +643,7 @@ public fun LocalSetupScreen(
                                         glyph = Glyph.DEVICES,
                                         accent = true,
                                         enabled = editable,
+                                        modifier = Modifier.spotlightAnchor(TrainingAnchorIds.SETUP_ADD_DEVICE),
                                         onClick = {
                                             logSetupUiAction(view.phase, "pair_device_lan")
                                             pairing.openMaster()
@@ -612,6 +656,7 @@ public fun LocalSetupScreen(
                                         subtitle = posText(Res.string.pos_setup_create_a_cashier_or_manager_login_fo_en, Res.string.pos_setup_create_a_cashier_or_manager_login_fo_ar),
                                         glyph = Glyph.PERSON,
                                         enabled = editable,
+                                        modifier = Modifier.spotlightAnchor(TrainingAnchorIds.SETUP_ADD_EMPLOYEE),
                                         onClick = {
                                             logSetupUiAction(view.phase, "open_employee_enrollment")
                                             controller.openEmployeeEnrollment()
@@ -634,6 +679,7 @@ public fun LocalSetupScreen(
                                         subtitle = posText(Res.string.pos_setup_review_pending_pairing_requests_and_en, Res.string.pos_setup_review_pending_pairing_requests_and_ar),
                                         glyph = Glyph.SETTINGS,
                                         enabled = editable,
+                                        modifier = Modifier.spotlightAnchor(TrainingAnchorIds.SETUP_MANAGE_DEVICES),
                                         onClick = {
                                             logSetupUiAction(view.phase, "open_device_admissions")
                                             controller.openDeviceAdmissions()

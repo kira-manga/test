@@ -2,8 +2,10 @@ package com.ukkera.pos.app.gateway.setup
 
 import com.ukkera.pos.app.BranchUiGateway
 import com.ukkera.pos.app.gateway.LocalAuthenticatedClientIntentJournalSource
+import com.ukkera.pos.app.gateway.LocalAuthenticationClientConnection
 import com.ukkera.pos.app.gateway.LocalAuthenticationOnlyConnection
 import com.ukkera.pos.app.gateway.LocalBranchDisplayLabels
+import com.ukkera.pos.app.gateway.LocalClientAuthenticationBinding
 import com.ukkera.pos.app.gateway.LocalClientCredentialJournal
 import com.ukkera.pos.app.gateway.LocalDirectoryClientConnection
 import com.ukkera.pos.app.gateway.LocalEndpointBranchGateway
@@ -17,6 +19,7 @@ import com.ukkera.pos.app.setup.LocalSelfRegistrationStatus
 import com.ukkera.pos.app.setup.LocalSetupLanDiscoveredMaster
 import com.ukkera.pos.app.setup.LocalSetupLanEndpoint
 import com.ukkera.pos.app.setup.LocalSetupLanWorkflow
+import com.ukkera.pos.database.LocalMasterEmployeeCreationClient
 import com.ukkera.pos.diagnostics.PosDiag
 import com.ukkera.pos.rpc.LocalOriginalRpcClientOwner
 import com.ukkera.pos.rpc.LocalRpcClientRecoveryNetworkUnavailable
@@ -125,6 +128,17 @@ internal interface SharedLanClientCredentials {
 }
 
 /**
+ * Optional internal capability for paired LAN Clients that support bounded in-place socket
+ * recovery (keeping one [LocalEndpointBranchGateway] across reconnects to the exact same pinned
+ * Master while pausing all protected RPCs fail-closed with `RETRY_LATER`).
+ */
+internal interface InPlaceReconnectLanClient {
+    fun beginTransportReconnectGrace(): Boolean
+    suspend fun recoverTransportInPlace()
+    fun abortTransportReconnectGrace()
+}
+
+/**
  * Shared cross-platform LAN Client state machine over [LocalOriginalRpcClientOwner] and
  * [LocalEndpointBranchGateway] (used by Desktop, Android, and iOS).
  *
@@ -149,7 +163,12 @@ internal class SharedLocalSetupLanClient(
         reportCustody: (SharedLanClientCustody) -> Unit,
         reportCredentials: (SharedLanClientCredentials) -> Unit,
     ) -> Unit,
-) : LocalSetupLanClient {
+) : LocalSetupLanClient, InPlaceReconnectLanClient {
+    private val stableAttachmentBinding =
+        LocalClientAuthenticationBinding.RemoteOriginalAttachment(DomainId.random())
+    private val liveConnectionFlow = MutableStateFlow<LocalAuthenticationClientConnection?>(null)
+    private val liveCreationFlow = MutableStateFlow<LocalMasterEmployeeCreationClient?>(null)
+    private val reconnectingFlow = MutableStateFlow(false)
     private val captured = CompletableDeferred<LocalOriginalRpcClientOwner>()
     private val gate = Mutex()
     private val stateLock = LocalSetupMonitor()
@@ -501,7 +520,8 @@ internal class SharedLocalSetupLanClient(
                 } ?: Currency.EGP,
             )
             val profile = settings.workflow.masterRpcProfile()
-            val attachment = if (profile != null) {
+            val existing = withSetupLock(stateLock) { authentication }
+            if (profile != null) {
                 val endpoint = rpc.directoryClient(profile)
                 val intents = checkNotNull(journal.actorIntentSource(rpc)) { "Actor pending journal is unavailable" }
                 check(endpoint.isCurrent() && journal.isCurrent() && current())
@@ -516,25 +536,47 @@ internal class SharedLocalSetupLanClient(
                     profile = profile,
                     acquirePhysicalBinding = { journal.remotePhysicalBinding(rpc, endpoint) },
                 ) { workCurrent() && journal.isCurrent() && endpoint.isCurrent() }
-                val gateway = when (connection) {
-                    is LocalRemoteBusinessClientConnection -> LocalEndpointBranchGateway.remoteBusiness(
-                        connections = MutableStateFlow(connection),
-                        credentials = journal.credentials,
-                        intents = intents,
-                        creation = creation,
-                        dispatcher = gatewayDispatcher,
+                if (existing != null && existing.canRebindFor(journal)) {
+                    existing.actualGateway.rebindRemoteConnection(
+                        newConnection = connection,
+                        onPublishLive = {
+                            liveCreationFlow.value = creation
+                            liveConnectionFlow.value = connection
+                            existing.updateRpcCurrent(endpoint::isCurrent)
+                        },
+                        onComplete = { reconnectingFlow.value = false },
                     )
-                    is LocalDirectoryClientConnection -> LocalEndpointBranchGateway.directoryWithEmployeeCreation(
-                        connections = MutableStateFlow(connection),
-                        credentials = journal.credentials,
-                        intents = intents,
-                        profile = profile,
-                        creation = creation,
-                        dispatcher = gatewayDispatcher,
-                    )
-                    else -> error("Business workflow attachment is absent")
+                    check(existing.isCurrent())
+                } else {
+                    liveCreationFlow.value = creation
+                    liveConnectionFlow.value = connection
+                    reconnectingFlow.value = false
+                    val gateway = when (connection) {
+                        is LocalRemoteBusinessClientConnection -> LocalEndpointBranchGateway.remoteBusinessRebindable(
+                            connections = liveConnectionFlow,
+                            credentials = journal.credentials,
+                            intents = intents,
+                            creationFlow = liveCreationFlow,
+                            reconnecting = reconnectingFlow,
+                            stableRemoteBinding = stableAttachmentBinding,
+                            dispatcher = gatewayDispatcher,
+                        )
+                        is LocalDirectoryClientConnection -> LocalEndpointBranchGateway.directoryWithEmployeeCreationRebindable(
+                            connections = liveConnectionFlow,
+                            credentials = journal.credentials,
+                            intents = intents,
+                            profile = profile,
+                            creationFlow = liveCreationFlow,
+                            reconnecting = reconnectingFlow,
+                            stableRemoteBinding = stableAttachmentBinding,
+                            dispatcher = gatewayDispatcher,
+                        )
+                        else -> error("Business workflow attachment is absent")
+                    }
+                    val attachment = LanAuthentication(gateway, journal, endpoint::isCurrent)
+                    withSetupLock(stateLock) { authentication = attachment } // Retain before checks/delivery; close owns the gateway.
+                    check(attachment.isCurrent())
                 }
-                LanAuthentication(gateway, journal, endpoint::isCurrent)
             } else {
                 val service = rpc.authenticationService()
                 check(service.isCurrent())
@@ -545,15 +587,33 @@ internal class SharedLocalSetupLanClient(
                     labels = labels,
                     profile = null,
                 ) { workCurrent() && journal.isCurrent() && service.isCurrent() } as LocalAuthenticationOnlyConnection
-                val gateway = LocalEndpointBranchGateway.authenticationOnly(
-                    connections = MutableStateFlow(connection),
-                    credentials = journal.credentials,
-                    dispatcher = gatewayDispatcher,
-                )
-                LanAuthentication(gateway, journal, service::isCurrent)
+                if (existing != null && existing.canRebindFor(journal)) {
+                    existing.actualGateway.rebindRemoteConnection(
+                        newConnection = connection,
+                        onPublishLive = {
+                            liveCreationFlow.value = null
+                            liveConnectionFlow.value = connection
+                            existing.updateRpcCurrent(service::isCurrent)
+                        },
+                        onComplete = { reconnectingFlow.value = false },
+                    )
+                    check(existing.isCurrent())
+                } else {
+                    liveCreationFlow.value = null
+                    liveConnectionFlow.value = connection
+                    reconnectingFlow.value = false
+                    val gateway = LocalEndpointBranchGateway.authenticationOnlyRebindable(
+                        connections = liveConnectionFlow,
+                        credentials = journal.credentials,
+                        reconnecting = reconnectingFlow,
+                        stableRemoteBinding = stableAttachmentBinding,
+                        dispatcher = gatewayDispatcher,
+                    )
+                    val attachment = LanAuthentication(gateway, journal, service::isCurrent)
+                    withSetupLock(stateLock) { authentication = attachment } // Retain before checks/delivery; close owns the gateway.
+                    check(attachment.isCurrent())
+                }
             }
-            withSetupLock(stateLock) { authentication = attachment } // Retain before checks/delivery; close owns the gateway.
-            check(attachment.isCurrent())
         }
         return branchInfoMs
     }
@@ -565,7 +625,30 @@ internal class SharedLocalSetupLanClient(
             else -> false
         }
 
-    override suspend fun recoverTransport(): Unit = recoverTransport(null)
+    override fun beginTransportReconnectGrace(): Boolean {
+        if (!current()) return false
+        val auth = withSetupLock(stateLock) { authentication } ?: return false
+        if (!auth.canPreserveAcrossReconnect()) return false
+        auth.actualGateway.markTransportReconnecting(true)
+        reconnectingFlow.value = true
+        liveConnectionFlow.value = null
+        liveCreationFlow.value = null
+        return true
+    }
+
+    override fun abortTransportReconnectGrace() {
+        reconnectingFlow.value = false
+        liveConnectionFlow.value = null
+        liveCreationFlow.value = null
+        withSetupLock(stateLock) { authentication }?.let { auth ->
+            auth.actualGateway.markTransportReconnecting(false)
+            auth.denyNewWork()
+        }
+    }
+
+    override suspend fun recoverTransport(): Unit = recoverTransportInternal(replacement = null, preserveSession = false)
+
+    override suspend fun recoverTransportInPlace(): Unit = recoverTransportInternal(replacement = null, preserveSession = true)
 
     override suspend fun retireTransportForReselection() {
         currentCoroutineContext().ensureActive()
@@ -582,6 +665,9 @@ internal class SharedLocalSetupLanClient(
                 val oldDiscovery = discovering
                 val oldConnection = connecting
                 transportChanging = true
+                reconnectingFlow.value = false
+                liveConnectionFlow.value = null
+                liveCreationFlow.value = null
                 try {
                     withSetupLock(stateLock) { authentication }?.denyNewWork()
                 } catch (failure: Throwable) {
@@ -626,7 +712,13 @@ internal class SharedLocalSetupLanClient(
         currentCoroutineContext().ensureActive()
     }
 
-    override suspend fun recoverTransport(replacement: LocalSetupLanSettings?) {
+    override suspend fun recoverTransport(replacement: LocalSetupLanSettings?) =
+        recoverTransportInternal(replacement = replacement, preserveSession = false)
+
+    private suspend fun recoverTransportInternal(
+        replacement: LocalSetupLanSettings?,
+        preserveSession: Boolean,
+    ) {
         requireNetworkAccess()
         currentCoroutineContext().ensureActive()
         while (true) {
@@ -657,11 +749,20 @@ internal class SharedLocalSetupLanClient(
                     myGeneration = ++recoveryGeneration
                     val oldDiscovery = discovering
                     val oldConnection = connecting
+                    val retainGateway = preserveSession && replacement == null &&
+                        withSetupLock(stateLock) { authentication }?.canPreserveAcrossReconnect() == true
                     transportChanging = true // Deny every old connection closure before draining it.
-                    try {
-                        withSetupLock(stateLock) { authentication }?.denyNewWork()
-                    } catch (failure: Throwable) {
-                        recordDenialFailure(failure)
+                    if (retainGateway) {
+                        beginTransportReconnectGrace()
+                    } else {
+                        reconnectingFlow.value = false
+                        liveConnectionFlow.value = null
+                        liveCreationFlow.value = null
+                        try {
+                            withSetupLock(stateLock) { authentication }?.denyNewWork()
+                        } catch (failure: Throwable) {
+                            recordDenialFailure(failure)
+                        }
                     }
                     lateinit var created: Deferred<Unit>
                     created = owned.async(start = CoroutineStart.LAZY) {
@@ -670,9 +771,11 @@ internal class SharedLocalSetupLanClient(
                         try {
                             oldDiscovery?.join()
                             oldConnection?.join()
-                            withSetupLock(stateLock) { authentication }?.let { old ->
-                                old.denyNewWork()
-                                old.actualGateway.closeAndAwait()
+                            if (!retainGateway) {
+                                withSetupLock(stateLock) { authentication }?.let { old ->
+                                    old.denyNewWork()
+                                    old.actualGateway.closeAndAwait()
+                                }
                             }
                             currentDenialFailure()?.let { throw it }
                             val owner = checkNotNull(preparing).await()
@@ -682,6 +785,14 @@ internal class SharedLocalSetupLanClient(
                             try {
                                 owner.recoverTransport(replacement?.lan)
                             } catch (networkUnavailable: LocalRpcClientRecoveryNetworkUnavailable) {
+                                // Departed network requires reselection: never hold an active session open.
+                                reconnectingFlow.value = false
+                                liveConnectionFlow.value = null
+                                liveCreationFlow.value = null
+                                withSetupLock(stateLock) { authentication }?.let { old ->
+                                    old.denyNewWork()
+                                    old.actualGateway.closeAndAwait()
+                                }
                                 gate.withLock {
                                     if (current() && closing == null) {
                                         withSetupLock(stateLock) { authentication = null }
@@ -705,7 +816,9 @@ internal class SharedLocalSetupLanClient(
                                 }
                                 if (replacement != null) activeSettings = replacement
                                 networkReselectionRequired = false
-                                withSetupLock(stateLock) { authentication = null }
+                                if (!retainGateway) {
+                                    withSetupLock(stateLock) { authentication = null }
+                                }
                                 discovering = null
                                 connecting = null
                                 selectedEndpoint = null
@@ -851,15 +964,28 @@ internal class SharedLocalSetupLanClient(
     private inner class LanAuthentication(
         val actualGateway: LocalEndpointBranchGateway,
         private val journal: SharedLanClientCredentials,
-        private val rpcCurrent: () -> Boolean,
+        @Volatile private var rpcCurrent: () -> Boolean,
     ) : LocalSetupLanAuthentication {
         @Volatile private var locallyDenied = false
         override val gateway: BranchUiGateway get() = actualGateway
-        override fun isCurrent(): Boolean =
+        fun canPreserveAcrossReconnect(): Boolean =
+            !locallyDenied && current() && withSetupLock(stateLock) { authentication === this } &&
+                journal.isCurrent() && actualGateway.configured
+        fun canRebindFor(nextJournal: SharedLanClientCredentials): Boolean =
             !locallyDenied && workCurrent() && withSetupLock(stateLock) { authentication === this } &&
-                journal.isCurrent() && rpcCurrent() && actualGateway.configured
+                journal === nextJournal && journal.isCurrent() && actualGateway.configured
+        fun updateRpcCurrent(next: () -> Boolean) {
+            rpcCurrent = next
+        }
+        override fun isCurrent(): Boolean =
+            !locallyDenied && (workCurrent() || (reconnectingFlow.value && current())) &&
+                withSetupLock(stateLock) { authentication === this } &&
+                journal.isCurrent() && (reconnectingFlow.value || rpcCurrent()) && actualGateway.configured
         override fun denyNewWork() {
             locallyDenied = true
+            reconnectingFlow.value = false
+            liveConnectionFlow.value = null
+            liveCreationFlow.value = null
             actualGateway.close()
         }
     }

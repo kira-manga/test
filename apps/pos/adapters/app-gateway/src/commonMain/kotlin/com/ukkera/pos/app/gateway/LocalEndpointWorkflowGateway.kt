@@ -34,6 +34,9 @@ import com.ukkera.pos.database.LocalMasterClientResultAcceptance
 import com.ukkera.pos.database.LocalMasterChangesBatchClient
 import com.ukkera.pos.database.LocalMasterChangesBatchReplyV1
 import com.ukkera.pos.database.LocalMasterChangesClient
+import com.ukkera.pos.database.LocalMasterChangesPullBatchClient
+import com.ukkera.pos.database.LocalMasterChangesPullBatchReplyV1
+import com.ukkera.pos.database.LocalMasterChangesPullItemV1
 import com.ukkera.pos.database.LocalMasterChangesReplyV1
 import com.ukkera.pos.database.LocalMasterChangeCursorV1
 import com.ukkera.pos.database.LocalMasterEndpoint
@@ -49,6 +52,9 @@ import com.ukkera.pos.database.ReadReply
 import com.ukkera.pos.database.ReadRequest
 import com.ukkera.pos.sales.store.LocalCashQueryV1
 import com.ukkera.pos.sales.store.LocalCashReadCodec
+import com.ukkera.pos.sales.store.LocalSalesResultCodec
+import com.ukkera.pos.sales.store.LocalSalesResultV1
+import com.ukkera.pos.diagnostics.PosDiag
 import com.ukkera.pos.sales.store.LocalOrderQueryV1
 import com.ukkera.pos.sales.store.LocalOrderReadCodec
 import com.ukkera.pos.sales.store.LocalOrderReadCodecV2
@@ -321,7 +327,11 @@ public class LocalEndpointWorkflowGateway(
         if (endpoint is LocalMasterChangesClient && endpoint is LocalMasterChangesBatchClient &&
             (installed.isLanBusiness || !installed.isRestricted)
         ) {
-            OrderCheckoutPrefetchChangesClient(endpoint, endpoint)
+            if (endpoint is LocalMasterChangesPullBatchClient) {
+                PullBatchOrderCheckoutPrefetchChangesClient(endpoint, endpoint, endpoint)
+            } else {
+                OrderCheckoutPrefetchChangesClient(endpoint, endpoint)
+            }
         } else null
 
     private val readViews: LocalWorkflowReadViewCoordinator? = (endpoint as? LocalMasterChangesClient)?.let { client ->
@@ -373,7 +383,35 @@ public class LocalEndpointWorkflowGateway(
     }
 
     private fun buildOrderCheckoutPrefetchSelections(access: GatewayAccess, query: LocalWorkflowQuery): List<ReadRequest>? {
-        if (query.workflow != LocalWorkflow.CHECKOUT || query.cursor != null || query.search.isNotBlank()) return null
+        if (query.cursor != null || query.search.isNotBlank()) return null
+        if (query.workflow == LocalWorkflow.CASH && query.reference == null &&
+            (query.cash?.section ?: LocalCashSection.MY_CASH) == LocalCashSection.MY_CASH
+        ) {
+            if (!installed.has(LocalCashReadCodec.QUERY) ||
+                !access.hasHint(Permission(SecurityAction.CASH_READ, PermissionVerb.PERFORM), access.view.actorId)
+            ) return null
+            val selections = ArrayList<ReadRequest>(2)
+            selections += LocalCashReadCodec.request(LocalCashQueryV1.OwnCash)
+            if (access.allow(LocalAction.CASH_DROP_TO_SAFE) || access.allow(LocalAction.CASH_DELIVER_COUNTED)) {
+                selections += LocalCashReadCodec.request(LocalCashQueryV1.SafeChoices())
+            }
+            return selections.takeIf { it.size > 1 }
+        }
+        if (query.workflow == LocalWorkflow.CHECKOUT && query.reference == null) {
+            if (!installed.has(LocalConfigurationProfile.QUERY) ||
+                !installed.has(LocalCashReadCodec.QUERY) ||
+                !access.hasHint(Permission(SecurityAction.CATALOG_READ, PermissionVerb.PERFORM)) ||
+                !access.hasHint(Permission(SecurityAction.CASH_READ, PermissionVerb.PERFORM), access.view.actorId)
+            ) return null
+            return listOf(
+                ReadRequest(
+                    LocalConfigurationProfile.QUERY,
+                    LocalConfigurationCodec.query(LocalConfigurationQueryV1(LocalConfigurationProfile.SKU, limit = 25)),
+                ),
+                LocalCashReadCodec.request(LocalCashQueryV1.OwnCash),
+            )
+        }
+        if (query.workflow != LocalWorkflow.CHECKOUT) return null
         val orderId = query.reference?.takeIf { it.kind == LocalRecordKind.ORDER }?.id ?: return null
         val orderReq = when {
             installed.has(LocalOrderReadCodecV2.QUERY) -> LocalOrderReadCodecV2.request(LocalOrderQueryV1.Order(orderId))
@@ -944,9 +982,12 @@ public class LocalEndpointWorkflowGateway(
                 pending.forEach(access::requireOriginal)
                 if (pending.isNotEmpty()) return@withAccess LocalStageResult.NotStaged(LocalServiceProblem.RETRY_LATER)
                 if (!supportsLocalForm(intent)) return@withAccess LocalStageResult.NotStaged(LocalServiceProblem.INVALID_INPUT)
-                val mapped = if (installed.isFoodCashFinancialOnly) prepareFoodCashFinancialIntent(access, intent)
-                    else if (installed.isFoodChecksOnly) prepareFoodCheckIntent(access, intent)
-                    else prepareLocalIntent(access, intent)
+                val stageAccess = if (intent.action == LocalAction.SALE_FINALIZE && intent.formVersion == 3 && readViews != null) {
+                    access.withRetainedReadProvider { req -> readViews.retainedRead(access, req) }
+                } else access
+                val mapped = if (installed.isFoodCashFinancialOnly) prepareFoodCashFinancialIntent(stageAccess, intent)
+                    else if (installed.isFoodChecksOnly) prepareFoodCheckIntent(stageAccess, intent)
+                    else prepareLocalIntent(stageAccess, intent)
                 access.checkCurrent()
                 installed.requireMutation(intent.action, mapped.request)
                 val entry = StoredClientIntentV1.staged(journal.owner, intent, mapped.request, mapped.label, mapped.summary)
@@ -998,22 +1039,56 @@ public class LocalEndpointWorkflowGateway(
             when (val lookup = access.lookup(entry)) {
                 is LookupReply.Found -> publishRecorded(access, entry, lookup.result)
                 is LookupReply.AbsentAtCurrentWriter -> {
-                    if (lookup.operationId != operationId || entry.recorded != null || entry.acknowledged)
+                    if (lookup.operationId != operationId || entry.recorded != null || entry.acknowledged) {
+                        PosDiag.warn(
+                            component = "gateway.workflow",
+                            event = "submit_absent_unresolved",
+                            fields = mapOf(
+                                "action" to entry.localAction.name,
+                                "reason" to "state_mismatch",
+                            ),
+                        )
                         unresolved(operationId)
-                    else {
+                    } else {
                         // Issuance lookup can attach only the SAME original receipt. An absent
                         // or consumed approval never permits the base unapproved command to run.
                         val continuation = reconcileApproval(access, entry)
                         if (continuation.actionApproval != null &&
                             continuation.actionApproval.localPhase != LocalActionApprovalPhase.ATTACHED)
                             LocalOperationResult.Pending(pendingOriginal(continuation, false))
-                        else if (!access.canContinue(continuation)) LocalOperationResult.Unresolved(operationId, LocalServiceProblem.DENIED)
-                        else submitSaved(access, continuation)
+                        else if (!access.canContinue(continuation)) {
+                            PosDiag.warn(
+                                component = "gateway.workflow",
+                                event = "submit_absent_unresolved",
+                                fields = mapOf(
+                                    "action" to entry.localAction.name,
+                                    "reason" to "continuation_denied",
+                                ),
+                            )
+                            LocalOperationResult.Unresolved(operationId, LocalServiceProblem.DENIED)
+                        } else submitSaved(access, continuation)
                     }
                 }
-                is LookupReply.Deferred -> LocalOperationResult.Unresolved(operationId,
-                    if (lookup.operationId == operationId) problem(lookup.reason, entry.localAction) else LocalServiceProblem.UNAVAILABLE)
-                is LookupReply.IdentityConflict -> unresolved(operationId)
+                is LookupReply.Deferred -> {
+                    PosDiag.warn(
+                        component = "gateway.workflow",
+                        event = "submit_lookup_deferred",
+                        fields = mapOf(
+                            "action" to entry.localAction.name,
+                            "reason" to lookup.reason.name,
+                        ),
+                    )
+                    LocalOperationResult.Unresolved(operationId,
+                        if (lookup.operationId == operationId) problem(lookup.reason, entry.localAction) else LocalServiceProblem.UNAVAILABLE)
+                }
+                is LookupReply.IdentityConflict -> {
+                    PosDiag.warn(
+                        component = "gateway.workflow",
+                        event = "submit_lookup_identity_conflict",
+                        fields = mapOf("action" to entry.localAction.name),
+                    )
+                    unresolved(operationId)
+                }
             }
         }
     }
@@ -1035,7 +1110,15 @@ public class LocalEndpointWorkflowGateway(
     private suspend fun submitSaved(access: GatewayAccess, entry: StoredClientIntentV1,
         direct: LocalMasterEndpoint? = null): LocalOperationResult {
         val id = entry.operationId
-        if (journal.markDispatched(id) != JournalWrite.DURABLE) return unresolved(id)
+        val dispatched = journal.markDispatched(id)
+        if (dispatched != JournalWrite.DURABLE) {
+            PosDiag.warn(
+                component = "gateway.workflow",
+                event = "submit_mark_dispatched_failed",
+                fields = mapOf("action" to entry.localAction.name, "write" to dispatched.name),
+            )
+            return unresolved(id)
+        }
         access.checkCurrent()
         val original = entry.request()
         installed.requireMutation(entry.localAction, original)
@@ -1055,11 +1138,23 @@ public class LocalEndpointWorkflowGateway(
                 publishRecorded(access, entry, reply)
             }
             is MutationReply.Deferred -> {
+                PosDiag.warn(
+                    component = "gateway.workflow",
+                    event = "submit_execute_deferred",
+                    fields = mapOf("action" to entry.localAction.name, "reason" to reply.reason.name),
+                )
                 access.checkCurrent()
                 LocalOperationResult.Unresolved(id,
                     if (reply.operationId == id) problem(reply.reason, entry.localAction) else LocalServiceProblem.UNAVAILABLE)
             }
-            is MutationReply.IdentityConflict -> unresolved(id)
+            is MutationReply.IdentityConflict -> {
+                PosDiag.warn(
+                    component = "gateway.workflow",
+                    event = "submit_execute_identity_conflict",
+                    fields = mapOf("action" to entry.localAction.name),
+                )
+                unresolved(id)
+            }
         }
     }
 
@@ -1111,7 +1206,14 @@ public class LocalEndpointWorkflowGateway(
                 LocalPendingResult.Available(result, if (entries.size > page.size) "p1:${page.last().operationId.value}" else null)
             }
         } catch (cancelled: CancellationException) { throw cancelled }
-        catch (failure: GatewayFailure) { LocalPendingResult.Unavailable(failure.problem) }
+        catch (failure: GatewayFailure) {
+            PosDiag.warn(
+                component = "gateway.workflow",
+                event = "pending_failed",
+                fields = mapOf("problem" to failure.problem.name),
+            )
+            LocalPendingResult.Unavailable(failure.problem)
+        }
         catch (failure: Exception) { logGatewayException("gateway.workflow", "pending", failure); LocalPendingResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
     }
 
@@ -1153,6 +1255,11 @@ public class LocalEndpointWorkflowGateway(
             }
         } catch (cancelled: CancellationException) { throw cancelled }
         catch (failure: GatewayFailure) {
+            PosDiag.warn(
+                component = "gateway.workflow",
+                event = "acknowledge_failed",
+                fields = mapOf("problem" to failure.problem.name),
+            )
             if (failure.problem == LocalServiceProblem.SESSION_ENDED || failure.problem == LocalServiceProblem.DENIED) {
                 recentlyVerifiedRecorded.clear()
             }
@@ -1207,6 +1314,23 @@ public class LocalEndpointWorkflowGateway(
         access.checkCurrent()
         if (retained == JournalWrite.DURABLE) {
             recordRecentlyVerified(access, entry, stored)
+        }
+        if (!reply.committed) {
+            val decodedSales = runCatching { LocalSalesResultCodec.decode(reply.result) }.getOrNull()
+            val fields = buildMap {
+                put("action", entry.localAction.name)
+                put("command", entry.commandName)
+                when (decodedSales) {
+                    is LocalSalesResultV1.Rejected -> put("salesRule", decodedSales.rule.name)
+                    is LocalSalesResultV1.Unavailable -> put("salesUnavailable", decodedSales.reason.name)
+                    else -> Unit
+                }
+            }
+            PosDiag.warn(
+                component = "gateway.workflow",
+                event = "publish_recorded_rejected",
+                fields = fields,
+            )
         }
         val result = if (installed.isFoodCashFinancialOnly) foodCashFinancialRecordedUi(entry, reply)
             else if (installed.isFoodChecksOnly) foodCheckRecordedUi(entry, reply) else renderRecorded(entry, reply)
@@ -1368,9 +1492,17 @@ internal class GatewayAccess(
     private val readOverride: (suspend (ReadRequest) -> ReadReply.Data)? = null,
     private val remotePhysicalInstallation: LocalWorkflowInstallation? = null,
     val branchCurrency: Currency = Currency.EGP,
+    private val retainedReadProvider: (suspend (ReadRequest) -> ReadReply.Data?)? = null,
 ) {
     fun withReadOverride(reader: suspend (ReadRequest) -> ReadReply.Data): GatewayAccess = GatewayAccess(
-        endpoint, lease, view, installed, actionApprovalsBound, retainForReceipt, reader, remotePhysicalInstallation, branchCurrency)
+        endpoint, lease, view, installed, actionApprovalsBound, retainForReceipt, reader, remotePhysicalInstallation, branchCurrency, retainedReadProvider)
+    fun withRetainedReadProvider(provider: suspend (ReadRequest) -> ReadReply.Data?): GatewayAccess = GatewayAccess(
+        endpoint, lease, view, installed, actionApprovalsBound, retainForReceipt, readOverride, remotePhysicalInstallation, branchCurrency, provider)
+    suspend fun retainedRead(request: ReadRequest): ReadReply.Data? {
+        checkCurrent()
+        val provider = retainedReadProvider ?: return null
+        return provider(request)?.also { checkCurrent() }
+    }
     suspend fun checkCurrent() {
         currentCoroutineContext().ensureActive()
         if (!lease.isCurrent()) throw GatewayFailure(LocalServiceProblem.SESSION_ENDED)
@@ -1602,7 +1734,7 @@ internal fun problem(reason: DeferredReason, action: LocalAction? = null): Local
  * never weakens Master authorization, and falls back transparently to normal discovery if any
  * optional selector is refused or an unexpected selector is requested.
  */
-private class OrderCheckoutPrefetchChangesClient(
+private open class OrderCheckoutPrefetchChangesClient(
     private val changes: LocalMasterChangesClient,
     private val batch: LocalMasterChangesBatchClient,
 ) : LocalMasterChangesClient, LocalMasterChangesBatchClient {
@@ -1693,4 +1825,16 @@ private class OrderCheckoutPrefetchChangesClient(
         selection: ReadRequest,
         cursor: LocalMasterChangeCursorV1,
     ): LocalMasterChangesReplyV1 = changes.pull(credentials, profile, selection, cursor)
+}
+
+private class PullBatchOrderCheckoutPrefetchChangesClient(
+    changes: LocalMasterChangesClient,
+    batch: LocalMasterChangesBatchClient,
+    private val pullBatchClient: LocalMasterChangesPullBatchClient,
+) : OrderCheckoutPrefetchChangesClient(changes, batch), LocalMasterChangesPullBatchClient {
+    override suspend fun pullBatch(
+        credentials: LocalGatewayCredentials,
+        profile: LocalMasterRpcWorkflowProfile,
+        items: List<LocalMasterChangesPullItemV1>,
+    ): LocalMasterChangesPullBatchReplyV1 = pullBatchClient.pullBatch(credentials, profile, items)
 }

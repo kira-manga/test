@@ -32,12 +32,32 @@ public object LocalMasterChangesBatchRpcProtocolV1 {
             errorLimitBytes = LocalMasterClientRpcProtocolV1.ERROR_LIMIT_BYTES,
         )
 
+    public val PULL: RpcProcedure<LocalMasterRpcChangesPullBatchRequestV1, LocalMasterRpcChangesPullBatchResponseV1, LocalMasterChangesFailureV1> =
+        RpcProcedure(
+            name = "pos.changes.pull-batch", version = 1,
+            request = LocalMasterRpcChangesPullBatchRequestV1.serializer(),
+            response = LocalMasterRpcChangesPullBatchResponseV1.serializer(),
+            applicationError = LocalMasterRpcChangesFailureSerializerV1,
+            retrySafety = RpcRetrySafety.NeverReinvoke,
+            requestLimitBytes = LocalMasterClientRpcProtocolV1.MAXIMUM_WIRE_BYTES,
+            responseLimitBytes = LocalMasterClientRpcProtocolV1.MAXIMUM_WIRE_BYTES,
+            errorLimitBytes = LocalMasterClientRpcProtocolV1.ERROR_LIMIT_BYTES,
+        )
+
     public fun capture(actorId: DomainId, reply: LocalMasterChangesBatchReplyV1): LocalMasterRpcChangesBatchResponseV1 =
         LocalMasterRpcChangesBatchResponseV1(actorId, when (reply) {
             is LocalMasterChangesBatchReplyV1.Snapshot -> LocalMasterRpcChangesBatchValueV1.Snapshot(reply.snapshots.map {
                 LocalMasterChangesRpcProtocolV1.capture(actorId, it).value as LocalMasterRpcChangesValueV1.Snapshot
             })
             is LocalMasterChangesBatchReplyV1.Unavailable -> LocalMasterRpcChangesBatchValueV1.Unavailable(reply.reason)
+        })
+
+    public fun capturePull(actorId: DomainId, reply: LocalMasterChangesPullBatchReplyV1): LocalMasterRpcChangesPullBatchResponseV1 =
+        LocalMasterRpcChangesPullBatchResponseV1(actorId, when (reply) {
+            is LocalMasterChangesPullBatchReplyV1.Results -> LocalMasterRpcChangesPullBatchValueV1.Results(reply.replies.map {
+                LocalMasterChangesRpcProtocolV1.capture(actorId, it).value
+            })
+            is LocalMasterChangesPullBatchReplyV1.Unavailable -> LocalMasterRpcChangesPullBatchValueV1.Unavailable(reply.reason)
         })
 }
 
@@ -174,4 +194,107 @@ private fun requireChangesBatchSelections(selections: List<ReadRequest>) {
     require(selections.sumOf { it.payload.size.toLong() } <= LOCAL_MASTER_CHANGES_BATCH_MAX_SELECTION_BYTES_V1) {
         "Changes batch payload exceeds bounds"
     }
+}
+
+@Serializable(with = LocalMasterRpcChangesPullBatchRequestSerializerV1::class)
+public class LocalMasterRpcChangesPullBatchRequestV1 private constructor(
+    access: ByteArray,
+    public val items: List<LocalMasterChangesPullItemV1>,
+    public val bindingDigest: PayloadDigest,
+) : LocalMasterRpcOwnedRequestV1(access) {
+    public val selections: List<ReadRequest> get() = items.map { it.selection }
+
+    public companion object {
+        public fun capture(credentials: LocalGatewayCredentials, items: List<LocalMasterChangesPullItemV1>): LocalMasterRpcChangesPullBatchRequestV1 {
+            requireChangesBatchSelections(items.map { it.selection })
+            val captured = items.map { item ->
+                val bytes = item.selection.payload.copyBytes()
+                try {
+                    LocalMasterChangesPullItemV1(
+                        ReadRequest(item.selection.query.copy(), StoredBytes(bytes)),
+                        item.cursor.copy(),
+                    )
+                } finally { bytes.fill(0) }
+            }
+            val digest = pullBatchRequestDigest(captured)
+            return credentials.bearer.useBytes { LocalMasterRpcChangesPullBatchRequestV1(it, captured, digest) }
+        }
+
+        internal fun decoded(access: ByteArray, body: LocalMasterRpcChangesPullBatchBodyV1): LocalMasterRpcChangesPullBatchRequestV1 {
+            val items = body.items.map { it.item() }
+            requireChangesBatchSelections(items.map { it.selection })
+            val digest = pullBatchRequestDigest(items)
+            return LocalMasterRpcChangesPullBatchRequestV1(access, items, digest)
+        }
+    }
+}
+
+@Serializable
+internal data class LocalMasterRpcChangesPullItemV1(
+    val queryName: String,
+    val queryVersion: Int,
+    @Serializable(with = LocalMasterRpcStoredBytesSerializerV1::class) val payload: StoredBytes,
+    val cursor: LocalMasterChangeCursorV1,
+) {
+    fun item(): LocalMasterChangesPullItemV1 =
+        LocalMasterChangesPullItemV1(ReadRequest(ReadKey(queryName, queryVersion), payload), cursor)
+}
+
+@Serializable
+internal data class LocalMasterRpcChangesPullBatchBodyV1(
+    @Serializable(with = LocalMasterRpcChangesPullItemListSerializerV1::class)
+    val items: List<LocalMasterRpcChangesPullItemV1>,
+)
+
+public object LocalMasterRpcChangesPullBatchRequestSerializerV1 : KSerializer<LocalMasterRpcChangesPullBatchRequestV1> by ownedRpcRequestSerializer(
+    "com.ukkera.pos.database.LocalMasterRpcChangesPullBatchRequestV1", "request", LocalMasterRpcChangesPullBatchBodyV1.serializer(),
+    body = { request: LocalMasterRpcChangesPullBatchRequestV1 ->
+        LocalMasterRpcChangesPullBatchBodyV1(request.items.map {
+            LocalMasterRpcChangesPullItemV1(it.selection.query.name, it.selection.query.version, it.selection.payload, it.cursor)
+        })
+    },
+    construct = { access, body -> LocalMasterRpcChangesPullBatchRequestV1.decoded(access, body) },
+)
+
+@Serializable
+public data class LocalMasterRpcChangesPullBatchResponseV1(
+    public val requestingActorId: DomainId,
+    public val value: LocalMasterRpcChangesPullBatchValueV1,
+) {
+    override fun toString(): String = "LocalMasterRpcChangesPullBatchResponseV1([REDACTED])"
+}
+
+@Serializable
+public sealed interface LocalMasterRpcChangesPullBatchValueV1 {
+    @Serializable @SerialName("RESULTS")
+    public data class Results(
+        @Serializable(with = LocalMasterRpcChangesPullResultListSerializerV1::class)
+        public val items: List<LocalMasterRpcChangesValueV1>,
+    ) : LocalMasterRpcChangesPullBatchValueV1 {
+        override fun toString(): String = "LocalMasterRpcChangesPullBatchValueV1.Results([REDACTED])"
+    }
+
+    @Serializable @SerialName("UNAVAILABLE")
+    public data class Unavailable(
+        @Serializable(with = LocalMasterRpcChangesFailureSerializerV1::class)
+        public val reason: LocalMasterChangesFailureV1,
+    ) : LocalMasterRpcChangesPullBatchValueV1
+}
+
+private object LocalMasterRpcChangesPullItemListSerializerV1 : KSerializer<List<LocalMasterRpcChangesPullItemV1>> by
+    boundedChangesBatchList(LocalMasterRpcChangesPullItemV1.serializer(), { it.payload.size }, LOCAL_MASTER_CHANGES_BATCH_MAX_SELECTION_BYTES_V1)
+
+private object LocalMasterRpcChangesPullResultListSerializerV1 : KSerializer<List<LocalMasterRpcChangesValueV1>> by
+    boundedChangesBatchList(
+        LocalMasterRpcChangesValueV1.serializer(),
+        { if (it is LocalMasterRpcChangesValueV1.Snapshot) it.payload.size else 0 },
+        LOCAL_MASTER_CHANGES_BATCH_MAX_PROJECTION_BYTES_V1,
+    )
+
+private fun pullBatchRequestDigest(items: List<LocalMasterChangesPullItemV1>): PayloadDigest {
+    val body = LocalMasterRpcChangesPullBatchBodyV1(items.map {
+        LocalMasterRpcChangesPullItemV1(it.selection.query.name, it.selection.query.version, it.selection.payload, it.cursor)
+    })
+    val bytes = changesBatchBindingJson.encodeToString(LocalMasterRpcChangesPullBatchBodyV1.serializer(), body).encodeToByteArray()
+    return try { sha256(bytes) } finally { bytes.fill(0) }
 }

@@ -67,6 +67,7 @@ import com.ukkera.pos.app.navigation.NavigationToken
 import com.ukkera.pos.app.peripherals.LocalDecodedScanV1
 import com.ukkera.pos.app.peripherals.LocalScanInputCoordinatorV1
 import com.ukkera.pos.app.resources.*
+import com.ukkera.pos.app.training.TrainingAnchorIds
 import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.Money
 import kotlinx.coroutines.CancellationException
@@ -129,6 +130,12 @@ internal fun LocalCashierRegisterScreen(
     var selectedCategory by remember(controller) { mutableStateOf<String?>(null) }
 
     val page = state.page
+    val shiftClosing = remember(page) {
+        page?.records?.any {
+            it.reference.kind == LocalRecordKind.CASH_SESSION &&
+                it.status?.english.equals("CLOSING", ignoreCase = true)
+        } == true
+    }
     val skus = remember(page) {
         page?.records?.filter { it.reference.kind == LocalRecordKind.SKU && it.selectable }.orEmpty()
     }
@@ -361,26 +368,30 @@ internal fun LocalCashierRegisterScreen(
 
     val cartQtyBySkuId = remember(cart) { aggregateCartQtyBySkuId(cart) }
     val payCash: () -> Unit = {
-        registerController.startQuoteAndPay(
-            token = token,
-            orderCreateForm = orderCreateForm,
-            activityChoices = activityChoices,
-            channelChoices = channelChoices,
-            workflowRecoveryRequired = state.recoveryRequired,
-            workflowWorking = state.working,
-            initialMethod = "CASH",
-        )
+        if (!shiftClosing) {
+            registerController.startQuoteAndPay(
+                token = token,
+                orderCreateForm = orderCreateForm,
+                activityChoices = activityChoices,
+                channelChoices = channelChoices,
+                workflowRecoveryRequired = state.recoveryRequired,
+                workflowWorking = state.working,
+                initialMethod = "CASH",
+            )
+        }
     }
     val payCard: () -> Unit = {
-        registerController.startQuoteAndPay(
-            token = token,
-            orderCreateForm = orderCreateForm,
-            activityChoices = activityChoices,
-            channelChoices = channelChoices,
-            workflowRecoveryRequired = state.recoveryRequired,
-            workflowWorking = state.working,
-            initialMethod = "EXTERNAL",
-        )
+        if (!shiftClosing) {
+            registerController.startQuoteAndPay(
+                token = token,
+                orderCreateForm = orderCreateForm,
+                activityChoices = activityChoices,
+                channelChoices = channelChoices,
+                workflowRecoveryRequired = state.recoveryRequired,
+                workflowWorking = state.working,
+                initialMethod = "EXTERNAL",
+            )
+        }
     }
 
     BoxWithConstraints(
@@ -491,6 +502,60 @@ internal fun LocalCashierRegisterScreen(
                                 Text(posText(Res.string.pos_register_resolve_now_en, Res.string.pos_register_resolve_now_ar))
                             }
                         }
+                    }
+                }
+            }
+
+            if (shiftClosing) {
+                val closingMsg = posText(
+                    Res.string.pos_w17_reg_shift_closing_banner_en,
+                    Res.string.pos_w17_reg_shift_closing_banner_ar,
+                )
+                PosProblemTelemetry(
+                    PosProblem(
+                        code = "POS-REG-041",
+                        screen = "cashier.register.screen",
+                        severity = ProblemSeverity.WARNING,
+                        message = closingMsg,
+                    ),
+                )
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = AmberSurface,
+                    border = BorderStroke(1.dp, AmberBorder),
+                    modifier = Modifier.fillMaxWidth().testTag("register-shift-closing-banner"),
+                ) {
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        itemVerticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Row(
+                            modifier = Modifier.weight(1f, fill = false),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            PosIcon(Glyph.WARNING, tint = AmberText)
+                            Text(
+                                text = closingMsg,
+                                color = AmberText,
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                        }
+                        PosPrimaryButton(
+                            text = posText(
+                                Res.string.pos_w17_reg_go_to_drawer_en,
+                                Res.string.pos_w17_reg_go_to_drawer_ar,
+                            ),
+                            glyph = Glyph.WALLET,
+                            onClick = {
+                                if (!runtime.navigator.isCurrent(token)) return@PosPrimaryButton
+                                registerController.clearLeaveGuardForNavigation()
+                                runtime.selectPrimaryArea(AppArea.DRAWER, runtime.navigator.token())
+                            },
+                            modifier = Modifier.testTag("register-go-to-drawer-cta"),
+                        )
                     }
                 }
             }
@@ -673,9 +738,10 @@ internal fun LocalCashierRegisterScreen(
                                     PosPrimaryButton(
                                         text = posText(Res.string.pos_register_open_cash_drawer_en, Res.string.pos_register_open_cash_drawer_ar),
                                         onClick = {
+                                            if (!runtime.navigator.isCurrent(token)) return@PosPrimaryButton
                                             registerController.returnToBuilding()
                                             registerController.clearLeaveGuardForNavigation()
-                                            runtime.navigate(NavigationAction.SelectArea(AppArea.DRAWER), token)
+                                            runtime.navigate(NavigationAction.SelectArea(AppArea.DRAWER), runtime.navigator.token())
                                         },
                                         enabled = !currentPhase.busy,
                                         glyph = Glyph.WALLET,
@@ -684,9 +750,10 @@ internal fun LocalCashierRegisterScreen(
                             }
                             OutlinedButton(
                                 onClick = {
+                                    if (!runtime.navigator.isCurrent(token)) return@OutlinedButton
                                     registerController.returnToBuilding()
                                     registerController.clearLeaveGuardForNavigation()
-                                    controller.selectRecord(LocalRecordReference(LocalRecordKind.ORDER, currentPhase.orderId), token)
+                                    controller.selectRecord(LocalRecordReference(LocalRecordKind.ORDER, currentPhase.orderId), runtime.navigator.token())
                                     onOpenAdvanced()
                                 },
                                 enabled = !currentPhase.busy,
@@ -783,15 +850,17 @@ internal fun LocalCashierRegisterScreen(
                                 Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                                     // Left: Search & Product Grid
                                     Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                        RegisterSearchField(
-                                            query = state.search,
-                                            enabled = !busy,
-                                            focusRequester = searchFocus,
-                                            onChange = { controller.changeSearch(it, token) },
-                                            enterHeld = searchEnterHeld,
-                                            setEnterHeld = { searchEnterHeld = it },
-                                            onSubmit = submitScanOrSearch,
-                                        )
+                                        Box(Modifier.fillMaxWidth().spotlightAnchor(TrainingAnchorIds.CASHIER_SEARCH)) {
+                                            RegisterSearchField(
+                                                query = state.search,
+                                                enabled = !busy,
+                                                focusRequester = searchFocus,
+                                                onChange = { controller.changeSearch(it, token) },
+                                                enterHeld = searchEnterHeld,
+                                                setEnterHeld = { searchEnterHeld = it },
+                                                onSubmit = submitScanOrSearch,
+                                            )
+                                        }
                                         if (categoryIndex.categories.size >= 2) {
                                             RegisterCategoryFilterBar(
                                                 categories = categoryIndex.categories,
@@ -802,7 +871,11 @@ internal fun LocalCashierRegisterScreen(
                                         }
                                         if (filteredSkus.isEmpty()) {
                                             Box(
-                                                Modifier.weight(1f).fillMaxWidth().padding(top = 12.dp),
+                                                Modifier
+                                                    .weight(1f)
+                                                    .fillMaxWidth()
+                                                    .padding(top = 12.dp)
+                                                    .spotlightAnchor(TrainingAnchorIds.CASHIER_GRID),
                                                 contentAlignment = Alignment.TopCenter,
                                             ) {
                                                 RegisterCatalogEmptyOrUnavailableState(
@@ -824,7 +897,10 @@ internal fun LocalCashierRegisterScreen(
                                             LazyVerticalGrid(
                                                 columns = GridCells.Adaptive((168 * LocalDensity.current.fontScale.coerceAtLeast(1f)).dp),
                                                 state = catalogGridState,
-                                                modifier = Modifier.weight(1f).fillMaxWidth(),
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .fillMaxWidth()
+                                                    .spotlightAnchor(TrainingAnchorIds.CASHIER_GRID),
                                                 verticalArrangement = Arrangement.spacedBy(12.dp),
                                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                                             ) {
@@ -854,7 +930,7 @@ internal fun LocalCashierRegisterScreen(
                                         channel = registerState.selectedChannel,
                                         channels = channelChoices,
                                         busy = busy,
-                                        canSell = orderCreateForm != null && !state.recoveryRequired,
+                                        canSell = orderCreateForm != null && !state.recoveryRequired && !shiftClosing,
                                         hasActiveDraftOrder = registerState.activeDraftOrder != null,
                                         onSelectChannel = registerController::selectChannel,
                                         onStepQty = registerController::updateItemQty,
@@ -872,7 +948,8 @@ internal fun LocalCashierRegisterScreen(
                                                     else -> 300.dp
                                                 },
                                             )
-                                            .fillMaxHeight(),
+                                            .fillMaxHeight()
+                                            .spotlightAnchor(TrainingAnchorIds.CASHIER_TICKET),
                                         onHoldTicket = { registerController.holdCurrentTicket() },
                                         manualDiscountMode = registerState.manualDiscountMode,
                                         manualDiscountInput = registerState.manualDiscountInput,
@@ -905,7 +982,7 @@ internal fun LocalCashierRegisterScreen(
                                             channel = registerState.selectedChannel,
                                             channels = channelChoices,
                                             busy = busy,
-                                            canSell = orderCreateForm != null && !state.recoveryRequired,
+                                            canSell = orderCreateForm != null && !state.recoveryRequired && !shiftClosing,
                                             hasActiveDraftOrder = registerState.activeDraftOrder != null,
                                             onSelectChannel = registerController::selectChannel,
                                             onStepQty = registerController::updateItemQty,
@@ -914,7 +991,7 @@ internal fun LocalCashierRegisterScreen(
                                             onClear = registerController::clearCart,
                                             onPayCash = payCash,
                                             onPayCard = payCard,
-                                            modifier = Modifier.weight(1f).fillMaxWidth(),
+                                            modifier = Modifier.weight(1f).fillMaxWidth().spotlightAnchor(TrainingAnchorIds.CASHIER_TICKET),
                                             compactScrollable = true,
                                             onHoldTicket = { registerController.holdCurrentTicket() },
                                             manualDiscountMode = registerState.manualDiscountMode,
@@ -933,20 +1010,25 @@ internal fun LocalCashierRegisterScreen(
                                     LazyVerticalGrid(
                                         columns = GridCells.Fixed(if (effectiveWidthDp < 260f) 1 else 2),
                                         state = catalogGridState,
-                                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .fillMaxWidth()
+                                            .spotlightAnchor(TrainingAnchorIds.CASHIER_GRID),
                                         verticalArrangement = Arrangement.spacedBy(10.dp),
                                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                                     ) {
                                         item(key = "reg-search", contentType = "search", span = { GridItemSpan(maxLineSpan) }) {
-                                            RegisterSearchField(
-                                                query = state.search,
-                                                enabled = !busy,
-                                                focusRequester = searchFocus,
-                                                onChange = { controller.changeSearch(it, token) },
-                                                enterHeld = searchEnterHeld,
-                                                setEnterHeld = { searchEnterHeld = it },
-                                                onSubmit = submitScanOrSearch,
-                                            )
+                                            Box(Modifier.fillMaxWidth().spotlightAnchor(TrainingAnchorIds.CASHIER_SEARCH)) {
+                                                RegisterSearchField(
+                                                    query = state.search,
+                                                    enabled = !busy,
+                                                    focusRequester = searchFocus,
+                                                    onChange = { controller.changeSearch(it, token) },
+                                                    enterHeld = searchEnterHeld,
+                                                    setEnterHeld = { searchEnterHeld = it },
+                                                    onSubmit = submitScanOrSearch,
+                                                )
+                                            }
                                         }
                                         if (categoryIndex.categories.size >= 2) {
                                             item(key = "reg-categories", contentType = "categories", span = { GridItemSpan(maxLineSpan) }) {
@@ -999,13 +1081,15 @@ internal fun LocalCashierRegisterScreen(
                                     val compactSubtotalMinor = remember(cart, basketCurrency) {
                                         computeProvisionalBasketMinor(cart, basketCurrency)
                                     }
-                                    CompactRegisterCheckoutBar(
-                                        itemCount = compactItemCount,
-                                        provisionalSubtotalMinor = compactSubtotalMinor,
-                                        busy = busy,
-                                        onReview = { registerController.setCompactTicketOpen(true) },
-                                        currency = basketCurrency,
-                                    )
+                                    Box(Modifier.fillMaxWidth().spotlightAnchor(TrainingAnchorIds.CASHIER_PAY_REVIEW)) {
+                                        CompactRegisterCheckoutBar(
+                                            itemCount = compactItemCount,
+                                            provisionalSubtotalMinor = compactSubtotalMinor,
+                                            busy = busy || shiftClosing,
+                                            onReview = { registerController.setCompactTicketOpen(true) },
+                                            currency = basketCurrency,
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -1034,10 +1118,11 @@ internal fun LocalCashierRegisterScreen(
             confirm = confirmPhase,
             errorBanner = registerState.errorBanner,
             onOpenAdvanced = { splitCashMinor ->
+                if (!runtime.navigator.isCurrent(token)) return@RegisterPaymentConfirmationDialog
                 controller.retailPhysical.suggestInitialPaymentAmount(splitCashMinor)
                 registerController.returnToBuilding()
                 registerController.clearLeaveGuardForNavigation()
-                controller.selectRecord(LocalRecordReference(LocalRecordKind.ORDER, confirmPhase.orderId), token)
+                controller.selectRecord(LocalRecordReference(LocalRecordKind.ORDER, confirmPhase.orderId), runtime.navigator.token())
                 onOpenAdvanced()
             },
             onDismiss = registerController::returnToBuilding,

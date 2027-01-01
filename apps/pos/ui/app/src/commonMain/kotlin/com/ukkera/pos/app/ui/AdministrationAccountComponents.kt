@@ -43,114 +43,60 @@ internal fun AccountDirectoryRow(
     account: LocalAccountSummary,
     enabled: Boolean,
     onOpen: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    val initial = account.login.value.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "?"
+    val tokens = LocalUkkeraTokens.current
     val openEmployeeLabel = posText(Res.string.pos_admin_open_employee_en, Res.string.pos_admin_open_employee_ar)
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        if (maxWidth < 520.dp) {
+    PosCard(
+        modifier = modifier,
+        padding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Surface(
-                onClick = onOpen,
-                enabled = enabled,
-                modifier = Modifier.fillMaxWidth().touchTarget(),
-                color = SurfaceWhite,
-                shape = RoundedCornerShape(16.dp),
-                border = BorderStroke(1.dp, Outline),
-                shadowElevation = 1.dp,
+                modifier = Modifier.size(40.dp),
+                shape = CircleShape,
+                color = if (account.enabled) tokens.brand.container else tokens.surface.sunken,
             ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Surface(
-                            modifier = Modifier.size(36.dp),
-                            shape = CircleShape,
-                            color = if (account.enabled) Mint else SurfaceSubtle,
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Text(
-                                    text = initial,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = if (account.enabled) OnMint else Muted,
-                                )
-                            }
-                        }
-                        Text(
-                            text = account.login.value,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = TextPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f),
-                        )
-                        PosIcon(
-                            glyph = Glyph.CHEVRON_RIGHT,
-                            description = openEmployeeLabel,
-                            tint = Muted,
-                        )
-                    }
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        AccountStatusPills(account)
-                    }
+                Box(contentAlignment = Alignment.Center) {
+                    PosIcon(
+                        glyph = Glyph.PERSON,
+                        tint = if (account.enabled) tokens.brand.action else tokens.text.secondary,
+                        size = 20.dp,
+                    )
                 }
             }
-        } else {
-            PosCard(padding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    text = account.login.value.ifBlank {
+                        posText(Res.string.pos_w17_adm_staff_member_fallback_en, Res.string.pos_w17_adm_staff_member_fallback_ar)
+                    },
+                    style = MaterialTheme.typography.titleMedium,
+                    color = TextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    Surface(
-                        modifier = Modifier.size(40.dp),
-                        shape = CircleShape,
-                        color = if (account.enabled) Mint else SurfaceSubtle,
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Text(
-                                text = initial,
-                                style = MaterialTheme.typography.titleMedium,
-                                color = if (account.enabled) OnMint else Muted,
-                            )
-                        }
-                    }
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Text(
-                            text = account.login.value,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = TextPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            AccountStatusPills(account)
-                        }
-                    }
-                    OutlinedButton(
-                        onClick = onOpen,
-                        enabled = enabled,
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.touchTarget(),
-                    ) {
-                        Text(openEmployeeLabel)
-                    }
+                    AccountStatusPills(account)
                 }
             }
         }
+        PosSecondaryButton(
+            text = openEmployeeLabel,
+            onClick = onOpen,
+            enabled = enabled,
+            glyph = Glyph.CHEVRON_RIGHT,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 
@@ -258,31 +204,50 @@ internal fun DeviceSummary(
     index: Int? = null,
 ) {
     val language = LocalAppLanguage.current
-    val shortCode = BilingualRtlFormatting.isolateCode("…${device.deviceId.value.takeLast(6)}")
+    val tokens = LocalUkkeraTokens.current
     val friendlyTitle = if (index != null) {
         posText(
-            Res.string.pos_w12_b6_adm_device_numbered_en,
-            Res.string.pos_w12_b6_adm_device_numbered_ar,
+            Res.string.pos_w17_adm_device_numbered_clean_en,
+            Res.string.pos_w17_adm_device_numbered_clean_ar,
             language.digits((index + 1).toString()),
-            shortCode,
         )
     } else {
         posText(
-            Res.string.pos_w12_b6_adm_device_short_en,
-            Res.string.pos_w12_b6_adm_device_short_ar,
-            shortCode,
+            Res.string.pos_w17_adm_device_default_name_en,
+            Res.string.pos_w17_adm_device_default_name_ar,
         )
     }
-    FlowRow(
+    Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        CardHeading(title = friendlyTitle)
-        StatusPill(
-            text = if (device.admitted) posText(Res.string.pos_admin_admitted_en, Res.string.pos_admin_admitted_ar) else posText(Res.string.pos_admin_revoked_not_admitted_en, Res.string.pos_admin_revoked_not_admitted_ar),
-            caution = !device.admitted,
-        )
+        Surface(
+            modifier = Modifier.size(40.dp),
+            shape = CircleShape,
+            color = if (device.admitted) tokens.brand.container else tokens.surface.sunken,
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                PosIcon(
+                    glyph = Glyph.DEVICES,
+                    tint = if (device.admitted) tokens.brand.action else tokens.text.secondary,
+                    size = 20.dp,
+                )
+            }
+        }
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                text = friendlyTitle,
+                style = MaterialTheme.typography.titleMedium,
+                color = TextPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            StatusPill(
+                text = if (device.admitted) posText(Res.string.pos_admin_admitted_en, Res.string.pos_admin_admitted_ar) else posText(Res.string.pos_admin_revoked_not_admitted_en, Res.string.pos_admin_revoked_not_admitted_ar),
+                caution = !device.admitted,
+            )
+        }
     }
     if (selected) {
         Notice(
@@ -328,22 +293,14 @@ internal fun RetainedSession(
     token: NavigationToken,
     onRevokeSession: ((DomainId) -> Unit)? = null,
 ) {
-    val shortSessionRef = BilingualRtlFormatting.isolateCode("…${session.sessionId.value.takeLast(6)}")
-    val sessionTitle = posText(
-        Res.string.pos_w12_b6_adm_session_short_en,
-        Res.string.pos_w12_b6_adm_session_short_ar,
-        shortSessionRef,
-    )
+    val sessionTitle = authenticationPurposeLabel(session.authenticationPurpose)
     PosCard {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            CardHeading(
-                title = sessionTitle,
-                subtitle = authenticationPurposeLabel(session.authenticationPurpose),
-            )
+            CardHeading(title = sessionTitle)
             StatusPill(
                 text = if (session.status == SessionStatus.ACTIVE) {
                     posText(Res.string.pos_admin_retained_active_en, Res.string.pos_admin_retained_active_ar)
@@ -367,7 +324,8 @@ internal fun RetainedSession(
             )
         }
         if (session.status == SessionStatus.ACTIVE) {
-            OutlinedButton(
+            PosSecondaryButton(
+                text = posText(Res.string.pos_w12_b6_adm_sign_out_session_en, Res.string.pos_w12_b6_adm_sign_out_session_ar),
                 onClick = {
                     if (onRevokeSession != null) {
                         onRevokeSession(session.sessionId)
@@ -376,11 +334,8 @@ internal fun RetainedSession(
                     }
                 },
                 enabled = state.canPrepare,
-                shape = RoundedCornerShape(10.dp),
-                modifier = Modifier.touchTarget(),
-            ) {
-                Text(posText(Res.string.pos_w12_b6_adm_sign_out_session_en, Res.string.pos_w12_b6_adm_sign_out_session_ar))
-            }
+                glyph = Glyph.EXIT,
+            )
         }
     }
 }

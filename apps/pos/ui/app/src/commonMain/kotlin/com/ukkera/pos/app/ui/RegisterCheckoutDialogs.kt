@@ -658,21 +658,14 @@ internal fun RegisterCompletedReceiptCard(
                         glyph = Glyph.PLUS,
                         modifier = Modifier.heightIn(min = 52.dp).testTag(PosTestTags.REGISTER_NEW_SALE_BUTTON),
                     )
-                    OutlinedButton(
+                    PosSecondaryButton(
+                        text = if (completed.reprintCount == 0) posText(Res.string.pos_register_reprint_receipt_en, Res.string.pos_register_reprint_receipt_ar)
+                        else posText(Res.string.pos_register_reprint_receipt_b0a370_en, Res.string.pos_register_reprint_receipt_b0a370_ar, completed.reprintCount + 1),
                         onClick = onReprint,
                         enabled = !completed.hardwareBusy,
-                        shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, Outline),
-                        colors = ButtonDefaults.outlinedButtonColors(containerColor = SurfaceWhite, contentColor = TextPrimary),
-                        modifier = Modifier.heightIn(min = 52.dp).touchTarget().testTag(PosTestTags.REGISTER_REPRINT_RECEIPT_BUTTON),
-                    ) {
-                        PosIcon(Glyph.PRINTER, tint = Muted, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            if (completed.reprintCount == 0) posText(Res.string.pos_register_reprint_receipt_en, Res.string.pos_register_reprint_receipt_ar)
-                            else posText(Res.string.pos_register_reprint_receipt_b0a370_en, Res.string.pos_register_reprint_receipt_b0a370_ar, completed.reprintCount + 1),
-                        )
-                    }
+                        glyph = Glyph.PRINTER,
+                        modifier = Modifier.heightIn(min = 52.dp).testTag(PosTestTags.REGISTER_REPRINT_RECEIPT_BUTTON),
+                    )
                 }
             }
         }
@@ -717,82 +710,68 @@ internal fun ParkedTicketsDialog(
     defaultCurrency: Currency = Currency.EGP,
 ) {
     val language = LocalAppLanguage.current
+    val tokens = LocalUkkeraTokens.current
     var pendingDiscardTicket by remember { mutableStateOf<Pair<DomainId, String>?>(null) }
 
     pendingDiscardTicket?.let { (ticketId, ticketDisplayLabel) ->
-        AlertDialog(
+        PosModalSheet(
+            visible = true,
             onDismissRequest = { pendingDiscardTicket = null },
-            containerColor = SurfaceWhite,
-            shape = RoundedCornerShape(20.dp),
-            title = {
-                Text(
-                    posText(Res.string.pos_w12_b2_discard_ticket_title_en, Res.string.pos_w12_b2_discard_ticket_title_ar),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = TextPrimary,
+            title = posText(Res.string.pos_w12_b2_discard_ticket_title_en, Res.string.pos_w12_b2_discard_ticket_title_ar),
+            footer = {
+                PosSecondaryButton(
+                    text = copy(Copy.CLOSE),
+                    onClick = { pendingDiscardTicket = null },
                 )
-            },
-            text = {
-                Text(
-                    posText(
-                        Res.string.pos_w12_b2_discard_ticket_body_en,
-                        Res.string.pos_w12_b2_discard_ticket_body_ar,
-                        ticketDisplayLabel,
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = TextPrimary,
-                )
-            },
-            confirmButton = {
-                Button(
+                PosPrimaryButton(
+                    text = posText(Res.string.pos_w12_b2_confirm_discard_en, Res.string.pos_w12_b2_confirm_discard_ar),
                     onClick = {
                         pendingDiscardTicket = null
                         onDiscard(ticketId)
                     },
                     enabled = !busy,
-                    shape = RoundedCornerShape(10.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = ErrorText,
-                        contentColor = SurfaceWhite,
-                    ),
-                    modifier = Modifier.touchTarget(),
-                ) {
-                    Text(posText(Res.string.pos_w12_b2_confirm_discard_en, Res.string.pos_w12_b2_confirm_discard_ar))
-                }
+                    glyph = Glyph.TRASH,
+                )
             },
-            dismissButton = {
-                TextButton(onClick = { pendingDiscardTicket = null }, modifier = Modifier.touchTarget()) {
-                    Text(copy(Copy.CLOSE), color = Muted)
-                }
-            },
-        )
+        ) {
+            Text(
+                posText(
+                    Res.string.pos_w12_b2_discard_ticket_body_en,
+                    Res.string.pos_w12_b2_discard_ticket_body_ar,
+                    ticketDisplayLabel,
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+                color = tokens.text.primary,
+            )
+        }
     }
 
-    AlertDialog(
+    PosModalSheet(
+        visible = true,
         onDismissRequest = onDismiss,
-        containerColor = SurfaceWhite,
-        shape = RoundedCornerShape(20.dp),
+        title = posText(Res.string.pos_register_r2_parked_tickets_title_en, Res.string.pos_register_r2_parked_tickets_title_ar),
+        subtitle = posText(Res.string.pos_w17_parked_tickets_subtitle_en, Res.string.pos_w17_parked_tickets_subtitle_ar),
         modifier = Modifier.testTag(PosTestTags.REGISTER_PARKED_DIALOG),
-        title = {
-            Text(
-                posText(Res.string.pos_register_r2_parked_tickets_title_en, Res.string.pos_register_r2_parked_tickets_title_ar),
-                style = MaterialTheme.typography.headlineSmall,
-                color = TextPrimary,
+        footer = {
+            PosSecondaryButton(
+                text = copy(Copy.CLOSE),
+                onClick = onDismiss,
+                glyph = Glyph.CLOSE,
             )
         },
-        text = {
-            if (parkedTickets.isEmpty()) {
-                Text(
-                    posText(Res.string.pos_register_r2_parked_tickets_empty_en, Res.string.pos_register_r2_parked_tickets_empty_ar),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Muted,
-                )
-            } else {
-                Column(
-                    Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    parkedTickets.forEach { ticket ->
-                        key(ticket.id) {
+    ) {
+        if (parkedTickets.isEmpty()) {
+            PosEmptyState(
+                glyph = Glyph.ORDER,
+                title = posText(Res.string.pos_register_r2_parked_tickets_empty_en, Res.string.pos_register_r2_parked_tickets_empty_ar),
+            )
+        } else {
+            Column(
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                parkedTickets.forEach { ticket ->
+                    key(ticket.id) {
                         val ticketCurrency = remember(ticket.cart, defaultCurrency) {
                             deriveBasketCurrency(ticket.cart, defaultCurrency)
                         }
@@ -835,112 +814,91 @@ internal fun ParkedTicketsDialog(
                                 language.digits(seq.toString()),
                             )
                         } ?: ticket.label
-                        Surface(
-                            color = SurfaceSubtle,
-                            shape = RoundedCornerShape(14.dp),
-                            border = BorderStroke(1.dp, Outline),
-                        ) {
-                            Column(
-                                Modifier.fillMaxWidth().padding(14.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                        PosCard(subtle = true, padding = PaddingValues(14.dp)) {
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Row(
-                                    Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    val channelLabel = when (ticket.channel.uppercase()) {
-                                        "COUNTER" -> posText(Res.string.pos_register_r2_channel_counter_en, Res.string.pos_register_r2_channel_counter_ar)
-                                        "TAKEAWAY" -> posText(Res.string.pos_register_r2_channel_takeaway_en, Res.string.pos_register_r2_channel_takeaway_ar)
-                                        "DINE_IN" -> posText(Res.string.pos_register_r2_channel_dine_in_en, Res.string.pos_register_r2_channel_dine_in_ar)
-                                        "DELIVERY" -> posText(Res.string.pos_register_r2_channel_delivery_en, Res.string.pos_register_r2_channel_delivery_ar)
-                                        else -> ticket.channel
-                                    }
-                                    Text(
-                                        displayLabel,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = TextPrimary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                    StatusPill(text = channelLabel, info = true)
+                                val channelLabel = when (ticket.channel.uppercase()) {
+                                    "COUNTER" -> posText(Res.string.pos_register_r2_channel_counter_en, Res.string.pos_register_r2_channel_counter_ar)
+                                    "TAKEAWAY" -> posText(Res.string.pos_register_r2_channel_takeaway_en, Res.string.pos_register_r2_channel_takeaway_ar)
+                                    "DINE_IN" -> posText(Res.string.pos_register_r2_channel_dine_in_en, Res.string.pos_register_r2_channel_dine_in_ar)
+                                    "DELIVERY" -> posText(Res.string.pos_register_r2_channel_delivery_en, Res.string.pos_register_r2_channel_delivery_ar)
+                                    else -> ticket.channel
                                 }
                                 Text(
-                                    posText(Res.string.pos_w12_b2_parked_at_en, Res.string.pos_w12_b2_parked_at_ar, parkedAtDisplay),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = Muted,
+                                    displayLabel,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = tokens.text.primary,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f),
                                 )
-                                if (itemPreview.isNotBlank()) {
+                                StatusPill(text = channelLabel, info = true)
+                            }
+                            Text(
+                                posText(Res.string.pos_w12_b2_parked_at_en, Res.string.pos_w12_b2_parked_at_ar, parkedAtDisplay),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = tokens.text.secondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            if (itemPreview.isNotBlank()) {
+                                Text(
+                                    itemPreview,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = tokens.text.primary,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    lineCountText,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = tokens.text.secondary,
+                                )
+                                if (subtotalMinor != null) {
                                     Text(
-                                        itemPreview,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = TextPrimary,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis,
+                                        formatMoneyGrouped(Money(ticketCurrency, subtotalMinor), language),
+                                        style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
+                                        fontWeight = FontWeight.Bold,
+                                        color = tokens.brand.action,
                                     )
-                                }
-                                Row(
-                                    Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Text(
-                                        lineCountText,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = Muted,
-                                    )
-                                    if (subtotalMinor != null) {
-                                        Text(
-                                            formatMoneyGrouped(Money(ticketCurrency, subtotalMinor), language),
-                                            style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
-                                            fontWeight = FontWeight.Bold,
-                                            color = PrimaryEmerald,
-                                        )
-                                    }
-                                }
-                                Row(
-                                    Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Button(
-                                        onClick = { onResume(ticket.id) },
-                                        enabled = !busy,
-                                        shape = RoundedCornerShape(10.dp),
-                                        colors = ButtonDefaults.buttonColors(
-                                            containerColor = PrimaryEmerald,
-                                            contentColor = LocalUkkeraTokens.current.brand.actionOn,
-                                        ),
-                                        modifier = Modifier.weight(1f).touchTarget(),
-                                    ) {
-                                        Text(posText(Res.string.pos_register_r2_resume_en, Res.string.pos_register_r2_resume_ar))
-                                    }
-                                    TextButton(
-                                        onClick = { pendingDiscardTicket = ticket.id to displayLabel },
-                                        enabled = !busy,
-                                        colors = ButtonDefaults.textButtonColors(contentColor = ErrorText),
-                                        modifier = Modifier.touchTarget(),
-                                    ) {
-                                        Text(posText(Res.string.pos_register_r2_discard_en, Res.string.pos_register_r2_discard_ar))
-                                    }
                                 }
                             }
-                        }
+                            HorizontalDivider(color = tokens.border.subtle)
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                PosPrimaryButton(
+                                    text = posText(Res.string.pos_register_r2_resume_en, Res.string.pos_register_r2_resume_ar),
+                                    onClick = { onResume(ticket.id) },
+                                    enabled = !busy,
+                                    glyph = Glyph.PLAY,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                PosSecondaryButton(
+                                    text = posText(Res.string.pos_register_r2_discard_en, Res.string.pos_register_r2_discard_ar),
+                                    onClick = { pendingDiscardTicket = ticket.id to displayLabel },
+                                    enabled = !busy,
+                                    glyph = Glyph.TRASH,
+                                )
+                            }
                         }
                     }
                 }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.touchTarget()) {
-                Text(copy(Copy.CLOSE), color = Muted)
-            }
-        },
-    )
+        }
+    }
 }
 
 // --- Pure exact-decimal & receipt formatting helpers (ZERO floating-point math) ---

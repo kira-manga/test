@@ -2,18 +2,15 @@ package com.ukkera.pos.app.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -45,9 +42,20 @@ internal fun LocalSessionAccessScreen(runtime: UkkeraRuntime, token: NavigationT
         null, LocalSessionWorkspaceMode.POLICY_FILTERED -> copy(Copy.SESSION_ACCESS_BODY)
         else -> posText(Res.string.pos_ops_restricted_station_body_en, Res.string.pos_ops_restricted_station_body_ar)
     }
-    Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), contentAlignment = Alignment.TopCenter) {
-        PosCard(Modifier.widthIn(max = 640.dp)) {
-            SectionHeading(heading)
+    Box(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            PosEmptyState(
+                glyph = Glyph.LOCK,
+                title = heading,
+                subtitle = copy(Copy.SESSION_ACCESS_RECOVERY),
+            )
             Notice(
                 body,
                 caution = true,
@@ -55,21 +63,21 @@ internal fun LocalSessionAccessScreen(runtime: UkkeraRuntime, token: NavigationT
                 code = "POS-OPS-023",
                 screen = "session.access.screen",
             )
-            Text(copy(Copy.SESSION_ACCESS_RECOVERY), style = MaterialTheme.typography.bodyMedium, color = Muted)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                PosPrimaryButton(
+                    text = copy(Copy.RENEW_SESSION),
                     onClick = { runtime.refreshLocalSession(token) },
                     enabled = !presentation.refreshingSession,
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.touchTarget(),
-                ) {
-                    Text(copy(Copy.RENEW_SESSION))
-                }
-                OutlinedButton(
+                    glyph = Glyph.REFRESH,
+                )
+                PosSecondaryButton(
+                    text = copy(Copy.SIGN_OUT),
                     onClick = { runtime.navigate(NavigationAction.ExitWorkspace, token) },
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.touchTarget(),
-                ) { Text(copy(Copy.SIGN_OUT)) }
+                    glyph = Glyph.EXIT,
+                )
             }
         }
     }

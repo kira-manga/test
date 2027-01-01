@@ -72,6 +72,7 @@ public object LocalMasterLanBusinessRpcKeysV1 {
         ReadKey("local.configuration.read", 2),
         ReadKey("sales.cash.read", 1),
         ReadKey("sales.cash.close.read", 1),
+        ReadKey("sales.cash.close.list.read", 1),
         ReadKey("sales.cash.count.read", 1),
         ReadKey("sales.cash.close-note.read", 1),
         ReadKey("sales.cash.safe-float.read", 1),
@@ -375,6 +376,21 @@ public interface LocalMasterRpcRetainedOriginalAccessProvider {
         normalized: StoredBytes,
         original: RetainedOriginalV2,
         view: CommandReadView,
+        context: CommandContext,
+    ): List<AuthorizationRequirement>?
+}
+
+/**
+ * Optional pure disclosure contract for a freshly committed (non-replayed) Execute within
+ * the same writer transaction, using only the canonical normalized request, commit bit and
+ * already-verified in-memory policy snapshot (never reading TransactionView after writes).
+ * Returning null conservatively falls back to full post-commit authorizeBusiness(Success).
+ */
+public interface LocalMasterRpcCommittedExecuteDisclosureProvider {
+    public fun committedExecuteDisclosureRequirements(
+        profile: LocalMasterRpcWorkflowProfile,
+        normalized: StoredBytes,
+        committed: Boolean,
         context: CommandContext,
     ): List<AuthorizationRequirement>?
 }

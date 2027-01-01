@@ -24,7 +24,7 @@ internal suspend fun recordClosingCount(request: LocalCashRequestV1.RecordClosin
         return LocalSalesPrepared(context, SecurityAction.CASH_CLOSE, request.sessionId, request.expectedRevision,
             context.originalActorId, "cash.close.count", request.counted,
             setOf(cashResource(request.sessionId), cashResource(request.evidence.evidenceId))) { _, _ ->
-            salesUnavailable(LocalSalesUnavailable.SOURCE_REQUIRED)
+            cashUnavailable("cash.close.count", LocalSalesUnavailable.SOURCE_REQUIRED)
         }
     }
     val cut = LocalSalesStorage.cash(view, request.sessionId)
@@ -35,9 +35,9 @@ internal suspend fun recordClosingCount(request: LocalCashRequestV1.RecordClosin
     val exists = view.aggregate(recordKey) != null || claimed(view, listOf(cashCountClaim(id), cashCountPositionClaim(request.sessionId, position)))
     return LocalSalesPrepared(context, SecurityAction.CASH_CLOSE, request.sessionId, request.expectedRevision,
         cut.session.value.custodianId, "cash.close.count", request.counted, cashResources(cut) + cashResource(id)) { command, now ->
-        if (exists) return@LocalSalesPrepared salesRejected(SalesRule.DUPLICATE_SOURCE_ALLOCATION)
+        if (exists) return@LocalSalesPrepared cashRejected("cash.close.count", SalesRule.DUPLICATE_SOURCE_ALLOCATION)
         // A delivered counted custody cannot be recounted as if it were still in the drawer.
-        if (head?.transfer != null) return@LocalSalesPrepared salesRejected(SalesRule.CUSTODY_UNRESOLVED)
+        if (head?.transfer != null) return@LocalSalesPrepared cashRejected("cash.close.count", SalesRule.CUSTODY_UNRESOLVED)
         val transition = CashCountedClosing.record(command, cut.session.value, request.expectedRevision, head?.count,
             request.previousCountId, CountedCash(request.counted, request.evidence.domain(context.originalActorId)), request.reason)
         val record = LocalClosingCountRecordV1.capture(transition.value.record, now)
@@ -68,7 +68,7 @@ internal suspend fun deliverCountedClose(request: LocalCashRequestV1.DeliverCoun
             context.originalActorId, "cash.close.deliver", request.counted - request.retainedFloat,
             setOf(cashResource(request.sessionId), cashResource(request.countId), cashResource(request.transferId),
                 cashResource(request.receivingCustodyId))) { _, _ ->
-            salesUnavailable(LocalSalesUnavailable.SOURCE_REQUIRED)
+            cashUnavailable("cash.close.deliver", LocalSalesUnavailable.SOURCE_REQUIRED)
         }
     }
     val cut = LocalSalesStorage.cash(view, request.sessionId)
@@ -82,12 +82,12 @@ internal suspend fun deliverCountedClose(request: LocalCashRequestV1.DeliverCoun
         cashResources(cut) + setOf(cashResource(request.countId), cashResource(request.transferId),
             cashResource(safe.value.id), cashResource(safe.value.custodianId))) { command, _ ->
         if (head == null || !head.isCurrent(cut.session.value) || head.count.id != request.countId ||
-            head.count.count.amount != request.counted) return@LocalSalesPrepared salesRejected(SalesRule.REVISION_CONFLICT)
-        if (head.transfer != null) return@LocalSalesPrepared salesRejected(SalesRule.CUSTODY_UNRESOLVED)
-        if (exists) return@LocalSalesPrepared salesRejected(SalesRule.DUPLICATE_SOURCE_ALLOCATION)
-        if (safe.value.revision != request.expectedSafeRevision) return@LocalSalesPrepared salesRejected(SalesRule.REVISION_CONFLICT)
+            head.count.count.amount != request.counted) return@LocalSalesPrepared cashRejected("cash.close.deliver", SalesRule.REVISION_CONFLICT)
+        if (head.transfer != null) return@LocalSalesPrepared cashRejected("cash.close.deliver", SalesRule.CUSTODY_UNRESOLVED)
+        if (exists) return@LocalSalesPrepared cashRejected("cash.close.deliver", SalesRule.DUPLICATE_SOURCE_ALLOCATION)
+        if (safe.value.revision != request.expectedSafeRevision) return@LocalSalesPrepared cashRejected("cash.close.deliver", SalesRule.REVISION_CONFLICT)
         if (safe.value.received.currency != request.counted.currency || safe.value.custodianId == context.originalActorId)
-            return@LocalSalesPrepared salesRejected(SalesRule.CUSTODY_UNRESOLVED)
+            return@LocalSalesPrepared cashRejected("cash.close.deliver", SalesRule.CUSTODY_UNRESOLVED)
         val transition = CashCountedClosing.deliver(command, cut.session.value, request.expectedRevision, head.count,
             request.retainedFloat, request.transferId, request.receivingCustodyId, request.evidence.domain(context.originalActorId))
         val after = transition.value.session
@@ -114,7 +114,7 @@ internal suspend fun submitCountedClose(request: LocalCashRequestV1.SubmitCounte
         return LocalSalesPrepared(context, SecurityAction.CASH_CLOSE, request.sessionId, request.expectedRevision,
             context.originalActorId, "cash.close.submit-counted", request.counted,
             setOf(cashResource(request.sessionId), cashResource(request.countId))) { _, _ ->
-            salesUnavailable(LocalSalesUnavailable.SOURCE_REQUIRED)
+            cashUnavailable("cash.close.submit-counted", LocalSalesUnavailable.SOURCE_REQUIRED)
         }
     }
     val cut = LocalSalesStorage.cash(view, request.sessionId)
@@ -125,14 +125,14 @@ internal suspend fun submitCountedClose(request: LocalCashRequestV1.SubmitCounte
         cut.session.value.custodianId, "cash.close.submit-counted", request.counted,
         cashResources(cut) + foodClosingResources(foodWork, cut.session.value.custodianId) +
             setOf(cashResource(request.countId)) + listOfNotNull(head?.transfer?.value?.id?.let(::cashResource))) { command, _ ->
-        if (foodWork == FoodClosingWork.CapacityRequired) return@LocalSalesPrepared salesUnavailable(LocalSalesUnavailable.CAPACITY_REQUIRED)
+        if (foodWork == FoodClosingWork.CapacityRequired) return@LocalSalesPrepared cashUnavailable("cash.close.submit-counted", LocalSalesUnavailable.CAPACITY_REQUIRED)
         if (foodIds.isNotEmpty() || cut.work.value.orderIds.isNotEmpty() || cut.work.value.returnIds.isNotEmpty())
-            return@LocalSalesPrepared salesRejected(SalesRule.CLOSING_BLOCKED)
+            return@LocalSalesPrepared cashRejected("cash.close.submit-counted", SalesRule.CLOSING_BLOCKED)
         if (head == null || !head.isCurrent(cut.session.value) || head.count.id != request.countId ||
             head.count.count.amount != request.counted || head.transfer?.value?.revision != request.expectedTransferRevision)
-            return@LocalSalesPrepared salesRejected(SalesRule.REVISION_CONFLICT)
+            return@LocalSalesPrepared cashRejected("cash.close.submit-counted", SalesRule.REVISION_CONFLICT)
         if (head.transfer != null && head.index.value.retainedFloat != request.retainedFloat)
-            return@LocalSalesPrepared salesRejected(SalesRule.CUSTODY_UNRESOLVED)
+            return@LocalSalesPrepared cashRejected("cash.close.submit-counted", SalesRule.CUSTODY_UNRESOLVED)
         val transfer = head.transfer?.value
         val transition = CashCountedClosing.submit(command, cut.session.value, request.expectedRevision, cut.assignments(),
             head.count, request.retainedFloat, transfer, request.varianceReason)

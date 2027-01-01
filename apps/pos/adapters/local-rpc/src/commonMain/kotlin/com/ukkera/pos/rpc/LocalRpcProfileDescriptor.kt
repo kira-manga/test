@@ -71,7 +71,8 @@ internal class LocalRpcProfileDescriptor(
         name == readProcedure.name ||
             name == changesProcedures.SNAPSHOT.name ||
             name == changesProcedures.PULL.name ||
-            (supportsBatchChanges && name == LocalMasterChangesBatchRpcProtocolV1.SNAPSHOT.name)
+            (supportsBatchChanges && (name == LocalMasterChangesBatchRpcProtocolV1.SNAPSHOT.name ||
+                name == LocalMasterChangesBatchRpcProtocolV1.PULL.name))
 
     companion object {
         val all: List<LocalRpcProfileDescriptor> = listOf(

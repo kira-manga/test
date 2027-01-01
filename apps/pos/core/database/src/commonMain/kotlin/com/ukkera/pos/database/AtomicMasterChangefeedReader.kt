@@ -382,6 +382,227 @@ internal class AtomicMasterChangefeedReader(
         return snapshotBatchInternal(null, profile, selections, OriginalReadAuthentication(credentials, resource, verifier))
     }
 
+    /** Multi-selector batch pull executed in one single Room read transaction. */
+    suspend fun pullBatch(
+        principal: AuthenticatedPrincipal?,
+        profile: LocalMasterRpcWorkflowProfile,
+        items: List<LocalMasterChangesPullItemV1>,
+    ): LocalMasterChangesPullBatchReplyV1 =
+        pullBatchInternal(principal, profile, items, null)
+
+    /** Single-loan original-verified batch pull for LAN_BUSINESS RPC polls. */
+    suspend fun pullBatchRpcOriginal(
+        credentials: LocalGatewayCredentials,
+        profile: LocalMasterRpcWorkflowProfile,
+        items: List<LocalMasterChangesPullItemV1>,
+        resource: LocalMasterRpcResourceSession,
+        verifier: RoomLocalAccessPrincipalVerifier,
+    ): LocalMasterChangesPullBatchReplyV1 {
+        if (!verifier.belongsTo(database, authorizationSource))
+            return LocalMasterChangesPullBatchReplyV1.Unavailable(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
+        return pullBatchInternal(null, profile, items, OriginalReadAuthentication(credentials, resource, verifier))
+    }
+
+    private suspend fun pullBatchInternal(
+        requestPrincipal: AuthenticatedPrincipal?,
+        profile: LocalMasterRpcWorkflowProfile,
+        items: List<LocalMasterChangesPullItemV1>,
+        authentication: OriginalReadAuthentication?,
+    ): LocalMasterChangesPullBatchReplyV1 {
+        fun refused(reason: LocalMasterChangesFailureV1): LocalMasterChangesPullBatchReplyV1 {
+            if (reason == LocalMasterChangesFailureV1.STORAGE_UNCERTAIN) physicalService.deny()
+            return LocalMasterChangesPullBatchReplyV1.Unavailable(reason)
+        }
+        if (store.retailCashierPreview) return refused(LocalMasterChangesFailureV1.WRITER_NOT_QUALIFIED)
+        if ((authentication == null && requestPrincipal !is LocalEmployeePrincipal) ||
+            profile != LocalMasterRpcWorkflowProfile.LAN_BUSINESS
+        ) return refused(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
+        if (requestPrincipal != null && requestPrincipal.scope != scope) return refused(LocalMasterChangesFailureV1.WRONG_SCOPE)
+        if (items.size !in 1..LOCAL_MASTER_CHANGES_BATCH_MAX_SELECTORS_V1 ||
+            items.sumOf { it.selection.payload.size.toLong() } > LOCAL_MASTER_CHANGES_BATCH_MAX_SELECTION_BYTES_V1
+        ) return refused(LocalMasterChangesFailureV1.MALFORMED_REQUEST)
+        val normalizedSelections = mutableListOf<BatchReadSelection>()
+        val distinct = mutableSetOf<Pair<ReadKey, StoredBytes>>()
+        for (item in items) {
+            val selection = item.selection
+            val handler = readHandlers[selection.query] ?: return refused(LocalMasterChangesFailureV1.UNKNOWN_QUERY)
+            val normalized = try {
+                handler.normalize(selection.payload)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: IllegalArgumentException) {
+                return refused(LocalMasterChangesFailureV1.MALFORMED_REQUEST)
+            } catch (_: CharacterCodingException) {
+                return refused(LocalMasterChangesFailureV1.MALFORMED_REQUEST)
+            }
+            if (!distinct.add(selection.query to normalized)) return refused(LocalMasterChangesFailureV1.MALFORMED_REQUEST)
+            if (!RpcWorkflowProfileMatcher.acceptsRead(profile, selection.query) ||
+                !handler.supportsRpcWorkflow(localMasterRpcHandlerProfile(profile, selection.query, normalized, handler), normalized) ||
+                (handler as? MasterLocalDisplayReadHandler)?.requiresDelivery(normalized) == true
+            ) return refused(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
+            normalizedSelections += BatchReadSelection(handler, selection, normalized)
+        }
+        return try {
+            val requestContext = currentCoroutineContext()
+            var readVerification: RoomLocalAccessPrincipalVerifier.ReadVerification? = null
+            val result = database.runtimeConcurrentReaderConnection { connection ->
+                requireDurableWriter(connection)
+                connection.withTransaction(store.readTransactionType()) {
+                    database.runtimeHistoryOwner?.frameFor(connection)?.enterTransaction(currentCoroutineContext())
+                    val principal = if (authentication == null) requestPrincipal as LocalEmployeePrincipal else {
+                        val verified = authenticateOriginalRead(
+                            connection, authentication, requestContext,
+                            captureInitialCommandCut = database.runtimeHistoryOwner != null,
+                        ) ?: rollback(refused(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED))
+                        readVerification = verified
+                        verified.principal
+                    }
+                    val view = store.transactionView(connection, principal)
+                    try {
+                        val reply = run batchBody@ {
+                            val borrowed = readVerification
+                            val source = authorizationSource
+                            val current = if (borrowed != null && source is RoomCurrentLocalAuthorizationSource &&
+                                database.runtimeHistoryOwner != null
+                            ) {
+                                view.currentLocalAuthorization(source, principal, borrowed)
+                            } else {
+                                authorizationSource.current(principal, view)
+                            }
+                            val policy = AuthorizationPolicy(CurrentAuthorizationProvider { selected ->
+                                if (selected === principal) current else null
+                            })
+                            if (policy.currentIdentityDenial(principal) != null)
+                                return@batchBody refused(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
+                            val branch = dao.branch(scope.storageKey())
+                                ?: return@batchBody refused(LocalMasterChangesFailureV1.WRITER_NOT_QUALIFIED)
+                            val recovery = store.recoveryState(branch)
+                            val observed = store.observe(branch, recovery)
+                            if (!branch.writable || observed.authority != authority ||
+                                runtimeVerifier.writer(observed) != RuntimeVerification.VERIFIED
+                            ) return@batchBody refused(LocalMasterChangesFailureV1.WRITER_NOT_QUALIFIED)
+                            view.bindStockPreparationCheckpoint()
+                            view.bindBusinessPointCheckpoint()
+                            val ordinaryLanBusinessBatch = !store.retailCashierPreview &&
+                                recovery.holds.isEmpty() &&
+                                principal.authenticationPurpose == AuthenticationPurpose.INTERACTIVE
+                            var remaining = LOCAL_MASTER_CHANGES_BATCH_MAX_REQUIREMENTS_V1
+                            val prepared = mutableListOf<AuthorizedReadPreparation.Ready>()
+                            val batchError = view.withLiteralRevalidationBatch {
+                                for (selection in normalizedSelections) {
+                                    val query = selection.request.query
+                                    val ready = view.withBatchReadSelectionCut(
+                                        selectedCheckoutRead = CheckoutReadScope.STOCK_RESERVATION.takeIf {
+                                            ordinaryLanBusinessBatch &&
+                                                (query == RETAIL_CHECKOUT_STOCK_READ || query in STOCK_QUANTITY_CHECKOUT_READS)
+                                        },
+                                        cashierRecordedPayment = ordinaryLanBusinessBatch && query in ORDINARY_RECORDED_PAYMENT_READS,
+                                        acceptedReturnActor = principal.actorId.takeIf {
+                                            ordinaryLanBusinessBatch && query == RETAIL_ACCEPTED_RETURN_READ &&
+                                                selection.handler.supportsRecordedAcceptedReturnRead(selection.normalized)
+                                        },
+                                    ) {
+                                        prepareAuthorizedRead(
+                                            principal, selection.request, selection.handler,
+                                            selection.normalized, queryDigest(scope, principal.actorId, query, selection.normalized),
+                                            view, policy, remaining,
+                                        )
+                                    }
+                                    when (ready) {
+                                        AuthorizedReadPreparation.Denied ->
+                                            return@withLiteralRevalidationBatch LocalMasterChangesFailureV1.AUTHORIZATION_DENIED
+                                        AuthorizedReadPreparation.CapacityExceeded ->
+                                            return@withLiteralRevalidationBatch LocalMasterChangesFailureV1.CAPACITY_EXCEEDED
+                                        is AuthorizedReadPreparation.Ready -> {
+                                            remaining -= ready.grants.size
+                                            prepared += ready
+                                        }
+                                    }
+                                }
+                                null
+                            }
+                            if (batchError != null) return@batchBody refused(batchError)
+                            val now = clock.now().also(::requireEvidenceV1Time)
+                            view.armLocalDisplaySupport()
+                            val replies = mutableListOf<LocalMasterChangesReplyV1>()
+                            var bytes = 0L
+                            var validatedPreviousCut: LocalMasterChangeCursorV1? = null
+                            var firstCurrentCursor: LocalMasterChangeCursorV1? = null
+                            for ((index, ready) in prepared.withIndex()) {
+                                val payload = ready.prepared.project(ready.grants, now)
+                                val selection = normalizedSelections[index]
+                                val previous = items[index].cursor
+                                val cursor = changeCursor(
+                                    principal, branch, profile,
+                                    queryDigest(scope, principal.actorId, selection.request.query, selection.normalized),
+                                    sha256(payload.bytes()), ready.grants,
+                                )
+                                if (firstCurrentCursor == null) {
+                                    firstCurrentCursor = cursor
+                                } else {
+                                    check(sameChangeBinding(firstCurrentCursor, cursor) && sameChangeCut(firstCurrentCursor, cursor))
+                                }
+                                val reuseValidatedCut = validatedPreviousCut != null &&
+                                    sameChangeBinding(validatedPreviousCut, previous) &&
+                                    sameChangeCut(validatedPreviousCut, previous)
+                                val refusal = if (reuseValidatedCut) {
+                                    if (!sameChangeBinding(previous, cursor) || previous.selectorDigest != cursor.selectorDigest)
+                                        LocalMasterChangesFailureV1.CURSOR_EXPIRED
+                                    else null
+                                } else {
+                                    validateChangeCursor(ChangesRead(profile, previous, strictCut = false), cursor).also { err ->
+                                        if (err == null) validatedPreviousCut = previous
+                                    }
+                                }
+                                if (refusal != null) return@batchBody refused(refusal)
+                                if (previous.projectionDigest == cursor.projectionDigest && sameChangeCut(previous, cursor)) {
+                                    replies += LocalMasterChangesReplyV1.Unchanged(previous, now)
+                                } else {
+                                    bytes += payload.size
+                                    if (bytes > LOCAL_MASTER_CHANGES_BATCH_MAX_PROJECTION_BYTES_V1)
+                                        return@batchBody refused(LocalMasterChangesFailureV1.CAPACITY_EXCEEDED)
+                                    replies += LocalMasterChangesReplyV1.Snapshot(
+                                        ReadReply.Data(payload, Revision(branch.revision), now), cursor,
+                                    )
+                                }
+                            }
+                            LocalMasterChangesPullBatchReplyV1.Results(replies)
+                        }
+                        view.finishPreparationCheckpoints()
+                        view.prepareNormalReturn()
+                        view.finishNow()
+                        reply
+                    } catch (_: MasterLocalDisplayDeliveryUnavailable) {
+                        rollback(refused(LocalMasterChangesFailureV1.WRITER_NOT_QUALIFIED))
+                    } catch (_: RoomCurrentLocalAuthorizationDenied) {
+                        rollback(refused(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED))
+                    } catch (_: MasterReadAuthorizationDenied) {
+                        rollback(refused(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED))
+                    } catch (_: MasterReadInvalidSelection) {
+                        rollback(refused(LocalMasterChangesFailureV1.MALFORMED_REQUEST))
+                    } finally { view.close() }
+                }
+            }
+            currentCoroutineContext().ensureActive()
+            if (readVerification?.currentAfterRelease() == false || authentication?.resource?.current() == false)
+                refused(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
+            else result
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: RoomCurrentLocalAuthorizationDenied) {
+            refused(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
+        } catch (_: NativeRoomWorkBusyBeforeSubmission) {
+            refused(LocalMasterChangesFailureV1.SERVICE_BUSY)
+        } catch (failure: Exception) {
+            if (database.isCleanlyRetiredReadOnlyFailure(failure)) {
+                refused(LocalMasterChangesFailureV1.WRITER_NOT_QUALIFIED)
+            } else {
+                reportLocalMasterRpcReadFailure(LocalMasterRpcReadStage.QUERY_EXECUTION, failure)
+                refused(LocalMasterChangesFailureV1.STORAGE_UNCERTAIN)
+            }
+        }
+    }
+
     private suspend fun snapshotBatchInternal(
         requestPrincipal: AuthenticatedPrincipal?,
         profile: LocalMasterRpcWorkflowProfile,

@@ -63,6 +63,7 @@ import com.ukkera.pos.app.peripherals.LocalPeripheralUncertainCause
 import com.ukkera.pos.app.peripherals.LocalPrinterTransportProtocol
 import com.ukkera.pos.app.peripherals.LocalScanInputCoordinatorV1
 import com.ukkera.pos.app.resources.*
+import com.ukkera.pos.app.training.TrainingAnchorIds
 import com.ukkera.pos.catalog.ScaleDecodeFailureV1
 import com.ukkera.pos.catalog.ScaleProtocolV1
 import com.ukkera.pos.catalog.ScannerLineTerminatorV1
@@ -412,7 +413,12 @@ internal fun LocalPeripheralsSettingsSection(
         }
     }
 
-    PosCard(modifier = Modifier.testTag(PosTestTags.PERIPHERALS_SECTION), padding = PaddingValues(16.dp)) {
+    PosCard(
+        modifier = Modifier
+            .testTag(PosTestTags.PERIPHERALS_SECTION)
+            .spotlightAnchor(TrainingAnchorIds.SETTINGS_HARDWARE),
+        padding = PaddingValues(16.dp),
+    ) {
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -631,6 +637,15 @@ internal fun LocalPeripheralsSettingsSection(
                                         },
                                     )
                                 },
+                                supportingText = {
+                                    Text(
+                                        if (draft.printerProtocol == LocalPrinterTransportProtocol.ESC_POS_USB) {
+                                            posText(Res.string.pos_w17_hw_path_helper_usb_en, Res.string.pos_w17_hw_path_helper_usb_ar)
+                                        } else {
+                                            posText(Res.string.pos_w17_hw_path_helper_bt_en, Res.string.pos_w17_hw_path_helper_bt_ar)
+                                        },
+                                    )
+                                },
                                 singleLine = true,
                                 textStyle = ltrTextStyle,
                                 keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
@@ -702,23 +717,21 @@ internal fun LocalPeripheralsSettingsSection(
                             modifier = Modifier.testTag(PosTestTags.PERIPHERALS_SAVE_BUTTON),
                         )
                         if (draft.printerEnabled) {
-                            OutlinedButton(
+                            PosSecondaryButton(
+                                text = posText(Res.string.pos_w17_hw_test_print_btn_en, Res.string.pos_w17_hw_test_print_btn_ar),
                                 onClick = ::runTestPrint,
                                 enabled = !busyAction && draft.printerEnabled,
-                                shape = RoundedCornerShape(10.dp),
-                                modifier = Modifier.touchTarget().testTag(PosTestTags.PERIPHERALS_TEST_PRINT_BUTTON),
-                            ) {
-                                Text(posText(Res.string.pos_platform_print_bilingual_test_receipt_en, Res.string.pos_platform_print_bilingual_test_receipt_ar))
-                            }
+                                glyph = Glyph.PRINTER,
+                                modifier = Modifier.testTag(PosTestTags.PERIPHERALS_TEST_PRINT_BUTTON),
+                            )
                             if (draft.drawerEnabled) {
-                                OutlinedButton(
+                                PosSecondaryButton(
+                                    text = posText(Res.string.pos_w17_hw_test_drawer_btn_en, Res.string.pos_w17_hw_test_drawer_btn_ar),
                                     onClick = ::runTestDrawerKick,
                                     enabled = !busyAction && draft.drawerEnabled,
-                                    shape = RoundedCornerShape(10.dp),
-                                    modifier = Modifier.touchTarget().testTag(PosTestTags.PERIPHERALS_TEST_DRAWER_BUTTON),
-                                ) {
-                                    Text(posText(Res.string.pos_platform_test_cash_drawer_kick_en, Res.string.pos_platform_test_cash_drawer_kick_ar))
-                                }
+                                    glyph = Glyph.WALLET,
+                                    modifier = Modifier.testTag(PosTestTags.PERIPHERALS_TEST_DRAWER_BUTTON),
+                                )
                             }
                         }
                     }
@@ -771,9 +784,9 @@ internal fun LocalPeripheralsSettingsSection(
                                         enabled = !busyAction && (supported || draft.scannerProtocol == proto),
                                         onClick = { draft = draft.copy(scannerProtocol = proto) },
                                         label = if (proto == ScannerProtocolV1.HID_KEYBOARD_WEDGE) {
-                                            posResolvedText(language, Res.string.pos_platform_hid_keyboard_wedge_usb_bt_en, Res.string.pos_platform_hid_keyboard_wedge_usb_bt_ar)
+                                            posResolvedText(language, Res.string.pos_w17_hw_scanner_hid_en, Res.string.pos_w17_hw_scanner_hid_ar)
                                         } else {
-                                            posResolvedText(language, Res.string.pos_platform_serial_ascii_usb_cdc_en, Res.string.pos_platform_serial_ascii_usb_cdc_ar)
+                                            posResolvedText(language, Res.string.pos_w17_hw_scanner_usb_en, Res.string.pos_w17_hw_scanner_usb_ar)
                                         },
                                         modifier = Modifier.heightIn(min = 48.dp),
                                     )
@@ -811,6 +824,7 @@ internal fun LocalPeripheralsSettingsSection(
                                 onValueChange = { draft = draft.copy(scannerSerialDevice = it.take(160)) },
                                 enabled = !busyAction,
                                 label = { Text(posText(Res.string.pos_platform_scanner_serial_usb_cdc_device_path_en, Res.string.pos_platform_scanner_serial_usb_cdc_device_path_ar)) },
+                                supportingText = { Text(posText(Res.string.pos_w17_hw_path_helper_serial_en, Res.string.pos_w17_hw_path_helper_serial_ar)) },
                                 singleLine = true,
                                 textStyle = ltrTextStyle,
                                 keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
@@ -884,7 +898,7 @@ internal fun LocalPeripheralsSettingsSection(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            posText(Res.string.pos_platform_weighing_scale_ean_13_20_29_labels_en, Res.string.pos_platform_weighing_scale_ean_13_20_29_labels_ar),
+                            posText(Res.string.pos_w17_hw_scale_card_title_en, Res.string.pos_w17_hw_scale_card_title_ar),
                             style = MaterialTheme.typography.titleSmall,
                             color = TextPrimary,
                             modifier = Modifier.weight(1f),
@@ -919,10 +933,10 @@ internal fun LocalPeripheralsSettingsSection(
                                         proto == ScaleProtocolV1.EAN13_EMBEDDED_PRICE_LABEL ||
                                         caps.supportsSerialScale
                                     val label = when (proto) {
-                                        ScaleProtocolV1.EAN13_EMBEDDED_WEIGHT_LABEL -> posResolvedText(language, Res.string.pos_platform_ean_13_weight_label_en, Res.string.pos_platform_ean_13_weight_label_ar)
-                                        ScaleProtocolV1.EAN13_EMBEDDED_PRICE_LABEL -> posResolvedText(language, Res.string.pos_platform_ean_13_price_label_en, Res.string.pos_platform_ean_13_price_label_ar)
-                                        ScaleProtocolV1.SERIAL_CAS_CONTINUOUS -> posResolvedText(language, Res.string.pos_platform_rs_232_cas_en, Res.string.pos_platform_rs_232_cas_ar)
-                                        ScaleProtocolV1.SERIAL_TOLEDO_SICS -> posResolvedText(language, Res.string.pos_platform_mettler_toledo_sics_en, Res.string.pos_platform_mettler_toledo_sics_ar)
+                                        ScaleProtocolV1.EAN13_EMBEDDED_WEIGHT_LABEL -> posResolvedText(language, Res.string.pos_w17_hw_scale_weight_barcode_en, Res.string.pos_w17_hw_scale_weight_barcode_ar)
+                                        ScaleProtocolV1.EAN13_EMBEDDED_PRICE_LABEL -> posResolvedText(language, Res.string.pos_w17_hw_scale_price_barcode_en, Res.string.pos_w17_hw_scale_price_barcode_ar)
+                                        ScaleProtocolV1.SERIAL_CAS_CONTINUOUS -> posResolvedText(language, Res.string.pos_w17_hw_scale_cas_en, Res.string.pos_w17_hw_scale_cas_ar)
+                                        ScaleProtocolV1.SERIAL_TOLEDO_SICS -> posResolvedText(language, Res.string.pos_w17_hw_scale_toledo_en, Res.string.pos_w17_hw_scale_toledo_ar)
                                     }
                                     PosChip(
                                         selected = draft.scaleProtocol == proto,
@@ -983,6 +997,7 @@ internal fun LocalPeripheralsSettingsSection(
                                         onValueChange = { draft = draft.copy(scaleSerialDevice = it.take(160)) },
                                         enabled = !busyAction,
                                         label = { Text(posText(Res.string.pos_platform_scale_serial_device_path_en, Res.string.pos_platform_scale_serial_device_path_ar)) },
+                                        supportingText = { Text(posText(Res.string.pos_w17_hw_path_helper_serial_en, Res.string.pos_w17_hw_path_helper_serial_ar)) },
                                         singleLine = true,
                                         textStyle = ltrTextStyle,
                                         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
@@ -1024,14 +1039,12 @@ internal fun LocalPeripheralsSettingsSection(
                             modifier = Modifier.testTag(PosTestTags.PERIPHERALS_SAVE_BUTTON),
                         )
                         if (draft.scaleEnabled && draft.scaleProtocol in PERIPHERAL_SERIAL_SCALE_PROTOCOLS) {
-                            OutlinedButton(
+                            PosSecondaryButton(
+                                text = posText(Res.string.pos_w17_hw_test_scale_btn_en, Res.string.pos_w17_hw_test_scale_btn_ar),
                                 onClick = ::runTestLiveScale,
                                 enabled = !busyAction,
-                                shape = RoundedCornerShape(10.dp),
-                                modifier = Modifier.touchTarget(),
-                            ) {
-                                Text(posText(Res.string.pos_platform_read_live_scale_weight_en, Res.string.pos_platform_read_live_scale_weight_ar))
-                            }
+                                glyph = Glyph.REFRESH,
+                            )
                         }
                     }
                 }
@@ -1085,14 +1098,13 @@ internal fun LocalPeripheralsSettingsSection(
                         }
                     },
             )
-            OutlinedButton(
+            PosSecondaryButton(
+                text = posText(Res.string.pos_w17_hw_decode_test_btn_en, Res.string.pos_w17_hw_decode_test_btn_ar),
                 onClick = { runScanTest() },
                 enabled = scanTestInput.isNotEmpty(),
-                shape = RoundedCornerShape(10.dp),
-                modifier = Modifier.touchTarget(),
-            ) {
-                Text(posText(Res.string.pos_platform_decode_scan_input_en, Res.string.pos_platform_decode_scan_input_ar))
-            }
+                glyph = Glyph.SEARCH,
+                modifier = Modifier.testTag("peripherals-decode-test-button"),
+            )
             scanTestFeedback?.let { feedback ->
                 Notice(
                     feedback,

@@ -887,6 +887,52 @@ public class LocalMasterClientRpcBridgeV1 private constructor(
         } finally { owned.destroy() }
     }
 
+    public suspend fun pullBatch(credentials: LocalGatewayCredentials, items: List<LocalMasterChangesPullItemV1>,
+        requestingActorId: DomainId): LocalMasterChangesPullBatchReplyV1 {
+        requireConnection(credentials)
+        require(profile == LocalMasterRpcWorkflowProfile.LAN_BUSINESS) { "Changes batch profile differs" }
+        val owned = LocalMasterRpcChangesPullBatchRequestV1.capture(credentials, items)
+        try {
+            return invoke(LocalMasterChangesBatchRpcProtocolV1.PULL, owned, accept = { true },
+                recaptureRead = { LocalMasterRpcChangesPullBatchRequestV1.capture(it, owned.items) }) { delivered ->
+                when (delivered) {
+                    is RpcReply.Success -> {
+                        requireResponseBinding(delivered.value.requestingActorId == requestingActorId)
+                        when (val value = delivered.value.value) {
+                            is LocalMasterRpcChangesPullBatchValueV1.Results -> {
+                                requireResponseBinding(value.items.size == owned.items.size)
+                                val replies = value.items.mapIndexed { index, item ->
+                                    val expected = owned.items[index].cursor
+                                    when (item) {
+                                        is LocalMasterRpcChangesValueV1.Unchanged -> {
+                                            requireChangesCursor(item.cursor, requestingActorId)
+                                            requireResponseBinding(item.cursor == expected)
+                                            LocalMasterChangesReplyV1.Unchanged(item.cursor.copy(), item.observedAt)
+                                        }
+                                        is LocalMasterRpcChangesValueV1.Snapshot -> {
+                                            requireChangesCursor(item.cursor, requestingActorId)
+                                            requireResponseBinding(item.cursor.branchRevision == item.branchRevision)
+                                            LocalMasterProjectionCacheV1.rehydrate(
+                                                item.payload, item.branchRevision, item.observedAt, item.cursor,
+                                            )
+                                        }
+                                        is LocalMasterRpcChangesValueV1.Unavailable -> {
+                                            requireResponseBinding(false)
+                                            LocalMasterChangesReplyV1.Unavailable(item.reason)
+                                        }
+                                    }
+                                }
+                                LocalMasterChangesPullBatchReplyV1.Results(replies)
+                            }
+                            is LocalMasterRpcChangesPullBatchValueV1.Unavailable -> LocalMasterChangesPullBatchReplyV1.Unavailable(value.reason)
+                        }
+                    }
+                    is RpcReply.ApplicationError -> LocalMasterChangesPullBatchReplyV1.Unavailable(delivered.error)
+                }
+            }.also { requireCurrentCaller() }
+        } finally { owned.destroy() }
+    }
+
     public suspend fun execute(
         credentials: LocalGatewayCredentials,
         request: MutationRequest,

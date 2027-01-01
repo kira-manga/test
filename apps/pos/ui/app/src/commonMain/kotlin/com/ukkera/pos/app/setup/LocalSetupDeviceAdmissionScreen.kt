@@ -3,6 +3,7 @@ package com.ukkera.pos.app.setup
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -17,10 +18,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -45,21 +44,23 @@ import com.ukkera.pos.app.ui.BilingualRtlFormatting
 import com.ukkera.pos.app.ui.CanvasBg
 import com.ukkera.pos.app.ui.CardHeading
 import com.ukkera.pos.app.ui.ExpandableDetailsSection
+import com.ukkera.pos.app.ui.Glyph
 import com.ukkera.pos.app.ui.LocalAppLanguage
 import com.ukkera.pos.app.ui.Mint
 import com.ukkera.pos.app.ui.Notice
 import com.ukkera.pos.app.ui.OnMint
 import com.ukkera.pos.app.ui.PosCard
+import com.ukkera.pos.app.ui.PosEmptyState
 import com.ukkera.pos.app.ui.PosPrimaryButton
 import com.ukkera.pos.app.ui.PosSecondaryButton
 import com.ukkera.pos.app.ui.PosTheme
+import com.ukkera.pos.app.ui.PosWizardStepper
 import com.ukkera.pos.app.ui.PrimaryEmerald
 import com.ukkera.pos.app.ui.ReviewField
 import com.ukkera.pos.app.ui.ScopeDetails
 import com.ukkera.pos.app.ui.SectionHeading
 import com.ukkera.pos.app.ui.StatusPill
 import com.ukkera.pos.app.ui.SurfaceWhite
-import com.ukkera.pos.app.ui.touchTarget
 import com.ukkera.pos.security.BranchScope
 import com.ukkera.pos.security.LocalDeviceAdmission
 import com.ukkera.pos.security.LocalDevicePairingPhase
@@ -120,14 +121,38 @@ internal fun LocalSetupDeviceAdmissionScreen(controller: LocalSetupController, v
                     }
                 }
                 item(key = "admission-header") {
+                    val wizardStep = when (selected?.stage) {
+                        null -> 0
+                        LocalSetupDeviceAdmissionStage.HEAD_REVIEW,
+                        LocalSetupDeviceAdmissionStage.TARGET_NOT_READY,
+                        LocalSetupDeviceAdmissionStage.ORIGINAL_UNAVAILABLE,
+                        -> 1
+                        LocalSetupDeviceAdmissionStage.APPROVED,
+                        LocalSetupDeviceAdmissionStage.APPROVAL_UNRESOLVED,
+                        LocalSetupDeviceAdmissionStage.ADMISSION_UNRESOLVED,
+                        -> 2
+                        LocalSetupDeviceAdmissionStage.APPLIED,
+                        LocalSetupDeviceAdmissionStage.KNOWN_NO_EFFECT,
+                        -> 3
+                    }
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         LocalSetupCompositionNotice(controller)
+                        PosWizardStepper(
+                            steps = listOf(
+                                posText(Res.string.pos_w17_stp_step_select_en, Res.string.pos_w17_stp_step_select_ar),
+                                posText(Res.string.pos_w17_stp_step_review_en, Res.string.pos_w17_stp_step_review_ar),
+                                posText(Res.string.pos_w17_stp_step_approve_en, Res.string.pos_w17_stp_step_approve_ar),
+                                posText(Res.string.pos_w17_stp_step_finish_en, Res.string.pos_w17_stp_step_finish_ar),
+                            ),
+                            currentStepIndex = wizardStep,
+                        )
                         SectionHeading(
                             posText(Res.string.pos_setup_approve_admit_device_en, Res.string.pos_setup_approve_admit_device_ar),
                             posText(Res.string.pos_setup_review_the_pairing_request_approve_a_en, Res.string.pos_setup_review_the_pairing_request_approve_a_ar),
                         )
                         ExpandableDetailsSection(
-                            title = posText(Res.string.pos_setup_technical_admission_details_en, Res.string.pos_setup_technical_admission_details_ar),
+                            title = posText(Res.string.pos_w17_stp_security_details_en, Res.string.pos_w17_stp_security_details_ar),
+                            subtitle = posText(Res.string.pos_w17_stp_security_details_sub_en, Res.string.pos_w17_stp_security_details_sub_ar),
                             initiallyExpanded = false,
                         ) {
                             Notice(posText(Res.string.pos_setup_select_an_actual_retained_native_ori_en, Res.string.pos_setup_select_an_actual_retained_native_ori_ar))
@@ -137,15 +162,30 @@ internal fun LocalSetupDeviceAdmissionScreen(controller: LocalSetupController, v
                                 ReviewField(posText(Res.string.pos_setup_branch_en, Res.string.pos_setup_branch_ar), native.branchId.value)
                             }
                         }
-                        if (originals.isEmpty()) Notice(posText(Res.string.pos_setup_no_pending_device_pairing_requests_f_en, Res.string.pos_setup_no_pending_device_pairing_requests_f_ar), info = true, screen = "setup.device_admission")
+                        if (originals.isEmpty()) {
+                            PosEmptyState(
+                                glyph = Glyph.DEVICES,
+                                title = posText(Res.string.pos_setup_no_pending_device_pairing_requests_f_en, Res.string.pos_setup_no_pending_device_pairing_requests_f_ar),
+                            )
+                        }
                         blockedId?.let { id ->
                             PosCard {
-                                ReviewField(posText(Res.string.pos_setup_original_requiring_read_only_recover_en, Res.string.pos_setup_original_requiring_read_only_recover_ar), id.value)
                                 Notice(posText(Res.string.pos_setup_resolve_only_this_original_another_s_en, Res.string.pos_setup_resolve_only_this_original_another_s_ar), info = true)
+                                ExpandableDetailsSection(
+                                    title = posText(Res.string.pos_w17_stp_security_details_en, Res.string.pos_w17_stp_security_details_ar),
+                                    initiallyExpanded = false,
+                                ) {
+                                    ReviewField(posText(Res.string.pos_setup_original_requiring_read_only_recover_en, Res.string.pos_setup_original_requiring_read_only_recover_ar), id.value)
+                                }
                             }
                         }
-                        OutlinedButton(onClick = controller::openDeviceAdmissions, enabled = enabled,
-                            shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth().touchTarget()) { Text(posText(Res.string.pos_setup_read_retained_originals_again_en, Res.string.pos_setup_read_retained_originals_again_ar)) }
+                        PosSecondaryButton(
+                            text = posText(Res.string.pos_setup_read_retained_originals_again_en, Res.string.pos_setup_read_retained_originals_again_ar),
+                            onClick = controller::openDeviceAdmissions,
+                            enabled = enabled,
+                            glyph = Glyph.REFRESH,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
                     }
                 }
                 items(
@@ -169,30 +209,40 @@ internal fun LocalSetupDeviceAdmissionScreen(controller: LocalSetupController, v
                                 info = original.phase == LocalDevicePairingPhase.APPROVED,
                             )
                         }
-                        OutlinedButton(onClick = { controller.inspectDeviceAdmission(original.originalActionId) },
+                        PosPrimaryButton(
+                            text = posText(Res.string.pos_setup_inspect_only_this_original_en, Res.string.pos_setup_inspect_only_this_original_ar),
+                            onClick = { controller.inspectDeviceAdmission(original.originalActionId) },
                             enabled = enabled && (blockedId == null || blockedId == original.originalActionId),
-                            shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.fillMaxWidth().touchTarget()) { Text(posText(Res.string.pos_setup_inspect_only_this_original_en, Res.string.pos_setup_inspect_only_this_original_ar)) }
+                            glyph = Glyph.CHEVRON_RIGHT,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
                         if (original.phase == LocalDevicePairingPhase.APPROVED) {
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedButton(onClick = { controller.beginDeviceReadmission(original.deviceId,
-                                    com.ukkera.pos.security.LocalDeviceReadmissionModeV1.REINSTATE_ORIGINAL) },
+                                PosSecondaryButton(
+                                    text = posText(Res.string.pos_setup_review_reinstating_this_device_en, Res.string.pos_setup_review_reinstating_this_device_ar),
+                                    onClick = {
+                                        controller.beginDeviceReadmission(
+                                            original.deviceId,
+                                            com.ukkera.pos.security.LocalDeviceReadmissionModeV1.REINSTATE_ORIGINAL,
+                                        )
+                                    },
                                     enabled = enabled && blockedId == null,
-                                    shape = RoundedCornerShape(10.dp),
-                                    modifier = Modifier.touchTarget()) {
-                                    Text(posText(Res.string.pos_setup_review_reinstating_this_device_en, Res.string.pos_setup_review_reinstating_this_device_ar))
-                                }
-                                OutlinedButton(onClick = { controller.beginDeviceReadmission(original.deviceId,
-                                    com.ukkera.pos.security.LocalDeviceReadmissionModeV1.REPLACE_ORIGINAL) },
+                                )
+                                PosSecondaryButton(
+                                    text = posText(Res.string.pos_setup_review_an_explicit_replacement_en, Res.string.pos_setup_review_an_explicit_replacement_ar),
+                                    onClick = {
+                                        controller.beginDeviceReadmission(
+                                            original.deviceId,
+                                            com.ukkera.pos.security.LocalDeviceReadmissionModeV1.REPLACE_ORIGINAL,
+                                        )
+                                    },
                                     enabled = enabled && blockedId == null,
-                                    shape = RoundedCornerShape(10.dp),
-                                    modifier = Modifier.touchTarget()) {
-                                    Text(posText(Res.string.pos_setup_review_an_explicit_replacement_en, Res.string.pos_setup_review_an_explicit_replacement_ar))
-                                }
+                                )
                             }
                         }
                         ExpandableDetailsSection(
-                            title = posText(Res.string.pos_setup_technical_admission_details_en, Res.string.pos_setup_technical_admission_details_ar),
+                            title = posText(Res.string.pos_w17_stp_security_details_en, Res.string.pos_w17_stp_security_details_ar),
+                            subtitle = posText(Res.string.pos_w17_stp_security_details_sub_en, Res.string.pos_w17_stp_security_details_sub_ar),
                             initiallyExpanded = false,
                         ) {
                             ReviewField(posText(Res.string.pos_setup_original_action_en, Res.string.pos_setup_original_action_ar), original.originalActionId.value)
@@ -317,11 +367,16 @@ internal fun LocalSetupDeviceAdmissionScreen(controller: LocalSetupController, v
                                 }
                                 else -> Unit
                             }
-                            OutlinedButton(onClick = { controller.lookupDeviceAdmission(selected.reviewId) }, enabled = enabled,
-                                shape = RoundedCornerShape(10.dp),
-                                modifier = Modifier.fillMaxWidth().touchTarget()) { Text(posText(Res.string.pos_setup_read_look_up_only_this_original_en, Res.string.pos_setup_read_look_up_only_this_original_ar)) }
+                            PosSecondaryButton(
+                                text = posText(Res.string.pos_setup_read_look_up_only_this_original_en, Res.string.pos_setup_read_look_up_only_this_original_ar),
+                                onClick = { controller.lookupDeviceAdmission(selected.reviewId) },
+                                enabled = enabled,
+                                glyph = Glyph.REFRESH,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
                             ExpandableDetailsSection(
-                                title = posText(Res.string.pos_setup_technical_admission_details_en, Res.string.pos_setup_technical_admission_details_ar),
+                                title = posText(Res.string.pos_w17_stp_security_details_en, Res.string.pos_w17_stp_security_details_ar),
+                                subtitle = posText(Res.string.pos_w17_stp_security_details_sub_en, Res.string.pos_w17_stp_security_details_sub_ar),
                                 initiallyExpanded = false,
                             ) {
                                 ReviewField(posText(Res.string.pos_setup_original_action_en, Res.string.pos_setup_original_action_ar), selected.originalActionId.value)
@@ -380,8 +435,13 @@ internal fun LocalSetupDeviceAdmissionScreen(controller: LocalSetupController, v
                     }
                 }
                 item {
-                    OutlinedButton(onClick = controller::closeDeviceAdmissions, enabled = enabled && canReturn,
-                        shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth().touchTarget()) { Text(posText(Res.string.pos_setup_retain_original_history_and_return_t_en, Res.string.pos_setup_retain_original_history_and_return_t_ar)) }
+                    PosSecondaryButton(
+                        text = posText(Res.string.pos_setup_retain_original_history_and_return_t_en, Res.string.pos_setup_retain_original_history_and_return_t_ar),
+                        onClick = controller::closeDeviceAdmissions,
+                        enabled = enabled && canReturn,
+                        glyph = Glyph.BACK,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                     if (!canReturn) Notice(posText(Res.string.pos_setup_uncertain_work_stays_on_its_original_en, Res.string.pos_setup_uncertain_work_stays_on_its_original_ar), info = true)
                 }
             }
@@ -434,13 +494,17 @@ private fun DeviceAdmissionHeadApproval(
     SetupSecret(secret, { secret = it; consent = false }, posText(Res.string.pos_admin_company_head_password_en, Res.string.pos_admin_company_head_password_ar), enabled, error = passwordError(secret))
     Consent(posText(Res.string.pos_setup_approve_this_device_for_the_selected_en, Res.string.pos_setup_approve_this_device_for_the_selected_ar),
         consent, enabled) { consent = it }
-    Button(onClick = {
-        val head = secret.toCharArray()
-        try { secret = ""; consent = false; approve(review.reviewId, head) }
-        finally { head.fill('\u0000') }
-    }, enabled = enabled && consent && secret.length in 12..256, modifier = Modifier.fillMaxWidth().touchTarget()) {
-        Text(posText(Res.string.pos_setup_approve_this_exact_original_only_en, Res.string.pos_setup_approve_this_exact_original_only_ar))
-    }
+    PosPrimaryButton(
+        text = posText(Res.string.pos_setup_approve_this_exact_original_only_en, Res.string.pos_setup_approve_this_exact_original_only_ar),
+        onClick = {
+            val head = secret.toCharArray()
+            try { secret = ""; consent = false; approve(review.reviewId, head) }
+            finally { head.fill('\u0000') }
+        },
+        enabled = enabled && consent && secret.length in 12..256,
+        glyph = Glyph.CHECK,
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 @Composable
@@ -448,8 +512,13 @@ private fun DeviceAdmissionConfirmation(review: LocalSetupDeviceAdmissionView, e
     var consent by remember(review.reviewId) { mutableStateOf(false) }
     DisposableEffect(review.reviewId, enabled) { onDispose { consent = false } }
     Consent(posText(Res.string.pos_setup_ask_the_same_original_native_master_en, Res.string.pos_setup_ask_the_same_original_native_master_ar), consent, enabled) { consent = it }
-    Button(onClick = { consent = false; admit(review.reviewId) }, enabled = enabled && consent,
-        modifier = Modifier.fillMaxWidth().touchTarget()) { Text(posText(Res.string.pos_setup_admit_this_approved_original_device_en, Res.string.pos_setup_admit_this_approved_original_device_ar)) }
+    PosPrimaryButton(
+        text = posText(Res.string.pos_setup_admit_this_approved_original_device_en, Res.string.pos_setup_admit_this_approved_original_device_ar),
+        onClick = { consent = false; admit(review.reviewId) },
+        enabled = enabled && consent,
+        glyph = Glyph.CHECK_CIRCLE,
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 @Composable

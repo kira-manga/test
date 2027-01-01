@@ -196,6 +196,12 @@ public class LocalEndpointBranchGateway private constructor(
     private val directoryProfile: LocalMasterRpcWorkflowProfile? = null,
     /** Separately composed remote creation on the same retained original Client, if any. */
     private val remoteCreation: LocalMasterEmployeeCreationClient? = null,
+    /** Live remote creation flow updated on in-place transport recovery for the same pinned Master. */
+    private val remoteCreationFlow: StateFlow<LocalMasterEmployeeCreationClient?>? = null,
+    /** True while the owning paired LAN Client is recovering its socket within the bounded grace window. */
+    private val reconnectingFlow: StateFlow<Boolean>? = null,
+    /** Stable attachment correlation bound to the owning SharedLocalSetupLanClient lifetime. */
+    private val stableRemoteBinding: LocalClientAuthenticationBinding.RemoteOriginalAttachment? = null,
 ) : BranchUiGateway {
     /** Existing roots retain their full endpoint/registry and exact actor intent-journal requirement. */
     public constructor(connections: StateFlow<LocalMasterClientConnection?>, credentials: LocalClientCredentialJournal,
@@ -212,9 +218,76 @@ public class LocalEndpointBranchGateway private constructor(
     private val closed = MutableStateFlow(false)
     private val signingIn = MutableStateFlow(false)
     private val active = MutableStateFlow<EndpointSession?>(null)
+    private val reconnectStartedMark = MutableStateFlow<kotlin.time.TimeMark?>(null)
+    @kotlin.concurrent.Volatile
+    private var rebindingInProgress: Boolean = false
     internal fun activeBranchSession(): BranchUiSession? = active.value?.takeIf { it.isCurrent() }
     internal fun activeCashConfigureSession(): BranchUiSession? = active.value?.takeIf {
         it.isCurrent() && it.hasCashConfigureHint && AppArea.DRAWER in it.display.allowedAreas
+    }
+    private fun currentRemoteCreation(): LocalMasterEmployeeCreationClient? = remoteCreationFlow?.value ?: remoteCreation
+    private fun effectiveCredentialBinding(connection: LocalAuthenticationClientConnection): LocalClientAuthenticationBinding =
+        stableRemoteBinding?.takeIf { connection.credentialBinding is LocalClientAuthenticationBinding.RemoteOriginalAttachment }
+            ?: connection.credentialBinding
+
+    internal fun markTransportReconnecting(reconnecting: Boolean) {
+        if (reconnecting) {
+            if (reconnectStartedMark.value == null) {
+                reconnectStartedMark.value = kotlin.time.TimeSource.Monotonic.markNow()
+            }
+        } else {
+            reconnectStartedMark.value = null
+        }
+    }
+
+    private fun isWithinReconnectGrace(): Boolean {
+        if (closed.value) return false
+        if (rebindingInProgress) return true
+        if (reconnectingFlow?.value != true) return false
+        val started = reconnectStartedMark.value ?: run {
+            val now = kotlin.time.TimeSource.Monotonic.markNow()
+            reconnectStartedMark.compareAndSet(null, now)
+            reconnectStartedMark.value ?: now
+        }
+        return started.elapsedNow().inWholeMilliseconds < transportReconnectGraceMillis
+    }
+
+    /**
+     * Atomically rebinds an active remote session onto a freshly connected transport for the exact
+     * same pinned Master, device identity, and credential/intent journals, then immediately checks
+     * `session.current()` against Master so any revocation or policy update takes effect at once.
+     */
+    internal suspend fun rebindRemoteConnection(
+        newConnection: LocalAuthenticationClientConnection,
+        onPublishLive: () -> Unit,
+        onComplete: () -> Unit,
+    ) {
+        if (closed.value) {
+            onComplete()
+            return
+        }
+        val sessionToVerify: EndpointSession? = credentials.requests.withLock {
+            if (closed.value) {
+                onComplete()
+                return@withLock null
+            }
+            rebindingInProgress = true
+            try {
+                onPublishLive()
+                val session = active.value ?: return@withLock null
+                if (session.lifecycle.value != LocalSessionLifecycle.ACTIVE) return@withLock null
+                if (!session.rebindToLiveConnection(newConnection)) {
+                    session.end(LocalSessionLifecycle.AUTHORITY_UNAVAILABLE)
+                    return@withLock null
+                }
+                session
+            } finally {
+                onComplete()
+                reconnectStartedMark.value = null
+                rebindingInProgress = false
+            }
+        }
+        sessionToVerify?.current()
     }
     // Retain failed original denials after the interactive session pointer is removed.
     // Only a successful negative drain may release a session's attachment.
@@ -239,9 +312,18 @@ public class LocalEndpointBranchGateway private constructor(
 
     init {
         require((composition == Composition.DIRECTORY_ONLY) == (directoryProfile != null))
+        reconnectingFlow?.let { flow ->
+            work.launch {
+                flow.collect { reconnecting ->
+                    markTransportReconnecting(reconnecting)
+                }
+            }
+        }
         work.launch {
             connections.collectLatest { connection ->
-                active.value?.let { if (!it.bindingCurrent()) it.end(LocalSessionLifecycle.AUTHORITY_UNAVAILABLE) }
+                active.value?.let {
+                    if (!isWithinReconnectGrace() && !it.bindingCurrent()) it.end(LocalSessionLifecycle.AUTHORITY_UNAVAILABLE)
+                }
                 val endpoint = when (connection) {
                     is LocalMasterClientConnection -> connection.endpoint
                     is LocalDirectoryClientConnection -> connection.endpoint
@@ -249,7 +331,7 @@ public class LocalEndpointBranchGateway private constructor(
                     else -> null
                 }
                 endpoint?.health?.collect { health ->
-                    if (health != LocalMasterEndpointHealth.ACTIVE)
+                    if (health != LocalMasterEndpointHealth.ACTIVE && !isWithinReconnectGrace())
                         active.value?.takeIf { it.connection === connection }?.end(LocalSessionLifecycle.AUTHORITY_UNAVAILABLE)
                 }
             }
@@ -258,7 +340,9 @@ public class LocalEndpointBranchGateway private constructor(
         // synchronous lifetime expires without a flow emission. UI current polling is separate.
         work.launch { while (true) {
             delay(1_000)
-            active.value?.let { if (!it.bindingCurrent()) it.end(LocalSessionLifecycle.AUTHORITY_UNAVAILABLE) }
+            active.value?.let {
+                if (!isWithinReconnectGrace() && !it.bindingCurrent()) it.end(LocalSessionLifecycle.AUTHORITY_UNAVAILABLE)
+            }
         } }
     }
 
@@ -319,7 +403,7 @@ public class LocalEndpointBranchGateway private constructor(
             if (!explicitMove && (before.attempts.any { it.login == login } || before.sessions.any {
                     it.login == login && it.phase == StoredSessionPhaseV1.REFRESH_PENDING }))
                 return@snapshot rejected(SignInFailure.AUTHENTICATION_UNRESOLVED)
-            val attempt = StoredLoginAttemptV1(DomainId.random(), login, connection.credentialBinding, explicitMove)
+            val attempt = StoredLoginAttemptV1(DomainId.random(), login, effectiveCredentialBinding(connection), explicitMove)
             val pending = before.next(attempts = before.attempts + attempt)
             if (!durable(before, pending)) return@snapshot rejected(SignInFailure.STORAGE_UNCERTAIN)
             if (!connectionCurrent(connection)) return@snapshot rejected(SignInFailure.AUTHENTICATION_UNRESOLVED)
@@ -342,7 +426,7 @@ public class LocalEndpointBranchGateway private constructor(
                     var unclaimed: EndpointSession? = null
                     try {
                         if (!matches(tokens.view, connection, login)) return@snapshot rejected(SignInFailure.AUTHENTICATION_UNRESOLVED)
-                        val row = StoredClientSessionV1.capture(DomainId.random(), connection.credentialBinding, tokens).also { retained = it }
+                        val row = StoredClientSessionV1.capture(DomainId.random(), effectiveCredentialBinding(connection), tokens).also { retained = it }
                         row.validate(credentials.owner)
                         // A successful move fences prior refreshes for the SAME actor. It cannot
                         // prove that an older queued PASSWORD login has reached server capture;
@@ -552,6 +636,13 @@ public class LocalEndpointBranchGateway private constructor(
                 session.lastAcquireBusy.value = false
                 var stage = LocalMasterRpcReadStage.CLIENT_CREDENTIAL_ATTACHMENT
                 try {
+                    if (isWithinReconnectGrace() && active.value === session &&
+                        session.lifecycle.value == LocalSessionLifecycle.ACTIVE &&
+                        (expectedAttachment == null || session.attachmentKey == expectedAttachment)
+                    ) {
+                        session.lastAcquireBusy.value = true
+                        return@withLock null
+                    }
                     if (!session.interactive() || expectedAttachment != null && !session.attachmentCurrent(expectedAttachment)) {
                         reportLocalMasterRpcReadFailure(stage, null)
                         return@withLock null
@@ -560,7 +651,7 @@ public class LocalEndpointBranchGateway private constructor(
                     val checked = snapshot { state ->
                         val row = state.sessions.singleOrNull { it.localId == session.localId }
                         if (row == null || row.identity != session.identity || row.phase != StoredSessionPhaseV1.RETAINED ||
-                            row.binding != session.connection.credentialBinding) {
+                            row.binding != effectiveCredentialBinding(session.connection)) {
                             session.end(LocalSessionLifecycle.REAUTHENTICATION_REQUIRED); return@snapshot null
                         }
                         // Concurrent explicit or silent refresh requests for one attachment/session coalesce.
@@ -609,7 +700,12 @@ public class LocalEndpointBranchGateway private constructor(
                             }
                             LocalSessionViewResult.Unavailable -> {
                                 reportLocalMasterRpcReadFailure(LocalMasterRpcReadStage.CLIENT_CREDENTIAL_UNAVAILABLE, null)
-                                session.end(LocalSessionLifecycle.AUTHORITY_UNAVAILABLE); null
+                                if (isWithinReconnectGrace()) {
+                                    session.lastAcquireBusy.value = true
+                                } else {
+                                    session.end(LocalSessionLifecycle.AUTHORITY_UNAVAILABLE)
+                                }
+                                null
                             }
                         }
                     }
@@ -623,7 +719,12 @@ public class LocalEndpointBranchGateway private constructor(
                 } catch (cancelled: CancellationException) { throw cancelled }
                 catch (failure: Exception) {
                     reportLocalMasterRpcReadFailure(stage, failure)
-                    session.end(LocalSessionLifecycle.AUTHORITY_UNAVAILABLE); null
+                    if (isWithinReconnectGrace()) {
+                        session.lastAcquireBusy.value = true
+                    } else {
+                        session.end(LocalSessionLifecycle.AUTHORITY_UNAVAILABLE)
+                    }
+                    null
                 }
             }
         }
@@ -790,11 +891,18 @@ public class LocalEndpointBranchGateway private constructor(
     }
 
     private fun creationComposed(connection: LocalAuthenticationClientConnection, business: BusinessAttachment?): Boolean =
-        remoteCreation != null && business?.fullConnection == null &&
+        currentRemoteCreation() != null && business?.fullConnection == null &&
             connection.credentialBinding is LocalClientAuthenticationBinding.RemoteOriginalAttachment
 
     public companion object {
         private const val POST_SIGNIN_CUSTODIAN_RECONCILE_TIMEOUT_MILLIS: Long = 6_000L
+
+        /**
+         * Bounded grace window during automatic paired-Client socket recovery before retiring an
+         * active session for authority unavailability (zero offline grants: all RPCs return
+         * `RETRY_LATER` while reconnecting). Mutable internally for unit tests.
+         */
+        internal var transportReconnectGraceMillis: Long = 15_000L
 
         /**
          * Elapsed local client time before proactively rotating an access token whose work lifetime
@@ -843,6 +951,62 @@ public class LocalEndpointBranchGateway private constructor(
         public fun authenticationOnly(connections: StateFlow<LocalAuthenticationOnlyConnection?>,
             credentials: LocalClientCredentialJournal, dispatcher: CoroutineDispatcher = Dispatchers.Default): LocalEndpointBranchGateway =
             LocalEndpointBranchGateway(connections, credentials, null, Composition.AUTHENTICATION_ONLY, dispatcher)
+
+        internal fun remoteBusinessRebindable(
+            connections: StateFlow<LocalAuthenticationClientConnection?>,
+            credentials: LocalClientCredentialJournal,
+            intents: LocalAuthenticatedClientIntentJournalSource,
+            creationFlow: StateFlow<LocalMasterEmployeeCreationClient?>,
+            reconnecting: StateFlow<Boolean>,
+            stableRemoteBinding: LocalClientAuthenticationBinding.RemoteOriginalAttachment,
+            dispatcher: CoroutineDispatcher = Dispatchers.Default,
+        ): LocalEndpointBranchGateway = LocalEndpointBranchGateway(
+            connections = connections,
+            credentials = credentials,
+            intents = intents,
+            composition = Composition.REMOTE_BUSINESS,
+            dispatcher = dispatcher,
+            remoteCreationFlow = creationFlow,
+            reconnectingFlow = reconnecting,
+            stableRemoteBinding = stableRemoteBinding,
+        )
+
+        internal fun directoryWithEmployeeCreationRebindable(
+            connections: StateFlow<LocalAuthenticationClientConnection?>,
+            credentials: LocalClientCredentialJournal,
+            intents: LocalClientIntentJournalSource,
+            profile: LocalMasterRpcWorkflowProfile,
+            creationFlow: StateFlow<LocalMasterEmployeeCreationClient?>,
+            reconnecting: StateFlow<Boolean>,
+            stableRemoteBinding: LocalClientAuthenticationBinding.RemoteOriginalAttachment,
+            dispatcher: CoroutineDispatcher = Dispatchers.Default,
+        ): LocalEndpointBranchGateway = LocalEndpointBranchGateway(
+            connections = connections,
+            credentials = credentials,
+            intents = intents,
+            composition = Composition.DIRECTORY_ONLY,
+            dispatcher = dispatcher,
+            directoryProfile = profile,
+            remoteCreationFlow = creationFlow,
+            reconnectingFlow = reconnecting,
+            stableRemoteBinding = stableRemoteBinding,
+        )
+
+        internal fun authenticationOnlyRebindable(
+            connections: StateFlow<LocalAuthenticationClientConnection?>,
+            credentials: LocalClientCredentialJournal,
+            reconnecting: StateFlow<Boolean>,
+            stableRemoteBinding: LocalClientAuthenticationBinding.RemoteOriginalAttachment,
+            dispatcher: CoroutineDispatcher = Dispatchers.Default,
+        ): LocalEndpointBranchGateway = LocalEndpointBranchGateway(
+            connections = connections,
+            credentials = credentials,
+            intents = null,
+            composition = Composition.AUTHENTICATION_ONLY,
+            dispatcher = dispatcher,
+            reconnectingFlow = reconnecting,
+            stableRemoteBinding = stableRemoteBinding,
+        )
     }
 
     private class ConfirmedViewSnapshot(
@@ -851,13 +1015,13 @@ public class LocalEndpointBranchGateway private constructor(
     )
 
     private inner class EndpointSession(
-        val connection: LocalAuthenticationClientConnection,
+        @kotlin.concurrent.Volatile var connection: LocalAuthenticationClientConnection,
         val localId: DomainId,
         val identity: LocalClientIdentity,
         val login: LocalLoginIdentifier,
         initialPolicy: ActivatedLocalPolicy,
         initialDisplay: SessionDisplayContext,
-        private val business: BusinessAttachment?,
+        @kotlin.concurrent.Volatile private var business: BusinessAttachment?,
         initialView: LocalSessionView,
     ) : BranchUiSession {
         private val confirmedViewState = MutableStateFlow<ConfirmedViewSnapshot?>(
@@ -935,11 +1099,18 @@ public class LocalEndpointBranchGateway private constructor(
             val policy: LocalSessionPresentationPolicy, val display: SessionDisplayContext) {
             val retired = MutableStateFlow(false)
             private val source = LocalWorkflowCredentialSource {
-                acquire(
+                if (isWithinReconnectGrace() && state.value == LocalSessionLifecycle.ACTIVE) {
+                    throw GatewayFailure(LocalServiceProblem.RETRY_LATER)
+                }
+                val checked = acquire(
                     this@EndpointSession,
                     expectedAttachment = key,
                     preferCachedView = reuseConfirmedViewForRemoteBusiness,
-                )?.lease
+                )
+                if (checked == null && lastAcquireBusy.value && state.value == LocalSessionLifecycle.ACTIVE) {
+                    throw GatewayFailure(LocalServiceProblem.RETRY_LATER)
+                }
+                checked?.lease
             }
             val workflows: LocalWorkflowGateway = business?.let { actual ->
                 LocalEndpointWorkflowGateway(actual.endpoint, actual.journal, source, actual.installed,
@@ -950,7 +1121,7 @@ public class LocalEndpointBranchGateway private constructor(
                 if (full.administrationClient == null) UnavailableLocalAdministration
                 else LocalEndpointAdministrationGateway(full, credentials, identity, source,
                     retireOriginalSession = { retireOriginalAttachment(key) })
-            } ?: remoteCreation?.takeIf { business?.fullConnection == null &&
+            } ?: currentRemoteCreation()?.takeIf { business?.fullConnection == null &&
                     connection.credentialBinding is LocalClientAuthenticationBinding.RemoteOriginalAttachment }?.let { creation ->
                 LocalCreationOnlyAdministrationGateway(LocalEndpointEmployeeCreationGateway(
                     LocalEmployeeCreationClientConnection(creation, connection) { connection.isCurrent() },
@@ -1023,6 +1194,53 @@ public class LocalEndpointBranchGateway private constructor(
             val next = LocalRetailPhysicalLifetime()
             physicalAttachment = physicalSession.attach(next)
             physicalEpoch.value = next // May already be denied by end(); never a session grant.
+        }
+
+        /** Called under the credential worker lock after in-place socket recovery to the same pinned Master. */
+        suspend fun rebindToLiveConnection(newConnection: LocalAuthenticationClientConnection): Boolean {
+            if (closed.value || active.value !== this || state.value != LocalSessionLifecycle.ACTIVE ||
+                attachmentOwner.value == null || physicalSession.denied
+            ) return false
+            if (!connectionCurrent(newConnection)) return false
+            if (effectiveCredentialBinding(newConnection) != effectiveCredentialBinding(connection)) return false
+            if (newConnection.identity != connection.identity) return false
+            val currentBusiness = business
+            val reboundBusiness = if (currentBusiness == null) {
+                if (composition == Composition.AUTHENTICATION_ONLY) null else return false
+            } else {
+                val journal = currentBusiness.journal
+                when (composition) {
+                    Composition.DIRECTORY_ONLY -> (newConnection as? LocalDirectoryClientConnection)
+                        ?.takeIf { it.profile == directoryProfile }
+                        ?.let { BusinessAttachment(it.endpoint, it.installed, journal) }
+                        ?: return false
+                    Composition.REMOTE_BUSINESS -> (newConnection as? LocalRemoteBusinessClientConnection)
+                        ?.let {
+                            val physical = it.retailPhysicalBinding?.attach(journal)
+                            if (!connectionCurrent(newConnection)) return false
+                            BusinessAttachment(
+                                it.endpoint,
+                                it.installed,
+                                journal,
+                                remotePhysical = physical,
+                                remotePhysicalInstallation = it.retailPhysicalBinding?.installed,
+                            )
+                        }
+                        ?: return false
+                    else -> return false
+                }
+            }
+            if (!connectionCurrent(newConnection)) return false
+            invalidateLeases()
+            connection = newConnection
+            business = reboundBusiness
+            val previous = publishedAttachment.value
+            val nextDisplay = previous.display.copy(
+                companyName = newConnection.labels.companyName,
+                branchName = newConnection.labels.branchName,
+                branchCurrency = newConnection.labels.branchCurrency,
+            )
+            return replaceAttachment(previous.policyRevision, previous.policy, nextDisplay)
         }
 
         /** Called under the credential worker lock, after protected Current on this live connection. */

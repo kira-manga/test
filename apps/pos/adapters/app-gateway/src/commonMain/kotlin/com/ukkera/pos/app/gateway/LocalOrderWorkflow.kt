@@ -9,6 +9,9 @@ import com.ukkera.pos.catalog.store.LocalTrackingV1
 import com.ukkera.pos.database.MutationRequest
 import com.ukkera.pos.database.ReadReply
 import com.ukkera.pos.sales.store.*
+import com.ukkera.pos.security.Permission
+import com.ukkera.pos.security.PermissionVerb
+import com.ukkera.pos.security.SecurityAction
 import com.ukkera.pos.types.Code
 import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.DomainId
@@ -212,7 +215,24 @@ internal suspend fun orderWorkflow(access: GatewayAccess, query: LocalWorkflowQu
     }
     val forms = if (version != null && access.allow(LocalAction.ORDER_CREATE))
         listOfNotNull(orderSelectionForm(access, version, selectedSku = reference?.id, suppliedCut = cut)) else emptyList()
-    return LocalWorkflowPage(query.workflow, records, forms,
+    val closingCashRecord = if (query.workflow == LocalWorkflow.CHECKOUT && reference == null &&
+        query.cursor == null && query.search.isEmpty() &&
+        access.installed.has(LocalCashReadCodec.QUERY) &&
+        access.hasHint(Permission(SecurityAction.CASH_READ, PermissionVerb.PERFORM), access.view.actorId)
+    ) {
+        val own = LocalCashReadCodec.decode(access.read(LocalCashReadCodec.request(LocalCashQueryV1.OwnCash)).payload)
+        (own as? LocalCashReadResultV1.OwnCash)?.session?.takeIf { it.status == "CLOSING" }?.let { session ->
+            LocalRecord(
+                LocalRecordReference(LocalRecordKind.CASH_SESSION, session.id, session.revision),
+                text("Cash shift closing", "جاري إغلاق الوردية النقدية"),
+                literal("CLOSING"),
+                emptyList(),
+                selectable = false,
+            )
+        }
+    } else null
+    val allRecords = if (closingCashRecord != null) records + closingCashRecord else records
+    return LocalWorkflowPage(query.workflow, allRecords, forms,
         text("Scan an installed SKU barcode, or use order:ORDER_ID to reopen an owned order. This editor currently submits base-unit retail selections; it does not claim kitchen, recipe or variant authoring. ${readCut(cut.reply).english}",
             "امسح باركود صنف مثبت، أو استخدم order:ORDER_ID لفتح طلب تملكه. يرسل هذا المحرر حاليًا أصناف التجزئة بالوحدة الأساسية؛ ولا يدّعي تحرير المطبخ أو الوصفات أو المتغيرات. ${readCut(cut.reply).arabic}"),
         cursor("sell-skus", cut.page.nextAfter))

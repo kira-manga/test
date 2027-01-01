@@ -264,7 +264,27 @@ internal suspend fun prepareCollection(access: GatewayAccess, intent: LocalComma
             if (atomicCounter) {
                 val orderId = input.id(LocalField.ORDER_ID)
                 val expectedOrder = input.revision(LocalField.EXPECTED_ORDER_REVISION)
-                val cut = orderRead(access, LocalOrderQueryV1.Order(orderId))
+                val retainedCut = if (access.installed.has(LocalOrderReadCodecV2.QUERY)) {
+                    access.retainedRead(LocalOrderReadCodecV2.request(LocalOrderQueryV1.Order(orderId)))?.let { reply ->
+                        runCatching {
+                            val result = LocalOrderReadCodecV2.decode(reply.payload)
+                            val item = result.orders.singleOrNull()
+                            if (item != null && item.stockProfile == LocalOrderStockProfileV2.NORMALIZED &&
+                                item.order.orderId == orderId && item.order.ownerId == access.view.actorId &&
+                                item.order.revision == expectedOrder && item.order.collectionId == null &&
+                                item.order.saleId == null && item.order.handoffId == null
+                            ) {
+                                OrderWorkflowCut(
+                                    reply,
+                                    listOf(item.order),
+                                    result.nextAfter,
+                                    mapOf(item.order.orderId to item.stockProfile),
+                                )
+                            } else null
+                        }.getOrNull()
+                    }
+                } else null
+                val cut = retainedCut ?: orderRead(access, LocalOrderQueryV1.Order(orderId))
                 val order = cut.orders.singleOrNull() ?: invalid(LocalField.ORDER_ID)
                 if (cut.stockProfiles[orderId] != LocalOrderStockProfileV2.NORMALIZED) invalid(LocalField.ORDER_ID)
                 if (!hasAtomicCounterCheckoutHints(access, order)) throw GatewayFailure(LocalServiceProblem.DENIED)

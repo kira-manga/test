@@ -66,3 +66,33 @@ public interface LocalMasterChangesBatchClient {
         selections: List<ReadRequest>,
     ): LocalMasterChangesBatchReplyV1
 }
+
+/** One selector + prior cursor pair for [LocalMasterChangesPullBatchClient.pullBatch]. */
+public data class LocalMasterChangesPullItemV1(
+    public val selection: ReadRequest,
+    public val cursor: LocalMasterChangeCursorV1,
+)
+
+/** Every item is evaluated in one single Room read transaction at one authorized writer/time cut. */
+public sealed interface LocalMasterChangesPullBatchReplyV1 {
+    /** Exact request order; each entry is either [LocalMasterChangesReplyV1.Unchanged] or [LocalMasterChangesReplyV1.Snapshot]. */
+    public class Results(replies: List<LocalMasterChangesReplyV1>) : LocalMasterChangesPullBatchReplyV1 {
+        public val replies: List<LocalMasterChangesReplyV1> = replies.toList()
+    }
+
+    public class Unavailable(public val reason: LocalMasterChangesFailureV1) : LocalMasterChangesPullBatchReplyV1
+}
+
+/**
+ * Additive coherent batch pull capability for the fixed LAN_BUSINESS profile only.
+ * Evaluates 1..32 distinct selector+cursor pairs in one Master read transaction, returning
+ * [LocalMasterChangesReplyV1.Unchanged] (zero payload) for unchanged selectors and
+ * [LocalMasterChangesReplyV1.Snapshot] for changed selectors.
+ */
+public interface LocalMasterChangesPullBatchClient {
+    public suspend fun pullBatch(
+        credentials: LocalGatewayCredentials,
+        profile: LocalMasterRpcWorkflowProfile,
+        items: List<LocalMasterChangesPullItemV1>,
+    ): LocalMasterChangesPullBatchReplyV1
+}

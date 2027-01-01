@@ -502,6 +502,11 @@ class AppNavigator(
             return false
         }
         if (!isCurrent(captured)) return false
+        val alreadyMatches = candidate.selectedArea == current.selectedArea &&
+            candidate.stacks.all { stack ->
+                current.stacks[stack.area]?.map { it.route } == stack.routes
+            }
+        if (alreadyMatches) return true
         denyRetailPhysical()
         beforeEntryDeparture(current.activeEntry.id)
         guards.clear()

@@ -121,7 +121,7 @@ public object LocalSalesHandlers {
         tenderPolicies: HistoricalSalesTenderPolicySourceV1 = UnavailableHistoricalSalesTenderPolicySourceV1,
         originalSources: LocalFinancialOriginalSourceServices? = null,
         catalogPublications: CatalogPublicationSummaryPort = UnavailableCatalogPublicationSummaryPort): List<MasterReadHandler> =
-        listOf(LocalCashReadHandler(), LocalCashCloseReadHandler(), LocalCashCountReadHandler(), LocalCashCloseNotesReadHandler(), LocalSafeFloatReadHandler(), LocalOrderReadHandler(), LocalOrderReadHandler.withStockProfile(), LocalManagerOrderReviewReadHandler(), LocalManagerOriginalQuoteReadHandler(), LocalManagerReassignmentReadHandler(), LocalCollectionReadHandler(stock), LocalReturnReadHandler(),
+        listOf(LocalCashReadHandler(), LocalCashCloseReadHandler(), LocalCashCloseListReadHandler(), LocalCashCountReadHandler(), LocalCashCloseNotesReadHandler(), LocalSafeFloatReadHandler(), LocalOrderReadHandler(), LocalOrderReadHandler.withStockProfile(), LocalManagerOrderReviewReadHandler(), LocalManagerOriginalQuoteReadHandler(), LocalManagerReassignmentReadHandler(), LocalCollectionReadHandler(stock), LocalReturnReadHandler(),
             LocalHistoricalFinancialReadHandler(), LocalCollectionStockReadHandler(stock), LocalReturnStockReadHandler(stock), LocalReturnCaseReadHandler(),
             LocalRetailCustomerReceiptReadHandler(), LocalBranchReportReadHandler(stock, foodRecipes), LocalBranchReportExportReadHandler(),
             LocalPaymentCorrectionReadHandler(stock, tenderPolicies), LocalDepositReadHandler(), LocalTipReadHandler(),
@@ -166,7 +166,7 @@ public class LocalSalesService(private val endpoint: LocalMasterEndpoint) {
     public suspend fun lookup(credentials: LocalGatewayCredentials, originalIdentity: OperationIdentity): LookupReply =
         endpoint.lookup(credentials, originalIdentity)
     public suspend fun read(credentials: LocalGatewayCredentials, request: ReadRequest): ReadReply {
-        require(request.query in setOf(LocalCashReadCodec.QUERY, LocalCashCloseReadCodec.QUERY, LocalCashCountReadCodec.QUERY, LocalCashCloseNoteCodec.QUERY, LocalSafeFloatCodec.QUERY, LocalOrderReadCodec.QUERY, LocalOrderReadCodecV2.QUERY, LocalManagerOrderReviewCodec.QUERY, LocalManagerOriginalQuoteCodec.QUERY, LocalManagerReassignmentCodec.QUERY,
+        require(request.query in setOf(LocalCashReadCodec.QUERY, LocalCashCloseReadCodec.QUERY, LocalCashCloseListReadCodec.QUERY, LocalCashCountReadCodec.QUERY, LocalCashCloseNoteCodec.QUERY, LocalSafeFloatCodec.QUERY, LocalOrderReadCodec.QUERY, LocalOrderReadCodecV2.QUERY, LocalManagerOrderReviewCodec.QUERY, LocalManagerOriginalQuoteCodec.QUERY, LocalManagerReassignmentCodec.QUERY,
             LocalCollectionReadCodec.QUERY, LocalReturnReadCodec.QUERY, LocalFinancialReadCodecV2.QUERY,
             LocalCollectionStockReadCodecV2.QUERY, LocalReturnStockProfileV1.QUERY, LocalReturnCaseReadCodecV1.QUERY, LocalRetailCustomerReceiptReadCodec.QUERY,
             LocalBranchReportReadCodec.QUERY, LocalBranchReportExportCodecV1.QUERY,

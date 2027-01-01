@@ -8,11 +8,9 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -160,7 +158,7 @@ internal fun LazyListScope.localFoodFloorContent(body: LocalFoodUiBody,
                         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             tableRows.forEach { rowTables ->
                                 Row(
-                                    Modifier.fillMaxWidth().height(IntrinsicSize.Max),
+                                    Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 ) {
                                     rowTables.forEach { table ->
@@ -175,13 +173,13 @@ internal fun LazyListScope.localFoodFloorContent(body: LocalFoodUiBody,
                                             Surface(
                                                 onClick = { onSelectFood(LocalFoodUiQuery.TableDefinition(table.id, assignment)) },
                                                 enabled = tileEnabled,
-                                                modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 132.dp),
+                                                modifier = Modifier.weight(1f).heightIn(min = 132.dp),
                                                 color = SurfaceWhite,
                                                 shape = RoundedCornerShape(16.dp),
                                                 border = BorderStroke(1.dp, if (table.active) Outline else AmberBorder),
                                                 shadowElevation = if (tileEnabled) 1.dp else 0.dp,
                                             ) {
-                                                Column(Modifier.fillMaxSize()) {
+                                                Column(Modifier.fillMaxWidth()) {
                                                     Box(
                                                         Modifier
                                                             .fillMaxWidth()
@@ -189,7 +187,7 @@ internal fun LazyListScope.localFoodFloorContent(body: LocalFoodUiBody,
                                                             .background(if (table.active) PrimaryEmerald else AmberText),
                                                     )
                                                     Column(
-                                                        Modifier.fillMaxSize().padding(14.dp),
+                                                        Modifier.fillMaxWidth().padding(14.dp),
                                                         verticalArrangement = Arrangement.spacedBy(10.dp),
                                                     ) {
                                                         Row(
@@ -212,7 +210,6 @@ internal fun LazyListScope.localFoodFloorContent(body: LocalFoodUiBody,
                                                             text = language.text(if (table.active) posLocalText(Res.string.pos_food_active_en, Res.string.pos_food_active_ar) else posLocalText(Res.string.pos_food_disabled_en, Res.string.pos_food_disabled_ar)),
                                                             caution = !table.active,
                                                         )
-                                                        Spacer(Modifier.weight(1f))
                                                         Text(
                                                             actionLabel,
                                                             style = MaterialTheme.typography.labelSmall,

@@ -294,13 +294,16 @@ public fun buildEmployeeAccountProvisioning(
 ): LocalAccountProvisioning {
     val safeActions = actions.filterNot { it in NON_LOCAL_HUMAN_ACTIONS }
     val grants = safeActions.flatMap { action ->
-        val limits = when (action.requiredLimits) {
-            RequiredLimits.NONE -> PermissionLimits()
-            RequiredLimits.AMOUNT -> PermissionLimits(noMonetaryCeiling = NoMonetaryCeiling(currency))
-            RequiredLimits.AMOUNT_AND_PERCENTAGE -> PermissionLimits(
+        val limits = when {
+            action.requiredLimits == RequiredLimits.AMOUNT_AND_PERCENTAGE -> PermissionLimits(
                 maximumPercentageBasisPoints = 10_000,
                 noMonetaryCeiling = NoMonetaryCeiling(currency),
             )
+            // CASH_CLOSE handlers (recordClosingCount / submitCountedClose / submitClose)
+            // evaluate LimitUse.Monetary(counted) even though CASH_CLOSE.requiredLimits == NONE.
+            action.requiredLimits == RequiredLimits.AMOUNT || action == SecurityAction.CASH_CLOSE ->
+                PermissionLimits(noMonetaryCeiling = NoMonetaryCeiling(currency))
+            else -> PermissionLimits()
         }
         val ceiling = if (enableDelegation) limits else null
         verbsForAction(action, includeApproveAndRequest = enableSelfApproval).map { verb ->

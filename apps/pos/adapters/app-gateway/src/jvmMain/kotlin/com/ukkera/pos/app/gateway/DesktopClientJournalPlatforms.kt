@@ -56,6 +56,7 @@ internal class WindowsJournalPlatformFacts(private val expected: SelfOwnedWindow
         try { MessageDigest.getInstance("SHA-256").digest(bytes).useWiped(::encodeHex) } finally { bytes.fill(0) }
     }
     override val volumeId: String = WindowsDesktopFiles.volumeUuid(parent)
+    override val expectedOwner: String get() = WindowsDesktopFiles.currentUserSid(expected)
     override fun requireCurrent() { WindowsDesktopFiles.currentUserSid(expected) }
 }
 

@@ -19,7 +19,8 @@ import com.ukkera.pos.types.*
 public class LocalCollectionStockHandler(private val stock: LocalStockRepository,
     private val authority: LocalStockAuthorityReader, private val quotes: TransactionSalesStockQuoteSource,
     private val tenderPolicies: HistoricalSalesTenderPolicySourceV1 = UnavailableHistoricalSalesTenderPolicySourceV1) :
-    MasterStreamingCommandHandler, LocalMasterRpcRetainedResultAccessProvider, LocalMasterRpcRetainedOriginalAccessProvider {
+    MasterStreamingCommandHandler, LocalMasterRpcRetainedResultAccessProvider, LocalMasterRpcRetainedOriginalAccessProvider,
+    LocalMasterRpcCommittedExecuteDisclosureProvider {
     override val key: CommandKey = StockStreamingCommandsV2.COLLECTION
     override val writableKinds: Set<String> = StockRelationalKindsV2.all - StockRelationalKindsV2.ACTIVATION + setOf(
         LocalSalesStoreProfile.ORDER_KIND, LocalSalesStoreProfile.ORDER_CONTEXT_KIND, LocalSalesStoreProfile.PRICE_SOURCES_KIND,
@@ -71,6 +72,44 @@ public class LocalCollectionStockHandler(private val stock: LocalStockRepository
             semanticDigest(context.scope, context.originalActorId, key, normalized) == context.semanticDigest)
         val selection = checkNotNull(LocalCollectionStockCodecV2.decode(normalized).retailOrderRpcSelection())
         return listOf(retailOrderRpcResultRequirement(selection, context))
+    }
+    override fun committedExecuteDisclosureRequirements(
+        profile: LocalMasterRpcWorkflowProfile,
+        normalized: StoredBytes,
+        committed: Boolean,
+        context: CommandContext,
+    ): List<AuthorizationRequirement>? {
+        if (profile != LocalMasterRpcWorkflowProfile.LAN_BUSINESS || context.key != key ||
+            !supportsRpcWorkflow(profile, normalized) ||
+            LocalCollectionStockCodecV2.normalize(normalized) != normalized ||
+            semanticDigest(context.scope, context.originalActorId, key, normalized) != context.semanticDigest
+        ) return null
+        val request = LocalCollectionStockCodecV2.decode(normalized)
+        if (!request.isLanBusinessCollectionRequest()) return null
+        if (!committed) {
+            return listOf(
+                salesAuthorizationRequirement(
+                    SecurityAction.ORDER_READ, context.scope, context.originalActorId, Revision(0),
+                    context.operationId, context.semanticDigest, "collection.refusal.read", context.originalActorId,
+                ),
+            )
+        }
+        return when (request) {
+            is LocalCollectionStockRequestV2.CreateOrder -> listOf(
+                salesAuthorizationRequirement(
+                    SecurityAction.ORDER_READ, context.scope, request.orderId, Revision(0),
+                    context.operationId, context.semanticDigest, "collection.result.read", context.originalActorId,
+                ),
+            )
+            // Begin, Finalize and AtomicCounterCheckout already authorized their exact
+            // owner-private COLLECTION_BEGIN/COLLECTION_FINALIZE(_ZERO) + payable requirement
+            // in prepare() against the same in-transaction policy snapshot; recovery grant is
+            // separately verified by verifyLanBusinessExecuteDisclosureInTransaction.
+            is LocalCollectionStockRequestV2.Begin,
+            is LocalCollectionStockRequestV2.Finalize,
+            is LocalCollectionStockRequestV2.AtomicCounterCheckout -> emptyList()
+            else -> null
+        }
     }
     override suspend fun prepare(normalized: StoredBytes, view: CommandReadView, context: CommandContext): PreparedStreamingMutation {
         check(context.scope == view.scope && context.key == key && semanticDigest(view.scope, context.originalActorId, key, normalized) == context.semanticDigest)

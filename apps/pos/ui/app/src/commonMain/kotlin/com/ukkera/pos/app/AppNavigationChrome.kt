@@ -54,6 +54,7 @@ import com.ukkera.pos.app.navigation.NavigationToken
 import com.ukkera.pos.app.navigation.RouteRegistry
 import com.ukkera.pos.app.navigation.SecurityRoot
 import com.ukkera.pos.app.resources.*
+import com.ukkera.pos.app.training.TrainingAnchorIds
 import com.ukkera.pos.app.ui.*
 import com.ukkera.pos.security.LocalSetupCompositionMode
 
@@ -118,6 +119,7 @@ internal fun Header(
     pendingState: GlobalPendingState = GlobalPendingState(),
     onOpenPendingDrawer: (() -> Unit)? = null,
     onOpenStationHardware: (() -> Unit)? = null,
+    onOpenTrainingHub: (() -> Unit)? = null,
     onBack: () -> Unit,
 ) {
     val branchLabel = if (presentation.training) {
@@ -172,19 +174,38 @@ internal fun Header(
         } else null,
         actions = {
             if (showBranchActions && pendingState.hasPending && onOpenPendingDrawer != null) {
-                GlobalPendingBadgeButton(
-                    count = pendingState.totalCount,
-                    hasUnresolved = pendingState.unresolvedCount > 0,
-                    onClick = onOpenPendingDrawer,
-                )
+                Box(modifier = Modifier.spotlightAnchor(TrainingAnchorIds.SHELL_TOP_PENDING)) {
+                    GlobalPendingBadgeButton(
+                        count = pendingState.totalCount,
+                        hasUnresolved = pendingState.unresolvedCount > 0,
+                        onClick = onOpenPendingDrawer,
+                    )
+                }
             }
             val languageLabel = copy(Copy.LANGUAGE)
             PosTopBarPillButton(
                 text = copy(if (presentation.language == AppLanguage.ARABIC) Copy.ENGLISH else Copy.ARABIC),
                 onClick = { runtime.changeLanguage(presentation.language.toggle()) },
                 contentDescriptionText = languageLabel,
-                modifier = Modifier.testTag("header-language"),
+                modifier = Modifier
+                    .testTag("header-language")
+                    .spotlightAnchor(TrainingAnchorIds.SHELL_TOP_LANGUAGE),
             )
+            if (onOpenTrainingHub != null) {
+                PosTopBarIconButton(
+                    glyph = Glyph.HELP,
+                    contentDescription = posResolvedText(
+                        presentation.language,
+                        Res.string.pos_w17_shell_help_button_cd_en,
+                        Res.string.pos_w17_shell_help_button_cd_ar,
+                    ),
+                    onClick = onOpenTrainingHub,
+                    emphasized = trainingSurface,
+                    modifier = Modifier
+                        .testTag(PosTestTags.TOP_BAR_TRAINING_HELP_BUTTON)
+                        .spotlightAnchor(TrainingAnchorIds.SHELL_TOP_TRAINING),
+                )
+            }
             if (showBranchActions) {
                 if (hasSideNav && onOpenStationHardware != null) {
                     val hardwareLabel = posResolvedText(
@@ -215,7 +236,9 @@ internal fun Header(
                         glyph = Glyph.LOCK,
                         contentDescription = copy(Copy.LOCK_WORKSPACE),
                         onClick = { runtime.lock(token) },
-                        modifier = Modifier.testTag("header-lock"),
+                        modifier = Modifier
+                            .testTag("header-lock")
+                            .spotlightAnchor(TrainingAnchorIds.SHELL_TOP_LOCK),
                     )
                 }
             }
@@ -323,6 +346,7 @@ internal fun Sidebar(
                     )
                     areas.forEach { area ->
                         val isSelected = isChromeAreaSelected(state, area)
+                        val navAnchor = TrainingAnchorIds.navAnchorForArea(area)
                         Surface(
                             onClick = { runtime.selectPrimaryArea(area, token) },
                             color = if (isSelected) sb.activeBg else Color.Transparent,
@@ -332,6 +356,7 @@ internal fun Sidebar(
                                 .touchTarget()
                                 .visibleKeyboardFocus()
                                 .testTag("nav-sidebar-${area.name}")
+                                .let { mod -> if (navAnchor != null) mod.spotlightAnchor(navAnchor) else mod }
                                 .semantics {
                                     role = Role.Button
                                     selected = isSelected
@@ -429,7 +454,10 @@ private fun SideNavLock(
     if (trainingSurface || state.root != SecurityRoot.BRANCH_WORKSPACE) return
     IconButton(
         onClick = { runtime.lock(token) },
-        modifier = Modifier.touchTarget().testTag("header-lock"),
+        modifier = Modifier
+            .touchTarget()
+            .testTag("header-lock")
+            .spotlightAnchor(TrainingAnchorIds.SHELL_TOP_LOCK),
     ) {
         PosIcon(Glyph.LOCK, copy(Copy.LOCK_WORKSPACE), tint = LocalUkkeraTokens.current.sidebar.text)
     }
@@ -479,6 +507,7 @@ internal fun NavigationRailBar(
                         AppArea.COMPANY_SETTINGS -> posResolvedText(language, Res.string.pos_setup_company_en, Res.string.pos_setup_company_ar)
                         else -> areaTitle(area)
                     }
+                    val navAnchor = TrainingAnchorIds.navAnchorForArea(area)
                     Surface(
                         onClick = { runtime.selectPrimaryArea(area, token) },
                         color = if (isSelected) sb.activeBg else Color.Transparent,
@@ -487,6 +516,7 @@ internal fun NavigationRailBar(
                             .fillMaxWidth()
                             .touchTarget()
                             .testTag("nav-rail-${area.name}")
+                            .let { mod -> if (navAnchor != null) mod.spotlightAnchor(navAnchor) else mod }
                             .semantics { selected = isSelected },
                     ) {
                         Column(
@@ -560,12 +590,15 @@ internal fun CompactBottomBar(
                         AppArea.PURCHASING -> posResolvedText(language, Res.string.pos_platform_buying_en, Res.string.pos_platform_buying_ar)
                         else -> areaTitle(area)
                     }
+                    val navAnchor = TrainingAnchorIds.navAnchorForArea(area)
                     BottomNavItem(
                         label = compactLabel,
                         glyph = areaGlyph(area),
                         selected = isSelected,
                         tag = "nav-bottom-${area.name}",
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .let { mod -> if (navAnchor != null) mod.spotlightAnchor(navAnchor) else mod },
                         onClick = { onSelect(area) },
                     )
                 }
@@ -639,6 +672,7 @@ internal fun CompactMoreWorkspacesDialog(
     onOpenStationHardware: (() -> Unit)? = null,
     pendingState: GlobalPendingState = GlobalPendingState(),
     onOpenPendingDrawer: (() -> Unit)? = null,
+    onOpenTrainingHub: (() -> Unit)? = null,
 ) {
     val visibleAreas = remember(state.stacks.keys.toList()) { visibleChromeAreas(state.stacks.keys) }
     val (_, overflow) = remember(visibleAreas) { partitionCompactAreas(visibleAreas) }
@@ -709,6 +743,31 @@ internal fun CompactMoreWorkspacesDialog(
                                 PosIcon(Glyph.CHEVRON_RIGHT, tint = Muted, modifier = Modifier.size(18.dp))
                             }
                         }
+                    }
+                }
+            }
+            if (onOpenTrainingHub != null) {
+                HorizontalDivider(color = Outline)
+                Surface(
+                    onClick = onOpenTrainingHub,
+                    color = Mint,
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, PrimaryEmerald),
+                    modifier = Modifier.fillMaxWidth().touchTarget().testTag("nav-more-guided-training"),
+                ) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        PosIcon(Glyph.BOOK_OPEN, tint = OnMint)
+                        Text(
+                            posText(Res.string.pos_w17_shell_guided_training_short_en, Res.string.pos_w17_shell_guided_training_short_ar),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = OnMint,
+                            modifier = Modifier.weight(1f),
+                        )
+                        PosIcon(Glyph.CHEVRON_RIGHT, tint = OnMint, modifier = Modifier.size(18.dp))
                     }
                 }
             }

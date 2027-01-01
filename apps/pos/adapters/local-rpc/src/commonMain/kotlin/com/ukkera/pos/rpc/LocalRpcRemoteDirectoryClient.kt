@@ -6,6 +6,9 @@ import com.ukkera.pos.database.LocalMasterChangesBatchClient
 import com.ukkera.pos.database.LocalMasterChangesBatchReplyV1
 import com.ukkera.pos.database.LocalMasterChangesClient
 import com.ukkera.pos.database.LocalMasterChangesFailureV1
+import com.ukkera.pos.database.LocalMasterChangesPullBatchClient
+import com.ukkera.pos.database.LocalMasterChangesPullBatchReplyV1
+import com.ukkera.pos.database.LocalMasterChangesPullItemV1
 import com.ukkera.pos.database.LocalMasterChangesReplyV1
 import com.ukkera.pos.database.LocalMasterClientResultAcceptance
 import com.ukkera.pos.database.LocalMasterEndpointHealth
@@ -39,7 +42,7 @@ public class LocalRpcRemoteDirectoryClient internal constructor(
     private val owner: LocalRpcOriginalClientOwner,
     internal val authentication: LocalRpcRemoteAuthenticationService,
     public val profile: LocalMasterRpcWorkflowProfile,
-) : LocalMasterClientResultAcceptance, LocalMasterChangesClient, LocalMasterChangesBatchClient {
+) : LocalMasterClientResultAcceptance, LocalMasterChangesClient, LocalMasterChangesBatchClient, LocalMasterChangesPullBatchClient {
     private val descriptor: LocalRpcProfileDescriptor = LocalRpcProfileDescriptor.forProfile(profile)
     public val connectionId: DomainId get() = authentication.connectionId
     private val state = MutableStateFlow(LocalMasterEndpointHealth.ACTIVE)
@@ -115,6 +118,27 @@ public class LocalRpcRemoteDirectoryClient internal constructor(
             { LocalMasterChangesBatchReplyV1.Unavailable(LocalMasterChangesFailureV1.STORAGE_UNCERTAIN) },
             { LocalMasterChangesBatchReplyV1.Unavailable(LocalMasterChangesFailureV1.SERVICE_BUSY) }) { bridge, actual, actor ->
             bridge.snapshotBatch(actual, captured, actor)
+        }
+    }
+
+    override public suspend fun pullBatch(credentials: LocalGatewayCredentials, profile: LocalMasterRpcWorkflowProfile,
+        items: List<LocalMasterChangesPullItemV1>): LocalMasterChangesPullBatchReplyV1 {
+        currentCoroutineContext().ensureActive()
+        if (profile != this.profile || !descriptor.supportsBatchChanges)
+            return LocalMasterChangesPullBatchReplyV1.Unavailable(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
+        val count = items.size
+        if (count !in 1..32)
+            return LocalMasterChangesPullBatchReplyV1.Unavailable(LocalMasterChangesFailureV1.MALFORMED_REQUEST)
+        val captured = List(count) { items[it] }
+        if (captured.sumOf { it.selection.payload.size.toLong() } > 65_536)
+            return LocalMasterChangesPullBatchReplyV1.Unavailable(LocalMasterChangesFailureV1.MALFORMED_REQUEST)
+        captured.firstOrNull { !descriptor.acceptsQuery(it.selection.query) }?.let { rejected ->
+            return LocalMasterChangesPullBatchReplyV1.Unavailable(LocalRpcProfileDescriptor.rejectedChangesQueryFailure(rejected.selection.query))
+        }
+        return owner.directoryExchange(this, credentials, LocalMasterRpcBusinessAccess.Read(captured.first().selection, profile),
+            { LocalMasterChangesPullBatchReplyV1.Unavailable(LocalMasterChangesFailureV1.STORAGE_UNCERTAIN) },
+            { LocalMasterChangesPullBatchReplyV1.Unavailable(LocalMasterChangesFailureV1.SERVICE_BUSY) }) { bridge, actual, actor ->
+            bridge.pullBatch(actual, captured, actor)
         }
     }
 

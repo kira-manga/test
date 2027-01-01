@@ -1,6 +1,5 @@
 package com.ukkera.pos.app.ui
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -8,16 +7,10 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -33,9 +26,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
@@ -480,8 +471,11 @@ internal fun LocalFoodConfigurationCard(runtime: UkkeraRuntime, token: Navigatio
     )
 
     PosCard {
-        SectionHeading(posText(Res.string.pos_food_local_restaurant_caf_configuration_en, Res.string.pos_food_local_restaurant_caf_configuration_ar))
-        Notice(posText(Res.string.pos_food_finite_template_one_complete_recipe_en, Res.string.pos_food_finite_template_one_complete_recipe_ar), info = true)
+        Wave17IconHeader(
+            glyph = Glyph.ORDER,
+            title = posText(Res.string.pos_food_local_restaurant_caf_configuration_en, Res.string.pos_food_local_restaurant_caf_configuration_ar),
+            subtitle = posText(Res.string.pos_food_finite_template_one_complete_recipe_en, Res.string.pos_food_finite_template_one_complete_recipe_ar),
+        )
         PosFixedProgressSlot(visible = working || loadingStatus)
         if (working) {
             Text(posText(Res.string.pos_food_waiting_for_the_original_native_read_en, Res.string.pos_food_waiting_for_the_original_native_read_ar),
@@ -584,59 +578,70 @@ internal fun LocalFoodConfigurationCard(runtime: UkkeraRuntime, token: Navigatio
                 }
 
                 review?.let { exact ->
-                    SectionHeading(posResolvedText(language, Res.string.pos_food_exact_native_company_head_recipe_rev_en, Res.string.pos_food_exact_native_company_head_recipe_rev_ar))
-                    FoodRecipePreview(exact.preview)
-                    ExpandableDetailsSection(
-                        title = posText(Res.string.pos_w12_b3_technical_ids_en, Res.string.pos_w12_b3_technical_ids_ar),
-                        initiallyExpanded = false,
-                    ) {
-                        IdentifierText(posResolvedText(language, Res.string.pos_admin_original_native_action_cb1175_en, Res.string.pos_admin_original_native_action_cb1175_ar), exact.displayAction.originalActionId.value)
-                        IdentifierText(posResolvedText(language, Res.string.pos_food_company_organization_en, Res.string.pos_food_company_organization_ar),
-                            "${exact.displayAction.proposal.company.companyId.value} / ${exact.displayAction.proposal.company.organizationId.value}")
-                        IdentifierText(posResolvedText(language, Res.string.pos_food_endorsed_signing_key_en, Res.string.pos_food_endorsed_signing_key_ar), exact.displayAction.signingKeyId.value)
-                        IdentifierText(posResolvedText(language, Res.string.pos_food_original_root_fingerprint_en, Res.string.pos_food_original_root_fingerprint_ar), exact.displayAction.rootFingerprint)
-                        IdentifierText(posResolvedText(language, Res.string.pos_food_exact_content_sha_256_en, Res.string.pos_food_exact_content_sha_256_ar), exact.displayAction.proposal.contentDigest.value)
-                    }
-                    Text(posResolvedText(language, Res.string.pos_food_company_separate_head_en, Res.string.pos_food_company_separate_head_ar, exact.displayAction.companyName, exact.displayAction.headName, exact.displayAction.headLogin))
-                    Notice(posResolvedText(language, Res.string.pos_food_the_original_native_head_endorses_on_en, Res.string.pos_food_the_original_native_head_endorses_on_ar), info = true, screen = "catalog.food_config")
-                    FoodSetupField(posResolvedText(language, Res.string.pos_food_separate_company_head_login_en, Res.string.pos_food_separate_company_head_login_ar), headLogin, 128, ready) { if (editorReady()) headLogin = it }
-                    PosPasswordField(
-                        value = headSecret,
-                        onValueChange = { if (editorReady() && it.length <= 256) headSecret = it },
-                        label = posText(Res.string.pos_food_company_head_password_not_employee_p_en, Res.string.pos_food_company_head_password_not_employee_p_ar),
-                        enabled = ready,
-                    )
-                    FoodSetupCheck(posResolvedText(language, Res.string.pos_food_i_approve_the_exact_recipe_ingredien_en, Res.string.pos_food_i_approve_the_exact_recipe_ingredien_ar), exactApproved, ready) { if (editorReady()) exactApproved = it }
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        PosPrimaryButton(
-                            text = posResolvedText(language, Res.string.pos_food_authenticate_head_and_sign_exact_rec_en, Res.string.pos_food_authenticate_head_and_sign_exact_rec_ar),
+                    PosCard(subtle = true) {
+                        Wave17IconHeader(
                             glyph = Glyph.SHIELD,
-                            onClick = {
-                                val password = headSecret.toCharArray(); val login = headLogin; headSecret = ""; exactApproved = false
-                                if (!runAction(secret = password) {
-                                    try { val result = gateway.approve(exact, login, password); currentCoroutineContext().ensureActive(); if (owns()) adopt(result) }
-                                    finally { password.fill('\u0000') }
-                                }) password.fill('\u0000')
-                            },
-                            enabled = ready && exactApproved && headLogin.isNotBlank() && headSecret.length in 4..256,
+                            title = posText(Res.string.pos_w17_cp_owner_confirm_title_en, Res.string.pos_w17_cp_owner_confirm_title_ar),
+                            subtitle = posResolvedText(language, Res.string.pos_food_company_separate_head_en, Res.string.pos_food_company_separate_head_ar, exact.displayAction.companyName, exact.displayAction.headName, exact.displayAction.headLogin),
                         )
-                        PosSecondaryButton(
-                            text = posResolvedText(language, Res.string.pos_food_read_original_exact_review_en, Res.string.pos_food_read_original_exact_review_ar),
-                            onClick = {
-                                headSecret = ""; exactApproved = false
-                                runAction { val result = gateway.review(exact.displayAction.originalActionId); currentCoroutineContext().ensureActive(); if (owns()) adopt(result) }
+                        FoodRecipePreview(exact.preview)
+                        ExpandableDetailsSection(
+                            title = posText(Res.string.pos_w17_cp_tech_signing_title_en, Res.string.pos_w17_cp_tech_signing_title_ar),
+                            subtitle = posText(Res.string.pos_w17_cp_tech_signing_sub_en, Res.string.pos_w17_cp_tech_signing_sub_ar),
+                            initiallyExpanded = false,
+                        ) {
+                            IdentifierText(posResolvedText(language, Res.string.pos_admin_original_native_action_cb1175_en, Res.string.pos_admin_original_native_action_cb1175_ar), exact.displayAction.originalActionId.value)
+                            IdentifierText(posResolvedText(language, Res.string.pos_food_company_organization_en, Res.string.pos_food_company_organization_ar),
+                                "${exact.displayAction.proposal.company.companyId.value} / ${exact.displayAction.proposal.company.organizationId.value}")
+                            IdentifierText(posResolvedText(language, Res.string.pos_food_endorsed_signing_key_en, Res.string.pos_food_endorsed_signing_key_ar), exact.displayAction.signingKeyId.value)
+                            IdentifierText(posResolvedText(language, Res.string.pos_food_original_root_fingerprint_en, Res.string.pos_food_original_root_fingerprint_ar), exact.displayAction.rootFingerprint)
+                            IdentifierText(posResolvedText(language, Res.string.pos_food_exact_content_sha_256_en, Res.string.pos_food_exact_content_sha_256_ar), exact.displayAction.proposal.contentDigest.value)
+                        }
+                        Wave17ResponsivePair(
+                            first = {
+                                FoodSetupField(posResolvedText(language, Res.string.pos_food_separate_company_head_login_en, Res.string.pos_food_separate_company_head_login_ar), headLogin, 128, ready) { if (editorReady()) headLogin = it }
                             },
-                            enabled = ready,
-                        )
-                        PosSecondaryButton(
-                            text = posResolvedText(language, Res.string.pos_food_close_review_preserve_original_nativ_en, Res.string.pos_food_close_review_preserve_original_nativ_ar),
-                            onClick = {
-                                if (callbackCurrent() && ready) {
-                                    headSecret = ""; headLogin = ""; exactApproved = false; review = null; syncGuard()
-                                }
+                            second = {
+                                PosPasswordField(
+                                    value = headSecret,
+                                    onValueChange = { if (editorReady() && it.length <= 256) headSecret = it },
+                                    label = posText(Res.string.pos_food_company_head_password_not_employee_p_en, Res.string.pos_food_company_head_password_not_employee_p_ar),
+                                    enabled = ready,
+                                )
                             },
-                            enabled = ready,
                         )
+                        FoodSetupCheck(posResolvedText(language, Res.string.pos_food_i_approve_the_exact_recipe_ingredien_en, Res.string.pos_food_i_approve_the_exact_recipe_ingredien_ar), exactApproved, ready) { if (editorReady()) exactApproved = it }
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            PosPrimaryButton(
+                                text = posResolvedText(language, Res.string.pos_food_authenticate_head_and_sign_exact_rec_en, Res.string.pos_food_authenticate_head_and_sign_exact_rec_ar),
+                                glyph = Glyph.SHIELD,
+                                onClick = {
+                                    val password = headSecret.toCharArray(); val login = headLogin; headSecret = ""; exactApproved = false
+                                    if (!runAction(secret = password) {
+                                        try { val result = gateway.approve(exact, login, password); currentCoroutineContext().ensureActive(); if (owns()) adopt(result) }
+                                        finally { password.fill('\u0000') }
+                                    }) password.fill('\u0000')
+                                },
+                                enabled = ready && exactApproved && headLogin.isNotBlank() && headSecret.length in 4..256,
+                            )
+                            PosSecondaryButton(
+                                text = posResolvedText(language, Res.string.pos_food_read_original_exact_review_en, Res.string.pos_food_read_original_exact_review_ar),
+                                onClick = {
+                                    headSecret = ""; exactApproved = false
+                                    runAction { val result = gateway.review(exact.displayAction.originalActionId); currentCoroutineContext().ensureActive(); if (owns()) adopt(result) }
+                                },
+                                enabled = ready,
+                            )
+                            PosSecondaryButton(
+                                text = posResolvedText(language, Res.string.pos_food_close_review_preserve_original_nativ_en, Res.string.pos_food_close_review_preserve_original_nativ_ar),
+                                onClick = {
+                                    if (callbackCurrent() && ready) {
+                                        headSecret = ""; headLogin = ""; exactApproved = false; review = null; syncGuard()
+                                    }
+                                },
+                                enabled = ready,
+                            )
+                        }
                     }
                 }
                 completed?.let { signed ->
@@ -1038,16 +1043,24 @@ private fun FoodRecipeTemplate(
         val first = nextChoices.first()
         edit(value.copy(english = first.english, arabic = first.arabic, ingredients = first.ingredients, choices = nextChoices))
     }
-    SectionHeading(posText(Res.string.pos_r2_food_recipe_choices_heading_en, Res.string.pos_r2_food_recipe_choices_heading_ar))
-    PosSecondaryButton(
-        text = posText(Res.string.pos_food_choose_actually_activated_made_to_or_en, Res.string.pos_food_choose_actually_activated_made_to_or_ar),
-        glyph = Glyph.SEARCH,
-        onClick = output,
-        enabled = enabled,
-    )
+    CardHeading(posText(Res.string.pos_r2_food_recipe_choices_heading_en, Res.string.pos_r2_food_recipe_choices_heading_ar))
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        PosSecondaryButton(
+            text = posText(Res.string.pos_w17_cp_food_select_dish_en, Res.string.pos_w17_cp_food_select_dish_ar),
+            glyph = Glyph.SEARCH,
+            onClick = output,
+            enabled = enabled,
+        )
+    }
     value.output?.let { FoodSetupSku(it) }
-    FoodSetupField(posText(Res.string.pos_food_recipe_yield_in_output_base_unit_exa_en, Res.string.pos_food_recipe_yield_in_output_base_unit_exa_ar), value.yield, 64, enabled, true) { edit(value.copy(yield = it)) }
-    FoodSetupField(posText(Res.string.pos_food_one_portion_in_same_output_base_unit_en, Res.string.pos_food_one_portion_in_same_output_base_unit_ar), value.portion, 64, enabled, true) { edit(value.copy(portion = it)) }
+    Wave17ResponsivePair(
+        first = {
+            FoodSetupField(posText(Res.string.pos_food_recipe_yield_in_output_base_unit_exa_en, Res.string.pos_food_recipe_yield_in_output_base_unit_exa_ar), value.yield, 64, enabled, true) { edit(value.copy(yield = it)) }
+        },
+        second = {
+            FoodSetupField(posText(Res.string.pos_food_one_portion_in_same_output_base_unit_en, Res.string.pos_food_one_portion_in_same_output_base_unit_ar), value.portion, 64, enabled, true) { edit(value.copy(portion = it)) }
+        },
+    )
     if (!value.modifierSetsValid) {
         Notice(posText(Res.string.pos_r2_food_duplicate_modifier_set_warning_en, Res.string.pos_r2_food_duplicate_modifier_set_warning_ar), caution = true, code = "POS-FOD-004", screen = "food.configuration.card")
     }
@@ -1061,7 +1074,8 @@ private fun FoodRecipeTemplate(
                 )
                 if (value.choices.size > 1) {
                     PosSecondaryButton(
-                        text = posResolvedText(language, Res.string.pos_r2_food_remove_choice_en, Res.string.pos_r2_food_remove_choice_ar),
+                        text = posText(Res.string.pos_w17_cp_food_remove_en, Res.string.pos_w17_cp_food_remove_ar),
+                        glyph = Glyph.TRASH,
                         onClick = {
                             val nextChoices = value.choices.filterNot { it.choiceId == choice.choiceId }
                             val first = nextChoices.first()
@@ -1071,12 +1085,18 @@ private fun FoodRecipeTemplate(
                     )
                 }
             }
-            FoodSetupField(posText(Res.string.pos_food_choice_name_in_english_en, Res.string.pos_food_choice_name_in_english_ar), choice.english, 160, enabled) {
-                updateChoice(choice.choiceId) { cur -> cur.copy(english = it) }
-            }
-            FoodSetupField(posText(Res.string.pos_food_choice_name_in_arabic_en, Res.string.pos_food_choice_name_in_arabic_ar), choice.arabic, 160, enabled) {
-                updateChoice(choice.choiceId) { cur -> cur.copy(arabic = it) }
-            }
+            Wave17ResponsivePair(
+                first = {
+                    FoodSetupField(posText(Res.string.pos_food_choice_name_in_english_en, Res.string.pos_food_choice_name_in_english_ar), choice.english, 160, enabled) {
+                        updateChoice(choice.choiceId) { cur -> cur.copy(english = it) }
+                    }
+                },
+                second = {
+                    FoodSetupField(posText(Res.string.pos_food_choice_name_in_arabic_en, Res.string.pos_food_choice_name_in_arabic_ar), choice.arabic, 160, enabled) {
+                        updateChoice(choice.choiceId) { cur -> cur.copy(arabic = it) }
+                    }
+                },
+            )
             val parsedMods = choice.parsedModifierIds().orEmpty()
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 parsedMods.forEachIndexed { modIndex, modId ->
@@ -1161,50 +1181,66 @@ private fun FoodRecipeTemplate(
                     enabled = enabled && choice.routeKeys.size < 4 && value.choices.flatMap { it.routeKeys }.distinct().size < 8,
                 )
             }
+            Text(
+                posText(Res.string.pos_w17_cp_food_ingredients_heading_en, Res.string.pos_w17_cp_food_ingredients_heading_ar),
+                style = MaterialTheme.typography.titleSmall,
+            )
             choice.ingredients.forEach { component ->
                 val unitLabel = component.sku?.let { resolveFoodSkuUnitLabel(it, companyId, language) }
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    PosSecondaryButton(
-                        text = posResolvedText(language, Res.string.pos_food_choose_actual_purchasable_raw_quanti_en, Res.string.pos_food_choose_actual_purchasable_raw_quanti_ar),
-                        glyph = Glyph.SEARCH,
-                        onClick = { ingredient(choice.choiceId, component.id) },
-                        enabled = enabled,
-                    )
-                    component.sku?.let { FoodSetupSku(it) }
-                    val qtyFieldLabel = if (unitLabel != null) {
-                        posResolvedText(language, Res.string.pos_w12_b3_ingredient_qty_with_unit_en, Res.string.pos_w12_b3_ingredient_qty_with_unit_ar, unitLabel)
-                    } else {
-                        posResolvedText(language, Res.string.pos_food_ingredient_quantity_per_complete_rec_en, Res.string.pos_food_ingredient_quantity_per_complete_rec_ar)
-                    }
-                    OutlinedTextField(
-                        value = component.quantity,
-                        onValueChange = { quantity ->
-                            if (enabled && quantity.length <= 64) {
-                                updateChoice(choice.choiceId) { cur ->
-                                    cur.copy(ingredients = cur.ingredients.map { if (it.id == component.id) it.copy(quantity = quantity) else it })
+                PosCard {
+                    Wave17ResponsivePair(
+                        first = {
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                PosSecondaryButton(
+                                    text = posText(Res.string.pos_w17_cp_food_add_ingredient_en, Res.string.pos_w17_cp_food_add_ingredient_ar),
+                                    glyph = Glyph.SEARCH,
+                                    onClick = { ingredient(choice.choiceId, component.id) },
+                                    enabled = enabled,
+                                )
+                                component.sku?.let { FoodSetupSku(it) }
+                            }
+                        },
+                        second = {
+                            val qtyFieldLabel = if (unitLabel != null) {
+                                posResolvedText(language, Res.string.pos_w12_b3_ingredient_qty_with_unit_en, Res.string.pos_w12_b3_ingredient_qty_with_unit_ar, unitLabel)
+                            } else {
+                                posResolvedText(language, Res.string.pos_food_ingredient_quantity_per_complete_rec_en, Res.string.pos_food_ingredient_quantity_per_complete_rec_ar)
+                            }
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedTextField(
+                                    value = component.quantity,
+                                    onValueChange = { quantity ->
+                                        if (enabled && quantity.length <= 64) {
+                                            updateChoice(choice.choiceId) { cur ->
+                                                cur.copy(ingredients = cur.ingredients.map { if (it.id == component.id) it.copy(quantity = quantity) else it })
+                                            }
+                                        }
+                                    },
+                                    label = { Text(qtyFieldLabel) },
+                                    trailingIcon = unitLabel?.let { code ->
+                                        {
+                                            StatusPill(text = code, info = true, modifier = Modifier.padding(end = 8.dp))
+                                        }
+                                    },
+                                    enabled = enabled,
+                                    singleLine = true,
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                    shape = RoundedCornerShape(LocalUkkeraTokens.current.radius.xl),
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                                if (choice.ingredients.size > 1) {
+                                    PosSecondaryButton(
+                                        text = posText(Res.string.pos_w17_cp_food_remove_en, Res.string.pos_w17_cp_food_remove_ar),
+                                        glyph = Glyph.TRASH,
+                                        onClick = {
+                                            updateChoice(choice.choiceId) { cur -> cur.copy(ingredients = cur.ingredients.filterNot { it.id == component.id }) }
+                                        },
+                                        enabled = enabled,
+                                    )
                                 }
                             }
                         },
-                        label = { Text(qtyFieldLabel) },
-                        trailingIcon = unitLabel?.let { code ->
-                            {
-                                StatusPill(text = code, info = true, modifier = Modifier.padding(end = 8.dp))
-                            }
-                        },
-                        enabled = enabled,
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        modifier = Modifier.fillMaxWidth(),
                     )
-                    if (choice.ingredients.size > 1) {
-                        PosSecondaryButton(
-                            text = posResolvedText(language, Res.string.pos_food_remove_this_unsigned_ingredient_line_en, Res.string.pos_food_remove_this_unsigned_ingredient_line_ar),
-                            onClick = {
-                                updateChoice(choice.choiceId) { cur -> cur.copy(ingredients = cur.ingredients.filterNot { it.id == component.id }) }
-                            },
-                            enabled = enabled,
-                        )
-                    }
                 }
             }
             PosSecondaryButton(
@@ -1237,9 +1273,15 @@ private fun FoodRecipeTemplate(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FoodStationTemplate(value: FoodStationEditor, enabled: Boolean, edit: (FoodStationEditor) -> Unit) {
-    SectionHeading(posText(Res.string.pos_food_kitchen_station_configuration_en, Res.string.pos_food_kitchen_station_configuration_ar))
-    FoodSetupField(posText(Res.string.pos_food_english_name_en, Res.string.pos_food_english_name_ar), value.english, 160, enabled) { edit(value.copy(english = it, confirmed = false)) }
-    FoodSetupField(posText(Res.string.pos_food_arabic_name_en, Res.string.pos_food_arabic_name_ar), value.arabic, 160, enabled) { edit(value.copy(arabic = it, confirmed = false)) }
+    CardHeading(posText(Res.string.pos_food_kitchen_station_configuration_en, Res.string.pos_food_kitchen_station_configuration_ar))
+    Wave17ResponsivePair(
+        first = {
+            FoodSetupField(posText(Res.string.pos_food_english_name_en, Res.string.pos_food_english_name_ar), value.english, 160, enabled) { edit(value.copy(english = it, confirmed = false)) }
+        },
+        second = {
+            FoodSetupField(posText(Res.string.pos_food_arabic_name_en, Res.string.pos_food_arabic_name_ar), value.arabic, 160, enabled) { edit(value.copy(arabic = it, confirmed = false)) }
+        },
+    )
     Text(posText(Res.string.pos_w12_b3_food_station_mode_label_en, Res.string.pos_w12_b3_food_station_mode_label_ar), style = MaterialTheme.typography.labelMedium, color = Muted)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         LocalFoodConfigurationStationMode.entries.forEach { mode ->
@@ -1260,55 +1302,83 @@ private fun FoodStationTemplate(value: FoodStationEditor, enabled: Boolean, edit
 private fun FoodRouteTemplate(value: FoodRouteEditor, enabled: Boolean, edit: (FoodRouteEditor) -> Unit,
     recipe: () -> Unit, warehouse: () -> Unit, station: (DomainId) -> Unit) {
     val language = LocalAppLanguage.current
-    SectionHeading(posText(Res.string.pos_food_complete_recipe_station_warehouse_ro_en, Res.string.pos_food_complete_recipe_station_warehouse_ro_ar))
-    PosSecondaryButton(
-        text = posText(Res.string.pos_food_choose_actually_activated_current_re_en, Res.string.pos_food_choose_actually_activated_current_re_ar),
-        glyph = Glyph.SEARCH,
-        onClick = recipe,
-        enabled = enabled && value.expectedStorageRevision == null,
+    CardHeading(posText(Res.string.pos_food_complete_recipe_station_warehouse_ro_en, Res.string.pos_food_complete_recipe_station_warehouse_ro_ar))
+    Wave17ResponsivePair(
+        first = {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                PosSecondaryButton(
+                    text = posText(Res.string.pos_w17_cp_food_select_recipe_en, Res.string.pos_w17_cp_food_select_recipe_ar),
+                    glyph = Glyph.SEARCH,
+                    onClick = recipe,
+                    enabled = enabled && value.expectedStorageRevision == null,
+                )
+                value.recipe?.let { selected ->
+                    StatusPill(text = language.text(selected.names), info = true)
+                }
+            }
+        },
+        second = {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                PosSecondaryButton(
+                    text = posText(Res.string.pos_w17_cp_food_select_warehouse_en, Res.string.pos_w17_cp_food_select_warehouse_ar),
+                    glyph = Glyph.SEARCH,
+                    onClick = warehouse,
+                    enabled = enabled,
+                )
+                value.warehouse?.let { StatusPill(text = language.text(it.names), info = true) }
+            }
+        },
     )
-    value.recipe?.let { selected ->
-        StatusPill(text = language.text(selected.names), info = true)
-    }
-    Text(posText(Res.string.pos_w12_b3_activity_label_en, Res.string.pos_w12_b3_activity_label_ar), style = MaterialTheme.typography.labelMedium, color = Muted)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        LocalFoodConfigurationActivity.entries.forEach { activity ->
-            PosChip(
-                selected = value.activity == activity,
-                enabled = enabled && value.expectedStorageRevision == null,
-                onClick = { edit(value.copy(activity = activity, confirmed = false)) },
-                label = foodActivityLabel(activity),
-            )
-        }
-    }
-    Text(posText(Res.string.pos_w12_b3_channel_label_en, Res.string.pos_w12_b3_channel_label_ar), style = MaterialTheme.typography.labelMedium, color = Muted)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        LocalFoodConfigurationChannel.entries.forEach { channel ->
-            PosChip(
-                selected = value.channel == channel,
-                enabled = enabled && value.expectedStorageRevision == null,
-                onClick = { edit(value.copy(channel = channel, confirmed = false)) },
-                label = foodChannelLabel(channel),
-            )
-        }
-    }
-    PosSecondaryButton(
-        text = posText(Res.string.pos_food_choose_actual_ingredient_stock_wareh_en, Res.string.pos_food_choose_actual_ingredient_stock_wareh_ar),
-        glyph = Glyph.SEARCH,
-        onClick = warehouse,
-        enabled = enabled,
+    Wave17ResponsivePair(
+        first = {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(posText(Res.string.pos_w12_b3_activity_label_en, Res.string.pos_w12_b3_activity_label_ar), style = MaterialTheme.typography.labelMedium, color = Muted)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    LocalFoodConfigurationActivity.entries.forEach { activity ->
+                        PosChip(
+                            selected = value.activity == activity,
+                            enabled = enabled && value.expectedStorageRevision == null,
+                            onClick = { edit(value.copy(activity = activity, confirmed = false)) },
+                            label = foodActivityLabel(activity),
+                        )
+                    }
+                }
+            }
+        },
+        second = {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(posText(Res.string.pos_w12_b3_channel_label_en, Res.string.pos_w12_b3_channel_label_ar), style = MaterialTheme.typography.labelMedium, color = Muted)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    LocalFoodConfigurationChannel.entries.forEach { channel ->
+                        PosChip(
+                            selected = value.channel == channel,
+                            enabled = enabled && value.expectedStorageRevision == null,
+                            onClick = { edit(value.copy(channel = channel, confirmed = false)) },
+                            label = foodChannelLabel(channel),
+                        )
+                    }
+                }
+            }
+        },
     )
-    value.warehouse?.let { StatusPill(text = language.text(it.names), info = true) }
     value.recipe?.routeKeys?.forEachIndexed { idx, routeKey ->
         PosCard(subtle = true) {
-            Text(posResolvedText(language, Res.string.pos_w12_b3_route_slot_label_en, Res.string.pos_w12_b3_route_slot_label_ar, idx + 1), style = MaterialTheme.typography.titleSmall)
-            value.targets[routeKey]?.let { StatusPill(text = language.text(it.names), info = true) }
-            PosSecondaryButton(
-                text = posResolvedText(language, Res.string.pos_food_choose_actual_station_for_this_exact_en, Res.string.pos_food_choose_actual_station_for_this_exact_ar),
-                glyph = Glyph.SEARCH,
-                onClick = { station(routeKey) },
-                enabled = enabled,
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(posResolvedText(language, Res.string.pos_w12_b3_route_slot_label_en, Res.string.pos_w12_b3_route_slot_label_ar, idx + 1), style = MaterialTheme.typography.titleSmall)
+                    value.targets[routeKey]?.let { StatusPill(text = language.text(it.names), info = true) }
+                }
+                PosSecondaryButton(
+                    text = posText(Res.string.pos_w17_cp_food_select_station_en, Res.string.pos_w17_cp_food_select_station_ar),
+                    glyph = Glyph.SEARCH,
+                    onClick = { station(routeKey) },
+                    enabled = enabled,
+                )
+            }
         }
     }
     Notice(posText(Res.string.pos_food_every_route_key_is_required_at_most_en, Res.string.pos_food_every_route_key_is_required_at_most_ar), info = true)
@@ -1319,21 +1389,69 @@ private fun FoodRouteTemplate(value: FoodRouteEditor, enabled: Boolean, edit: (F
 @Composable
 private fun FoodRecipePreview(value: LocalFoodRecipePreview) {
     val language = LocalAppLanguage.current
-    IdentifierText(posText(Res.string.pos_food_recipe_genuinely_signed_recipe_revis_en, Res.string.pos_food_recipe_genuinely_signed_recipe_revis_ar), "${value.recipeId.value} / ${value.revision.value}")
-    IdentifierText(posText(Res.string.pos_food_output_sku_genuinely_signed_sku_revi_en, Res.string.pos_food_output_sku_genuinely_signed_sku_revi_ar), "${value.outputSkuId.value} / ${value.outputSkuRevision.value}")
-    Text(posText(Res.string.pos_food_yield_portion_active_en, Res.string.pos_food_yield_portion_active_ar, language.foodQuantity(value.yieldQuantity), language.foodQuantity(value.portionQuantity), value.active))
-    IdentifierText(posText(Res.string.pos_food_output_base_unit_precision_en, Res.string.pos_food_output_base_unit_precision_ar), "${value.portionQuantity.unitId.value} / ${value.portionQuantity.scale}")
-    value.choices.forEach { choice ->
-        Text(language.text(choice.names), style = MaterialTheme.typography.titleSmall)
-        IdentifierText(posResolvedText(language, Res.string.pos_food_complete_choice_pricing_sku_en, Res.string.pos_food_complete_choice_pricing_sku_ar), "${choice.id.value} / ${choice.pricingSkuId.value}")
-        Text(posResolvedText(language, Res.string.pos_food_modifiers_en, Res.string.pos_food_modifiers_ar, if (choice.modifierIds.isEmpty()) "NONE" else choice.modifierIds.joinToString { it.value }, if (choice.modifierIds.isEmpty()) "لا توجد" else choice.modifierIds.joinToString { it.value }))
-        choice.ingredients.forEach { component ->
-            IdentifierText(posResolvedText(language, Res.string.pos_food_ingredient_component_sku_signed_revi_en, Res.string.pos_food_ingredient_component_sku_signed_revi_ar),
-                "${component.componentId.value} / ${component.skuId.value} / ${component.skuRevision.value}")
-            Text(posResolvedText(language, Res.string.pos_food_per_yield_precision_en, Res.string.pos_food_per_yield_precision_ar, language.foodQuantity(component.quantityPerYield), component.quantityPerYield.scale))
-            IdentifierText(posResolvedText(language, Res.string.pos_food_exact_ingredient_base_unit_en, Res.string.pos_food_exact_ingredient_base_unit_ar), component.quantityPerYield.unitId.value)
+    val primaryDishTitle = value.choices.firstOrNull()?.let { language.text(it.names) }.orEmpty()
+    PosCard {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (primaryDishTitle.isNotBlank()) {
+                Text(primaryDishTitle, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            }
+            StatusPill(
+                text = if (value.active) {
+                    posText(Res.string.pos_w17_cp_food_active_badge_en, Res.string.pos_w17_cp_food_active_badge_ar)
+                } else {
+                    posText(Res.string.pos_w17_cp_food_inactive_badge_en, Res.string.pos_w17_cp_food_inactive_badge_ar)
+                },
+                caution = !value.active,
+            )
         }
-        choice.routeKeys.forEach { IdentifierText(posResolvedText(language, Res.string.pos_food_exact_company_route_key_en, Res.string.pos_food_exact_company_route_key_ar), it.value) }
+        Wave17SummaryRow(
+            label = posText(Res.string.pos_w17_cp_food_yield_label_en, Res.string.pos_w17_cp_food_yield_label_ar),
+            value = language.foodQuantity(value.yieldQuantity),
+        )
+        Wave17SummaryRow(
+            label = posText(Res.string.pos_w17_cp_food_portion_label_en, Res.string.pos_w17_cp_food_portion_label_ar),
+            value = language.foodQuantity(value.portionQuantity),
+        )
+        value.choices.forEach { choice ->
+            PosCard(subtle = true) {
+                Text(language.text(choice.names), style = MaterialTheme.typography.titleSmall)
+                choice.ingredients.forEachIndexed { idx, component ->
+                    Wave17SummaryRow(
+                        label = posText(
+                            Res.string.pos_w17_cp_food_ingredient_line_en,
+                            Res.string.pos_w17_cp_food_ingredient_line_ar,
+                            idx + 1,
+                        ),
+                        value = language.foodQuantity(component.quantityPerYield),
+                    )
+                }
+            }
+        }
+        ExpandableDetailsSection(
+            title = posText(Res.string.pos_w12_b3_technical_ids_en, Res.string.pos_w12_b3_technical_ids_ar),
+            subtitle = posText(Res.string.pos_w17_cp_tech_signing_sub_en, Res.string.pos_w17_cp_tech_signing_sub_ar),
+            initiallyExpanded = false,
+        ) {
+            IdentifierText(posText(Res.string.pos_food_recipe_genuinely_signed_recipe_revis_en, Res.string.pos_food_recipe_genuinely_signed_recipe_revis_ar), "${value.recipeId.value} / ${value.revision.value}")
+            IdentifierText(posText(Res.string.pos_food_output_sku_genuinely_signed_sku_revi_en, Res.string.pos_food_output_sku_genuinely_signed_sku_revi_ar), "${value.outputSkuId.value} / ${value.outputSkuRevision.value}")
+            IdentifierText(posText(Res.string.pos_food_output_base_unit_precision_en, Res.string.pos_food_output_base_unit_precision_ar), "${value.portionQuantity.unitId.value} / ${value.portionQuantity.scale}")
+            value.choices.forEach { choice ->
+                IdentifierText(posResolvedText(language, Res.string.pos_food_complete_choice_pricing_sku_en, Res.string.pos_food_complete_choice_pricing_sku_ar), "${choice.id.value} / ${choice.pricingSkuId.value}")
+                if (choice.modifierIds.isNotEmpty()) {
+                    Text(posResolvedText(language, Res.string.pos_food_modifiers_en, Res.string.pos_food_modifiers_ar, choice.modifierIds.joinToString { it.value }, choice.modifierIds.joinToString { it.value }), style = MaterialTheme.typography.bodySmall, color = Muted)
+                }
+                choice.ingredients.forEach { component ->
+                    IdentifierText(posResolvedText(language, Res.string.pos_food_ingredient_component_sku_signed_revi_en, Res.string.pos_food_ingredient_component_sku_signed_revi_ar),
+                        "${component.componentId.value} / ${component.skuId.value} / ${component.skuRevision.value}")
+                    IdentifierText(posResolvedText(language, Res.string.pos_food_exact_ingredient_base_unit_en, Res.string.pos_food_exact_ingredient_base_unit_ar), "${component.quantityPerYield.unitId.value} (scale ${component.quantityPerYield.scale})")
+                }
+                choice.routeKeys.forEach { IdentifierText(posResolvedText(language, Res.string.pos_food_exact_company_route_key_en, Res.string.pos_food_exact_company_route_key_ar), it.value) }
+            }
+        }
     }
 }
 

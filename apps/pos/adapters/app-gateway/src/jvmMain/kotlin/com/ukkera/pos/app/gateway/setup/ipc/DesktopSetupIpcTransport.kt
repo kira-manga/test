@@ -128,6 +128,14 @@ public object DesktopSetupUnixIpc {
                         // Concurrent creator won; verified below.
                     }
                 }
+            } else if (!Files.exists(parent, LinkOption.NOFOLLOW_LINKS) ||
+                !Files.exists(normalized, LinkOption.NOFOLLOW_LINKS)
+            ) {
+                // Absent IPC directory (e.g. macOS Master LaunchAgent not yet installed/started)
+                // is a normal not-running condition, never a SelfOwnedFailureV1(STATE_UNCERTAIN).
+                // Note: Files.exists(..., NOFOLLOW_LINKS) returns true for symlinks (even dangling),
+                // so symlinks still fall through to MacPhysicalDirectoryHandle's O_NOFOLLOW rejection.
+                throw java.nio.file.NoSuchFileException(normalized.toString())
             }
             val expectedUid = MacPhysicalDirectoryHandle.effectiveUid().toLong() and 0xffffffffL
             // Enforce O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC, numeric geteuid(), exact 0700 mode, and

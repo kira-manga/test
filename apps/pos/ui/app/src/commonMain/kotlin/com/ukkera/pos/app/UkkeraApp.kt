@@ -57,6 +57,9 @@ import com.ukkera.pos.app.navigation.NavigationState
 import com.ukkera.pos.app.navigation.NavigationToken
 import com.ukkera.pos.app.navigation.RouteAccessPolicy
 import com.ukkera.pos.app.navigation.SecurityRoot
+import com.ukkera.pos.app.training.TrainingHubSheet
+import com.ukkera.pos.app.training.TrainingTourController
+import com.ukkera.pos.app.training.buildSpotlightStepUi
 import com.ukkera.pos.app.ui.*
 import com.ukkera.pos.security.LocalSetupCompositionMode
 import com.ukkera.pos.app.resources.*
@@ -101,8 +104,28 @@ fun UkkeraApp(
     var cashierSearchShortcut by remember { mutableStateOf<(() -> Unit)?>(null) }
     var moreSheetOpen by remember(navigation.rootGeneration) { mutableStateOf(false) }
     var appliedPreferredArea by remember(navigation.rootGeneration, preferredInitialArea) { mutableStateOf(false) }
-    LaunchedEffect(pendingDrawerOpen, moreSheetOpen, navigation.confirmation, navigation.activeEntry.id) {
+    val tourController = remember { TrainingTourController() }
+    val spotlightRegistry = remember { SpotlightAnchorRegistry() }
+    val tourState by tourController.state.collectAsState()
+    val trainingSurface = presentation.training ||
+        runtime.dependencies.compositionMode == LocalSetupCompositionMode.TRAINING
+    LaunchedEffect(
+        pendingDrawerOpen,
+        moreSheetOpen,
+        navigation.confirmation,
+        navigation.activeEntry.id,
+        tourState.isTourActive,
+        tourState.hubOpen,
+    ) {
         escapeDown = false
+    }
+    LaunchedEffect(tourState.activeStep?.id, trainingSurface, navigation.isWorkspace) {
+        val targetArea = tourState.activeStep?.targetArea
+        if (trainingSurface && navigation.isWorkspace && targetArea != null &&
+            targetArea in navigation.stacks && navigation.selectedArea != targetArea
+        ) {
+            runtime.selectPrimaryArea(targetArea, runtime.navigator.token())
+        }
     }
     DisposableEffect(runtime) {
         runtime.attachHost()
@@ -165,7 +188,9 @@ fun UkkeraApp(
                         if (event.type == KeyEventType.KeyDown && !escapeDown) {
                             escapeDown = true
                             val confirmation = navigation.confirmation
-                            if (pendingDrawerOpen) runtime.closePendingDrawer()
+                            if (tourState.isTourActive) tourController.skipTour()
+                            else if (tourState.hubOpen) tourController.closeHub()
+                            else if (pendingDrawerOpen) runtime.closePendingDrawer()
                             else if (moreSheetOpen) moreSheetOpen = false
                             else if (confirmation != null) runtime.cancelLeave(confirmation.id)
                             else goBack()
@@ -176,13 +201,15 @@ fun UkkeraApp(
                 color = CanvasBg,
             ) {
                 BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
-                    val trainingSurface = presentation.training ||
-                        runtime.dependencies.compositionMode == LocalSetupCompositionMode.TRAINING
                     val fontScale = LocalDensity.current.fontScale
                     val expanded = usesSidebar(maxWidth.value, fontScale)
                     val rail = usesNavigationRail(maxWidth.value, fontScale)
                     val compactPhone = !expanded && !rail
                     val narrowSidebar = maxWidth < 1040.dp
+                    val isCompactBottomBarVisible = compactPhone && navigation.isWorkspace
+                    val openTrainingHub: () -> Unit = {
+                        tourController.openHub(contextArea = navigation.selectedArea)
+                    }
                     val openStationSettings: (() -> Unit)? = if (runtime.stationSettingsAvailable()) {
                         {
                             if (AppArea.DEVICES in navigation.stacks &&
@@ -194,56 +221,72 @@ fun UkkeraApp(
                             }
                         }
                     } else null
-                    Row(Modifier.fillMaxSize()) {
-                        if (expanded && navigation.isWorkspace) {
-                            Sidebar(runtime, navigation, presentation, token, onExitRequest, trainingSurface, narrowSidebar)
-                        } else if (rail && navigation.isWorkspace) {
-                            NavigationRailBar(runtime, navigation, token, onExitRequest, trainingSurface)
-                        }
-                        Column(Modifier.weight(1f).fillMaxHeight()) {
-                            Header(
-                                runtime = runtime,
-                                state = navigation,
-                                presentation = presentation,
-                                token = token,
-                                hasSideNav = navigation.isWorkspace && (expanded || rail),
-                                exit = onExitRequest,
-                                trainingSurface = trainingSurface,
-                                pendingState = globalPending,
-                                onOpenPendingDrawer = { runtime.openPendingDrawer() },
-                                onOpenStationHardware = openStationSettings,
-                                onBack = goBack,
-                            )
-                            ConnectionStrip(
-                                runtime, presentation, token, lanConnectionBanner,
-                                onRetryLanReconnect,
-                            )
-                            if (trainingSurface) PosStatusStrip(
-                                copy(if (presentation.training) Copy.SYNTHETIC_BANNER else Copy.COMPOSITION_TRAINING_BANNER),
-                            )
-                            Box(Modifier.weight(1f).fillMaxWidth()) {
-                                // Root reset discards all old protected animations/saveable owners, not an overlay.
-                                if (!runtime.closed) key(navigation.rootGeneration) {
-                                    NavigationHost(
-                                        runtime,
-                                        navigation,
-                                        onExitRequest,
-                                        onLocalSetupRequest,
-                                        onEmployeePolicyRequest,
-                                        onMasterServiceRequest,
-                                        localSetupController = localSetupController,
-                                    ) {
-                                        cashierSearchShortcut = it
+                    val spotlightStepUi = buildSpotlightStepUi(
+                        state = tourState,
+                        registry = spotlightRegistry,
+                        language = presentation.language,
+                    )
+                    PosSpotlightHost(
+                        activeStep = spotlightStepUi,
+                        onNext = { tourController.nextStep() },
+                        onBack = { tourController.previousStep() },
+                        onSkip = { tourController.skipTour() },
+                        onRestart = { tourController.restartModule() },
+                        registry = spotlightRegistry,
+                        bottomSafeInset = if (isCompactBottomBarVisible) 76.dp else 0.dp,
+                    ) {
+                        Row(Modifier.fillMaxSize()) {
+                            if (expanded && navigation.isWorkspace) {
+                                Sidebar(runtime, navigation, presentation, token, onExitRequest, trainingSurface, narrowSidebar)
+                            } else if (rail && navigation.isWorkspace) {
+                                NavigationRailBar(runtime, navigation, token, onExitRequest, trainingSurface)
+                            }
+                            Column(Modifier.weight(1f).fillMaxHeight()) {
+                                Header(
+                                    runtime = runtime,
+                                    state = navigation,
+                                    presentation = presentation,
+                                    token = token,
+                                    hasSideNav = navigation.isWorkspace && (expanded || rail),
+                                    exit = onExitRequest,
+                                    trainingSurface = trainingSurface,
+                                    pendingState = globalPending,
+                                    onOpenPendingDrawer = { runtime.openPendingDrawer() },
+                                    onOpenStationHardware = openStationSettings,
+                                    onOpenTrainingHub = openTrainingHub,
+                                    onBack = goBack,
+                                )
+                                ConnectionStrip(
+                                    runtime, presentation, token, lanConnectionBanner,
+                                    onRetryLanReconnect,
+                                )
+                                if (trainingSurface) PosStatusStrip(
+                                    copy(if (presentation.training) Copy.SYNTHETIC_BANNER else Copy.COMPOSITION_TRAINING_BANNER),
+                                )
+                                Box(Modifier.weight(1f).fillMaxWidth()) {
+                                    // Root reset discards all old protected animations/saveable owners, not an overlay.
+                                    if (!runtime.closed) key(navigation.rootGeneration) {
+                                        NavigationHost(
+                                            runtime,
+                                            navigation,
+                                            onExitRequest,
+                                            onLocalSetupRequest,
+                                            onEmployeePolicyRequest,
+                                            onMasterServiceRequest,
+                                            localSetupController = localSetupController,
+                                        ) {
+                                            cashierSearchShortcut = it
+                                        }
                                     }
                                 }
-                            }
-                            if (compactPhone && navigation.isWorkspace) {
-                                CompactBottomBarWithImeGuard(
-                                    state = navigation,
-                                    hasMoreActions = !trainingSurface && navigation.root == SecurityRoot.BRANCH_WORKSPACE,
-                                    onSelect = { area -> runtime.selectPrimaryArea(area, token) },
-                                    onOpenMore = { moreSheetOpen = true },
-                                )
+                                if (isCompactBottomBarVisible) {
+                                    CompactBottomBarWithImeGuard(
+                                        state = navigation,
+                                        hasMoreActions = !trainingSurface && navigation.root == SecurityRoot.BRANCH_WORKSPACE,
+                                        onSelect = { area -> runtime.selectPrimaryArea(area, token) },
+                                        onOpenMore = { moreSheetOpen = true },
+                                    )
+                                }
                             }
                         }
                     }
@@ -269,6 +312,30 @@ fun UkkeraApp(
                                 moreSheetOpen = false
                                 runtime.openPendingDrawer()
                             },
+                            onOpenTrainingHub = {
+                                moreSheetOpen = false
+                                openTrainingHub()
+                            },
+                        )
+                    }
+                    if (tourState.hubOpen) {
+                        TrainingHubSheet(
+                            visible = true,
+                            tourState = tourState,
+                            isLiveWorkspace = !trainingSurface,
+                            onDismiss = { tourController.closeHub() },
+                            onStartModule = { id -> tourController.startModule(id, readOnly = !trainingSurface) },
+                            onStartFullWalkthrough = { tourController.startFullWalkthrough(readOnly = !trainingSurface) },
+                            onSwitchToSandbox = if (!trainingSurface && (navigation.isWorkspace || navigation.root == SecurityRoot.BOOTSTRAP)) {
+                                {
+                                    tourController.closeHub()
+                                    if (navigation.isWorkspace) {
+                                        runtime.lock(token)
+                                    }
+                                    runtime.openTraining(company = false, token = runtime.navigator.token())
+                                    tourController.openHub(contextArea = AppArea.CASHIER)
+                                }
+                            } else null,
                         )
                     }
                     if (pendingDrawerOpen && navigation.root == SecurityRoot.BRANCH_WORKSPACE && !trainingSurface) {

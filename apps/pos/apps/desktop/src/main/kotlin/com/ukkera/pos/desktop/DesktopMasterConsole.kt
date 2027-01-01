@@ -117,12 +117,23 @@ internal fun DesktopMasterConsole(
                     DesktopRemoteSetupController.connectMaster(openMasterConsole(slot), composition.pairingDocuments, scope, profile)
                 }.onFailure { failure ->
                     if (failure is kotlinx.coroutines.CancellationException) throw failure
-                    PosDiag.warn(
-                        component = "desktop.master_console",
-                        event = "connect_failed",
-                        fields = mapOf("slot" to (slot?.name ?: "LIVE")),
-                        error = failure,
-                    )
+                    if (isExpectedMasterServiceNotRunning(failure)) {
+                        PosDiag.info(
+                            component = "desktop.master_console",
+                            event = "connect_service_not_running",
+                            fields = mapOf(
+                                "slot" to (slot?.name ?: "LIVE"),
+                                "reason" to (failure::class.simpleName ?: "IOException"),
+                            ),
+                        )
+                    } else {
+                        PosDiag.warn(
+                            component = "desktop.master_console",
+                            event = "connect_failed",
+                            fields = mapOf("slot" to (slot?.name ?: "LIVE")),
+                            error = failure,
+                        )
+                    }
                 }.getOrNull()
             }
         }
@@ -559,6 +570,19 @@ private fun DesktopServiceAgentActions(
             Text(if (arabic) it.arabic else it.english, style = MaterialTheme.typography.bodySmall)
         }
     }
+}
+
+internal fun isExpectedMasterServiceNotRunning(failure: Throwable): Boolean {
+    var cursor: Throwable? = failure
+    var depth = 0
+    while (cursor != null && depth < 4) {
+        if (cursor is java.nio.file.NoSuchFileException || cursor is java.net.ConnectException) {
+            return true
+        }
+        cursor = cursor.cause
+        depth++
+    }
+    return false
 }
 
 private fun openMasterConsole(slot: LocalTrainingCompositionSlot?): DesktopSetupIpcConnection = when {

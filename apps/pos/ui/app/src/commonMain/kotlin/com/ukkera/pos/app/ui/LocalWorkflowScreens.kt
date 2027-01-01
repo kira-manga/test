@@ -1,6 +1,7 @@
 package com.ukkera.pos.app.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -71,6 +72,7 @@ import com.ukkera.pos.app.setup.LocalSetupController
 import com.ukkera.pos.app.setup.LocalSetupEmployeePolicyTarget
 import com.ukkera.pos.app.setup.MasterBackupSection
 import com.ukkera.pos.app.setup.StorageMaintenanceSection
+import com.ukkera.pos.app.training.TrainingAnchorIds
 import com.ukkera.pos.security.LocalSetupCompositionMode
 import com.ukkera.pos.types.Currency
 import kotlinx.coroutines.launch
@@ -109,7 +111,15 @@ internal fun LocalWorkflowScreen(
     if (!RouteAccessPolicy.allows(workspaceMode, route)) { LiveUnavailableScreen(area); return }
     // Administration has its own protected endpoint/control journal, never generic business DTOs.
     if (area == AppArea.PEOPLE || area == AppArea.DEVICES) {
-        LocalAdministrationScreen(runtime, area, model, token, onEmployeePolicyRequest, route)
+        LocalAdministrationScreen(
+            runtime = runtime,
+            area = area,
+            model = model,
+            token = token,
+            onEmployeePolicyRequest = onEmployeePolicyRequest,
+            route = route,
+            localSetupController = localSetupController,
+        )
         return
     }
     val uiHints = runtimePresentation.display?.uiHints ?: com.ukkera.pos.app.LocalSessionUiHints.ALL
@@ -189,7 +199,7 @@ internal fun LocalWorkflowScreen(
         val registerController = model.cashierRegister(runtime, controller)
         LocalCashierRegisterScreen(
             runtime = runtime, controller = controller, registerController = registerController,
-            state = state, token = token, onOpenAdvanced = { runtime.navigate(NavigationAction.Push(AppRoute.RegisterRecovery), token) },
+            state = state, token = token, onOpenAdvanced = { runtime.navigate(NavigationAction.Push(AppRoute.RegisterRecovery), runtime.navigator.token()) },
             registerSearchShortcut = registerSearchShortcut,
         )
         return
@@ -226,7 +236,6 @@ internal fun LocalWorkflowScreen(
     var stockPostedBanner by remember(controller, area) { mutableStateOf<LocalText?>(null) }
     var quickAddSupplierOpen by remember(controller, area) { mutableStateOf(false) }
     var supplierCreatedBanner by remember(controller, area) { mutableStateOf<LocalText?>(null) }
-    var cashQuickBanner by remember(controller, area) { mutableStateOf<LocalText?>(null) }
     val showQuickStockInEntry = area == AppArea.STOCK &&
         state.workflow == LocalWorkflow.INVENTORY &&
         modePolicy.mode == LocalSessionWorkspaceMode.POLICY_FILTERED &&
@@ -292,14 +301,7 @@ internal fun LocalWorkflowScreen(
     }
     var showSetupAdvancedSupport by remember(controller) { mutableStateOf(false) }
     val setupShowStoreDirectory = !isDedicatedSetupHub || setupHubTab == SetupHubTab.STORE_WAREHOUSES || state.form != null
-    var cashAdvancedFormsMode by remember(controller) { mutableStateOf(false) }
-    if (state.workflow == LocalWorkflow.CASH &&
-        !cashAdvancedFormsMode &&
-        state.form == null &&
-        !state.formFrozen &&
-        state.reference == null &&
-        state.actionApproval == null
-    ) {
+    if (state.workflow == LocalWorkflow.CASH) {
         LocalDrawerHubView(
             runtime = runtime,
             runtimePresentation = runtimePresentation,
@@ -309,8 +311,10 @@ internal fun LocalWorkflowScreen(
             localBusy = localBusy,
             branchCurrency = branchCurrency,
             hasActiveSavedOperations = hasActiveSavedOperations,
-            onOpenAdvancedForms = { cashAdvancedFormsMode = true },
         )
+        state.actionApproval?.let { presentation ->
+            LocalActionApprovalDialog(presentation, state.working, controller, token)
+        }
         return
     }
 
@@ -331,7 +335,16 @@ internal fun LocalWorkflowScreen(
             }
             LazyColumn(
                 state = listState,
-                modifier = Modifier.widthIn(max = 1100.dp).fillMaxSize(),
+                modifier = Modifier
+                    .widthIn(max = 1100.dp)
+                    .fillMaxSize()
+                    .then(
+                        if (area == AppArea.ORDERS) {
+                            Modifier.spotlightAnchor(TrainingAnchorIds.ORDERS_LIST)
+                        } else {
+                            Modifier
+                        },
+                    ),
                 contentPadding = PaddingValues(horizontal = if (compact) 12.dp else 20.dp, vertical = if (compact) 8.dp else 10.dp),
                 verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 10.dp),
             ) {
@@ -553,10 +566,12 @@ internal fun LocalWorkflowScreen(
                         }
                     }
                     item(key = "stock-quick-in-action-bar") {
-                        LocalStockQuickActionBar(
-                            enabled = !localBusy && state.form == null && !state.formFrozen,
-                            onOpenQuickStockIn = { quickStockInOpen = true },
-                        )
+                        Box(Modifier.fillMaxWidth().spotlightAnchor(TrainingAnchorIds.STOCK_QUICK_IN)) {
+                            LocalStockQuickActionBar(
+                                enabled = !localBusy && state.form == null && !state.formFrozen,
+                                onOpenQuickStockIn = { quickStockInOpen = true },
+                            )
+                        }
                     }
                 }
                 if (showQuickAddSupplierEntry) {
@@ -570,66 +585,11 @@ internal fun LocalWorkflowScreen(
                         }
                     }
                     item(key = "purchasing-quick-add-supplier-bar") {
-                        LocalPurchasingAddSupplierBar(
-                            enabled = !localBusy && state.form == null && !state.formFrozen,
-                            onOpenAddSupplier = { quickAddSupplierOpen = true },
-                        )
-                    }
-                }
-                if (state.workflow == LocalWorkflow.CASH &&
-                    cashAdvancedFormsMode &&
-                    state.form == null &&
-                    !state.formFrozen
-                ) {
-                    item(key = "cash-back-to-simple-drawer") {
-                        PosSecondaryButton(
-                            text = posText(
-                                Res.string.pos_w16_drawer_back_to_simple_en,
-                                Res.string.pos_w16_drawer_back_to_simple_ar,
-                            ),
-                            glyph = Glyph.BACK,
-                            enabled = !localBusy,
-                            onClick = { cashAdvancedFormsMode = false },
-                        )
-                    }
-                }
-                if (state.workflow == LocalWorkflow.CASH &&
-                    state.cashQuery.section == com.ukkera.pos.app.LocalCashSection.MY_CASH &&
-                    state.reference == null &&
-                    state.form == null &&
-                    !state.formFrozen
-                ) {
-                    cashQuickBanner?.let { banner ->
-                        item(key = "cash-quick-open-banner") {
-                            DismissibleSuccessBanner(
-                                text = LocalAppLanguage.current.text(banner),
-                                onDismiss = { cashQuickBanner = null },
-                                modifier = Modifier.testTag("cash-quick-open-banner"),
+                        Box(Modifier.fillMaxWidth().spotlightAnchor(TrainingAnchorIds.PURCHASING_ADD_SUPPLIER)) {
+                            LocalPurchasingAddSupplierBar(
+                                enabled = !localBusy && state.form == null && !state.formFrozen,
+                                onOpenAddSupplier = { quickAddSupplierOpen = true },
                             )
-                        }
-                    }
-                    state.page?.let { cashPage ->
-                        val cashReadiness = com.ukkera.pos.app.classifyCashShiftReadiness(cashPage, branchCurrency)
-                        if (cashReadiness !is com.ukkera.pos.app.CashShiftReadiness.OpenSession &&
-                            cashReadiness !is com.ukkera.pos.app.CashShiftReadiness.Unavailable
-                        ) {
-                            item(key = "cash-quick-open-shift") {
-                                LocalCashQuickOpenShiftCard(
-                                    runtime = runtime,
-                                    token = token,
-                                    readiness = cashReadiness,
-                                    branchCurrency = branchCurrency,
-                                    enabled = state.canStart && !localBusy,
-                                    onCompleted = { summary ->
-                                        cashQuickBanner = summary
-                                        controller.refresh(runtime.navigator.token())
-                                    },
-                                    onPendingRecovery = {
-                                        controller.refreshPending(runtime.navigator.token())
-                                        runtime.notifyPendingChanged()
-                                    },
-                                )
-                            }
                         }
                     }
                 }

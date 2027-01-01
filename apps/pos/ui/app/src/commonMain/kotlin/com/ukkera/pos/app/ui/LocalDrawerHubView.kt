@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -34,6 +33,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -63,6 +63,7 @@ import com.ukkera.pos.app.LocalPendingPhase
 import com.ukkera.pos.app.LocalReadResult
 import com.ukkera.pos.app.LocalRecord
 import com.ukkera.pos.app.LocalRecordKind
+import com.ukkera.pos.app.LocalRecordReference
 import com.ukkera.pos.app.LocalRecordedDecision
 import com.ukkera.pos.app.LocalReferenceChoice
 import com.ukkera.pos.app.LocalScalarInput
@@ -85,6 +86,7 @@ import com.ukkera.pos.app.peripherals.LocalReceiptDispatchStatus
 import com.ukkera.pos.app.peripherals.LocalSaleReceiptPrinter
 import com.ukkera.pos.app.resources.*
 import com.ukkera.pos.app.sanitizeOpeningFloatInput
+import com.ukkera.pos.app.training.TrainingAnchorIds
 import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Money
@@ -110,14 +112,49 @@ internal fun sanitizeDrawerDisplayLabel(raw: String?, fallback: String): String 
     return if (trimmed.isEmpty() || looksLikeRawUuid(trimmed)) fallback else trimmed
 }
 
-private enum class DrawerHubTab { MY_SHIFT, SHIFT_HISTORY }
+private enum class DrawerHubTab { MY_SHIFT, SHIFT_HISTORY, SAFES_SETUP }
 private enum class DrawerCashMoveMode { CASH_IN, CASH_OUT }
+private enum class ClosedShiftModalKind { APPROVE, ADD_NOTE }
+
+private data class ActiveClosedShiftModal(
+    val kind: ClosedShiftModalKind,
+    val form: LocalActionForm,
+    val reference: LocalRecordReference?,
+)
+
+private data class LoadedSafeDetail(
+    val safeRecord: LocalRecord,
+    val availableRaw: String?,
+    val receivedRaw: String?,
+    val awaitingFloats: List<LocalRecord>,
+    val issueFloatForm: LocalActionForm?,
+    val recallFloatForms: List<LocalActionForm>,
+)
+
+private data class SafesDirectorySnapshot(
+    val loading: Boolean = false,
+    val drawers: List<LocalRecord> = emptyList(),
+    val safes: List<LocalRecord> = emptyList(),
+    val extraForms: List<LocalActionForm> = emptyList(),
+    val safeDetails: Map<DomainId, LoadedSafeDetail> = emptyMap(),
+)
 
 private sealed interface DrawerCommandOutcome {
     data class Applied(val recorded: LocalOperationResult.Recorded) : DrawerCommandOutcome
     data class Rejected(val message: LocalText) : DrawerCommandOutcome
     data class NeedsRecovery(val problem: LocalServiceProblem?) : DrawerCommandOutcome
     data class Unavailable(val problem: LocalServiceProblem) : DrawerCommandOutcome
+}
+
+private fun quickCashPresetsMinor(currency: Currency): List<Long> {
+    val unit = when (currency.fractionDigits) {
+        0 -> 1L
+        1 -> 10L
+        2 -> 100L
+        3 -> 1000L
+        else -> 100L
+    }
+    return listOf(50L * unit, 100L * unit, 200L * unit, 500L * unit)
 }
 
 private suspend fun ackDrawerOperation(
@@ -277,8 +314,9 @@ private fun extractShiftSummary(
 }
 
 /**
- * Clean, 1-click commercial Cash Drawer Hub replacing the legacy raw record dump on
- * `LocalWorkflow.CASH`. Zero raw UUIDs, zero heavy accounting jargon, crisp EN LTR & AR RTL.
+ * Clean, 1-click commercial Cash Drawer Hub with 3 focused tabs (`My Shift`, `Shift History`,
+ * and `Safes & Setup` for managers/safe holders). Zero raw UUIDs, zero legacy manual-form drop-out,
+ * and complete EN LTR & AR RTL support.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -291,7 +329,6 @@ internal fun LocalDrawerHubView(
     localBusy: Boolean,
     branchCurrency: Currency,
     hasActiveSavedOperations: Boolean,
-    onOpenAdvancedForms: () -> Unit,
 ) {
     val language = LocalAppLanguage.current
     val tokens = LocalUkkeraTokens.current
@@ -330,20 +367,38 @@ internal fun LocalDrawerHubView(
     var addDrawerModalOpen by remember { mutableStateOf(false) }
     var dropSafeModalOpen by remember { mutableStateOf(false) }
     var addSafeModalOpen by remember { mutableStateOf(false) }
-    var approveCloseModalOpen by remember { mutableStateOf(false) }
+    var closedShiftModal by remember { mutableStateOf<ActiveClosedShiftModal?>(null) }
+    var receiveFloatModalForm by remember { mutableStateOf<LocalActionForm?>(null) }
+    var receiveSafeModalOpen by remember { mutableStateOf(false) }
+    var issueFloatModalOpen by remember { mutableStateOf(false) }
+    var recallFloatModalForm by remember { mutableStateOf<LocalActionForm?>(null) }
+    var assignHandlerModalOpen by remember { mutableStateOf(false) }
+    var depositModalForm by remember { mutableStateOf<LocalActionForm?>(null) }
+
+    // Safes & Setup directory state loaded directly without disturbing My Shift
+    var safesSnapshot by remember(controller) { mutableStateOf(SafesDirectorySnapshot()) }
+    var safesRefreshNonce by remember(controller) { mutableIntStateOf(0) }
 
     val page = state.page
     val forms = page?.forms.orEmpty()
+    val allAvailableForms = remember(forms, safesSnapshot.extraForms) {
+        (forms + safesSnapshot.extraForms).distinctBy { it.action }
+    }
     val nonSaleForm = forms.firstOrNull { it.action == LocalAction.CASH_NON_SALE }
     val beginCloseForm = forms.firstOrNull { it.action == LocalAction.CASH_BEGIN_CLOSE }
     val cancelCloseForm = forms.firstOrNull { it.action == LocalAction.CASH_CANCEL_CLOSE }
     val recordCountForm = forms.firstOrNull { it.action == LocalAction.CASH_RECORD_COUNT }
     val submitCountedForm = forms.firstOrNull { it.action == LocalAction.CASH_SUBMIT_COUNTED }
     val deliverCountedForm = forms.firstOrNull { it.action == LocalAction.CASH_DELIVER_COUNTED }
-    val dropToSafeForm = forms.firstOrNull { it.action == LocalAction.CASH_DROP_TO_SAFE }
-    val drawerConfigureForm = forms.firstOrNull { it.action == LocalAction.DRAWER_CONFIGURE }
-    val safeConfigureForm = forms.firstOrNull { it.action == LocalAction.SAFE_CONFIGURE }
+    val dropToSafeForm = allAvailableForms.firstOrNull { it.action == LocalAction.CASH_DROP_TO_SAFE }
+    val drawerConfigureForm = allAvailableForms.firstOrNull { it.action == LocalAction.DRAWER_CONFIGURE }
+    val safeConfigureForm = allAvailableForms.firstOrNull { it.action == LocalAction.SAFE_CONFIGURE }
+    val custodianConfigureForm = allAvailableForms.firstOrNull { it.action == LocalAction.CUSTODIAN_CONFIGURE }
     val reviewCloseForm = forms.firstOrNull { it.action == LocalAction.CASH_REVIEW_CLOSE }
+    val addCloseNoteForm = forms.firstOrNull { it.action == LocalAction.CASH_ADD_CLOSE_NOTE }
+    val receiveFloatForms = remember(forms) { forms.filter { it.action == LocalAction.CASH_RECEIVE_SAFE_FLOAT } }
+    val depositCollectForm = forms.firstOrNull { it.action == LocalAction.DEPOSIT_COLLECT }
+    val depositReturnForm = forms.firstOrNull { it.action == LocalAction.DEPOSIT_RETURN }
 
     val activeSessionRecord = page?.records?.firstOrNull {
         it.reference.kind == LocalRecordKind.CASH_SESSION &&
@@ -369,6 +424,88 @@ internal fun LocalDrawerHubView(
             rememberedExpectedMinor = activeShift.expectedMinor
         } else if (activeShift == null) {
             rememberedExpectedMinor = null
+        }
+    }
+
+    val showSafesTab = uiHints.canViewCashSafeAndTransfers ||
+        drawerConfigureForm != null ||
+        safeConfigureForm != null ||
+        custodianConfigureForm != null ||
+        dropToSafeForm != null ||
+        depositCollectForm != null ||
+        depositReturnForm != null
+
+    val effectiveTab = if (!showSafesTab && selectedTab == DrawerHubTab.SAFES_SETUP) {
+        DrawerHubTab.MY_SHIFT
+    } else {
+        selectedTab
+    }
+
+    // Load Drawers & Safes overview cleanly whenever Safes & Setup tab is opened or refreshed
+    LaunchedEffect(effectiveTab, safesRefreshNonce, page) {
+        if (effectiveTab != DrawerHubTab.SAFES_SETUP) return@LaunchedEffect
+        val session = runtime.localSessionFor(token) ?: return@LaunchedEffect
+        safesSnapshot = safesSnapshot.copy(loading = true)
+        try {
+            val safesRead = session.workflows.read(
+                LocalWorkflowQuery(
+                    workflow = LocalWorkflow.CASH,
+                    search = "safes",
+                    cash = LocalCashUiQuery(section = LocalCashSection.MY_CASH, showCounts = false),
+                ),
+            )
+            val safesPage = (safesRead as? LocalReadResult.Available)?.page
+            val discoveredSafes = safesPage?.records
+                ?.filter { it.reference.kind == LocalRecordKind.SAFE }
+                .orEmpty()
+            val discoveredDrawers = buildList {
+                page?.records?.filter { it.reference.kind == LocalRecordKind.DRAWER }?.let(::addAll)
+                safesPage?.records?.filter { it.reference.kind == LocalRecordKind.DRAWER }?.let(::addAll)
+            }.distinctBy { it.reference.id }
+
+            val mergedForms = safesPage?.forms.orEmpty()
+            val existingDetails = safesSnapshot.safeDetails.toMutableMap()
+            // Probe safe balance/float details for up to 4 safes automatically (non-owned safes safely return empty)
+            discoveredSafes.take(4).forEach { safeRec ->
+                val detailRead = runCatching {
+                    session.workflows.read(
+                        LocalWorkflowQuery(
+                            workflow = LocalWorkflow.CASH,
+                            reference = safeRec.reference,
+                            cash = LocalCashUiQuery(section = LocalCashSection.SAFE_BALANCE, showCounts = false),
+                        ),
+                    )
+                }.getOrNull()
+                val detailPage = (detailRead as? LocalReadResult.Available)?.page ?: return@forEach
+                val safeDetailRec = detailPage.records.firstOrNull { it.reference.kind == LocalRecordKind.SAFE }
+                    ?: return@forEach
+                val availableRaw = detailPage.records
+                    .filter { it.reference.kind == LocalRecordKind.SAFE }
+                    .firstNotNullOfOrNull { it.valueByEnglishLabel("Available in safe")?.english?.trim() }
+                val receivedRaw = detailPage.records
+                    .filter { it.reference.kind == LocalRecordKind.SAFE }
+                    .firstNotNullOfOrNull { it.valueByEnglishLabel("Recorded received")?.english?.trim() }
+                val awaiting = detailPage.records.filter { it.reference.kind == LocalRecordKind.SAFE_FLOAT }
+                existingDetails[safeRec.reference.id] = LoadedSafeDetail(
+                    safeRecord = safeDetailRec,
+                    availableRaw = availableRaw,
+                    receivedRaw = receivedRaw,
+                    awaitingFloats = awaiting,
+                    issueFloatForm = detailPage.forms.firstOrNull { it.action == LocalAction.CASH_ISSUE_SAFE_FLOAT },
+                    recallFloatForms = detailPage.forms.filter { it.action == LocalAction.CASH_RECALL_SAFE_FLOAT },
+                )
+            }
+            safesSnapshot = SafesDirectorySnapshot(
+                loading = false,
+                drawers = discoveredDrawers,
+                safes = discoveredSafes,
+                extraForms = mergedForms,
+                safeDetails = existingDetails,
+            )
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Throwable) {
+            safesSnapshot = safesSnapshot.copy(loading = false)
         }
     }
 
@@ -407,6 +544,7 @@ internal fun LocalDrawerHubView(
         inlineError = null
         runtime.notifyPendingChanged()
         controller.refresh(runtime.navigator.token())
+        safesRefreshNonce += 1
     }
 
     fun onMutationRecovery(problem: LocalServiceProblem?) {
@@ -417,18 +555,120 @@ internal fun LocalDrawerHubView(
         runtime.notifyPendingChanged()
     }
 
-    val tabs = listOf(
-        PosTabItem(
-            id = DrawerHubTab.MY_SHIFT.name,
-            label = posText(Res.string.pos_w16_drawer_tab_my_shift_en, Res.string.pos_w16_drawer_tab_my_shift_ar),
-            glyph = Glyph.WALLET,
-        ),
-        PosTabItem(
-            id = DrawerHubTab.SHIFT_HISTORY.name,
-            label = posText(Res.string.pos_w16_drawer_tab_history_en, Res.string.pos_w16_drawer_tab_history_ar),
-            glyph = Glyph.CLOCK,
-        ),
-    )
+    fun openClosedShiftAction(record: LocalRecord, kind: ClosedShiftModalKind) {
+        val targetAction = if (kind == ClosedShiftModalKind.APPROVE) {
+            LocalAction.CASH_REVIEW_CLOSE
+        } else {
+            LocalAction.CASH_ADD_CLOSE_NOTE
+        }
+        val directForm = forms.firstOrNull { it.action == targetAction }
+        if (directForm != null &&
+            (directForm.initialScalar(LocalField.SESSION_ID) as? LocalScalarValue.Identifier)?.value == record.reference.id
+        ) {
+            closedShiftModal = ActiveClosedShiftModal(kind, directForm, record.reference)
+            return
+        }
+        val session = runtime.localSessionFor(token) ?: return
+        actionBusy = true
+        inlineError = null
+        scope.launch {
+            try {
+                val read = session.workflows.read(
+                    LocalWorkflowQuery(
+                        workflow = LocalWorkflow.CASH,
+                        reference = record.reference,
+                        cash = LocalCashUiQuery(section = LocalCashSection.CLOSED_REVIEW, showCounts = false),
+                    ),
+                )
+                val loadedForm = (read as? LocalReadResult.Available)?.page?.forms
+                    ?.firstOrNull { it.action == targetAction }
+                if (loadedForm != null) {
+                    closedShiftModal = ActiveClosedShiftModal(kind, loadedForm, record.reference)
+                } else if (read is LocalReadResult.Unavailable) {
+                    inlineError = localizedProblemText(read.problem)
+                } else {
+                    inlineError = posLocalText(
+                        Res.string.pos_w17_drawer_history_review_load_err_en,
+                        Res.string.pos_w17_drawer_history_review_load_err_ar,
+                    )
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } finally {
+                actionBusy = false
+            }
+        }
+    }
+
+    fun inspectSafeByRef(safeRef: LocalRecordReference) {
+        val session = runtime.localSessionFor(token) ?: return
+        actionBusy = true
+        inlineError = null
+        scope.launch {
+            try {
+                val read = session.workflows.read(
+                    LocalWorkflowQuery(
+                        workflow = LocalWorkflow.CASH,
+                        reference = safeRef,
+                        cash = LocalCashUiQuery(section = LocalCashSection.SAFE_BALANCE, showCounts = false),
+                    ),
+                )
+                val detailPage = (read as? LocalReadResult.Available)?.page
+                val safeRec = detailPage?.records?.firstOrNull { it.reference.kind == LocalRecordKind.SAFE }
+                if (detailPage != null && safeRec != null) {
+                    val availableRaw = detailPage.records
+                        .filter { it.reference.kind == LocalRecordKind.SAFE }
+                        .firstNotNullOfOrNull { it.valueByEnglishLabel("Available in safe")?.english?.trim() }
+                    val receivedRaw = detailPage.records
+                        .filter { it.reference.kind == LocalRecordKind.SAFE }
+                        .firstNotNullOfOrNull { it.valueByEnglishLabel("Recorded received")?.english?.trim() }
+                    val detail = LoadedSafeDetail(
+                        safeRecord = safeRec,
+                        availableRaw = availableRaw,
+                        receivedRaw = receivedRaw,
+                        awaitingFloats = detailPage.records.filter { it.reference.kind == LocalRecordKind.SAFE_FLOAT },
+                        issueFloatForm = detailPage.forms.firstOrNull { it.action == LocalAction.CASH_ISSUE_SAFE_FLOAT },
+                        recallFloatForms = detailPage.forms.filter { it.action == LocalAction.CASH_RECALL_SAFE_FLOAT },
+                    )
+                    safesSnapshot = safesSnapshot.copy(
+                        safeDetails = safesSnapshot.safeDetails + (safeRef.id to detail),
+                    )
+                } else if (read is LocalReadResult.Unavailable) {
+                    inlineError = localizedProblemText(read.problem)
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } finally {
+                actionBusy = false
+            }
+        }
+    }
+
+    val visibleTabs = buildList {
+        add(
+            DrawerHubTab.MY_SHIFT to PosTabItem(
+                id = DrawerHubTab.MY_SHIFT.name,
+                label = posText(Res.string.pos_w16_drawer_tab_my_shift_en, Res.string.pos_w16_drawer_tab_my_shift_ar),
+                glyph = Glyph.WALLET,
+            ),
+        )
+        add(
+            DrawerHubTab.SHIFT_HISTORY to PosTabItem(
+                id = DrawerHubTab.SHIFT_HISTORY.name,
+                label = posText(Res.string.pos_w16_drawer_tab_history_en, Res.string.pos_w16_drawer_tab_history_ar),
+                glyph = Glyph.CLOCK,
+            ),
+        )
+        if (showSafesTab) {
+            add(
+                DrawerHubTab.SAFES_SETUP to PosTabItem(
+                    id = DrawerHubTab.SAFES_SETUP.name,
+                    label = posText(Res.string.pos_w17_drawer_tab_safes_setup_en, Res.string.pos_w17_drawer_tab_safes_setup_ar),
+                    glyph = Glyph.LOCK,
+                ),
+            )
+        }
+    }
 
     BoxWithConstraints(
         modifier = Modifier.fillMaxSize(),
@@ -460,28 +700,52 @@ internal fun LocalDrawerHubView(
                             ),
                         )
                         PosTabBar(
-                            tabs = tabs,
-                            selectedIndex = DrawerHubTab.entries.indexOf(selectedTab),
+                            tabs = visibleTabs.map { it.second },
+                            selectedIndex = visibleTabs.indexOfFirst { it.first == effectiveTab }.coerceAtLeast(0),
                             onSelect = { idx ->
-                                val next = DrawerHubTab.entries.getOrElse(idx) { DrawerHubTab.MY_SHIFT }
+                                val next = visibleTabs.getOrNull(idx)?.first ?: DrawerHubTab.MY_SHIFT
                                 selectedTab = next
                                 inlineError = null
-                                if (next == DrawerHubTab.MY_SHIFT &&
-                                    (state.cashQuery.section != LocalCashSection.MY_CASH || state.cashQuery.showCounts)
-                                ) {
-                                    controller.selectCash(
-                                        LocalCashUiQuery(section = LocalCashSection.MY_CASH, showCounts = false),
-                                        token,
-                                    )
+                                when (next) {
+                                    DrawerHubTab.MY_SHIFT -> {
+                                        if (state.cashQuery.section != LocalCashSection.MY_CASH ||
+                                            state.cashQuery.showCounts ||
+                                            state.reference != null ||
+                                            state.search.isNotEmpty()
+                                        ) {
+                                            if (state.search.isNotEmpty()) controller.changeSearch("", token)
+                                            if (state.reference != null) controller.selectRecord(null, token)
+                                            controller.selectCash(
+                                                LocalCashUiQuery(section = LocalCashSection.MY_CASH, showCounts = false),
+                                                token,
+                                            )
+                                        }
+                                    }
+                                    DrawerHubTab.SHIFT_HISTORY -> {
+                                        if (uiHints.canViewCashClosedReview) {
+                                            if (state.search.isNotEmpty()) controller.changeSearch("", token)
+                                            if (state.reference != null) controller.selectRecord(null, token)
+                                            controller.selectCash(
+                                                LocalCashUiQuery(section = LocalCashSection.CLOSED_REVIEW, showCounts = false),
+                                                token,
+                                            )
+                                        }
+                                    }
+                                    DrawerHubTab.SAFES_SETUP -> {
+                                        safesRefreshNonce += 1
+                                    }
                                 }
                             },
-                            modifier = Modifier.testTag("drawer-hub-tabs"),
+                            scrollable = compact && visibleTabs.size > 2,
+                            modifier = Modifier
+                                .testTag("drawer-hub-tabs")
+                                .spotlightAnchor(TrainingAnchorIds.DRAWER_TABS),
                         )
                     }
                 }
 
                 item(key = "drawer-hub-progress") {
-                    PosFixedProgressSlot(visible = state.working || actionBusy)
+                    PosFixedProgressSlot(visible = state.working || actionBusy || safesSnapshot.loading)
                 }
 
                 if (state.attachmentReviewRequired) {
@@ -513,8 +777,8 @@ internal fun LocalDrawerHubView(
                         PosCard(padding = PaddingValues(16.dp)) {
                             Notice(
                                 posText(
-                                    Res.string.pos_w16_drawer_pending_notice_en,
-                                    Res.string.pos_w16_drawer_pending_notice_ar,
+                                    Res.string.pos_w17_drawer_pending_notice_en,
+                                    Res.string.pos_w17_drawer_pending_notice_ar,
                                 ),
                                 caution = true,
                                 code = "POS-CSH-014",
@@ -593,23 +857,25 @@ internal fun LocalDrawerHubView(
                     }
                 }
 
-                when (selectedTab) {
+                when (effectiveTab) {
                     DrawerHubTab.MY_SHIFT -> {
                         if (activeShift == null) {
                             // State A: No open shift
                             item(key = "drawer-hub-state-a-open-shift") {
                                 val readiness = page?.let { classifyCashShiftReadiness(it, branchCurrency) }
                                     ?: CashShiftReadiness.Unavailable
-                                LocalCashQuickOpenShiftCard(
-                                    runtime = runtime,
-                                    token = token,
-                                    readiness = readiness,
-                                    branchCurrency = branchCurrency,
-                                    enabled = state.canStart && controlsEnabled,
-                                    onCompleted = { summary -> onRefreshAfterMutation(summary) },
-                                    onPendingRecovery = { onMutationRecovery(null) },
-                                    onDrawerLabelOpened = { label -> rememberedDrawerLabel = label },
-                                )
+                                Box(Modifier.fillMaxWidth().spotlightAnchor(TrainingAnchorIds.DRAWER_OPEN_SHIFT)) {
+                                    LocalCashQuickOpenShiftCard(
+                                        runtime = runtime,
+                                        token = token,
+                                        readiness = readiness,
+                                        branchCurrency = branchCurrency,
+                                        enabled = state.canStart && controlsEnabled,
+                                        onCompleted = { summary -> onRefreshAfterMutation(summary) },
+                                        onPendingRecovery = { onMutationRecovery(null) },
+                                        onDrawerLabelOpened = { label -> rememberedDrawerLabel = label },
+                                    )
+                                }
                             }
                         } else if (activeShift.statusCode == "OPEN") {
                             // State B: Active Open Shift
@@ -617,7 +883,19 @@ internal fun LocalDrawerHubView(
                                 OpenShiftHeroCard(
                                     shift = activeShift,
                                     compact = compact,
+                                    modifier = Modifier.spotlightAnchor(TrainingAnchorIds.DRAWER_HERO),
                                 )
+                            }
+                            if (receiveFloatForms.isNotEmpty()) {
+                                item(key = "drawer-hub-pending-floats") {
+                                    PendingFloatsToAcceptCard(
+                                        receiveFloatForms = receiveFloatForms,
+                                        floatRecords = page?.records?.filter { it.reference.kind == LocalRecordKind.SAFE_FLOAT }.orEmpty(),
+                                        language = language,
+                                        enabled = controlsEnabled,
+                                        onAccept = { form -> receiveFloatModalForm = form },
+                                    )
+                                }
                             }
                             item(key = "drawer-hub-state-b-actions") {
                                 OpenShiftActionGrid(
@@ -701,154 +979,105 @@ internal fun LocalDrawerHubView(
                                 )
                             }
                         }
-
-                        // Collapsed Manager & Safe Tools (Bottom, Closed by Default)
-                        val hasManagerOrSafeTools = drawerConfigureForm != null ||
-                            safeConfigureForm != null ||
-                            dropToSafeForm != null ||
-                            uiHints.canViewCashSafeAndTransfers ||
-                            uiHints.canViewCashClosedReview
-                        if (hasManagerOrSafeTools) {
-                            item(key = "drawer-hub-manager-tools") {
-                                ExpandableDetailsSection(
-                                    title = posText(
-                                        Res.string.pos_w16_drawer_manager_tools_title_en,
-                                        Res.string.pos_w16_drawer_manager_tools_title_ar,
-                                    ),
-                                    subtitle = posText(
-                                        Res.string.pos_w16_drawer_manager_tools_sub_en,
-                                        Res.string.pos_w16_drawer_manager_tools_sub_ar,
-                                    ),
-                                    initiallyExpanded = false,
-                                    tag = "drawer-manager-tools-disclosure",
-                                ) {
-                                    FlowRow(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                                    ) {
-                                        if (drawerConfigureForm != null) {
-                                            PosSecondaryButton(
-                                                text = posText(
-                                                    Res.string.pos_w16_drawer_add_drawer_cta_en,
-                                                    Res.string.pos_w16_drawer_add_drawer_cta_ar,
-                                                ),
-                                                glyph = Glyph.PLUS,
-                                                enabled = controlsEnabled,
-                                                onClick = { addDrawerModalOpen = true },
-                                            )
-                                        }
-                                        if (activeShift?.statusCode == "OPEN" && dropToSafeForm != null) {
-                                            PosSecondaryButton(
-                                                text = posText(
-                                                    Res.string.pos_w16_drawer_drop_safe_cta_en,
-                                                    Res.string.pos_w16_drawer_drop_safe_cta_ar,
-                                                ),
-                                                glyph = Glyph.UPLOAD,
-                                                enabled = controlsEnabled,
-                                                onClick = { dropSafeModalOpen = true },
-                                            )
-                                        }
-                                        if (safeConfigureForm != null) {
-                                            PosSecondaryButton(
-                                                text = posText(
-                                                    Res.string.pos_w16_drawer_add_safe_cta_en,
-                                                    Res.string.pos_w16_drawer_add_safe_cta_ar,
-                                                ),
-                                                glyph = Glyph.LOCK,
-                                                enabled = controlsEnabled,
-                                                onClick = { addSafeModalOpen = true },
-                                            )
-                                        }
-                                        OutlinedButton(
-                                            onClick = onOpenAdvancedForms,
-                                            enabled = !localBusy && !state.formFrozen,
-                                            shape = RoundedCornerShape(tokens.radius.xl),
-                                            border = BorderStroke(1.dp, tokens.border.default),
-                                            modifier = Modifier.touchTarget(),
-                                        ) {
-                                            PosIcon(Glyph.SETTINGS, tint = tokens.text.secondary, size = 16.dp)
-                                            Spacer(Modifier.size(8.dp))
-                                            Text(
-                                                posText(
-                                                    Res.string.pos_w16_drawer_advanced_toggle_en,
-                                                    Res.string.pos_w16_drawer_advanced_toggle_ar,
-                                                ),
-                                                color = tokens.text.secondary,
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
                     }
 
                     DrawerHubTab.SHIFT_HISTORY -> {
-                        val historyRecords = page?.records.orEmpty().filter { rec ->
-                            rec.reference.kind == LocalRecordKind.CASH_COUNT ||
-                                (rec.reference.kind == LocalRecordKind.CASH_SESSION &&
-                                    rec.status?.english?.trim()?.uppercase() in setOf("SUBMITTED_CLOSED", "REVIEWED"))
+                        val closedShifts = page?.records.orEmpty().filter { rec ->
+                            rec.reference.kind == LocalRecordKind.CASH_SESSION &&
+                                rec.status?.english?.trim()?.uppercase() in setOf("SUBMITTED_CLOSED", "REVIEWED")
+                        }
+                        val countRecords = page?.records.orEmpty().filter { rec ->
+                            rec.reference.kind == LocalRecordKind.CASH_COUNT
                         }
 
-                        if (reviewCloseForm != null) {
-                            item(key = "drawer-history-approve-cta") {
-                                PosCard(padding = PaddingValues(16.dp)) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically,
+                        item(key = "drawer-history-header-bar") {
+                            Box(Modifier.fillMaxWidth().spotlightAnchor(TrainingAnchorIds.DRAWER_HISTORY_REVIEWS)) {
+                                FlowRow(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                    itemVerticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Column(
+                                        modifier = Modifier.weight(1f, fill = false),
+                                        verticalArrangement = Arrangement.spacedBy(2.dp),
                                     ) {
-                                        CardHeading(
-                                            title = posText(
-                                                Res.string.pos_w16_drawer_approve_close_title_en,
-                                                Res.string.pos_w16_drawer_approve_close_title_ar,
-                                            ),
-                                            subtitle = posText(
-                                                Res.string.pos_w16_drawer_approve_close_sub_en,
-                                                Res.string.pos_w16_drawer_approve_close_sub_ar,
-                                            ),
-                                            modifier = Modifier.weight(1f),
-                                        )
-                                        PosPrimaryButton(
+                                        Text(
                                             text = posText(
-                                                Res.string.pos_w16_drawer_approve_close_cta_en,
-                                                Res.string.pos_w16_drawer_approve_close_cta_ar,
+                                                Res.string.pos_w17_drawer_reviews_heading_en,
+                                                Res.string.pos_w17_drawer_reviews_heading_ar,
                                             ),
-                                            glyph = Glyph.CHECK_CIRCLE,
-                                            enabled = controlsEnabled,
-                                            onClick = { approveCloseModalOpen = true },
+                                            style = MaterialTheme.typography.titleMedium,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = tokens.text.primary,
                                         )
+                                        Text(
+                                            text = posText(
+                                                Res.string.pos_w17_drawer_reviews_sub_en,
+                                                Res.string.pos_w17_drawer_reviews_sub_ar,
+                                            ),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = tokens.text.secondary,
+                                        )
+                                    }
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        if (uiHints.canViewCashClosedReview && state.reference != null) {
+                                            PosSecondaryButton(
+                                                text = posText(
+                                                    Res.string.pos_w17_drawer_history_back_to_list_en,
+                                                    Res.string.pos_w17_drawer_history_back_to_list_ar,
+                                                ),
+                                                glyph = Glyph.BACK,
+                                                enabled = controlsEnabled,
+                                                onClick = {
+                                                    controller.changeSearch("", token)
+                                                    controller.selectRecord(null, token)
+                                                    controller.selectCash(
+                                                        LocalCashUiQuery(section = LocalCashSection.CLOSED_REVIEW, showCounts = false),
+                                                        token,
+                                                    )
+                                                },
+                                            )
+                                        }
+                                        if (uiHints.canViewCashClosedReview) {
+                                            PosChip(
+                                                selected = false,
+                                                enabled = controlsEnabled,
+                                                onClick = {
+                                                    controller.selectCash(
+                                                        LocalCashUiQuery(section = LocalCashSection.CLOSED_REVIEW, showCounts = false),
+                                                        token,
+                                                    )
+                                                },
+                                                label = posText(
+                                                    Res.string.pos_w17_drawer_history_refresh_en,
+                                                    Res.string.pos_w17_drawer_history_refresh_ar,
+                                                ),
+                                                leadingGlyph = Glyph.REFRESH,
+                                            )
+                                        } else if (activeShift != null && !state.cashQuery.showCounts) {
+                                            PosChip(
+                                                selected = false,
+                                                enabled = controlsEnabled,
+                                                onClick = {
+                                                    controller.selectCash(
+                                                        state.cashQuery.copy(section = LocalCashSection.MY_CASH, showCounts = true),
+                                                        token,
+                                                    )
+                                                },
+                                                label = posText(
+                                                    Res.string.pos_w16_drawer_history_show_counts_en,
+                                                    Res.string.pos_w16_drawer_history_show_counts_ar,
+                                                ),
+                                                leadingGlyph = Glyph.CLOCK,
+                                            )
+                                        }
                                     }
                                 }
                             }
                         }
 
-                        if (activeShift != null && !state.cashQuery.showCounts) {
-                            item(key = "drawer-history-show-current-counts") {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.End,
-                                ) {
-                                    PosChip(
-                                        selected = false,
-                                        enabled = controlsEnabled,
-                                        onClick = {
-                                            controller.selectCash(
-                                                state.cashQuery.copy(section = LocalCashSection.MY_CASH, showCounts = true),
-                                                token,
-                                            )
-                                        },
-                                        label = posText(
-                                            Res.string.pos_w16_drawer_history_show_counts_en,
-                                            Res.string.pos_w16_drawer_history_show_counts_ar,
-                                        ),
-                                        leadingGlyph = Glyph.CLOCK,
-                                    )
-                                }
-                            }
-                        }
-
-                        if (historyRecords.isEmpty()) {
+                        if (closedShifts.isEmpty() && countRecords.isEmpty()) {
                             item(key = "drawer-history-empty") {
                                 PosEmptyState(
                                     glyph = Glyph.CLOCK,
@@ -863,28 +1092,62 @@ internal fun LocalDrawerHubView(
                                 )
                             }
                         } else {
-                            items(
-                                historyRecords,
-                                key = { "history-${it.reference.kind}-${it.reference.id.value}" },
-                            ) { rec ->
-                                ShiftHistoryRecordCard(
-                                    record = rec,
-                                    language = language,
-                                )
+                            if (closedShifts.isNotEmpty()) {
+                                val cols = if (compact) 1 else 2
+                                val rows = closedShifts.chunked(cols)
+                                items(
+                                    rows,
+                                    key = { row -> row.joinToString("|") { it.reference.id.value } },
+                                ) { rowRecords ->
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    ) {
+                                        rowRecords.forEach { rec ->
+                                            ClosedShiftReviewCard(
+                                                record = rec,
+                                                currency = branchCurrency,
+                                                defaultDrawerLabel = defaultDrawerLabel,
+                                                language = language,
+                                                canReview = uiHints.canViewCashClosedReview,
+                                                enabled = controlsEnabled,
+                                                onApprove = { openClosedShiftAction(rec, ClosedShiftModalKind.APPROVE) },
+                                                onAddNote = { openClosedShiftAction(rec, ClosedShiftModalKind.ADD_NOTE) },
+                                                modifier = Modifier.weight(1f),
+                                            )
+                                        }
+                                        if (rowRecords.size < cols) {
+                                            Spacer(Modifier.weight(1f))
+                                        }
+                                    }
+                                }
+                            }
+
+                            if (countRecords.isNotEmpty()) {
+                                items(
+                                    countRecords,
+                                    key = { "history-count-${it.reference.id.value}" },
+                                ) { rec ->
+                                    ShiftHistoryRecordCard(
+                                        record = rec,
+                                        language = language,
+                                    )
+                                }
                             }
                         }
 
+                        // Collapsed support fallback (zero visible raw 36-char UUID input)
                         if (uiHints.canViewCashClosedReview) {
                             item(key = "drawer-history-lookup") {
                                 var lookupInput by remember(state.search) { mutableStateOf(state.search) }
                                 ExpandableDetailsSection(
                                     title = posText(
-                                        Res.string.pos_w16_drawer_history_lookup_title_en,
-                                        Res.string.pos_w16_drawer_history_lookup_title_ar,
+                                        Res.string.pos_w17_drawer_history_ref_title_en,
+                                        Res.string.pos_w17_drawer_history_ref_title_ar,
                                     ),
                                     subtitle = posText(
-                                        Res.string.pos_w16_drawer_history_lookup_sub_en,
-                                        Res.string.pos_w16_drawer_history_lookup_sub_ar,
+                                        Res.string.pos_w17_drawer_history_ref_sub_en,
+                                        Res.string.pos_w17_drawer_history_ref_sub_ar,
                                     ),
                                     initiallyExpanded = false,
                                     tag = "drawer-history-lookup-disclosure",
@@ -898,8 +1161,8 @@ internal fun LocalDrawerHubView(
                                         label = {
                                             Text(
                                                 posText(
-                                                    Res.string.pos_w16_drawer_history_lookup_label_en,
-                                                    Res.string.pos_w16_drawer_history_lookup_label_ar,
+                                                    Res.string.pos_w17_drawer_history_ref_label_en,
+                                                    Res.string.pos_w17_drawer_history_ref_label_ar,
                                                 ),
                                             )
                                         },
@@ -922,6 +1185,184 @@ internal fun LocalDrawerHubView(
                                     )
                                 }
                             }
+                        }
+                    }
+
+                    DrawerHubTab.SAFES_SETUP -> {
+                        val allRecallForms = safesSnapshot.safeDetails.values.flatMap { it.recallFloatForms }
+                        val anyIssueFloatForm = safesSnapshot.safeDetails.values.firstNotNullOfOrNull { it.issueFloatForm }
+
+                        item(key = "drawer-safes-header") {
+                            Box(Modifier.fillMaxWidth().spotlightAnchor(TrainingAnchorIds.DRAWER_SAFES_TAB)) {
+                                FlowRow(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                    itemVerticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Column(
+                                        modifier = Modifier.weight(1f, fill = false),
+                                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                                    ) {
+                                        Text(
+                                            text = posText(
+                                                Res.string.pos_w17_drawer_safes_overview_title_en,
+                                                Res.string.pos_w17_drawer_safes_overview_title_ar,
+                                            ),
+                                            style = MaterialTheme.typography.titleMedium,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = tokens.text.primary,
+                                        )
+                                        Text(
+                                            text = posText(
+                                                Res.string.pos_w17_drawer_safes_overview_sub_en,
+                                                Res.string.pos_w17_drawer_safes_overview_sub_ar,
+                                            ),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = tokens.text.secondary,
+                                        )
+                                    }
+                                    PosChip(
+                                        selected = false,
+                                        enabled = controlsEnabled,
+                                        onClick = {
+                                            safesRefreshNonce += 1
+                                            controller.refresh(token)
+                                        },
+                                        label = posText(
+                                            Res.string.pos_w17_drawer_load_safes_cta_en,
+                                            Res.string.pos_w17_drawer_load_safes_cta_ar,
+                                        ),
+                                        leadingGlyph = Glyph.REFRESH,
+                                    )
+                                }
+                            }
+                        }
+
+                        // Responsive 2-column Drawers & Safes Overview
+                        item(key = "drawer-safes-overview-cards") {
+                            val drawersCard: @Composable (Modifier) -> Unit = { m ->
+                                DrawersOverviewCard(
+                                    drawers = safesSnapshot.drawers,
+                                    activeShift = activeShift,
+                                    defaultDrawerLabel = defaultDrawerLabel,
+                                    language = language,
+                                    canAddDrawer = drawerConfigureForm != null,
+                                    enabled = controlsEnabled,
+                                    onAddDrawer = { addDrawerModalOpen = true },
+                                    modifier = m,
+                                )
+                            }
+                            val safesCard: @Composable (Modifier) -> Unit = { m ->
+                                SafesOverviewCard(
+                                    safes = safesSnapshot.safes,
+                                    safeDetails = safesSnapshot.safeDetails,
+                                    language = language,
+                                    canAddSafe = safeConfigureForm != null,
+                                    enabled = controlsEnabled,
+                                    onInspectSafe = ::inspectSafeByRef,
+                                    onAddSafe = { addSafeModalOpen = true },
+                                    modifier = m,
+                                )
+                            }
+                            if (compact) {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                                ) {
+                                    drawersCard(Modifier.fillMaxWidth())
+                                    safesCard(Modifier.fillMaxWidth())
+                                }
+                            } else {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                                ) {
+                                    drawersCard(Modifier.weight(1f))
+                                    safesCard(Modifier.weight(1f))
+                                }
+                            }
+                        }
+
+                        // Unaccepted floats waiting on owned safes (1-tap Recall)
+                        val awaitingFloatsAcrossSafes = safesSnapshot.safeDetails.values.flatMap { detail ->
+                            detail.awaitingFloats.map { rec -> rec to detail.recallFloatForms }
+                        }
+                        if (awaitingFloatsAcrossSafes.isNotEmpty()) {
+                            item(key = "drawer-safes-unaccepted-floats") {
+                                PosCard(padding = PaddingValues(16.dp)) {
+                                    CardHeading(
+                                        title = posText(
+                                            Res.string.pos_w17_drawer_unaccepted_floats_title_en,
+                                            Res.string.pos_w17_drawer_unaccepted_floats_title_ar,
+                                        ),
+                                    )
+                                    awaitingFloatsAcrossSafes.forEach { (floatRec, recallForms) ->
+                                        val amountRaw = floatRec.valueByEnglishLabel("Amount")?.english?.trim()
+                                            ?.let { formatLocalizedMoneyText(it, language) }
+                                        val matchingRecall = recallForms.firstOrNull { form ->
+                                            (form.initialScalar(LocalField.TRANSFER_ID) as? LocalScalarValue.Identifier)?.value == floatRec.reference.id
+                                        }
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                                Text(
+                                                    text = amountRaw ?: "—",
+                                                    style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = tokens.text.primary,
+                                                )
+                                                StatusPill(
+                                                    text = posText(
+                                                        Res.string.pos_w17_drawer_status_needs_review_en,
+                                                        Res.string.pos_w17_drawer_status_needs_review_ar,
+                                                    ),
+                                                    caution = true,
+                                                )
+                                            }
+                                            if (matchingRecall != null) {
+                                                PosSecondaryButton(
+                                                    text = posText(
+                                                        Res.string.pos_w17_drawer_recall_float_cta_en,
+                                                        Res.string.pos_w17_drawer_recall_float_cta_ar,
+                                                    ),
+                                                    glyph = Glyph.BACK,
+                                                    enabled = controlsEnabled,
+                                                    onClick = { recallFloatModalForm = matchingRecall },
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // Safe Transfers, Floats & Setup Action Grid
+                        item(key = "drawer-safes-action-grid") {
+                            SafesAndSetupActionGrid(
+                                compact = compact,
+                                enabled = controlsEnabled,
+                                canDropToSafe = dropToSafeForm != null && activeShift?.statusCode == "OPEN",
+                                showDropHint = dropToSafeForm == null && activeShift == null && uiHints.canViewCashSafeAndTransfers,
+                                canReceiveSafe = uiHints.canViewCashSafeAndTransfers,
+                                canIssueFloat = uiHints.canViewCashSafeAndTransfers && (anyIssueFloatForm != null || safesSnapshot.safes.isNotEmpty()),
+                                canReceiveFloat = receiveFloatForms.isNotEmpty(),
+                                canRecallFloat = allRecallForms.isNotEmpty(),
+                                canAssignHandler = custodianConfigureForm != null,
+                                canDepositCollect = depositCollectForm != null,
+                                canDepositReturn = depositReturnForm != null,
+                                onDropToSafe = { dropSafeModalOpen = true },
+                                onReceiveSafe = { receiveSafeModalOpen = true },
+                                onIssueFloat = { issueFloatModalOpen = true },
+                                onReceiveFloat = { receiveFloatForms.firstOrNull()?.let { receiveFloatModalForm = it } },
+                                onRecallFloat = { allRecallForms.firstOrNull()?.let { recallFloatModalForm = it } },
+                                onAssignHandler = { assignHandlerModalOpen = true },
+                                onDepositCollect = { depositCollectForm?.let { depositModalForm = it } },
+                                onDepositReturn = { depositReturnForm?.let { depositModalForm = it } },
+                            )
                         }
                     }
                 }
@@ -1079,32 +1520,188 @@ internal fun LocalDrawerHubView(
         )
     }
 
-    // 1-screen modal: Approve Closed Shift (Manager review)
-    if (approveCloseModalOpen && reviewCloseForm != null) {
+    // 1-screen modal: Approve Closed Shift OR Add Follow-Up Close Note
+    val activeClosedModal = closedShiftModal
+    if (activeClosedModal != null) {
+        val isApprove = activeClosedModal.kind == ClosedShiftModalKind.APPROVE
         DrawerSimpleNameModal(
-            title = posText(Res.string.pos_w16_drawer_approve_close_title_en, Res.string.pos_w16_drawer_approve_close_title_ar),
+            title = if (isApprove) {
+                posText(Res.string.pos_w16_drawer_approve_close_title_en, Res.string.pos_w16_drawer_approve_close_title_ar)
+            } else {
+                posText(Res.string.pos_w17_drawer_add_note_title_en, Res.string.pos_w17_drawer_add_note_title_ar)
+            },
             fieldLabel = posText(Res.string.pos_w16_drawer_note_label_en, Res.string.pos_w16_drawer_note_label_ar),
-            placeholder = posText(Res.string.pos_w16_drawer_approve_close_sub_en, Res.string.pos_w16_drawer_approve_close_sub_ar),
-            noticeCode = "POS-CSH-021",
+            placeholder = if (isApprove) {
+                posText(Res.string.pos_w16_drawer_approve_close_sub_en, Res.string.pos_w16_drawer_approve_close_sub_ar)
+            } else {
+                posText(Res.string.pos_w17_drawer_add_note_placeholder_en, Res.string.pos_w17_drawer_add_note_placeholder_ar)
+            },
+            noticeCode = if (isApprove) "POS-CSH-021" else "POS-CSH-022",
             enabled = controlsEnabled,
-            onDismiss = { approveCloseModalOpen = false },
+            onDismiss = { closedShiftModal = null },
             onSubmit = { reason ->
                 val session = runtime.localSessionFor(token)
                     ?: return@DrawerSimpleNameModal DrawerCommandOutcome.Unavailable(LocalServiceProblem.SESSION_ENDED)
-                val sessionId = reviewCloseForm.initialScalar(LocalField.SESSION_ID)
+                val modalForm = activeClosedModal.form
+                val sessionId = modalForm.initialScalar(LocalField.SESSION_ID)
                     ?: return@DrawerSimpleNameModal DrawerCommandOutcome.Unavailable(LocalServiceProblem.INVALID_INPUT)
-                val expectedRev = reviewCloseForm.initialScalar(LocalField.EXPECTED_REVISION)
+                val expectedRev = modalForm.initialScalar(LocalField.EXPECTED_REVISION)
+                    ?: return@DrawerSimpleNameModal DrawerCommandOutcome.Unavailable(LocalServiceProblem.INVALID_INPUT)
+                val nowIso = UtcInstant(Clock.System.now()).canonicalString()
+                val values = buildList {
+                    add(LocalScalarInput(LocalField.SESSION_ID, sessionId))
+                    add(LocalScalarInput(LocalField.EXPECTED_REVISION, expectedRev))
+                    if (!isApprove) {
+                        modalForm.initialScalar(LocalField.SOURCE_ID)?.let { prevNote ->
+                            add(LocalScalarInput(LocalField.SOURCE_ID, prevNote))
+                        }
+                    }
+                    add(LocalScalarInput(LocalField.EVIDENCE_ID, LocalScalarValue.Identifier(DomainId.random())))
+                    add(LocalScalarInput(LocalField.OCCURRED_AT, LocalScalarValue.Text(nowIso)))
+                    add(LocalScalarInput(LocalField.REASON, LocalScalarValue.Text(reason)))
+                }
+                executeDrawerCommand(
+                    workflows = session.workflows,
+                    intent = LocalCommandIntent(
+                        operationId = OperationId.random(),
+                        action = if (isApprove) LocalAction.CASH_REVIEW_CLOSE else LocalAction.CASH_ADD_CLOSE_NOTE,
+                        formVersion = modalForm.version,
+                        reference = activeClosedModal.reference,
+                        values = values,
+                    ),
+                )
+            },
+            onSaved = {
+                closedShiftModal = null
+                onRefreshAfterMutation(
+                    if (isApprove) {
+                        posLocalText(
+                            Res.string.pos_w16_drawer_approve_close_saved_en,
+                            Res.string.pos_w16_drawer_approve_close_saved_ar,
+                        )
+                    } else {
+                        posLocalText(
+                            Res.string.pos_w17_drawer_add_note_saved_en,
+                            Res.string.pos_w17_drawer_add_note_saved_ar,
+                        )
+                    },
+                )
+            },
+            onPendingRecovery = { prob ->
+                closedShiftModal = null
+                onMutationRecovery(prob)
+            },
+        )
+    }
+
+    // 1-screen modal: Count & Accept Safe Float (CASH_RECEIVE_SAFE_FLOAT)
+    val activeReceiveFloatForm = receiveFloatModalForm
+    if (activeReceiveFloatForm != null) {
+        DrawerReceiveFloatModal(
+            runtime = runtime,
+            token = token,
+            form = activeReceiveFloatForm,
+            currency = branchCurrency,
+            enabled = controlsEnabled,
+            onDismiss = { receiveFloatModalForm = null },
+            onSaved = {
+                receiveFloatModalForm = null
+                onRefreshAfterMutation(
+                    posLocalText(
+                        Res.string.pos_w17_drawer_accept_float_saved_en,
+                        Res.string.pos_w17_drawer_accept_float_saved_ar,
+                    ),
+                )
+            },
+            onPendingRecovery = { prob ->
+                receiveFloatModalForm = null
+                onMutationRecovery(prob)
+            },
+        )
+    }
+
+    // 1-screen modal: Receive Safe Transfer (CASH_RECEIVE_SAFE)
+    if (receiveSafeModalOpen) {
+        val pendingTransferRecords = page?.records?.filter { it.reference.kind == LocalRecordKind.TRANSFER }.orEmpty()
+        DrawerReceiveSafeTransferModal(
+            runtime = runtime,
+            token = token,
+            pendingTransfers = pendingTransferRecords,
+            enabled = controlsEnabled,
+            onDismiss = { receiveSafeModalOpen = false },
+            onSaved = {
+                receiveSafeModalOpen = false
+                onRefreshAfterMutation(
+                    posLocalText(
+                        Res.string.pos_w17_drawer_receive_safe_saved_en,
+                        Res.string.pos_w17_drawer_receive_safe_saved_ar,
+                    ),
+                )
+            },
+            onPendingRecovery = { prob ->
+                receiveSafeModalOpen = false
+                onMutationRecovery(prob)
+            },
+        )
+    }
+
+    // 1-screen modal: Issue Float from Safe (CASH_ISSUE_SAFE_FLOAT)
+    if (issueFloatModalOpen) {
+        DrawerIssueSafeFloatModal(
+            runtime = runtime,
+            token = token,
+            safes = safesSnapshot.safes,
+            safeDetails = safesSnapshot.safeDetails,
+            currency = branchCurrency,
+            enabled = controlsEnabled,
+            onInspectSafe = ::inspectSafeByRef,
+            onDismiss = { issueFloatModalOpen = false },
+            onSaved = {
+                issueFloatModalOpen = false
+                onRefreshAfterMutation(
+                    posLocalText(
+                        Res.string.pos_w17_drawer_issue_float_saved_en,
+                        Res.string.pos_w17_drawer_issue_float_saved_ar,
+                    ),
+                )
+            },
+            onPendingRecovery = { prob ->
+                issueFloatModalOpen = false
+                onMutationRecovery(prob)
+            },
+        )
+    }
+
+    // 1-screen modal: Recall Unaccepted Float (CASH_RECALL_SAFE_FLOAT)
+    val activeRecallForm = recallFloatModalForm
+    if (activeRecallForm != null) {
+        DrawerSimpleNameModal(
+            title = posText(Res.string.pos_w17_drawer_recall_float_cta_en, Res.string.pos_w17_drawer_recall_float_cta_ar),
+            fieldLabel = posText(Res.string.pos_w16_drawer_note_label_en, Res.string.pos_w16_drawer_note_label_ar),
+            placeholder = posText(Res.string.pos_w17_drawer_recall_reason_placeholder_en, Res.string.pos_w17_drawer_recall_reason_placeholder_ar),
+            noticeCode = "POS-CSH-026",
+            enabled = controlsEnabled,
+            onDismiss = { recallFloatModalForm = null },
+            onSubmit = { reason ->
+                val session = runtime.localSessionFor(token)
+                    ?: return@DrawerSimpleNameModal DrawerCommandOutcome.Unavailable(LocalServiceProblem.SESSION_ENDED)
+                val transferId = activeRecallForm.initialScalar(LocalField.TRANSFER_ID)
+                    ?: return@DrawerSimpleNameModal DrawerCommandOutcome.Unavailable(LocalServiceProblem.INVALID_INPUT)
+                val sourceRev = activeRecallForm.initialScalar(LocalField.EXPECTED_SOURCE_REVISION)
+                    ?: return@DrawerSimpleNameModal DrawerCommandOutcome.Unavailable(LocalServiceProblem.INVALID_INPUT)
+                val expectedRev = activeRecallForm.initialScalar(LocalField.EXPECTED_REVISION)
                     ?: return@DrawerSimpleNameModal DrawerCommandOutcome.Unavailable(LocalServiceProblem.INVALID_INPUT)
                 val nowIso = UtcInstant(Clock.System.now()).canonicalString()
                 executeDrawerCommand(
                     workflows = session.workflows,
                     intent = LocalCommandIntent(
                         operationId = OperationId.random(),
-                        action = LocalAction.CASH_REVIEW_CLOSE,
-                        formVersion = reviewCloseForm.version,
+                        action = LocalAction.CASH_RECALL_SAFE_FLOAT,
+                        formVersion = activeRecallForm.version,
                         reference = null,
                         values = listOf(
-                            LocalScalarInput(LocalField.SESSION_ID, sessionId),
+                            LocalScalarInput(LocalField.TRANSFER_ID, transferId),
+                            LocalScalarInput(LocalField.EXPECTED_SOURCE_REVISION, sourceRev),
                             LocalScalarInput(LocalField.EXPECTED_REVISION, expectedRev),
                             LocalScalarInput(LocalField.EVIDENCE_ID, LocalScalarValue.Identifier(DomainId.random())),
                             LocalScalarInput(LocalField.OCCURRED_AT, LocalScalarValue.Text(nowIso)),
@@ -1114,16 +1711,66 @@ internal fun LocalDrawerHubView(
                 )
             },
             onSaved = {
-                approveCloseModalOpen = false
+                recallFloatModalForm = null
                 onRefreshAfterMutation(
                     posLocalText(
-                        Res.string.pos_w16_drawer_approve_close_saved_en,
-                        Res.string.pos_w16_drawer_approve_close_saved_ar,
+                        Res.string.pos_w17_drawer_recall_float_saved_en,
+                        Res.string.pos_w17_drawer_recall_float_saved_ar,
                     ),
                 )
             },
             onPendingRecovery = { prob ->
-                approveCloseModalOpen = false
+                recallFloatModalForm = null
+                onMutationRecovery(prob)
+            },
+        )
+    }
+
+    // 1-screen modal: Assign Cash Handler (CUSTODIAN_CONFIGURE)
+    if (assignHandlerModalOpen && custodianConfigureForm != null) {
+        DrawerAssignCashHandlerModal(
+            runtime = runtime,
+            token = token,
+            form = custodianConfigureForm,
+            enabled = controlsEnabled,
+            onDismiss = { assignHandlerModalOpen = false },
+            onSaved = {
+                assignHandlerModalOpen = false
+                onRefreshAfterMutation(
+                    posLocalText(
+                        Res.string.pos_w17_drawer_assign_handler_saved_en,
+                        Res.string.pos_w17_drawer_assign_handler_saved_ar,
+                    ),
+                )
+            },
+            onPendingRecovery = { prob ->
+                assignHandlerModalOpen = false
+                onMutationRecovery(prob)
+            },
+        )
+    }
+
+    // 1-screen modal: Container Deposits (DEPOSIT_COLLECT / DEPOSIT_RETURN)
+    val activeDepositForm = depositModalForm
+    if (activeDepositForm != null) {
+        DrawerContainerDepositModal(
+            runtime = runtime,
+            token = token,
+            form = activeDepositForm,
+            activeShift = activeShift,
+            enabled = controlsEnabled,
+            onDismiss = { depositModalForm = null },
+            onSaved = {
+                depositModalForm = null
+                onRefreshAfterMutation(
+                    posLocalText(
+                        Res.string.pos_w17_drawer_deposit_saved_en,
+                        Res.string.pos_w17_drawer_deposit_saved_ar,
+                    ),
+                )
+            },
+            onPendingRecovery = { prob ->
+                depositModalForm = null
                 onMutationRecovery(prob)
             },
         )
@@ -1131,15 +1778,100 @@ internal fun LocalDrawerHubView(
 }
 
 @Composable
+private fun PendingFloatsToAcceptCard(
+    receiveFloatForms: List<LocalActionForm>,
+    floatRecords: List<LocalRecord>,
+    language: AppLanguage,
+    enabled: Boolean,
+    onAccept: (LocalActionForm) -> Unit,
+) {
+    val tokens = LocalUkkeraTokens.current
+    PosCard(
+        padding = PaddingValues(18.dp),
+        modifier = Modifier.testTag("drawer-pending-floats-card"),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Surface(
+                color = tokens.status.info.surface,
+                shape = CircleShape,
+                border = BorderStroke(1.dp, tokens.status.info.border),
+            ) {
+                PosIcon(
+                    glyph = Glyph.WALLET,
+                    tint = tokens.status.info.main,
+                    modifier = Modifier.padding(10.dp).size(20.dp),
+                )
+            }
+            CardHeading(
+                title = posText(
+                    Res.string.pos_w17_drawer_pending_floats_title_en,
+                    Res.string.pos_w17_drawer_pending_floats_title_ar,
+                ),
+                subtitle = posText(
+                    Res.string.pos_w17_drawer_pending_floats_sub_en,
+                    Res.string.pos_w17_drawer_pending_floats_sub_ar,
+                ),
+                modifier = Modifier.weight(1f),
+            )
+        }
+        receiveFloatForms.forEach { form ->
+            val transferId = (form.initialScalar(LocalField.TRANSFER_ID) as? LocalScalarValue.Identifier)?.value
+            val matchedRecord = floatRecords.firstOrNull { it.reference.id == transferId }
+            val sentAmount = matchedRecord?.valueByEnglishLabel("Amount")?.english?.trim()
+                ?.let { formatLocalizedMoneyText(it, language) }
+            HorizontalDivider(color = tokens.border.subtle)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = posText(
+                            Res.string.pos_w17_drawer_float_expected_label_en,
+                            Res.string.pos_w17_drawer_float_expected_label_ar,
+                        ),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = tokens.text.secondary,
+                    )
+                    Text(
+                        text = sentAmount ?: "—",
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontFeatureSettings = "tnum",
+                            fontWeight = FontWeight.Bold,
+                        ),
+                        color = tokens.text.primary,
+                    )
+                }
+                PosPrimaryButton(
+                    text = posText(
+                        Res.string.pos_w17_drawer_accept_float_cta_en,
+                        Res.string.pos_w17_drawer_accept_float_cta_ar,
+                    ),
+                    glyph = Glyph.CHECK_CIRCLE,
+                    enabled = enabled,
+                    onClick = { onAccept(form) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun OpenShiftHeroCard(
     shift: DrawerShiftSummary,
     compact: Boolean,
+    modifier: Modifier = Modifier,
 ) {
     val tokens = LocalUkkeraTokens.current
     val language = LocalAppLanguage.current
     PosCard(
         padding = PaddingValues(if (compact) 18.dp else 22.dp),
-        modifier = Modifier.testTag("drawer-open-shift-hero"),
+        modifier = modifier.testTag("drawer-open-shift-hero"),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -1188,7 +1920,6 @@ private fun OpenShiftHeroCard(
             )
         }
 
-        // Prominent Expected Cash display
         Surface(
             modifier = Modifier.fillMaxWidth(),
             color = tokens.surface.sunken,
@@ -1218,9 +1949,6 @@ private fun OpenShiftHeroCard(
             }
         }
 
-        // Clean mini-metrics strip (strictly human values, zero UUIDs/revisions).
-        // On compact phone widths, show 2 spacious columns (avoiding ellipsis on currency amounts)
-        // since the business date is already displayed beneath the drawer title above.
         val metrics = buildList {
             shift.openingRaw?.let {
                 add(
@@ -1312,6 +2040,7 @@ private data class DrawerActionTileSpec(
     val iconTint: Color,
     val borderColor: Color,
     val enabled: Boolean,
+    val anchorId: String? = null,
     val onClick: () -> Unit,
 )
 
@@ -1340,6 +2069,7 @@ private fun OpenShiftActionGrid(
                     iconTint = tokens.brand.action,
                     borderColor = tokens.border.default,
                     enabled = enabled,
+                    anchorId = TrainingAnchorIds.DRAWER_ACTION_POP,
                     onClick = onOpenDrawer,
                 ),
             )
@@ -1355,6 +2085,7 @@ private fun OpenShiftActionGrid(
                     iconTint = tokens.status.success.main,
                     borderColor = tokens.border.default,
                     enabled = enabled,
+                    anchorId = TrainingAnchorIds.DRAWER_ACTION_CASH_IN,
                     onClick = onCashIn,
                 ),
             )
@@ -1368,6 +2099,7 @@ private fun OpenShiftActionGrid(
                     iconTint = tokens.status.warning.main,
                     borderColor = tokens.border.default,
                     enabled = enabled,
+                    anchorId = TrainingAnchorIds.DRAWER_ACTION_CASH_OUT,
                     onClick = onCashOut,
                 ),
             )
@@ -1383,6 +2115,7 @@ private fun OpenShiftActionGrid(
                     iconTint = tokens.status.danger.main,
                     borderColor = tokens.border.default,
                     enabled = enabled,
+                    anchorId = TrainingAnchorIds.DRAWER_ACTION_CLOSE,
                     onClick = onCloseShift,
                 ),
             )
@@ -1429,7 +2162,8 @@ private fun DrawerActionTile(
         modifier = modifier
             .heightIn(min = 96.dp)
             .visibleKeyboardFocus()
-            .testTag(spec.tag),
+            .testTag(spec.tag)
+            .let { base -> if (spec.anchorId != null) base.spotlightAnchor(spec.anchorId) else base },
         shape = RoundedCornerShape(16.dp),
         color = if (spec.enabled) tokens.surface.card else tokens.surface.sunken,
         border = BorderStroke(1.dp, spec.borderColor),
@@ -1465,6 +2199,402 @@ private fun DrawerActionTile(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DrawersOverviewCard(
+    drawers: List<LocalRecord>,
+    activeShift: DrawerShiftSummary?,
+    defaultDrawerLabel: String,
+    language: AppLanguage,
+    canAddDrawer: Boolean,
+    enabled: Boolean,
+    onAddDrawer: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val tokens = LocalUkkeraTokens.current
+    PosCard(padding = PaddingValues(18.dp), modifier = modifier) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = posText(
+                    Res.string.pos_w17_drawer_counter_drawers_title_en,
+                    Res.string.pos_w17_drawer_counter_drawers_title_ar,
+                ),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = tokens.text.primary,
+                modifier = Modifier.weight(1f),
+            )
+            if (canAddDrawer) {
+                PosSecondaryButton(
+                    text = posText(
+                        Res.string.pos_w16_drawer_add_drawer_cta_en,
+                        Res.string.pos_w16_drawer_add_drawer_cta_ar,
+                    ),
+                    glyph = Glyph.PLUS,
+                    enabled = enabled,
+                    onClick = onAddDrawer,
+                )
+            }
+        }
+
+        val itemsToDisplay = buildList {
+            drawers.forEach { rec ->
+                val title = sanitizeDrawerDisplayLabel(language.text(rec.title), defaultDrawerLabel)
+                val statusText = rec.status?.let { humanizeRecordStatus(language.text(it), language).label }
+                    ?: posText(Res.string.pos_w17_drawer_safe_status_ready_en, Res.string.pos_w17_drawer_safe_status_ready_ar)
+                val unavailable = rec.status?.english?.contains("Unavailable", ignoreCase = true) == true
+                add(Triple(title, statusText, unavailable))
+            }
+            if (isEmpty() && activeShift != null) {
+                val statusLabel = if (activeShift.statusCode == "CLOSING") {
+                    posText(Res.string.pos_w16_drawer_status_closing_en, Res.string.pos_w16_drawer_status_closing_ar)
+                } else {
+                    posText(Res.string.pos_w16_drawer_status_open_en, Res.string.pos_w16_drawer_status_open_ar)
+                }
+                add(Triple(activeShift.drawerLabel, statusLabel, activeShift.statusCode == "CLOSING"))
+            }
+        }
+
+        if (itemsToDisplay.isEmpty()) {
+            Text(
+                text = posText(
+                    Res.string.pos_w17_drawer_counter_drawers_empty_en,
+                    Res.string.pos_w17_drawer_counter_drawers_empty_ar,
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = tokens.text.secondary,
+            )
+        } else {
+            itemsToDisplay.forEach { (label, status, caution) ->
+                HorizontalDivider(color = tokens.border.subtle)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        PosIcon(Glyph.WALLET, tint = tokens.brand.action, size = 18.dp)
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Medium,
+                            color = tokens.text.primary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    StatusPill(text = status, caution = caution)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SafesOverviewCard(
+    safes: List<LocalRecord>,
+    safeDetails: Map<DomainId, LoadedSafeDetail>,
+    language: AppLanguage,
+    canAddSafe: Boolean,
+    enabled: Boolean,
+    onInspectSafe: (LocalRecordReference) -> Unit,
+    onAddSafe: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val tokens = LocalUkkeraTokens.current
+    val fallbackSafeName = defaultLabelForSafe()
+    PosCard(padding = PaddingValues(18.dp), modifier = modifier) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = posText(
+                    Res.string.pos_w17_drawer_branch_safes_title_en,
+                    Res.string.pos_w17_drawer_branch_safes_title_ar,
+                ),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = tokens.text.primary,
+                modifier = Modifier.weight(1f),
+            )
+            if (canAddSafe) {
+                PosSecondaryButton(
+                    text = posText(
+                        Res.string.pos_w16_drawer_add_safe_cta_en,
+                        Res.string.pos_w16_drawer_add_safe_cta_ar,
+                    ),
+                    glyph = Glyph.PLUS,
+                    enabled = enabled,
+                    onClick = onAddSafe,
+                )
+            }
+        }
+
+        if (safes.isEmpty()) {
+            Text(
+                text = posText(
+                    Res.string.pos_w17_drawer_branch_safes_empty_en,
+                    Res.string.pos_w17_drawer_branch_safes_empty_ar,
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = tokens.text.secondary,
+            )
+        } else {
+            safes.forEach { rec ->
+                val detail = safeDetails[rec.reference.id]
+                val safeLabel = sanitizeDrawerDisplayLabel(language.text(rec.title), fallbackSafeName)
+                val balanceRaw = (detail?.availableRaw ?: detail?.receivedRaw)
+                    ?.let { formatLocalizedMoneyText(it, language) }
+                HorizontalDivider(color = tokens.border.subtle)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            PosIcon(Glyph.LOCK, tint = tokens.brand.action, size = 18.dp)
+                            Text(
+                                text = safeLabel,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Medium,
+                                color = tokens.text.primary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        if (balanceRaw != null) {
+                            Text(
+                                text = "${posText(Res.string.pos_w17_drawer_safe_balance_label_en, Res.string.pos_w17_drawer_safe_balance_label_ar)}: $balanceRaw",
+                                style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                                color = tokens.text.secondary,
+                            )
+                        }
+                    }
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (balanceRaw == null) {
+                            PosChip(
+                                selected = false,
+                                enabled = enabled,
+                                onClick = { onInspectSafe(rec.reference) },
+                                label = posText(
+                                    Res.string.pos_w17_drawer_safe_inspect_cta_en,
+                                    Res.string.pos_w17_drawer_safe_inspect_cta_ar,
+                                ),
+                            )
+                        }
+                        StatusPill(
+                            text = posText(
+                                Res.string.pos_w17_drawer_safe_status_ready_en,
+                                Res.string.pos_w17_drawer_safe_status_ready_ar,
+                            ),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SafesAndSetupActionGrid(
+    compact: Boolean,
+    enabled: Boolean,
+    canDropToSafe: Boolean,
+    showDropHint: Boolean,
+    canReceiveSafe: Boolean,
+    canIssueFloat: Boolean,
+    canReceiveFloat: Boolean,
+    canRecallFloat: Boolean,
+    canAssignHandler: Boolean,
+    canDepositCollect: Boolean,
+    canDepositReturn: Boolean,
+    onDropToSafe: () -> Unit,
+    onReceiveSafe: () -> Unit,
+    onIssueFloat: () -> Unit,
+    onReceiveFloat: () -> Unit,
+    onRecallFloat: () -> Unit,
+    onAssignHandler: () -> Unit,
+    onDepositCollect: () -> Unit,
+    onDepositReturn: () -> Unit,
+) {
+    val tokens = LocalUkkeraTokens.current
+    val tiles = buildList {
+        if (canDropToSafe) {
+            add(
+                DrawerActionTileSpec(
+                    tag = "drawer-safe-action-drop",
+                    title = posText(Res.string.pos_w16_drawer_drop_safe_cta_en, Res.string.pos_w16_drawer_drop_safe_cta_ar),
+                    subtitle = posText(Res.string.pos_w16_drawer_drop_safe_sub_en, Res.string.pos_w16_drawer_drop_safe_sub_ar),
+                    glyph = Glyph.UPLOAD,
+                    iconBg = tokens.brand.container,
+                    iconTint = tokens.brand.action,
+                    borderColor = tokens.border.default,
+                    enabled = enabled,
+                    onClick = onDropToSafe,
+                ),
+            )
+        }
+        if (canReceiveSafe) {
+            add(
+                DrawerActionTileSpec(
+                    tag = "drawer-safe-action-receive",
+                    title = posText(Res.string.pos_w17_drawer_receive_safe_cta_en, Res.string.pos_w17_drawer_receive_safe_cta_ar),
+                    subtitle = posText(Res.string.pos_w17_drawer_receive_safe_sub_en, Res.string.pos_w17_drawer_receive_safe_sub_ar),
+                    glyph = Glyph.CHECK_CIRCLE,
+                    iconBg = tokens.status.success.surface,
+                    iconTint = tokens.status.success.main,
+                    borderColor = tokens.border.default,
+                    enabled = enabled,
+                    onClick = onReceiveSafe,
+                ),
+            )
+        }
+        if (canIssueFloat) {
+            add(
+                DrawerActionTileSpec(
+                    tag = "drawer-safe-action-issue-float",
+                    title = posText(Res.string.pos_w17_drawer_issue_float_cta_en, Res.string.pos_w17_drawer_issue_float_cta_ar),
+                    subtitle = posText(Res.string.pos_w17_drawer_issue_float_sub_en, Res.string.pos_w17_drawer_issue_float_sub_ar),
+                    glyph = Glyph.WALLET,
+                    iconBg = tokens.status.info.surface,
+                    iconTint = tokens.status.info.main,
+                    borderColor = tokens.border.default,
+                    enabled = enabled,
+                    onClick = onIssueFloat,
+                ),
+            )
+        }
+        if (canReceiveFloat) {
+            add(
+                DrawerActionTileSpec(
+                    tag = "drawer-safe-action-receive-float",
+                    title = posText(Res.string.pos_w17_drawer_accept_float_cta_en, Res.string.pos_w17_drawer_accept_float_cta_ar),
+                    subtitle = posText(Res.string.pos_w17_drawer_pending_floats_sub_en, Res.string.pos_w17_drawer_pending_floats_sub_ar),
+                    glyph = Glyph.PLUS,
+                    iconBg = tokens.status.success.surface,
+                    iconTint = tokens.status.success.main,
+                    borderColor = tokens.border.default,
+                    enabled = enabled,
+                    onClick = onReceiveFloat,
+                ),
+            )
+        }
+        if (canRecallFloat) {
+            add(
+                DrawerActionTileSpec(
+                    tag = "drawer-safe-action-recall-float",
+                    title = posText(Res.string.pos_w17_drawer_recall_float_cta_en, Res.string.pos_w17_drawer_recall_float_cta_ar),
+                    subtitle = posText(Res.string.pos_w17_drawer_recall_float_sub_en, Res.string.pos_w17_drawer_recall_float_sub_ar),
+                    glyph = Glyph.BACK,
+                    iconBg = tokens.status.warning.surface,
+                    iconTint = tokens.status.warning.main,
+                    borderColor = tokens.border.default,
+                    enabled = enabled,
+                    onClick = onRecallFloat,
+                ),
+            )
+        }
+        if (canAssignHandler) {
+            add(
+                DrawerActionTileSpec(
+                    tag = "drawer-safe-action-assign-handler",
+                    title = posText(Res.string.pos_w17_drawer_assign_handler_cta_en, Res.string.pos_w17_drawer_assign_handler_cta_ar),
+                    subtitle = posText(Res.string.pos_w17_drawer_assign_handler_sub_en, Res.string.pos_w17_drawer_assign_handler_sub_ar),
+                    glyph = Glyph.PERSON,
+                    iconBg = tokens.brand.container,
+                    iconTint = tokens.brand.action,
+                    borderColor = tokens.border.default,
+                    enabled = enabled,
+                    onClick = onAssignHandler,
+                ),
+            )
+        }
+        if (canDepositCollect) {
+            add(
+                DrawerActionTileSpec(
+                    tag = "drawer-safe-action-deposit-collect",
+                    title = posText(Res.string.pos_w17_drawer_deposit_collect_cta_en, Res.string.pos_w17_drawer_deposit_collect_cta_ar),
+                    subtitle = posText(Res.string.pos_w17_drawer_deposit_collect_sub_en, Res.string.pos_w17_drawer_deposit_collect_sub_ar),
+                    glyph = Glyph.BOX,
+                    iconBg = tokens.status.info.surface,
+                    iconTint = tokens.status.info.main,
+                    borderColor = tokens.border.default,
+                    enabled = enabled,
+                    onClick = onDepositCollect,
+                ),
+            )
+        }
+        if (canDepositReturn) {
+            add(
+                DrawerActionTileSpec(
+                    tag = "drawer-safe-action-deposit-return",
+                    title = posText(Res.string.pos_w17_drawer_deposit_return_cta_en, Res.string.pos_w17_drawer_deposit_return_cta_ar),
+                    subtitle = posText(Res.string.pos_w17_drawer_deposit_return_sub_en, Res.string.pos_w17_drawer_deposit_return_sub_ar),
+                    glyph = Glyph.REFRESH,
+                    iconBg = tokens.status.warning.surface,
+                    iconTint = tokens.status.warning.main,
+                    borderColor = tokens.border.default,
+                    enabled = enabled,
+                    onClick = onDepositReturn,
+                ),
+            )
+        }
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(
+            text = posText(
+                Res.string.pos_w17_drawer_transfers_floats_title_en,
+                Res.string.pos_w17_drawer_transfers_floats_title_ar,
+            ),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = tokens.text.primary,
+        )
+        if (showDropHint) {
+            Notice(
+                posText(
+                    Res.string.pos_w17_drawer_drop_needs_open_shift_en,
+                    Res.string.pos_w17_drawer_drop_needs_open_shift_ar,
+                ),
+                info = true,
+            )
+        }
+        if (tiles.isNotEmpty()) {
+            val columns = if (compact) 1 else minOf(tiles.size, 3)
+            tiles.chunked(columns).forEach { rowTiles ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    rowTiles.forEach { spec ->
+                        DrawerActionTile(spec = spec, modifier = Modifier.weight(1f))
+                    }
+                    repeat(columns - rowTiles.size) {
+                        Spacer(Modifier.weight(1f))
+                    }
+                }
             }
         }
     }
@@ -2056,7 +3186,7 @@ private fun DrawerCashMovementModal(
     runtime: UkkeraRuntime,
     token: NavigationToken,
     form: LocalActionForm,
-    sessionRef: com.ukkera.pos.app.LocalRecordReference,
+    sessionRef: LocalRecordReference,
     currency: Currency,
     enabled: Boolean,
     onDismiss: () -> Unit,
@@ -2281,7 +3411,7 @@ private fun DrawerDropToSafeModal(
     runtime: UkkeraRuntime,
     token: NavigationToken,
     form: LocalActionForm,
-    sessionRef: com.ukkera.pos.app.LocalRecordReference,
+    sessionRef: LocalRecordReference,
     currency: Currency,
     enabled: Boolean,
     onDismiss: () -> Unit,
@@ -2366,26 +3496,20 @@ private fun DrawerDropToSafeModal(
         },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            OutlinedTextField(
+            PosMoneyField(
                 value = amountInput,
                 onValueChange = {
-                    amountInput = sanitizeOpeningFloatInput(it)
+                    amountInput = it
                     errorMessage = null
                 },
-                singleLine = true,
+                label = posText(
+                    Res.string.pos_w16_drawer_amount_label_en,
+                    Res.string.pos_w16_drawer_amount_label_ar,
+                    language.currencyLabel(currency),
+                ),
+                currency = currency,
                 enabled = enabled && !busy,
-                shape = RoundedCornerShape(12.dp),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                label = {
-                    Text(
-                        posText(
-                            Res.string.pos_w16_drawer_amount_label_en,
-                            Res.string.pos_w16_drawer_amount_label_ar,
-                            language.currencyLabel(currency),
-                        ),
-                    )
-                },
-                modifier = Modifier.fillMaxWidth(),
+                quickAmountsMinor = quickCashPresetsMinor(currency),
             )
             Text(
                 text = posText(Res.string.pos_w16_drawer_select_safe_en, Res.string.pos_w16_drawer_select_safe_ar),
@@ -2412,6 +3536,840 @@ private fun DrawerDropToSafeModal(
                     caution = true,
                     code = "POS-CSH-019",
                     screen = "cash.drawer.modal.safe.drop",
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DrawerReceiveFloatModal(
+    runtime: UkkeraRuntime,
+    token: NavigationToken,
+    form: LocalActionForm,
+    currency: Currency,
+    enabled: Boolean,
+    onDismiss: () -> Unit,
+    onSaved: () -> Unit,
+    onPendingRecovery: (LocalServiceProblem?) -> Unit,
+) {
+    val language = LocalAppLanguage.current
+    val scope = rememberCoroutineScope()
+    var countedInput by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var errorMessage by remember { mutableStateOf<LocalText?>(null) }
+
+    PosModalSheet(
+        visible = true,
+        onDismissRequest = { if (!busy) onDismiss() },
+        title = posText(Res.string.pos_w17_drawer_accept_float_title_en, Res.string.pos_w17_drawer_accept_float_title_ar),
+        subtitle = posText(Res.string.pos_w17_drawer_accept_float_sub_en, Res.string.pos_w17_drawer_accept_float_sub_ar),
+        maxDialogWidth = 480.dp,
+        footer = {
+            TextButton(onClick = onDismiss, enabled = !busy, modifier = Modifier.touchTarget()) {
+                Text(posText(Res.string.pos_w16_drawer_cancel_en, Res.string.pos_w16_drawer_cancel_ar), color = Muted)
+            }
+            PosPrimaryButton(
+                text = posText(Res.string.pos_w17_drawer_accept_float_cta_en, Res.string.pos_w17_drawer_accept_float_cta_ar),
+                glyph = Glyph.CHECK_CIRCLE,
+                enabled = enabled && !busy,
+                onClick = {
+                    val session = runtime.localSessionFor(token) ?: return@PosPrimaryButton
+                    val minor = parseMoneyMinor(countedInput, currency)
+                    if (minor == null || minor <= 0L) {
+                        errorMessage = posLocalText(
+                            Res.string.pos_w16_drawer_invalid_amount_en,
+                            Res.string.pos_w16_drawer_invalid_amount_ar,
+                        )
+                        return@PosPrimaryButton
+                    }
+                    val transferId = form.initialScalar(LocalField.TRANSFER_ID) ?: return@PosPrimaryButton
+                    val sourceRev = form.initialScalar(LocalField.EXPECTED_SOURCE_REVISION) ?: return@PosPrimaryButton
+                    val expRev = form.initialScalar(LocalField.EXPECTED_REVISION) ?: return@PosPrimaryButton
+                    busy = true
+                    errorMessage = null
+                    scope.launch {
+                        try {
+                            val nowIso = UtcInstant(Clock.System.now()).canonicalString()
+                            val intent = LocalCommandIntent(
+                                operationId = OperationId.random(),
+                                action = LocalAction.CASH_RECEIVE_SAFE_FLOAT,
+                                formVersion = form.version,
+                                reference = null,
+                                values = listOf(
+                                    LocalScalarInput(LocalField.TRANSFER_ID, transferId),
+                                    LocalScalarInput(LocalField.EXPECTED_SOURCE_REVISION, sourceRev),
+                                    LocalScalarInput(LocalField.EXPECTED_REVISION, expRev),
+                                    LocalScalarInput(LocalField.AMOUNT, LocalScalarValue.Decimal(formatMoneyCanonical(minor, currency))),
+                                    LocalScalarInput(LocalField.EVIDENCE_ID, LocalScalarValue.Identifier(DomainId.random())),
+                                    LocalScalarInput(LocalField.OCCURRED_AT, LocalScalarValue.Text(nowIso)),
+                                ),
+                            )
+                            when (val outcome = executeDrawerCommand(session.workflows, intent)) {
+                                is DrawerCommandOutcome.Applied -> onSaved()
+                                is DrawerCommandOutcome.Rejected -> {
+                                    errorMessage = outcome.message
+                                    runtime.notifyPendingChanged()
+                                }
+                                is DrawerCommandOutcome.NeedsRecovery -> onPendingRecovery(outcome.problem)
+                                is DrawerCommandOutcome.Unavailable -> errorMessage = localizedProblemText(outcome.problem)
+                            }
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } finally {
+                            busy = false
+                        }
+                    }
+                },
+            )
+        },
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            PosMoneyField(
+                value = countedInput,
+                onValueChange = {
+                    countedInput = it
+                    errorMessage = null
+                },
+                label = posText(
+                    Res.string.pos_w16_drawer_counted_cash_label_en,
+                    Res.string.pos_w16_drawer_counted_cash_label_ar,
+                    language.currencyLabel(currency),
+                ),
+                currency = currency,
+                enabled = enabled && !busy,
+                quickAmountsMinor = quickCashPresetsMinor(currency),
+            )
+            errorMessage?.let { err ->
+                Notice(
+                    language.text(err),
+                    caution = true,
+                    code = "POS-CSH-025",
+                    screen = "cash.drawer.modal.receivefloat",
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DrawerReceiveSafeTransferModal(
+    runtime: UkkeraRuntime,
+    token: NavigationToken,
+    pendingTransfers: List<LocalRecord>,
+    enabled: Boolean,
+    onDismiss: () -> Unit,
+    onSaved: () -> Unit,
+    onPendingRecovery: (LocalServiceProblem?) -> Unit,
+) {
+    val language = LocalAppLanguage.current
+    val tokens = LocalUkkeraTokens.current
+    val scope = rememberCoroutineScope()
+
+    var loadedTransferRecord by remember { mutableStateOf<LocalRecord?>(null) }
+    var loadedReceiveForm by remember { mutableStateOf<LocalActionForm?>(null) }
+    var lookupInput by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var errorMessage by remember { mutableStateOf<LocalText?>(null) }
+
+    fun loadTransfer(ref: LocalRecordReference) {
+        val session = runtime.localSessionFor(token) ?: return
+        busy = true
+        errorMessage = null
+        scope.launch {
+            try {
+                val read = session.workflows.read(
+                    LocalWorkflowQuery(
+                        workflow = LocalWorkflow.CASH,
+                        reference = ref,
+                        cash = LocalCashUiQuery(section = LocalCashSection.TRANSFER, showCounts = false),
+                    ),
+                )
+                when (read) {
+                    is LocalReadResult.Available -> {
+                        val rec = read.page.records.firstOrNull { it.reference.kind == LocalRecordKind.TRANSFER }
+                        val form = read.page.forms.firstOrNull { it.action == LocalAction.CASH_RECEIVE_SAFE }
+                        loadedTransferRecord = rec
+                        loadedReceiveForm = form
+                        if (rec == null) {
+                            errorMessage = read.page.notice ?: posLocalText(
+                                Res.string.pos_w17_drawer_receive_safe_empty_en,
+                                Res.string.pos_w17_drawer_receive_safe_empty_ar,
+                            )
+                        }
+                    }
+                    is LocalReadResult.Unavailable -> {
+                        errorMessage = localizedProblemText(read.problem)
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    LaunchedEffect(pendingTransfers) {
+        if (loadedTransferRecord == null && pendingTransfers.isNotEmpty()) {
+            loadTransfer(pendingTransfers.first().reference)
+        }
+    }
+
+    PosModalSheet(
+        visible = true,
+        onDismissRequest = { if (!busy) onDismiss() },
+        title = posText(Res.string.pos_w17_drawer_receive_safe_cta_en, Res.string.pos_w17_drawer_receive_safe_cta_ar),
+        subtitle = posText(Res.string.pos_w17_drawer_receive_safe_sub_en, Res.string.pos_w17_drawer_receive_safe_sub_ar),
+        maxDialogWidth = 520.dp,
+        footer = {
+            TextButton(onClick = onDismiss, enabled = !busy, modifier = Modifier.touchTarget()) {
+                Text(posText(Res.string.pos_w16_drawer_cancel_en, Res.string.pos_w16_drawer_cancel_ar), color = Muted)
+            }
+            PosPrimaryButton(
+                text = posText(Res.string.pos_w17_drawer_receive_safe_confirm_en, Res.string.pos_w17_drawer_receive_safe_confirm_ar),
+                glyph = Glyph.CHECK_CIRCLE,
+                enabled = enabled && !busy && loadedReceiveForm != null,
+                onClick = {
+                    val session = runtime.localSessionFor(token) ?: return@PosPrimaryButton
+                    val form = loadedReceiveForm ?: return@PosPrimaryButton
+                    val transferId = form.initialScalar(LocalField.TRANSFER_ID) ?: return@PosPrimaryButton
+                    val expRev = form.initialScalar(LocalField.EXPECTED_REVISION) ?: return@PosPrimaryButton
+                    val sourceRev = form.initialScalar(LocalField.EXPECTED_SOURCE_REVISION) ?: return@PosPrimaryButton
+                    val safeRev = form.initialScalar(LocalField.EXPECTED_SAFE_REVISION) ?: return@PosPrimaryButton
+                    busy = true
+                    errorMessage = null
+                    scope.launch {
+                        try {
+                            val nowIso = UtcInstant(Clock.System.now()).canonicalString()
+                            val intent = LocalCommandIntent(
+                                operationId = OperationId.random(),
+                                action = LocalAction.CASH_RECEIVE_SAFE,
+                                formVersion = form.version,
+                                reference = loadedTransferRecord?.reference,
+                                values = listOf(
+                                    LocalScalarInput(LocalField.TRANSFER_ID, transferId),
+                                    LocalScalarInput(LocalField.EXPECTED_REVISION, expRev),
+                                    LocalScalarInput(LocalField.EXPECTED_SOURCE_REVISION, sourceRev),
+                                    LocalScalarInput(LocalField.EXPECTED_SAFE_REVISION, safeRev),
+                                    LocalScalarInput(LocalField.EVIDENCE_ID, LocalScalarValue.Identifier(DomainId.random())),
+                                    LocalScalarInput(LocalField.OCCURRED_AT, LocalScalarValue.Text(nowIso)),
+                                ),
+                            )
+                            when (val outcome = executeDrawerCommand(session.workflows, intent)) {
+                                is DrawerCommandOutcome.Applied -> onSaved()
+                                is DrawerCommandOutcome.Rejected -> {
+                                    errorMessage = outcome.message
+                                    runtime.notifyPendingChanged()
+                                }
+                                is DrawerCommandOutcome.NeedsRecovery -> onPendingRecovery(outcome.problem)
+                                is DrawerCommandOutcome.Unavailable -> errorMessage = localizedProblemText(outcome.problem)
+                            }
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } finally {
+                            busy = false
+                        }
+                    }
+                },
+            )
+        },
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (loadedTransferRecord != null) {
+                val rec = loadedTransferRecord!!
+                val amount = rec.valueByEnglishLabel("Amount")?.english?.trim()
+                    ?.let { formatLocalizedMoneyText(it, language) }
+                val sentDate = rec.valueByEnglishLabel("Sent at")?.english?.trim()?.take(10)
+                    ?.takeUnless(::looksLikeRawUuid)
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = tokens.surface.sunken,
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, tokens.border.subtle),
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = amount ?: "—",
+                                style = MaterialTheme.typography.titleLarge.copy(
+                                    fontFeatureSettings = "tnum",
+                                    fontWeight = FontWeight.Bold,
+                                ),
+                                color = tokens.text.primary,
+                            )
+                            rec.status?.let { st ->
+                                StatusPill(
+                                    text = humanizeRecordStatus(language.text(st), language).label,
+                                    caution = st.english.equals("AWAITING_RECEIPT", ignoreCase = true),
+                                )
+                            }
+                        }
+                        sentDate?.let { date ->
+                            Text(
+                                text = "\u2066${language.digits(date)}\u2069",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = tokens.text.secondary,
+                            )
+                        }
+                    }
+                }
+            } else if (pendingTransfers.isEmpty()) {
+                Notice(
+                    posText(
+                        Res.string.pos_w17_drawer_receive_safe_empty_en,
+                        Res.string.pos_w17_drawer_receive_safe_empty_ar,
+                    ),
+                    info = true,
+                )
+            }
+
+            ExpandableDetailsSection(
+                title = posText(
+                    Res.string.pos_w17_drawer_receive_safe_lookup_label_en,
+                    Res.string.pos_w17_drawer_receive_safe_lookup_label_ar,
+                ),
+                initiallyExpanded = pendingTransfers.isEmpty() && loadedTransferRecord == null,
+                tag = "drawer-receive-safe-lookup-disclosure",
+            ) {
+                OutlinedTextField(
+                    value = lookupInput,
+                    onValueChange = {
+                        lookupInput = it
+                        errorMessage = null
+                    },
+                    singleLine = true,
+                    enabled = enabled && !busy,
+                    shape = RoundedCornerShape(12.dp),
+                    label = {
+                        Text(
+                            posText(
+                                Res.string.pos_w17_drawer_receive_safe_lookup_label_en,
+                                Res.string.pos_w17_drawer_receive_safe_lookup_label_ar,
+                            ),
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                PosSecondaryButton(
+                    text = posText(
+                        Res.string.pos_w17_drawer_receive_safe_lookup_cta_en,
+                        Res.string.pos_w17_drawer_receive_safe_lookup_cta_ar,
+                    ),
+                    glyph = Glyph.SEARCH,
+                    enabled = enabled && !busy && lookupInput.isNotBlank(),
+                    onClick = {
+                        val parsed = runCatching { DomainId(lookupInput.trim()) }.getOrNull()
+                        if (parsed == null) {
+                            errorMessage = posLocalText(
+                                Res.string.pos_w17_drawer_invalid_ref_en,
+                                Res.string.pos_w17_drawer_invalid_ref_ar,
+                            )
+                        } else {
+                            loadTransfer(LocalRecordReference(LocalRecordKind.TRANSFER, parsed))
+                        }
+                    },
+                )
+            }
+
+            errorMessage?.let { err ->
+                Notice(
+                    language.text(err),
+                    caution = true,
+                    code = "POS-CSH-023",
+                    screen = "cash.drawer.modal.receivesafe",
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun DrawerIssueSafeFloatModal(
+    runtime: UkkeraRuntime,
+    token: NavigationToken,
+    safes: List<LocalRecord>,
+    safeDetails: Map<DomainId, LoadedSafeDetail>,
+    currency: Currency,
+    enabled: Boolean,
+    onInspectSafe: (LocalRecordReference) -> Unit,
+    onDismiss: () -> Unit,
+    onSaved: () -> Unit,
+    onPendingRecovery: (LocalServiceProblem?) -> Unit,
+) {
+    val language = LocalAppLanguage.current
+    val tokens = LocalUkkeraTokens.current
+    val scope = rememberCoroutineScope()
+    val fallbackSafeName = defaultLabelForSafe()
+
+    val defaultSafeId = remember(safes, safeDetails) {
+        safeDetails.entries.firstOrNull { it.value.issueFloatForm != null }?.key
+            ?: safes.firstOrNull()?.reference?.id
+    }
+    var selectedSafeId by remember(defaultSafeId) { mutableStateOf(defaultSafeId) }
+    var targetSessionInput by remember { mutableStateOf("") }
+    var amountInput by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var errorMessage by remember { mutableStateOf<LocalText?>(null) }
+
+    val activeDetail = selectedSafeId?.let { safeDetails[it] }
+    val issueForm = activeDetail?.issueFloatForm
+
+    PosModalSheet(
+        visible = true,
+        onDismissRequest = { if (!busy) onDismiss() },
+        title = posText(Res.string.pos_w17_drawer_issue_float_cta_en, Res.string.pos_w17_drawer_issue_float_cta_ar),
+        subtitle = posText(Res.string.pos_w17_drawer_issue_float_sub_en, Res.string.pos_w17_drawer_issue_float_sub_ar),
+        maxDialogWidth = 520.dp,
+        footer = {
+            TextButton(onClick = onDismiss, enabled = !busy, modifier = Modifier.touchTarget()) {
+                Text(posText(Res.string.pos_w16_drawer_cancel_en, Res.string.pos_w16_drawer_cancel_ar), color = Muted)
+            }
+            PosPrimaryButton(
+                text = posText(Res.string.pos_w17_drawer_issue_float_cta_en, Res.string.pos_w17_drawer_issue_float_cta_ar),
+                glyph = Glyph.WALLET,
+                enabled = enabled && !busy && issueForm != null,
+                onClick = {
+                    val session = runtime.localSessionFor(token) ?: return@PosPrimaryButton
+                    val form = issueForm ?: return@PosPrimaryButton
+                    val targetSessionId = runCatching { DomainId(targetSessionInput.trim()) }.getOrNull()
+                    if (targetSessionId == null) {
+                        errorMessage = posLocalText(
+                            Res.string.pos_w17_drawer_invalid_ref_en,
+                            Res.string.pos_w17_drawer_invalid_ref_ar,
+                        )
+                        return@PosPrimaryButton
+                    }
+                    val minor = parseMoneyMinor(amountInput, currency)
+                    if (minor == null || minor <= 0L) {
+                        errorMessage = posLocalText(
+                            Res.string.pos_w16_drawer_invalid_amount_en,
+                            Res.string.pos_w16_drawer_invalid_amount_ar,
+                        )
+                        return@PosPrimaryButton
+                    }
+                    val custodyId = form.initialScalar(LocalField.CUSTODY_ID) ?: return@PosPrimaryButton
+                    val safeRev = form.initialScalar(LocalField.EXPECTED_SAFE_REVISION) ?: return@PosPrimaryButton
+                    val expRev = form.initialScalar(LocalField.EXPECTED_REVISION) ?: return@PosPrimaryButton
+                    busy = true
+                    errorMessage = null
+                    scope.launch {
+                        try {
+                            val nowIso = UtcInstant(Clock.System.now()).canonicalString()
+                            val intent = LocalCommandIntent(
+                                operationId = OperationId.random(),
+                                action = LocalAction.CASH_ISSUE_SAFE_FLOAT,
+                                formVersion = form.version,
+                                reference = activeDetail.safeRecord.reference,
+                                values = listOf(
+                                    LocalScalarInput(LocalField.CUSTODY_ID, custodyId),
+                                    LocalScalarInput(LocalField.EXPECTED_SAFE_REVISION, safeRev),
+                                    LocalScalarInput(LocalField.EXPECTED_REVISION, expRev),
+                                    LocalScalarInput(LocalField.SESSION_ID, LocalScalarValue.Identifier(targetSessionId)),
+                                    LocalScalarInput(LocalField.TRANSFER_ID, LocalScalarValue.Identifier(DomainId.random())),
+                                    LocalScalarInput(LocalField.AMOUNT, LocalScalarValue.Decimal(formatMoneyCanonical(minor, currency))),
+                                    LocalScalarInput(LocalField.EVIDENCE_ID, LocalScalarValue.Identifier(DomainId.random())),
+                                    LocalScalarInput(LocalField.OCCURRED_AT, LocalScalarValue.Text(nowIso)),
+                                ),
+                            )
+                            when (val outcome = executeDrawerCommand(session.workflows, intent)) {
+                                is DrawerCommandOutcome.Applied -> onSaved()
+                                is DrawerCommandOutcome.Rejected -> {
+                                    errorMessage = outcome.message
+                                    runtime.notifyPendingChanged()
+                                }
+                                is DrawerCommandOutcome.NeedsRecovery -> onPendingRecovery(outcome.problem)
+                                is DrawerCommandOutcome.Unavailable -> errorMessage = localizedProblemText(outcome.problem)
+                            }
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } finally {
+                            busy = false
+                        }
+                    }
+                },
+            )
+        },
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (safes.isNotEmpty()) {
+                Text(
+                    text = posText(Res.string.pos_w16_drawer_select_safe_en, Res.string.pos_w16_drawer_select_safe_ar),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = tokens.text.secondary,
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    safes.forEach { safeRec ->
+                        val label = sanitizeDrawerDisplayLabel(language.text(safeRec.title), fallbackSafeName)
+                        PosChip(
+                            selected = safeRec.reference.id == selectedSafeId,
+                            enabled = enabled && !busy,
+                            onClick = {
+                                selectedSafeId = safeRec.reference.id
+                                errorMessage = null
+                                if (safeRec.reference.id !in safeDetails) {
+                                    onInspectSafe(safeRec.reference)
+                                }
+                            },
+                            label = label,
+                            leadingGlyph = Glyph.LOCK,
+                        )
+                    }
+                }
+            }
+
+            if (issueForm == null) {
+                Notice(
+                    posText(
+                        Res.string.pos_w17_drawer_issue_float_select_safe_first_en,
+                        Res.string.pos_w17_drawer_issue_float_select_safe_first_ar,
+                    ),
+                    info = true,
+                )
+            } else {
+                activeDetail.availableRaw?.let { avail ->
+                    Text(
+                        text = "${posText(Res.string.pos_w17_drawer_safe_balance_label_en, Res.string.pos_w17_drawer_safe_balance_label_ar)}: ${formatLocalizedMoneyText(avail, language)}",
+                        style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+                        fontWeight = FontWeight.SemiBold,
+                        color = tokens.text.primary,
+                    )
+                }
+                PosMoneyField(
+                    value = amountInput,
+                    onValueChange = {
+                        amountInput = it
+                        errorMessage = null
+                    },
+                    label = posText(
+                        Res.string.pos_w16_drawer_amount_label_en,
+                        Res.string.pos_w16_drawer_amount_label_ar,
+                        language.currencyLabel(currency),
+                    ),
+                    currency = currency,
+                    enabled = enabled && !busy,
+                    quickAmountsMinor = quickCashPresetsMinor(currency),
+                )
+                OutlinedTextField(
+                    value = targetSessionInput,
+                    onValueChange = {
+                        targetSessionInput = it
+                        errorMessage = null
+                    },
+                    singleLine = true,
+                    enabled = enabled && !busy,
+                    shape = RoundedCornerShape(12.dp),
+                    label = {
+                        Text(
+                            posText(
+                                Res.string.pos_w17_drawer_issue_float_session_label_en,
+                                Res.string.pos_w17_drawer_issue_float_session_label_ar,
+                            ),
+                        )
+                    },
+                    supportingText = {
+                        Text(
+                            posText(
+                                Res.string.pos_w17_drawer_issue_float_session_hint_en,
+                                Res.string.pos_w17_drawer_issue_float_session_hint_ar,
+                            ),
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+
+            errorMessage?.let { err ->
+                Notice(
+                    language.text(err),
+                    caution = true,
+                    code = "POS-CSH-024",
+                    screen = "cash.drawer.modal.issuefloat",
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DrawerAssignCashHandlerModal(
+    runtime: UkkeraRuntime,
+    token: NavigationToken,
+    form: LocalActionForm,
+    enabled: Boolean,
+    onDismiss: () -> Unit,
+    onSaved: () -> Unit,
+    onPendingRecovery: (LocalServiceProblem?) -> Unit,
+) {
+    val language = LocalAppLanguage.current
+    val scope = rememberCoroutineScope()
+    val currentActorId = runtime.localSessionFor(token)?.display?.actorId
+    var useOwnAccount by remember { mutableStateOf(true) }
+    var customEmployeeRef by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var errorMessage by remember { mutableStateOf<LocalText?>(null) }
+
+    PosModalSheet(
+        visible = true,
+        onDismissRequest = { if (!busy) onDismiss() },
+        title = posText(Res.string.pos_w17_drawer_assign_handler_title_en, Res.string.pos_w17_drawer_assign_handler_title_ar),
+        subtitle = posText(Res.string.pos_w17_drawer_assign_handler_sub_en, Res.string.pos_w17_drawer_assign_handler_sub_ar),
+        maxDialogWidth = 480.dp,
+        footer = {
+            TextButton(onClick = onDismiss, enabled = !busy, modifier = Modifier.touchTarget()) {
+                Text(posText(Res.string.pos_w16_drawer_cancel_en, Res.string.pos_w16_drawer_cancel_ar), color = Muted)
+            }
+            PosPrimaryButton(
+                text = posText(Res.string.pos_w16_drawer_save_en, Res.string.pos_w16_drawer_save_ar),
+                glyph = Glyph.CHECK,
+                enabled = enabled && !busy,
+                onClick = {
+                    val session = runtime.localSessionFor(token) ?: return@PosPrimaryButton
+                    val targetId = if (useOwnAccount) {
+                        currentActorId ?: session.display.actorId
+                    } else {
+                        runCatching { DomainId(customEmployeeRef.trim()) }.getOrNull()
+                    }
+                    if (targetId == null) {
+                        errorMessage = posLocalText(
+                            Res.string.pos_w17_drawer_invalid_ref_en,
+                            Res.string.pos_w17_drawer_invalid_ref_ar,
+                        )
+                        return@PosPrimaryButton
+                    }
+                    busy = true
+                    errorMessage = null
+                    scope.launch {
+                        try {
+                            val intent = LocalCommandIntent(
+                                operationId = OperationId.random(),
+                                action = LocalAction.CUSTODIAN_CONFIGURE,
+                                formVersion = form.version,
+                                reference = null,
+                                values = listOf(
+                                    LocalScalarInput(LocalField.CUSTODIAN_ID, LocalScalarValue.Identifier(targetId)),
+                                ),
+                            )
+                            when (val outcome = executeDrawerCommand(session.workflows, intent)) {
+                                is DrawerCommandOutcome.Applied -> onSaved()
+                                is DrawerCommandOutcome.Rejected -> {
+                                    errorMessage = outcome.message
+                                    runtime.notifyPendingChanged()
+                                }
+                                is DrawerCommandOutcome.NeedsRecovery -> onPendingRecovery(outcome.problem)
+                                is DrawerCommandOutcome.Unavailable -> errorMessage = localizedProblemText(outcome.problem)
+                            }
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } finally {
+                            busy = false
+                        }
+                    }
+                },
+            )
+        },
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            PosCheckboxRow(
+                label = posText(
+                    Res.string.pos_w17_drawer_assign_handler_me_en,
+                    Res.string.pos_w17_drawer_assign_handler_me_ar,
+                ),
+                checked = useOwnAccount,
+                onCheckedChange = {
+                    useOwnAccount = it
+                    errorMessage = null
+                },
+                enabled = enabled && !busy,
+            )
+            if (!useOwnAccount) {
+                OutlinedTextField(
+                    value = customEmployeeRef,
+                    onValueChange = {
+                        customEmployeeRef = it
+                        errorMessage = null
+                    },
+                    singleLine = true,
+                    enabled = enabled && !busy,
+                    shape = RoundedCornerShape(12.dp),
+                    label = {
+                        Text(
+                            posText(
+                                Res.string.pos_w17_drawer_assign_handler_field_en,
+                                Res.string.pos_w17_drawer_assign_handler_field_ar,
+                            ),
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            errorMessage?.let { err ->
+                Notice(
+                    language.text(err),
+                    caution = true,
+                    code = "POS-CSH-027",
+                    screen = "cash.drawer.modal.handler",
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DrawerContainerDepositModal(
+    runtime: UkkeraRuntime,
+    token: NavigationToken,
+    form: LocalActionForm,
+    activeShift: DrawerShiftSummary?,
+    enabled: Boolean,
+    onDismiss: () -> Unit,
+    onSaved: () -> Unit,
+    onPendingRecovery: (LocalServiceProblem?) -> Unit,
+) {
+    val language = LocalAppLanguage.current
+    val scope = rememberCoroutineScope()
+    val isCollect = form.action == LocalAction.DEPOSIT_COLLECT
+    val initialContainers = (form.initialScalar(LocalField.CONTAINERS) as? LocalScalarValue.Integer)?.value?.toString() ?: "1"
+    var containersInput by remember(form) { mutableStateOf(initialContainers) }
+    var busy by remember { mutableStateOf(false) }
+    var errorMessage by remember { mutableStateOf<LocalText?>(null) }
+
+    PosModalSheet(
+        visible = true,
+        onDismissRequest = { if (!busy) onDismiss() },
+        title = if (isCollect) {
+            posText(Res.string.pos_w17_drawer_deposit_collect_cta_en, Res.string.pos_w17_drawer_deposit_collect_cta_ar)
+        } else {
+            posText(Res.string.pos_w17_drawer_deposit_return_cta_en, Res.string.pos_w17_drawer_deposit_return_cta_ar)
+        },
+        subtitle = if (isCollect) {
+            posText(Res.string.pos_w17_drawer_deposit_collect_sub_en, Res.string.pos_w17_drawer_deposit_collect_sub_ar)
+        } else {
+            posText(Res.string.pos_w17_drawer_deposit_return_sub_en, Res.string.pos_w17_drawer_deposit_return_sub_ar)
+        },
+        maxDialogWidth = 460.dp,
+        footer = {
+            TextButton(onClick = onDismiss, enabled = !busy, modifier = Modifier.touchTarget()) {
+                Text(posText(Res.string.pos_w16_drawer_cancel_en, Res.string.pos_w16_drawer_cancel_ar), color = Muted)
+            }
+            PosPrimaryButton(
+                text = posText(Res.string.pos_w16_drawer_save_en, Res.string.pos_w16_drawer_save_ar),
+                glyph = Glyph.CHECK,
+                enabled = enabled && !busy,
+                onClick = {
+                    val session = runtime.localSessionFor(token) ?: return@PosPrimaryButton
+                    val count = normalizeAsciiDigits(containersInput.trim()).toLongOrNull()
+                    if (count == null || count <= 0L) {
+                        errorMessage = posLocalText(
+                            Res.string.pos_w17_drawer_invalid_containers_en,
+                            Res.string.pos_w17_drawer_invalid_containers_ar,
+                        )
+                        return@PosPrimaryButton
+                    }
+                    val sessId = form.initialScalar(LocalField.SESSION_ID)
+                        ?: activeShift?.record?.reference?.id?.let { LocalScalarValue.Identifier(it) }
+                    val sessRev = form.initialScalar(LocalField.EXPECTED_SESSION_REVISION)
+                        ?: activeShift?.record?.reference?.revision?.value?.let { LocalScalarValue.Integer(it) }
+                    if (sessId == null || sessRev == null) {
+                        errorMessage = localizedProblemText(LocalServiceProblem.INVALID_INPUT)
+                        return@PosPrimaryButton
+                    }
+                    busy = true
+                    errorMessage = null
+                    scope.launch {
+                        try {
+                            val nowIso = UtcInstant(Clock.System.now()).canonicalString()
+                            val values = buildList {
+                                if (isCollect) {
+                                    add(LocalScalarInput(LocalField.DEPOSIT_ID, form.initialScalar(LocalField.DEPOSIT_ID) ?: LocalScalarValue.Identifier(DomainId.random())))
+                                    form.initialScalar(LocalField.SALE_ID)?.let { add(LocalScalarInput(LocalField.SALE_ID, it)) }
+                                    form.initialScalar(LocalField.PORTION_ID)?.let { add(LocalScalarInput(LocalField.PORTION_ID, it)) }
+                                } else {
+                                    form.initialScalar(LocalField.DEPOSIT_ID)?.let { add(LocalScalarInput(LocalField.DEPOSIT_ID, it)) }
+                                    form.initialScalar(LocalField.EXPECTED_REVISION)?.let { add(LocalScalarInput(LocalField.EXPECTED_REVISION, it)) }
+                                    add(LocalScalarInput(LocalField.RETURN_ID, form.initialScalar(LocalField.RETURN_ID) ?: LocalScalarValue.Identifier(DomainId.random())))
+                                }
+                                add(LocalScalarInput(LocalField.SESSION_ID, sessId))
+                                add(LocalScalarInput(LocalField.EXPECTED_SESSION_REVISION, sessRev))
+                                add(LocalScalarInput(LocalField.CONTAINERS, LocalScalarValue.Integer(count)))
+                                add(LocalScalarInput(LocalField.EVIDENCE_ID, LocalScalarValue.Identifier(DomainId.random())))
+                                add(LocalScalarInput(LocalField.OCCURRED_AT, LocalScalarValue.Text(nowIso)))
+                            }
+                            val intent = LocalCommandIntent(
+                                operationId = OperationId.random(),
+                                action = form.action,
+                                formVersion = form.version,
+                                reference = null,
+                                values = values,
+                            )
+                            when (val outcome = executeDrawerCommand(session.workflows, intent)) {
+                                is DrawerCommandOutcome.Applied -> onSaved()
+                                is DrawerCommandOutcome.Rejected -> {
+                                    errorMessage = outcome.message
+                                    runtime.notifyPendingChanged()
+                                }
+                                is DrawerCommandOutcome.NeedsRecovery -> onPendingRecovery(outcome.problem)
+                                is DrawerCommandOutcome.Unavailable -> errorMessage = localizedProblemText(outcome.problem)
+                            }
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } finally {
+                            busy = false
+                        }
+                    }
+                },
+            )
+        },
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            OutlinedTextField(
+                value = containersInput,
+                onValueChange = { raw ->
+                    containersInput = raw.filter { it.isDigit() || it in '٠'..'٩' || it in '۰'..'۹' }.take(6)
+                    errorMessage = null
+                },
+                singleLine = true,
+                enabled = enabled && !busy,
+                shape = RoundedCornerShape(12.dp),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                label = {
+                    Text(
+                        posText(
+                            Res.string.pos_w17_drawer_deposit_containers_label_en,
+                            Res.string.pos_w17_drawer_deposit_containers_label_ar,
+                        ),
+                    )
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            errorMessage?.let { err ->
+                Notice(
+                    language.text(err),
+                    caution = true,
+                    code = "POS-CSH-028",
+                    screen = "cash.drawer.modal.deposit",
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
             }
@@ -2509,6 +4467,20 @@ private fun DrawerSimpleNameModal(
                         screen = "cash.drawer.modal.safe.add",
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     )
+                    "POS-CSH-022" -> Notice(
+                        language.text(err),
+                        caution = true,
+                        code = "POS-CSH-022",
+                        screen = "cash.drawer.modal.closenote",
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    )
+                    "POS-CSH-026" -> Notice(
+                        language.text(err),
+                        caution = true,
+                        code = "POS-CSH-026",
+                        screen = "cash.drawer.modal.recallfloat",
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    )
                     else -> Notice(
                         language.text(err),
                         caution = true,
@@ -2517,6 +4489,192 @@ private fun DrawerSimpleNameModal(
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     )
                 }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ClosedShiftReviewCard(
+    record: LocalRecord,
+    currency: Currency,
+    defaultDrawerLabel: String,
+    language: AppLanguage,
+    canReview: Boolean,
+    enabled: Boolean,
+    onApprove: () -> Unit,
+    onAddNote: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val tokens = LocalUkkeraTokens.current
+    val drawerLabel = sanitizeDrawerDisplayLabel(language.text(record.title), defaultDrawerLabel)
+    val businessDate = record.valueByEnglishLabel("Branch business date", "Business date", "Date")?.english
+        ?.trim()?.take(10)?.takeUnless(::looksLikeRawUuid)
+    val expectedText = record.valueByEnglishLabel(
+        "Expected cash",
+        "Expected cash at the original cut",
+        "Expected at the original closing cut",
+    )?.english?.trim()
+    val countedText = record.valueByEnglishLabel("Counted cash")?.english?.trim()
+    val varianceText = record.valueByEnglishLabel("Recorded variance", "Count minus original expected")?.english?.trim()
+    val varianceMinor = parseMoneyMinorFromRecordText(varianceText, currency)
+    val varianceNote = record.valueByEnglishLabel("Variance reason", "Reason")?.let { language.text(it).trim() }
+        ?.takeUnless { it.isEmpty() || looksLikeRawUuid(it) }
+
+    val rawStatus = record.status?.english?.trim()?.uppercase().orEmpty()
+    val needsReview = rawStatus == "SUBMITTED_CLOSED"
+    val statusLabel = if (needsReview) {
+        posText(Res.string.pos_w17_drawer_status_needs_review_en, Res.string.pos_w17_drawer_status_needs_review_ar)
+    } else {
+        posText(Res.string.pos_w16_drawer_status_reviewed_en, Res.string.pos_w16_drawer_status_reviewed_ar)
+    }
+
+    val differenceDisplay = when {
+        varianceMinor == 0L -> posText(
+            Res.string.pos_w16_drawer_difference_exact_en,
+            Res.string.pos_w16_drawer_difference_exact_ar,
+        )
+        varianceMinor != null && varianceMinor > 0L -> posText(
+            Res.string.pos_w16_drawer_difference_over_en,
+            Res.string.pos_w16_drawer_difference_over_ar,
+            formatMoneyGrouped(Money(currency, varianceMinor), language),
+        )
+        varianceMinor != null && varianceMinor < 0L -> posText(
+            Res.string.pos_w16_drawer_difference_short_en,
+            Res.string.pos_w16_drawer_difference_short_ar,
+            formatMoneyGrouped(Money(currency, abs(varianceMinor)), language),
+        )
+        varianceText != null -> formatLocalizedMoneyText(varianceText, language)
+        else -> null
+    }
+
+    PosCard(
+        padding = PaddingValues(16.dp),
+        modifier = modifier.testTag("drawer-closed-shift-card-${record.reference.id.value}"),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = drawerLabel,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = tokens.text.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                businessDate?.let {
+                    Text(
+                        text = "\u2066${language.digits(it)}\u2069",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = tokens.text.secondary,
+                    )
+                }
+            }
+            StatusPill(
+                text = statusLabel,
+                caution = needsReview,
+            )
+        }
+
+        val metrics = buildList {
+            expectedText?.let {
+                add(
+                    posText(Res.string.pos_w16_drawer_history_expected_en, Res.string.pos_w16_drawer_history_expected_ar) to
+                        formatLocalizedMoneyText(it, language),
+                )
+            }
+            countedText?.let {
+                add(
+                    posText(Res.string.pos_w16_drawer_history_counted_en, Res.string.pos_w16_drawer_history_counted_ar) to
+                        formatLocalizedMoneyText(it, language),
+                )
+            }
+            differenceDisplay?.let {
+                add(
+                    posText(Res.string.pos_w16_drawer_history_variance_en, Res.string.pos_w16_drawer_history_variance_ar) to it,
+                )
+            }
+        }
+        if (metrics.isNotEmpty()) {
+            HorizontalDivider(color = tokens.border.subtle)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                metrics.forEach { (label, value) ->
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = tokens.text.secondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = value,
+                            style = MaterialTheme.typography.titleSmall.copy(
+                                fontFeatureSettings = "tnum",
+                                fontWeight = FontWeight.SemiBold,
+                            ),
+                            color = tokens.text.primary,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+        }
+
+        varianceNote?.let { note ->
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = tokens.surface.sunken,
+                shape = RoundedCornerShape(10.dp),
+                border = BorderStroke(1.dp, tokens.border.subtle),
+            ) {
+                Text(
+                    text = "${posText(Res.string.pos_w17_drawer_variance_note_prefix_en, Res.string.pos_w17_drawer_variance_note_prefix_ar)}: $note",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = tokens.text.secondary,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                )
+            }
+        }
+
+        if (canReview) {
+            HorizontalDivider(color = tokens.border.subtle)
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (needsReview) {
+                    PosPrimaryButton(
+                        text = posText(
+                            Res.string.pos_w17_drawer_approve_shift_cta_en,
+                            Res.string.pos_w17_drawer_approve_shift_cta_ar,
+                        ),
+                        glyph = Glyph.CHECK_CIRCLE,
+                        enabled = enabled,
+                        onClick = onApprove,
+                        modifier = Modifier.testTag("drawer-approve-shift-${record.reference.id.value}"),
+                    )
+                }
+                PosSecondaryButton(
+                    text = posText(
+                        Res.string.pos_w17_drawer_add_note_cta_en,
+                        Res.string.pos_w17_drawer_add_note_cta_ar,
+                    ),
+                    glyph = Glyph.PLUS,
+                    enabled = enabled,
+                    onClick = onAddNote,
+                    modifier = Modifier.testTag("drawer-add-note-${record.reference.id.value}"),
+                )
             }
         }
     }
@@ -2610,7 +4768,7 @@ private fun ShiftHistoryRecordCard(
                                 fontWeight = FontWeight.SemiBold,
                             ),
                             color = tokens.text.primary,
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }

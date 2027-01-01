@@ -131,6 +131,7 @@ public class IosPosSceneHost private constructor(
     private var activeViewController: UIViewController? = null
     private val monotonicOrigin: TimeMark = TimeSource.Monotonic.markNow()
     private var backgroundedMark: TimeMark? = null
+    private var trainingPausedForBackground: Boolean = false
     @kotlin.concurrent.Volatile
     private var sceneForeground: Boolean = false
     private val closeState = AtomicInt(0) // 0 = open, 1 = closing/closed
@@ -282,6 +283,13 @@ public class IosPosSceneHost private constructor(
         }
     }
 
+    private fun hasActiveTrainingWorkspace(): Boolean {
+        val training = trainingAppHost.sharedRuntime
+        return route == LocalStationEntryRoute.TRAINING_EMPLOYEE ||
+            training.navigator.state.value.isWorkspace ||
+            training.presentation.value.training
+    }
+
     /** Scene returned to foreground; rebinds file adapters, enforces background grace timeout, and probes LAN liveness. */
     public fun resumeForForeground() {
         check(NSThread.isMainThread) { "resumeForForeground must run on Main" }
@@ -291,6 +299,8 @@ public class IosPosSceneHost private constructor(
         withTrainingLock { trainingOwners.values.toList() }.forEach { it.services.setSceneForeground(true) }
         val pausedMark = backgroundedMark
         backgroundedMark = null
+        val wasTrainingPaused = trainingPausedForBackground
+        trainingPausedForBackground = false
         val graceMs = PosBackgroundGraceStore.current().durationMillis
         val graceExpired = pausedMark != null && pausedMark.elapsedNow().inWholeMilliseconds >= graceMs
         val nowMs = monotonicOrigin.elapsedNow().inWholeMilliseconds
@@ -315,7 +325,9 @@ public class IosPosSceneHost private constructor(
             try { trainingAppHost.resumeForForeground() } catch (t: Throwable) { record(t) }
             if (pausedMark != null) {
                 try { appHost.sharedRuntime.resumeFromBackground(nowMs) } catch (t: Throwable) { record(t) }
-                try { trainingAppHost.sharedRuntime.resumeFromBackground(nowMs) } catch (t: Throwable) { record(t) }
+                if (wasTrainingPaused || hasActiveTrainingWorkspace()) {
+                    try { trainingAppHost.sharedRuntime.resumeFromBackground(nowMs) } catch (t: Throwable) { record(t) }
+                }
             }
         }
         triggerOrRetryActiveReopen()
@@ -399,7 +411,10 @@ public class IosPosSceneHost private constructor(
             if (existing == null) firstError = t else if (existing !== t) existing.addSuppressed(t)
         }
         try { appHost.sharedRuntime.pauseForBackground(nowMs) } catch (t: Throwable) { record(t) }
-        try { trainingAppHost.sharedRuntime.pauseForBackground(nowMs) } catch (t: Throwable) { record(t) }
+        if (hasActiveTrainingWorkspace()) {
+            trainingPausedForBackground = true
+            try { trainingAppHost.sharedRuntime.pauseForBackground(nowMs) } catch (t: Throwable) { record(t) }
+        }
         refreshHostingProjection()
         PosDiag.info("ios.scene", "pause_for_background")
         PosDiag.flushNow()
@@ -414,6 +429,7 @@ public class IosPosSceneHost private constructor(
         check(NSThread.isMainThread) { "lockForBackground must run on Main" }
         if (isClosedOrClosing) return
         backgroundedMark = null
+        trainingPausedForBackground = false
         employeePolicyTarget = null
         trainingEmployeePolicyTarget = null
         preferredLiveArea = null
@@ -446,6 +462,7 @@ public class IosPosSceneHost private constructor(
         }
         if (wasActiveController) {
             backgroundedMark = null
+            trainingPausedForBackground = false
             sceneForeground = false
             setupServices?.setSceneForeground(false)
             setupCoordinator?.lockPresentation()

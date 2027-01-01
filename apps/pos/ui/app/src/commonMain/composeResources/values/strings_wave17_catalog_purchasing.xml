@@ -1,0 +1,245 @@
+<resources>
+    <!-- Wave 17 Track W17-UI-3: Catalog Authoring, Pricing, Releases & Purchasing Panels (EN LTR + AR RTL) -->
+
+    <!-- Shared Technical & Signing Disclosures -->
+    <string name="pos_w17_cp_tech_signing_title_en">Technical &amp; signing details</string>
+    <string name="pos_w17_cp_tech_signing_title_ar">التفاصيل التقنية والتوقيع</string>
+    <string name="pos_w17_cp_tech_signing_sub_en">Reference codes and verification metadata</string>
+    <string name="pos_w17_cp_tech_signing_sub_ar">رموز المرجع وبيانات التحقق</string>
+    <string name="pos_w17_cp_enter_id_manually_en">Enter ID manually</string>
+    <string name="pos_w17_cp_enter_id_manually_ar">إدخال المعرّف يدويًا</string>
+    <string name="pos_w17_cp_enter_id_manually_sub_en">Fallback for records not in the list</string>
+    <string name="pos_w17_cp_enter_id_manually_sub_ar">خيار بديل للسجلات غير الظاهرة في القائمة</string>
+    <string name="pos_w17_cp_owner_confirm_title_en">Owner Confirmation</string>
+    <string name="pos_w17_cp_owner_confirm_title_ar">تأكيد المالك</string>
+    <string name="pos_w17_cp_owner_confirm_sub_en">Sign with the company head account to approve</string>
+    <string name="pos_w17_cp_owner_confirm_sub_ar">وقّع بحساب مدير الشركة للاعتماد</string>
+    <string name="pos_w17_cp_summary_label_en">Summary</string>
+    <string name="pos_w17_cp_summary_label_ar">الملخص</string>
+
+    <!-- Quick Add & Quick Stock In -->
+    <string name="pos_w17_cp_estimated_total_en">Estimated total: %1$s</string>
+    <string name="pos_w17_cp_estimated_total_ar">الإجمالي التقديري: %1$s</string>
+    <string name="pos_w17_cp_quick_add_note_placeholder_en">Optional delivery or batch note</string>
+    <string name="pos_w17_cp_quick_add_note_placeholder_ar">ملاحظة اختيارية للشحنة أو التوريد</string>
+
+    <!-- Detailed Product Authoring (LocalCompanyCatalogPublicationCard) -->
+    <string name="pos_w17_cp_cat_sec_basics_en">Basics</string>
+    <string name="pos_w17_cp_cat_sec_basics_ar">البيانات الأساسية</string>
+    <string name="pos_w17_cp_cat_sec_basics_sub_en">Product names, SKU code, and barcodes</string>
+    <string name="pos_w17_cp_cat_sec_basics_sub_ar">أسماء المنتج ورمز الصنف والباركود</string>
+    <string name="pos_w17_cp_cat_sec_pricing_en">Pricing &amp; Units</string>
+    <string name="pos_w17_cp_cat_sec_pricing_ar">التسعير والوحدات</string>
+    <string name="pos_w17_cp_cat_sec_pricing_sub_en">Selling price, unit of measure, and tax</string>
+    <string name="pos_w17_cp_cat_sec_pricing_sub_ar">سعر البيع ووحدة القياس والضريبة</string>
+    <string name="pos_w17_cp_cat_sec_tracking_en">Tracking &amp; Options</string>
+    <string name="pos_w17_cp_cat_sec_tracking_ar">التتبع والخيارات المتقدمة</string>
+    <string name="pos_w17_cp_cat_sec_tracking_sub_en">Stock tracking, packs, variants, deposits, and return terms</string>
+    <string name="pos_w17_cp_cat_sec_tracking_sub_ar">تتبع المخزون والعبوات والمتغيرات والتأمين وشروط المرتجعات</string>
+    <string name="pos_w17_cp_cat_sec_review_en">Review &amp; Publish</string>
+    <string name="pos_w17_cp_cat_sec_review_ar">المراجعة والنشر</string>
+    <string name="pos_w17_cp_cat_sku_price_label_en">Selling price</string>
+    <string name="pos_w17_cp_cat_sku_price_label_ar">سعر البيع</string>
+    <string name="pos_w17_cp_cat_sku_code_label_en">SKU code</string>
+    <string name="pos_w17_cp_cat_sku_code_label_ar">رمز الصنف</string>
+    <string name="pos_w17_cp_cat_tax_label_en">Tax rate</string>
+    <string name="pos_w17_cp_cat_tax_label_ar">نسبة الضريبة</string>
+    <string name="pos_w17_cp_cat_tracking_label_en">Inventory tracking</string>
+    <string name="pos_w17_cp_cat_tracking_label_ar">تتبع المخزون</string>
+
+    <!-- Price Policy Publication -->
+    <string name="pos_w17_cp_price_policy_title_en">Price Policies</string>
+    <string name="pos_w17_cp_price_policy_title_ar">سياسات التسعير</string>
+    <string name="pos_w17_cp_price_policy_sub_en">Set branch override rules and effective dates for products</string>
+    <string name="pos_w17_cp_price_policy_sub_ar">حدد قواعد تعديل الأسعار بالفرع وتواريخ السريان للمنتجات</string>
+    <string name="pos_w17_cp_price_policy_pick_sku_en">Product</string>
+    <string name="pos_w17_cp_price_policy_pick_sku_ar">المنتج</string>
+    <string name="pos_w17_cp_price_policy_pick_sku_placeholder_en">Search and select a product</string>
+    <string name="pos_w17_cp_price_policy_pick_sku_placeholder_ar">ابحث واختر منتجًا</string>
+    <string name="pos_w17_cp_price_policy_overrides_label_en">Branch overrides</string>
+    <string name="pos_w17_cp_price_policy_overrides_label_ar">تعديل الأسعار بالفرع</string>
+    <string name="pos_w17_cp_price_policy_allowed_en">Allowed</string>
+    <string name="pos_w17_cp_price_policy_allowed_ar">مسموح</string>
+    <string name="pos_w17_cp_price_policy_locked_en">Fixed by company</string>
+    <string name="pos_w17_cp_price_policy_locked_ar">ثابت من الشركة</string>
+    <string name="pos_w17_cp_price_policy_ref_qty_en">Reference quantity</string>
+    <string name="pos_w17_cp_price_policy_ref_qty_ar">الكمية المرجعية</string>
+    <string name="pos_w17_cp_price_policy_effective_from_en">Effective from</string>
+    <string name="pos_w17_cp_price_policy_effective_from_ar">ساري من</string>
+    <string name="pos_w17_cp_price_policy_effective_until_en">Effective until</string>
+    <string name="pos_w17_cp_price_policy_effective_until_ar">ساري حتى</string>
+
+    <!-- Catalog Release Publication -->
+    <string name="pos_w17_cp_release_title_en">Catalog Releases</string>
+    <string name="pos_w17_cp_release_title_ar">إصدارات الكتالوج</string>
+    <string name="pos_w17_cp_release_sub_en">Bundle approved products into a signed branch release</string>
+    <string name="pos_w17_cp_release_sub_ar">اجمع المنتجات المعتمدة في إصدار موقّع للفرع</string>
+    <string name="pos_w17_cp_release_members_count_en">Products in release</string>
+    <string name="pos_w17_cp_release_members_count_ar">المنتجات في الإصدار</string>
+    <string name="pos_w17_cp_release_version_en">Release number</string>
+    <string name="pos_w17_cp_release_version_ar">رقم الإصدار</string>
+    <string name="pos_w17_cp_release_genesis_en">First release</string>
+    <string name="pos_w17_cp_release_genesis_ar">أول إصدار</string>
+    <string name="pos_w17_cp_release_follows_en">Follows release #%1$s</string>
+    <string name="pos_w17_cp_release_follows_ar">يتبع الإصدار #%1$s</string>
+
+    <!-- Return Rights Publication -->
+    <string name="pos_w17_cp_return_title_en">Return Policy</string>
+    <string name="pos_w17_cp_return_title_ar">سياسة المرتجعات</string>
+    <string name="pos_w17_cp_return_sub_en">Define customer return windows, rules, and receipt notice</string>
+    <string name="pos_w17_cp_return_sub_ar">حدد مهلة الإرجاع والقواعد وإشعار حقوق العميل على الإيصال</string>
+    <string name="pos_w17_cp_return_days_14_en">14 days</string>
+    <string name="pos_w17_cp_return_days_14_ar">١٤ يومًا</string>
+    <string name="pos_w17_cp_return_days_30_en">30 days</string>
+    <string name="pos_w17_cp_return_days_30_ar">٣٠ يومًا</string>
+    <string name="pos_w17_cp_return_days_custom_none_en">Not set</string>
+    <string name="pos_w17_cp_return_days_custom_none_ar">غير محدد</string>
+    <string name="pos_w17_cp_return_window_label_en">Return window (days)</string>
+    <string name="pos_w17_cp_return_window_label_ar">مهلة الإرجاع (أيام)</string>
+    <string name="pos_w17_cp_return_resolution_label_en">Resolution window (days)</string>
+    <string name="pos_w17_cp_return_resolution_label_ar">مهلة المعالجة (أيام)</string>
+    <string name="pos_w17_cp_return_days_value_en">%1$s days</string>
+    <string name="pos_w17_cp_return_days_value_ar">%1$s يومًا</string>
+    <string name="pos_w17_cp_return_reason_label_en">Return reason</string>
+    <string name="pos_w17_cp_return_reason_label_ar">سبب الإرجاع</string>
+    <string name="pos_w17_cp_return_treatment_label_en">Handling rule</string>
+    <string name="pos_w17_cp_return_treatment_label_ar">طريقة المعالجة</string>
+    <string name="pos_w17_cp_return_exception_label_en">Category exception</string>
+    <string name="pos_w17_cp_return_exception_label_ar">استثناء الفئة</string>
+    <string name="pos_w17_cp_return_rules_count_en">Rules defined</string>
+    <string name="pos_w17_cp_return_rules_count_ar">القواعد المحددة</string>
+
+    <!-- Serial Registration Publication -->
+    <string name="pos_w17_cp_serial_title_en">Serial Registration</string>
+    <string name="pos_w17_cp_serial_title_ar">تسجيل الأرقام التسلسلية</string>
+    <string name="pos_w17_cp_serial_sub_en">Select a serialized product, scan its serial number, and activate</string>
+    <string name="pos_w17_cp_serial_sub_ar">اختر منتجًا مسلسلاً وامسح رقمه التسلسلي ثم فعّله</string>
+    <string name="pos_w17_cp_serial_product_label_en">Serialized product</string>
+    <string name="pos_w17_cp_serial_product_label_ar">المنتج المسلسل</string>
+    <string name="pos_w17_cp_serial_product_placeholder_en">Search and select a serialized product</string>
+    <string name="pos_w17_cp_serial_product_placeholder_ar">ابحث واختر منتجًا مسلسلاً</string>
+    <string name="pos_w17_cp_serial_scan_label_en">Scan or type serial number</string>
+    <string name="pos_w17_cp_serial_scan_label_ar">امسح أو اكتب الرقم التسلسلي</string>
+    <string name="pos_w17_cp_serial_scan_placeholder_en">Scan barcode or enter exact serial</string>
+    <string name="pos_w17_cp_serial_scan_placeholder_ar">امسح الباركود أو أدخل الرقم التسلسلي بدقة</string>
+    <string name="pos_w17_cp_serial_add_btn_en">Add</string>
+    <string name="pos_w17_cp_serial_add_btn_ar">إضافة</string>
+    <string name="pos_w17_cp_serial_active_chip_en">Serial: %1$s</string>
+    <string name="pos_w17_cp_serial_active_chip_ar">التسلسلي: %1$s</string>
+    <string name="pos_w17_cp_serial_list_heading_en">Registered serials</string>
+    <string name="pos_w17_cp_serial_list_heading_ar">الأرقام التسلسلية المسجلة</string>
+    <string name="pos_w17_cp_serial_code_label_en">Serial number</string>
+    <string name="pos_w17_cp_serial_code_label_ar">الرقم التسلسلي</string>
+    <string name="pos_w17_cp_serial_validity_label_en">Valid period</string>
+    <string name="pos_w17_cp_serial_validity_label_ar">فترة الصلاحية</string>
+    <string name="pos_w17_cp_serial_authority_summary_en">Branch serial authority</string>
+    <string name="pos_w17_cp_serial_authority_summary_ar">صلاحية تسجيل الأرقام التسلسلية بالفرع</string>
+
+    <!-- Food Configuration Card -->
+    <string name="pos_w17_cp_food_select_dish_en">Select Dish</string>
+    <string name="pos_w17_cp_food_select_dish_ar">اختيار الصنف</string>
+    <string name="pos_w17_cp_food_add_ingredient_en">Add Ingredient</string>
+    <string name="pos_w17_cp_food_add_ingredient_ar">اختيار مكوّن</string>
+    <string name="pos_w17_cp_food_remove_en">Remove</string>
+    <string name="pos_w17_cp_food_remove_ar">حذف</string>
+    <string name="pos_w17_cp_food_select_recipe_en">Select Recipe</string>
+    <string name="pos_w17_cp_food_select_recipe_ar">اختيار الوصفة</string>
+    <string name="pos_w17_cp_food_select_warehouse_en">Select Warehouse</string>
+    <string name="pos_w17_cp_food_select_warehouse_ar">اختيار المخزن</string>
+    <string name="pos_w17_cp_food_select_station_en">Select Station</string>
+    <string name="pos_w17_cp_food_select_station_ar">اختيار المحطة</string>
+    <string name="pos_w17_cp_food_yield_label_en">Recipe yield</string>
+    <string name="pos_w17_cp_food_yield_label_ar">إنتاج الوصفة</string>
+    <string name="pos_w17_cp_food_portion_label_en">Single portion</string>
+    <string name="pos_w17_cp_food_portion_label_ar">حجم الحصة الواحدة</string>
+    <string name="pos_w17_cp_food_ingredients_heading_en">Ingredients</string>
+    <string name="pos_w17_cp_food_ingredients_heading_ar">المكونات</string>
+    <string name="pos_w17_cp_food_ingredient_line_en">Ingredient #%1$d</string>
+    <string name="pos_w17_cp_food_ingredient_line_ar">المكوّن #%1$d</string>
+    <string name="pos_w17_cp_food_active_badge_en">Active</string>
+    <string name="pos_w17_cp_food_active_badge_ar">نشط</string>
+    <string name="pos_w17_cp_food_inactive_badge_en">Inactive</string>
+    <string name="pos_w17_cp_food_inactive_badge_ar">غير نشط</string>
+
+    <!-- Purchasing Document Card -->
+    <string name="pos_w17_cp_doc_title_en">Supplier Documents</string>
+    <string name="pos_w17_cp_doc_title_ar">مستندات الموردين</string>
+    <string name="pos_w17_cp_doc_sub_en">Attach supplier invoices, delivery notes, or supporting files</string>
+    <string name="pos_w17_cp_doc_sub_ar">أرفق فواتير الموردين أو إشعارات الاستلام أو المستندات الداعمة</string>
+    <string name="pos_w17_cp_doc_supplier_picker_en">Supplier</string>
+    <string name="pos_w17_cp_doc_supplier_picker_ar">المورد</string>
+    <string name="pos_w17_cp_doc_supplier_placeholder_en">Select supplier</string>
+    <string name="pos_w17_cp_doc_supplier_placeholder_ar">اختر المورد</string>
+    <string name="pos_w17_cp_doc_parent_picker_en">Linked document</string>
+    <string name="pos_w17_cp_doc_parent_picker_ar">المستند المرتبط</string>
+    <string name="pos_w17_cp_doc_parent_placeholder_en">Select original document</string>
+    <string name="pos_w17_cp_doc_parent_placeholder_ar">اختر المستند الأصلي</string>
+    <string name="pos_w17_cp_doc_link_section_en">Link to existing record / correction</string>
+    <string name="pos_w17_cp_doc_link_section_ar">الربط بسجل قائم أو تصحيح</string>
+    <string name="pos_w17_cp_doc_link_section_sub_en">Manual supplier, parent, or document reference IDs</string>
+    <string name="pos_w17_cp_doc_link_section_sub_ar">معرّفات المورد أو المستند الأصلي يدويًا</string>
+    <string name="pos_w17_cp_doc_file_size_en">%1$s · %2$s</string>
+    <string name="pos_w17_cp_doc_file_size_ar">%1$s · %2$s</string>
+    <string name="pos_w17_cp_doc_saved_size_en">Size: %1$s</string>
+    <string name="pos_w17_cp_doc_saved_size_ar">الحجم: %1$s</string>
+    <string name="pos_w17_cp_doc_status_local_en">Saved locally</string>
+    <string name="pos_w17_cp_doc_status_local_ar">محفوظ محليًا</string>
+    <string name="pos_w17_cp_doc_choose_file_en">Choose File (JPEG, PNG, PDF)</string>
+    <string name="pos_w17_cp_doc_choose_file_ar">اختيار ملف (JPEG أو PNG أو PDF)</string>
+    <string name="pos_w17_cp_doc_clear_en">Clear</string>
+    <string name="pos_w17_cp_doc_clear_ar">مسح</string>
+    <string name="pos_w17_cp_doc_transfer_btn_en">Send to Branch</string>
+    <string name="pos_w17_cp_doc_transfer_btn_ar">إرسال إلى الفرع</string>
+    <string name="pos_w17_cp_doc_download_btn_en">Download</string>
+    <string name="pos_w17_cp_doc_download_btn_ar">تنزيل</string>
+
+    <!-- Supplier Cash Panel -->
+    <string name="pos_w17_cp_payout_title_en">Supplier Cash Payouts</string>
+    <string name="pos_w17_cp_payout_title_ar">مدفوعات الموردين النقدية</string>
+    <string name="pos_w17_cp_payout_sub_en">Pay suppliers from the drawer and track payout status</string>
+    <string name="pos_w17_cp_payout_sub_ar">ادفع للموردين من درج النقدية وتابع حالة المدفوعات</string>
+    <string name="pos_w17_cp_payout_supplier_en">Supplier</string>
+    <string name="pos_w17_cp_payout_supplier_ar">المورد</string>
+    <string name="pos_w17_cp_payout_supplier_placeholder_en">Select supplier</string>
+    <string name="pos_w17_cp_payout_supplier_placeholder_ar">اختر المورد</string>
+    <string name="pos_w17_cp_payout_invoice_en">Invoice (optional)</string>
+    <string name="pos_w17_cp_payout_invoice_ar">الفاتورة (اختياري)</string>
+    <string name="pos_w17_cp_payout_invoice_placeholder_en">Optional posted invoice</string>
+    <string name="pos_w17_cp_payout_invoice_placeholder_ar">فاتورة معتمدة اختيارية</string>
+    <string name="pos_w17_cp_payout_reason_label_en">Payout reason</string>
+    <string name="pos_w17_cp_payout_reason_label_ar">سبب الدفع</string>
+    <string name="pos_w17_cp_payout_reason_invoice_en">Invoice Payment</string>
+    <string name="pos_w17_cp_payout_reason_invoice_ar">سداد فاتورة</string>
+    <string name="pos_w17_cp_payout_reason_advance_en">Advance</string>
+    <string name="pos_w17_cp_payout_reason_advance_ar">دفعة مقدمة</string>
+    <string name="pos_w17_cp_payout_reason_delivery_en">Delivery Fee</string>
+    <string name="pos_w17_cp_payout_reason_delivery_ar">رسوم توصيل</string>
+    <string name="pos_w17_cp_payout_reason_other_en">Other</string>
+    <string name="pos_w17_cp_payout_reason_other_ar">أخرى</string>
+    <string name="pos_w17_cp_payout_reason_custom_label_en">Custom reason</string>
+    <string name="pos_w17_cp_payout_reason_custom_label_ar">سبب مخصص</string>
+    <string name="pos_w17_cp_payout_reason_custom_placeholder_en">Short letters or digits code</string>
+    <string name="pos_w17_cp_payout_reason_custom_placeholder_ar">رمز قصير بحروف أو أرقام</string>
+    <string name="pos_w17_cp_payout_lookup_section_en">Look up an existing payout</string>
+    <string name="pos_w17_cp_payout_lookup_section_ar">البحث عن دفعة سابقة</string>
+    <string name="pos_w17_cp_payout_lookup_section_sub_en">Check status or review recorded evidence by reference</string>
+    <string name="pos_w17_cp_payout_lookup_section_sub_ar">تحقق من الحالة أو راجع السجل برقم المرجع</string>
+    <string name="pos_w17_cp_payout_save_btn_en">Save Payout Request</string>
+    <string name="pos_w17_cp_payout_save_btn_ar">حفظ طلب الدفع</string>
+    <string name="pos_w17_cp_payout_start_btn_en">Start Payout</string>
+    <string name="pos_w17_cp_payout_start_btn_ar">بدء الدفع</string>
+    <string name="pos_w17_cp_payout_submit_btn_en">Submit Saved Request</string>
+    <string name="pos_w17_cp_payout_submit_btn_ar">إرسال الطلب المحفوظ</string>
+    <string name="pos_w17_cp_payout_check_status_btn_en">Check Status</string>
+    <string name="pos_w17_cp_payout_check_status_btn_ar">التحقق من الحالة</string>
+    <string name="pos_w17_cp_payout_capture_btn_en">Record Paid Outcome</string>
+    <string name="pos_w17_cp_payout_capture_btn_ar">تسجيل نتيجة الدفع</string>
+    <string name="pos_w17_cp_payout_end_btn_en">Stop Waiting</string>
+    <string name="pos_w17_cp_payout_end_btn_ar">إيقاف الانتظار</string>
+    <string name="pos_w17_cp_payout_status_recorded_en">Recorded</string>
+    <string name="pos_w17_cp_payout_status_recorded_ar">مسجّل</string>
+    <string name="pos_w17_cp_payout_status_in_progress_en">In progress</string>
+    <string name="pos_w17_cp_payout_status_in_progress_ar">قيد التنفيذ</string>
+    <string name="pos_w17_cp_payout_status_saved_en">Saved</string>
+    <string name="pos_w17_cp_payout_status_saved_ar">محفوظ</string>
+</resources>

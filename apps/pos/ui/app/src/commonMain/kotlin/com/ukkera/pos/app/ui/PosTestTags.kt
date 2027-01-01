@@ -14,6 +14,8 @@ public object PosTestTags {
     public const val SIGN_IN_PASSWORD_INPUT: String = "sign-in-password-input"
     public const val SIGN_IN_SUBMIT_BUTTON: String = "sign-in-submit-button"
     public const val LOCAL_ENTRY_EMPLOYEE_SIGN_IN_BUTTON: String = "local-entry-employee-sign-in"
+    public const val ENTRY_GUIDED_TRAINING_BUTTON: String = "entry-guided-training-button"
+    public const val TOP_BAR_TRAINING_HELP_BUTTON: String = "top-bar-training-help-button"
 
     // Cashier Register
     public const val REGISTER_SEARCH_INPUT: String = "register-search-input"

@@ -52,7 +52,9 @@ import com.ukkera.pos.app.ui.PosTopAppBar
 import com.ukkera.pos.app.ui.PosTopBarPillButton
 import com.ukkera.pos.app.ui.PrimaryEmerald
 import com.ukkera.pos.app.ui.TextPrimary
+import com.ukkera.pos.app.ui.spotlightAnchor
 import com.ukkera.pos.app.ui.touchTarget
+import com.ukkera.pos.app.training.TrainingAnchorIds
 import com.ukkera.pos.app.resources.*
 import com.ukkera.pos.app.ui.posText
 import com.ukkera.pos.app.ui.posResolvedText
@@ -90,7 +92,10 @@ public fun LocalEntryScreen(
                 text = posText(Res.string.pos_setup_employee_sign_in_en, Res.string.pos_setup_employee_sign_in_ar),
                 onClick = onEmployee,
                 glyph = Glyph.PERSON,
-                modifier = Modifier.fillMaxWidth().testTag(PosTestTags.LOCAL_ENTRY_EMPLOYEE_SIGN_IN_BUTTON),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag(PosTestTags.LOCAL_ENTRY_EMPLOYEE_SIGN_IN_BUTTON)
+                    .spotlightAnchor(TrainingAnchorIds.ENTRY_EMPLOYEE_SIGN_IN),
             )
         }
 
@@ -104,6 +109,7 @@ public fun LocalEntryScreen(
                     glyph = Glyph.SHIELD,
                     accent = true,
                     onClick = masterAction,
+                    modifier = Modifier.spotlightAnchor(TrainingAnchorIds.ENTRY_MASTER_SETUP),
                 )
                 HorizontalDivider(color = Outline, modifier = Modifier.padding(start = 66.dp))
             }
@@ -120,18 +126,22 @@ public fun LocalEntryScreen(
                 },
                 glyph = Glyph.SETTINGS,
                 onClick = onSetup,
+                modifier = Modifier.spotlightAnchor(TrainingAnchorIds.ENTRY_BRANCH_SETUP),
             )
         }
 
         (onTrainingEmployee ?: onDemo)?.let { demoAction ->
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                TextButton(onClick = demoAction, modifier = Modifier.touchTarget()) {
-                    Text(
-                        posResolvedText(language, Res.string.pos_setup_try_demo_mode_en, Res.string.pos_setup_try_demo_mode_ar),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = Muted,
-                    )
-                }
+            PosActionCardGroup {
+                PosActionRow(
+                    title = posResolvedText(language, Res.string.pos_w17_shell_guided_training_title_en, Res.string.pos_w17_shell_guided_training_title_ar),
+                    subtitle = posResolvedText(language, Res.string.pos_w17_shell_guided_training_sub_en, Res.string.pos_w17_shell_guided_training_sub_ar),
+                    glyph = Glyph.BOOK_OPEN,
+                    accent = true,
+                    onClick = demoAction,
+                    modifier = Modifier
+                        .testTag(PosTestTags.ENTRY_GUIDED_TRAINING_BUTTON)
+                        .spotlightAnchor(TrainingAnchorIds.ENTRY_GUIDED_TRAINING),
+                )
             }
         }
     }
