@@ -16,7 +16,7 @@ final class AppBridge: ObservableObject {
     @Published var hostingStateName: String = "INACTIVE"
     @Published private(set) var primarySceneId: UUID? = nil
 
-    private enum class HostLifecycleState {
+    private enum HostLifecycleState {
         case initial
         case foreground
         case background
