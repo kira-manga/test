@@ -124,11 +124,18 @@ internal class LocalWorkflowReadViewCoordinator(
                 }
             }
         }
+        var discoveredSnapshots: List<LocalMasterChangesReplyV1.Snapshot>? = null
         if (selections.isEmpty()) {
             val fixed = fixedPaidSaleSelection(access, query) ?: fixedWarehouseSelection(access, query)
             if (fixed == null) {
                 try {
-                    discover(access, query, expectedCut, selections, render, pollingAllowed)
+                    val collected = mutableListOf<LocalMasterChangesReplyV1.Snapshot>()
+                    discover(access, query, expectedCut, selections, collected, render, pollingAllowed)
+                    if (collected.size == 1 && selections.size == 1 &&
+                        isCoherentSnapshotList(collected, access)
+                    ) {
+                        discoveredSnapshots = collected
+                    }
                 } catch (localOnly: MasterLocalOnlyRead) {
                     if (!allowMasterLocalFallback) throw localOnly
                     invalidate(clearSelectors = false)
@@ -148,7 +155,9 @@ internal class LocalWorkflowReadViewCoordinator(
         repeat(MAX_CLIENT_READ_VIEW_SELECTORS_V1 + 1) {
             access.checkCurrent()
             requirePolling(pollingAllowed)
-            val snapshots = try {
+            val snapshots = discoveredSnapshots?.takeIf { it.size == selections.size }?.also {
+                discoveredSnapshots = null
+            } ?: try {
                 snapshotBatch(access, selections)
             } catch (failure: GatewayFailure) {
                 val selectorAttributable = failure.problem in setOf(
@@ -164,8 +173,9 @@ internal class LocalWorkflowReadViewCoordinator(
                     // Cached dynamic selector may have been deleted or become unauthorized/stale;
                     // evict and fall back cleanly to fresh discovery (#901).
                     selections.clear()
+                    val recovered = mutableListOf<LocalMasterChangesReplyV1.Snapshot>()
                     try {
-                        discover(access, query, expectedCut, selections, render, pollingAllowed)
+                        discover(access, query, expectedCut, selections, recovered, render, pollingAllowed)
                     } catch (localOnly: MasterLocalOnlyRead) {
                         if (!allowMasterLocalFallback) throw localOnly
                         invalidate(clearSelectors = false)
@@ -175,7 +185,11 @@ internal class LocalWorkflowReadViewCoordinator(
                         invalidate(clearSelectors = false)
                         return render(access, query)
                     }
-                    snapshotBatch(access, selections)
+                    if (recovered.size == 1 && selections.size == 1 && isCoherentSnapshotList(recovered, access)) {
+                        recovered
+                    } else {
+                        snapshotBatch(access, selections)
+                    }
                 } else {
                     throw failure
                 }
@@ -410,6 +424,7 @@ internal class LocalWorkflowReadViewCoordinator(
 
     private suspend fun discover(access: GatewayAccess, query: LocalWorkflowQuery,
         expected: LocalMasterChangeCursorV1?, selections: MutableList<ReadRequest>,
+        collected: MutableList<LocalMasterChangesReplyV1.Snapshot>,
         render: suspend (GatewayAccess, LocalWorkflowQuery) -> LocalWorkflowPage,
         pollingAllowed: () -> Boolean) {
         var cut = expected
@@ -428,7 +443,9 @@ internal class LocalWorkflowReadViewCoordinator(
                     if (cut != null && !sameClientReadCut(checkNotNull(cut), reply.cursor))
                         throw MissingCut()
                     cut = reply.cursor
-                    LocalMasterProjectionCacheV1.copy(reply).data
+                    val copied = LocalMasterProjectionCacheV1.copy(reply)
+                    collected += copied
+                    copied.data
                 }
                 is LocalMasterChangesReplyV1.Unchanged -> throw MissingCut()
                 is LocalMasterChangesReplyV1.Unavailable -> {
@@ -447,6 +464,25 @@ internal class LocalWorkflowReadViewCoordinator(
         // Such a page is not eligible for publication as one complete synchronized view.
         failure?.let { throw it }
         access.checkCurrent()
+    }
+
+    private fun isCoherentSnapshotList(
+        snapshots: List<LocalMasterChangesReplyV1.Snapshot>,
+        access: GatewayAccess,
+    ): Boolean {
+        if (snapshots.isEmpty()) return false
+        val first = snapshots.first()
+        return snapshots.all { snapshot ->
+            sameClientReadCut(first.cursor, snapshot.cursor) &&
+                snapshot.data.observedAt == first.data.observedAt &&
+                snapshot.cursor.profile == profile &&
+                snapshot.cursor.scope == store.owner.scope &&
+                snapshot.cursor.actorId == store.owner.actorId &&
+                snapshot.cursor.deviceId == store.owner.deviceId &&
+                snapshot.cursor.sessionId == access.view.sessionId &&
+                snapshot.cursor.sessionGeneration == access.view.generation &&
+                snapshot.cursor.policyRevision == access.view.policy.revision
+        }
     }
 
     /** The root paid-sale search has exactly one selector even before any data is read.
