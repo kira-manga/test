@@ -126,8 +126,9 @@ public class DesktopRemoteSetupController private constructor(
     internal fun pendingByteCountForTesting(): Long = synchronized(queueLock) { pendingBytes }
 
     private fun start() {
-        // Old services safely ignore this v1 command; old clients receive no new message.
+        // Old services safely ignore these additive v1 commands; old clients receive no new messages.
         enqueue(DesktopSetupIpcWire.Frame(IpcMessage.Command("observeLanDiscoveryV2")), disconnectOnSaturation = true)
+        enqueue(DesktopSetupIpcWire.Frame(IpcMessage.Command("observeEmployeeChangesV1")), disconnectOnSaturation = true)
         writerJob = scope.launch(Dispatchers.IO) {
             try {
                 while (live.value) {
@@ -163,6 +164,7 @@ public class DesktopRemoteSetupController private constructor(
                     frame.clear() // The service never sends secrets.
                     when (val message = frame.message) {
                         is IpcMessage.EmployeeReply -> employeeGateway.reply(message)
+                        is IpcMessage.EmployeeBranchChange -> employeeGateway.onBranchChange(message.session, message.sequence)
                         is IpcMessage.View -> {
                             val actual = message.view.value()
                             if (actual.locked) lanDiscovery = IpcLanDiscoveryV2()

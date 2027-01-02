@@ -203,10 +203,10 @@ class Wave18DbRpcCoreTest {
             val signal: LocalMasterChangeSignal = h.endpoint
             assertEquals(0L, signal.commitSequence.value, "Initial commitSequence must be 0")
 
-            // admitDevice + provisionAccount are 2 committed admin writes -> commitSequence == 2.
+            // admitDevice + provisionAccount + signIn are 3 committed state mutations -> commitSequence == 3.
             val tokens = h.seedAndSignIn()
             try {
-                assertEquals(2L, signal.commitSequence.value, "admitDevice + provisionAccount must bump commitSequence twice")
+                assertEquals(3L, signal.commitSequence.value, "admitDevice + provisionAccount + signIn must bump commitSequence three times")
 
                 // Read-only operations (current, lookup) MUST NOT bump commitSequence.
                 val cRead = h.creds(tokens)
@@ -217,7 +217,7 @@ class Wave18DbRpcCoreTest {
                         h.endpoint.lookup(cRead, h.fixture.identity(missingReq, h.actorId)),
                     )
                 } finally { cRead.bearer.destroy() }
-                assertEquals(2L, signal.commitSequence.value, "Read-only calls must not bump commitSequence")
+                assertEquals(3L, signal.commitSequence.value, "Read-only calls must not bump commitSequence")
 
                 // Committed mutation bumps commitSequence.
                 val req1 = h.fixture.request(number = 1, input = CounterInput(id = testId(500), delta = 1))
@@ -227,7 +227,7 @@ class Wave18DbRpcCoreTest {
                 } finally { cWrite1.bearer.destroy() }
                 assertTrue(reply1.committed)
                 assertFalse(reply1.replayed)
-                assertEquals(3L, signal.commitSequence.value, "Committed execute must bump commitSequence")
+                assertEquals(4L, signal.commitSequence.value, "Committed execute must bump commitSequence")
 
                 // Replaying the exact same mutation MUST NOT bump commitSequence.
                 val cReplay = h.creds(tokens)
@@ -235,9 +235,10 @@ class Wave18DbRpcCoreTest {
                     assertIs<MutationReply.Recorded>(h.endpoint.execute(cReplay, req1))
                 } finally { cReplay.bearer.destroy() }
                 assertTrue(replay1.replayed)
-                assertEquals(3L, signal.commitSequence.value, "Replayed execute must not bump commitSequence")
+                assertEquals(4L, signal.commitSequence.value, "Replayed execute must not bump commitSequence")
 
-                // Rejected mutation (committed == false) MUST NOT bump commitSequence.
+                // Recorded rejection (committed == false, replayed == false) persists operation/journal
+                // and advances branch_authority.revision, so it MUST bump commitSequence.
                 val reqReject = h.fixture.request(
                     number = 2,
                     input = CounterInput(id = testId(500), delta = 1, reject = true),
@@ -247,7 +248,16 @@ class Wave18DbRpcCoreTest {
                     assertIs<MutationReply.Recorded>(h.endpoint.execute(cReject, reqReject))
                 } finally { cReject.bearer.destroy() }
                 assertFalse(rejected.committed)
-                assertEquals(3L, signal.commitSequence.value, "Rejected mutation must not bump commitSequence")
+                assertFalse(rejected.replayed)
+                assertEquals(5L, signal.commitSequence.value, "Recorded rejection advancing branch_authority.revision must bump commitSequence")
+
+                // Replaying the recorded rejection MUST NOT bump commitSequence.
+                val cRejectReplay = h.creds(tokens)
+                val rejectedReplay = try {
+                    assertIs<MutationReply.Recorded>(h.endpoint.execute(cRejectReplay, reqReject))
+                } finally { cRejectReplay.bearer.destroy() }
+                assertTrue(rejectedReplay.replayed)
+                assertEquals(5L, signal.commitSequence.value, "Replayed rejection must not bump commitSequence")
 
                 // Denied admin operation (ceremony closed) MUST NOT bump commitSequence.
                 val nextPolicy = ActivatedLocalPolicy(
@@ -262,7 +272,7 @@ class Wave18DbRpcCoreTest {
                     LocalCredentialAdministrationResult.Denied,
                     h.endpoint.activatePolicy(DomainId.random(), nextPolicy),
                 )
-                assertEquals(3L, signal.commitSequence.value, "Denied admin op must not bump commitSequence")
+                assertEquals(5L, signal.commitSequence.value, "Denied admin op must not bump commitSequence")
 
                 // Applied admin operation (activatePolicy) bumps commitSequence.
                 h.ceremonyOpen = true
@@ -270,11 +280,11 @@ class Wave18DbRpcCoreTest {
                     h.endpoint.activatePolicy(DomainId.random(), nextPolicy),
                 )
                 h.ceremonyOpen = false
-                assertEquals(4L, signal.commitSequence.value, "Applied activatePolicy must bump commitSequence")
+                assertEquals(6L, signal.commitSequence.value, "Applied activatePolicy must bump commitSequence")
 
                 // Explicit notifyCommittedChange() (e.g., company-catalog publication) bumps commitSequence.
                 h.endpoint.notifyCommittedChange()
-                assertEquals(5L, signal.commitSequence.value, "notifyCommittedChange must bump commitSequence")
+                assertEquals(7L, signal.commitSequence.value, "notifyCommittedChange must bump commitSequence")
             } finally {
                 tokens.destroy()
             }
@@ -763,7 +773,7 @@ class Wave18DbRpcCoreTest {
                     kotlin.coroutines.Continuation::class.java,
                 ).apply { isAccessible = true }
 
-                suspend fun runLogin(exchangeId: String): LocalAuthenticationResult {
+                suspend fun runLogin(exchangeId: String, expectScopeAuthenticated: Boolean): LocalAuthenticationResult {
                     val reqForAuth = LocalRpcAuthenticationRequest(
                         exchangeId = exchangeId,
                         action = LocalRpcAuthenticationAction.LOGIN,
@@ -774,7 +784,10 @@ class Wave18DbRpcCoreTest {
                     val scope = kotlin.coroutines.intrinsics.suspendCoroutineUninterceptedOrReturn<RpcAuthorizationScope?> { cont ->
                         authMethod.invoke(authIngress, authenticationExchangeProcedure.version, SyntheticSdk.authentication(physical), reqForAuth, cont)
                     }
-                    assertNotNull(scope, "Device exchange scope must authenticate")
+                    if (scope == null) {
+                        assertFalse(expectScopeAuthenticated, "Device exchange scope must authenticate when solo mode is off")
+                        return LocalAuthenticationResult.Denied(LocalAuthenticationDenial.AUTHENTICATION_REFUSED)
+                    }
                     val reqForHandler = LocalRpcAuthenticationRequest(
                         exchangeId = exchangeId,
                         action = LocalRpcAuthenticationAction.LOGIN,
@@ -792,7 +805,7 @@ class Wave18DbRpcCoreTest {
 
                 // 1. Solo mode (isRemoteSignInAllowed = false): remote LOGIN immediately denied.
                 soloAllowed = false
-                val denied = runLogin(DomainId.random().value)
+                val denied = runLogin(DomainId.random().value, expectScopeAuthenticated = false)
                 assertEquals(
                     LocalAuthenticationResult.Denied(LocalAuthenticationDenial.AUTHENTICATION_REFUSED),
                     denied,
@@ -801,7 +814,7 @@ class Wave18DbRpcCoreTest {
 
                 // 2. Collaborative mode (isRemoteSignInAllowed = true): remote LOGIN succeeds.
                 soloAllowed = true
-                val allowed = runLogin(DomainId.random().value)
+                val allowed = runLogin(DomainId.random().value, expectScopeAuthenticated = true)
                 val authenticated = assertIs<LocalAuthenticationResult.Authenticated>(
                     allowed,
                     "Remote LOGIN must succeed when isRemoteSignInAllowed returns true",

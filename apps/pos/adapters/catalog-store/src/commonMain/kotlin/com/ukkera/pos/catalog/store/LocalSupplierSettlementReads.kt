@@ -1,6 +1,7 @@
 package com.ukkera.pos.catalog.store
 
 import com.ukkera.pos.database.*
+import com.ukkera.pos.inventory.store.LocalStockHydrationCapacityUnavailable
 import com.ukkera.pos.inventory.store.LocalStockRepository
 import com.ukkera.pos.sales.*
 import com.ukkera.pos.sales.store.*
@@ -49,6 +50,7 @@ internal class SupplierSettlementSourceRead(private val stock: LocalStockReposit
                 availableToAllocate = cut?.let(::purchasingAvailableToAllocate), advanceRevision = advance?.advance?.row?.revision,
                 advanceAllocationRevision = advance?.index?.row?.revision, unappliedAdvance = advance?.unapplied, unavailableCode = unavailable)
         } catch (_: PurchasingHydrationCapacityUnavailable) { unavailableSupplierSource(query, "purchasing.capacity_unavailable") }
+          catch (_: LocalStockHydrationCapacityUnavailable) { unavailableSupplierSource(query, "purchasing.capacity_unavailable") }
           catch (_: PurchasingInvoiceCaptureUnqualified) { unavailableSupplierSource(query, "purchasing.invoice_capture_unqualified") }
           catch (_: LocalSupplierCashSourceUnavailable) { unavailableSupplierSource(query, "purchasing.supplier_cash_source_unavailable") }
         return supplierPreparedRead(context, listOf(query.supplierId to (supplier?.row?.revision ?: Revision(0))) +
@@ -129,6 +131,7 @@ internal class SupplierAdvanceRead : MasterReadHandler {
             }
             LocalSupplierAdvancePageV1(advances, nextAfter)
         } catch (_: PurchasingHydrationCapacityUnavailable) { LocalSupplierAdvancePageV1(null, null, "purchasing.capacity_unavailable") }
+          catch (_: LocalStockHydrationCapacityUnavailable) { LocalSupplierAdvancePageV1(null, null, "purchasing.capacity_unavailable") }
           catch (_: PurchasingInvoiceCaptureUnqualified) { LocalSupplierAdvancePageV1(null, null, "purchasing.invoice_capture_unqualified") }
         return supplierPreparedRead(context, bindings, null, null, { purchasingEncode(projected, LocalSupplierAdvancePageV1.serializer()) }, query.export)
     }
@@ -147,6 +150,8 @@ internal class SupplierCashRead : MasterReadHandler {
         val result = if (slot == null) unavailableSupplierCash(query.recordingOperationId, "purchasing.supplier_cash_unavailable") else try {
             supplierCashProjection(view, slot)
         } catch (_: PurchasingHydrationCapacityUnavailable) {
+            unavailableSupplierCash(query.recordingOperationId, "purchasing.capacity_unavailable")
+        } catch (_: LocalStockHydrationCapacityUnavailable) {
             unavailableSupplierCash(query.recordingOperationId, "purchasing.capacity_unavailable")
         } catch (_: PurchasingInvoiceCaptureUnqualified) {
             unavailableSupplierCash(query.recordingOperationId, "purchasing.invoice_capture_unqualified")
@@ -179,6 +184,8 @@ internal class SupplierOwnCashRead : MasterReadHandler {
         val result = try {
             LocalSupplierOwnCashPageV1(own.map { supplierCashProjection(view, it) }, page.nextAfter)
         } catch (_: PurchasingHydrationCapacityUnavailable) {
+            LocalSupplierOwnCashPageV1(null, null, "purchasing.capacity_unavailable")
+        } catch (_: LocalStockHydrationCapacityUnavailable) {
             LocalSupplierOwnCashPageV1(null, null, "purchasing.capacity_unavailable")
         } catch (_: PurchasingInvoiceCaptureUnqualified) {
             LocalSupplierOwnCashPageV1(null, null, "purchasing.invoice_capture_unqualified")

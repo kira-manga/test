@@ -1,7 +1,12 @@
 package com.ukkera.pos.app.peripherals
 
+import com.ukkera.pos.app.OperationalBusinessDay
 import com.ukkera.pos.types.UtcInstant
+import kotlin.math.abs
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 
 /**
  * Character encoding mode for thermal ESC/POS output.
@@ -21,7 +26,7 @@ enum class EscPosEncodingMode {
  * - `ESC @` (`1B 40`) initialize printer
  * - `ESC a n` (`1B 61 n`) text alignment (0=left, 1=center, 2=right)
  * - `ESC E n` (`1B 45 n`) bold emphasis on/off
- * - `GS ! n` (`1D 21 n`) character size (normal `0x00`, double-height/width `0x11`)
+ * - `GS ! n` (`1D 21 n`) character size (normal `0x00`, double-height `0x01`)
  * - Bilingual English + Arabic lines sized to `columns` with clean wrapping on 32-col 58mm paper
  * - Explicit `MARKED REPRINT #N / نسخة مطبوعة #N` banner whenever `isReprint = true`
  * - `ESC d 4` (`1B 64 04`) feed 4 lines + `GS V 66 0` (`1D 56 42 00`) partial paper cut
@@ -90,7 +95,8 @@ object EscPosReceiptBuilderV1 {
         out.append(CMD_ALIGN_LEFT)
         out.appendLine(rule)
         out.appendLines(formatPairLines("Receipt / الإيصال", document.receiptNumber, width))
-        out.appendLines(formatPairLines("Date / التاريخ", document.timestampUtc, width))
+        val printedTimestamp = document.timestampLocal?.takeIf { it.isNotBlank() } ?: document.timestampUtc
+        out.appendLines(formatPairLines("Date / التاريخ", printedTimestamp, width))
         out.appendLines(formatPairLines("Cashier / الكاشير", document.cashierName, width))
         out.appendLine(rule)
 
@@ -135,12 +141,42 @@ object EscPosReceiptBuilderV1 {
         return if (raw.length >= 19 && raw[10] == 'T') "${raw.substring(0, 10)} ${raw.substring(11, 19)} UTC" else raw
     }
 
+    /**
+     * Formats a [UtcInstant] in local wall-clock time for thermal receipts
+     * (`YYYY-MM-DD HH:MM:SS UTC+HH:MM` or custom [zoneLabel], e.g. `EET`).
+     * Pure formatting only; never reads device timezone state.
+     */
+    fun formatReceiptLocalTimestamp(
+        instant: UtcInstant = UtcInstant(Clock.System.now()),
+        utcOffsetMinutes: Int = 0,
+        zoneLabel: String? = null,
+    ): String {
+        require(utcOffsetMinutes in OperationalBusinessDay.MIN_UTC_OFFSET_MINUTES..OperationalBusinessDay.MAX_UTC_OFFSET_MINUTES) {
+            "utcOffsetMinutes out of range"
+        }
+        val local = (instant.value + utcOffsetMinutes.minutes).toLocalDateTime(TimeZone.UTC)
+        val datePart = "${local.year.toString().padStart(4, '0')}-${local.monthNumber.toString().padStart(2, '0')}-${local.dayOfMonth.toString().padStart(2, '0')}"
+        val timePart = "${local.hour.toString().padStart(2, '0')}:${local.minute.toString().padStart(2, '0')}:${local.second.toString().padStart(2, '0')}"
+        val suffix = zoneLabel?.trim()?.takeIf { it.isNotEmpty() } ?: formatUtcOffsetLabel(utcOffsetMinutes)
+        return "$datePart $timePart $suffix"
+    }
+
+    private fun formatUtcOffsetLabel(utcOffsetMinutes: Int): String {
+        if (utcOffsetMinutes == 0) return "UTC"
+        val sign = if (utcOffsetMinutes > 0) "+" else "-"
+        val total = abs(utcOffsetMinutes)
+        val hours = (total / 60).toString().padStart(2, '0')
+        val mins = (total % 60).toString().padStart(2, '0')
+        return "UTC$sign$hours:$mins"
+    }
+
     /** Generates a clearly non-fiscal bilingual hardware test receipt for Peripherals Settings. */
     fun sampleBilingualTestReceipt(
         branchNameEn: String,
         branchNameAr: String? = "فرع عُكرة لنقاط البيع",
         cashierName: String = "Station Test",
         timestampUtc: String = formatReceiptUtcTimestamp(),
+        timestampLocal: String? = null,
     ): LocalReceiptPrintDocument = LocalReceiptPrintDocument(
         branchNameEn = branchNameEn.ifBlank { "Ukkera POS" },
         branchNameAr = branchNameAr,
@@ -167,6 +203,7 @@ object EscPosReceiptBuilderV1 {
         footerNoteEn = "NOT A FINANCIAL SALE RECEIPT",
         footerNoteAr = "ليس إيصال بيع مالي - للاختبار فقط",
         kickDrawerOnPrint = false,
+        timestampLocal = timestampLocal,
     )
 
     private fun sanitizeLine(raw: String): String =

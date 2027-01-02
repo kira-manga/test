@@ -21,7 +21,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.LocalBranchWholePeriodSummary
+import com.ukkera.pos.app.resolveLocalBranchUtcOffsetMinutes
 import com.ukkera.pos.app.resources.*
+import com.ukkera.pos.types.UtcInstant
+import org.jetbrains.compose.resources.StringResource
 
 @Composable
 private fun ReportMetricRow(label: String, value: String) {
@@ -93,89 +96,135 @@ private fun ReportKpiGrid(items: List<ReportKpiItem>) {
 private fun reportPluralCount(
     count: Int,
     language: AppLanguage,
-    enSingular: String,
-    enPlural: String,
-    arOne: String,
-    arTwo: String,
-    arFew: String,
-    arMany: String,
+    oneEn: StringResource,
+    oneAr: StringResource,
+    twoEn: StringResource,
+    twoAr: StringResource,
+    fewEn: StringResource,
+    fewAr: StringResource,
+    otherEn: StringResource,
+    otherAr: StringResource,
 ): String {
     val digits = language.digits(count.toString())
     return if (language == AppLanguage.ENGLISH) {
-        if (count == 1) "$digits $enSingular" else "$digits $enPlural"
+        val word = if (count == 1) posResolvedText(language, oneEn, oneAr) else posResolvedText(language, otherEn, otherAr)
+        "$digits $word"
     } else {
         when {
-            count == 0 -> "$digits $arFew"
-            count == 1 -> arOne
-            count == 2 -> arTwo
-            count % 100 in 3..10 -> "$digits $arFew"
-            else -> "$digits $arMany"
+            count == 0 -> "$digits ${posResolvedText(language, fewEn, fewAr)}"
+            count == 1 -> posResolvedText(language, oneEn, oneAr)
+            count == 2 -> posResolvedText(language, twoEn, twoAr)
+            count % 100 in 3..10 -> "$digits ${posResolvedText(language, fewEn, fewAr)}"
+            else -> "$digits ${posResolvedText(language, otherEn, otherAr)}"
         }
     }
+}
+
+internal fun formatWholePeriodRangeLabel(
+    fromInclusive: UtcInstant?,
+    throughExclusive: UtcInstant?,
+    language: AppLanguage,
+    utcOffsetMinutes: Int,
+): String {
+    if (fromInclusive == null && throughExclusive == null) {
+        return posResolvedText(
+            language,
+            Res.string.pos_reports_all_time_complete_branch_history_en,
+            Res.string.pos_reports_all_time_complete_branch_history_ar,
+        )
+    }
+    val formatted = formatStoreInclusiveDateRange(
+        fromInclusive = fromInclusive,
+        throughExclusive = throughExclusive,
+        language = language,
+        utcOffsetMinutes = utcOffsetMinutes,
+    )
+    if (formatted.isNotBlank()) return formatted
+    val startFallback = posResolvedText(
+        language,
+        Res.string.pos_w19_rpt_period_beginning_en,
+        Res.string.pos_w19_rpt_period_beginning_ar,
+    )
+    val endFallback = posResolvedText(
+        language,
+        Res.string.pos_w19_rpt_period_now_en,
+        Res.string.pos_w19_rpt_period_now_ar,
+    )
+    return "$startFallback – $endFallback"
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ReportWholePeriodSummaryCard(summary: LocalBranchWholePeriodSummary) {
     val language = LocalAppLanguage.current
-    val periodLabel = when {
-        summary.periodFromInclusive == null && summary.periodThroughExclusive == null ->
-            posText(Res.string.pos_reports_all_time_complete_branch_history_en, Res.string.pos_reports_all_time_complete_branch_history_ar)
-        else -> {
-            val start = summary.periodFromInclusive?.canonicalString()
-            val end = summary.periodThroughExclusive?.canonicalString()
-            posText(Res.string.pos_reports_from_to_utc_en, Res.string.pos_reports_from_to_utc_ar, start ?: "beginning", end ?: "now", start?.let(BilingualRtlFormatting::isolateCode) ?: "البداية", end?.let(BilingualRtlFormatting::isolateCode) ?: "الآن")
-        }
+    val localOffsetMinutes = remember { resolveLocalBranchUtcOffsetMinutes() }
+    val periodLabel = remember(summary.periodFromInclusive, summary.periodThroughExclusive, language, localOffsetMinutes) {
+        formatWholePeriodRangeLabel(
+            fromInclusive = summary.periodFromInclusive,
+            throughExclusive = summary.periodThroughExclusive,
+            language = language,
+            utcOffsetMinutes = localOffsetMinutes,
+        )
     }
     val paidSalesCountLabel = reportPluralCount(
         count = summary.paidSaleCount,
         language = language,
-        enSingular = "paid sale",
-        enPlural = "paid sales",
-        arOne = "مبيعة واحدة مدفوعة",
-        arTwo = "مبيعتان مدفوعتان",
-        arFew = "مبيعات مدفوعة",
-        arMany = "مبيعة مدفوعة",
+        oneEn = Res.string.pos_w19_rpt_plural_paid_sale_one_en,
+        oneAr = Res.string.pos_w19_rpt_plural_paid_sale_one_ar,
+        twoEn = Res.string.pos_w19_rpt_plural_paid_sale_two_en,
+        twoAr = Res.string.pos_w19_rpt_plural_paid_sale_two_ar,
+        fewEn = Res.string.pos_w19_rpt_plural_paid_sale_few_en,
+        fewAr = Res.string.pos_w19_rpt_plural_paid_sale_few_ar,
+        otherEn = Res.string.pos_w19_rpt_plural_paid_sale_other_en,
+        otherAr = Res.string.pos_w19_rpt_plural_paid_sale_other_ar,
     )
     val returnsCountLabel = reportPluralCount(
         count = summary.acceptedReturnCount,
         language = language,
-        enSingular = "return",
-        enPlural = "returns",
-        arOne = "مرتجع واحد",
-        arTwo = "مرتجعان",
-        arFew = "مرتجعات",
-        arMany = "مرتجعًا",
+        oneEn = Res.string.pos_w19_rpt_plural_return_one_en,
+        oneAr = Res.string.pos_w19_rpt_plural_return_one_ar,
+        twoEn = Res.string.pos_w19_rpt_plural_return_two_en,
+        twoAr = Res.string.pos_w19_rpt_plural_return_two_ar,
+        fewEn = Res.string.pos_w19_rpt_plural_return_few_en,
+        fewAr = Res.string.pos_w19_rpt_plural_return_few_ar,
+        otherEn = Res.string.pos_w19_rpt_plural_return_other_en,
+        otherAr = Res.string.pos_w19_rpt_plural_return_other_ar,
     )
     val sessionsCountLabel = reportPluralCount(
         count = summary.cashSessionCount,
         language = language,
-        enSingular = "session",
-        enPlural = "sessions",
-        arOne = "جلسة واحدة",
-        arTwo = "جلستان",
-        arFew = "جلسات",
-        arMany = "جلسة",
+        oneEn = Res.string.pos_w19_rpt_plural_session_one_en,
+        oneAr = Res.string.pos_w19_rpt_plural_session_one_ar,
+        twoEn = Res.string.pos_w19_rpt_plural_session_two_en,
+        twoAr = Res.string.pos_w19_rpt_plural_session_two_ar,
+        fewEn = Res.string.pos_w19_rpt_plural_session_few_en,
+        fewAr = Res.string.pos_w19_rpt_plural_session_few_ar,
+        otherEn = Res.string.pos_w19_rpt_plural_session_other_en,
+        otherAr = Res.string.pos_w19_rpt_plural_session_other_ar,
     )
     val transfersCountLabel = reportPluralCount(
         count = summary.safeTransferCount,
         language = language,
-        enSingular = "transfer",
-        enPlural = "transfers",
-        arOne = "تحويل واحد",
-        arTwo = "تحويلان",
-        arFew = "تحويلات",
-        arMany = "تحويلًا",
+        oneEn = Res.string.pos_w19_rpt_plural_transfer_one_en,
+        oneAr = Res.string.pos_w19_rpt_plural_transfer_one_ar,
+        twoEn = Res.string.pos_w19_rpt_plural_transfer_two_en,
+        twoAr = Res.string.pos_w19_rpt_plural_transfer_two_ar,
+        fewEn = Res.string.pos_w19_rpt_plural_transfer_few_en,
+        fewAr = Res.string.pos_w19_rpt_plural_transfer_few_ar,
+        otherEn = Res.string.pos_w19_rpt_plural_transfer_other_en,
+        otherAr = Res.string.pos_w19_rpt_plural_transfer_other_ar,
     )
     val depositsCountLabel = reportPluralCount(
         count = summary.containerDepositCount,
         language = language,
-        enSingular = "deposit",
-        enPlural = "deposits",
-        arOne = "تأمين واحد",
-        arTwo = "تأمينان",
-        arFew = "تأمينات",
-        arMany = "تأمينًا",
+        oneEn = Res.string.pos_w19_rpt_plural_deposit_one_en,
+        oneAr = Res.string.pos_w19_rpt_plural_deposit_one_ar,
+        twoEn = Res.string.pos_w19_rpt_plural_deposit_two_en,
+        twoAr = Res.string.pos_w19_rpt_plural_deposit_two_ar,
+        fewEn = Res.string.pos_w19_rpt_plural_deposit_few_en,
+        fewAr = Res.string.pos_w19_rpt_plural_deposit_few_ar,
+        otherEn = Res.string.pos_w19_rpt_plural_deposit_other_en,
+        otherAr = Res.string.pos_w19_rpt_plural_deposit_other_ar,
     )
     val kpis = listOf(
         ReportKpiItem(

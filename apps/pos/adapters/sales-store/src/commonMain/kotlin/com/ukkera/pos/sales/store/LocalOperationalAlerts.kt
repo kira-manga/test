@@ -356,10 +356,22 @@ public class LocalOperationalAlertHandler : MasterCommandHandler {
         check(view.scope == context.scope && context.key == key &&
             semanticDigest(context.scope, context.originalActorId, key, normalized) == context.semanticDigest)
         val request = LocalOperationalAlertCodec.decode(normalized)
-        val current = readStoredAlert(view, request.alertId)
-        val dedupOwner = if (request is LocalOperationalAlertRequestV1.Raise) view.claim(LocalOperationalAlertCodec.dedupClaim(request.dedupKey)) else null
         val req = alertAuthorizationRequirement(context.scope, request, context.operationId, context.semanticDigest)
         val res = alertResources(request.alertId, context.originalActorId)
+        fun refuseOutcome(reason: LocalOperationalAlertRefusalV1): ProposedOutcome.Reject =
+            ProposedOutcome.Reject("sales.operational-alert.refused",
+                LocalOperationalAlertCodec.result(LocalOperationalAlertResultV1.Refused(reason)))
+        val current = try { readStoredAlert(view, request.alertId) }
+            catch (_: LocalSalesSourceUnavailable) {
+                return object : PreparedMutation() {
+                    override val requirement: AuthorizationRequirement = req
+                    override val affectedResources: Set<RecoveryResourceKey> = res
+                    override val allowsActionApproval: Boolean = false
+                    override fun evaluate(authorization: AuthorizedAction, recordedAt: UtcInstant): ProposedOutcome =
+                        refuseOutcome(LocalOperationalAlertRefusalV1.NOT_FOUND)
+                }
+            }
+        val dedupOwner = if (request is LocalOperationalAlertRequestV1.Raise) view.claim(LocalOperationalAlertCodec.dedupClaim(request.dedupKey)) else null
         return object : PreparedMutation() {
             override val requirement: AuthorizationRequirement = req
             override val affectedResources: Set<RecoveryResourceKey> = res
@@ -367,7 +379,13 @@ public class LocalOperationalAlertHandler : MasterCommandHandler {
             override fun evaluate(authorization: AuthorizedAction, recordedAt: UtcInstant): ProposedOutcome {
                 check(authorization.principalKind == PrincipalKind.LOCAL_EMPLOYEE && authorization.approvalId == null &&
                     authorization.isBoundTo(req, context.originalActorId))
-                return proposeOperationalAlert(context.scope, context.originalActorId, context.operationId, request, current, dedupOwner, recordedAt)
+                return try {
+                    proposeOperationalAlert(context.scope, context.originalActorId, context.operationId, request, current, dedupOwner, recordedAt)
+                } catch (_: LocalSalesWireCapacityExceeded) {
+                    refuseOutcome(LocalOperationalAlertRefusalV1.ALREADY_RESOLVED)
+                } catch (_: LocalSalesCapacityExceeded) {
+                    refuseOutcome(LocalOperationalAlertRefusalV1.ALREADY_RESOLVED)
+                }
             }
         }
     }

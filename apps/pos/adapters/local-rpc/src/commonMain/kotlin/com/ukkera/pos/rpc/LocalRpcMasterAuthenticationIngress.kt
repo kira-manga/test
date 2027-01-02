@@ -18,6 +18,7 @@ import com.ukkera.pos.security.LocalGatewayCredentials
 import com.ukkera.pos.security.LocalLoginIdentifier
 import com.ukkera.pos.security.LocalSessionView
 import com.ukkera.pos.security.LocalSessionViewResult
+import com.ukkera.pos.security.LocalSignOutResult
 import com.ukkera.pos.security.OpaqueCredential
 import com.ukkera.pos.security.PayloadDigest
 import com.ukkera.pos.security.sha256
@@ -52,6 +53,7 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
@@ -72,6 +74,114 @@ internal fun isAuthenticationCurrentReadReclaimable(
         (!started || (handlerFinished && nativeClean))
 }
 
+internal interface AuthenticationIngressPeer {
+    val connectionId: DomainId
+    val scope: com.ukkera.pos.security.BranchScope
+    val deviceId: DomainId
+    fun isCurrent(): Boolean
+}
+
+internal interface AuthenticationIngressRegistration {
+    fun retireAll()
+    suspend fun awaitSessionRevocation()
+    suspend fun revokeApplicationSession(session: RpcApplicationSession)
+    suspend fun captureSessionEpoch(): Any?
+    suspend fun registerAuthenticationExchange(
+        session: RpcApplicationSession,
+        physical: RpcPhysicalSession,
+    ): AuthenticationIngressPeer?
+    fun currentHistoryGeneration(): Long
+    fun observeMonotonicMoment(): LocalAuthenticationObservation?
+    suspend fun isAuthenticationExchangeResultCurrent(peer: AuthenticationIngressPeer, session: RpcApplicationSession): Boolean
+    suspend fun prepareAuthenticationExchangeResult(
+        session: RpcApplicationSession,
+        peer: AuthenticationIngressPeer,
+        view: LocalSessionView,
+    ): Boolean
+    suspend fun completeAuthenticationExchangeResult(
+        session: RpcApplicationSession,
+        peer: AuthenticationIngressPeer,
+        principal: LocalEmployeePrincipal,
+    ): Boolean
+    suspend fun authenticateLocal(credentials: LocalGatewayCredentials): LocalEmployeePrincipal?
+    suspend fun signIn(
+        connectionId: DomainId,
+        login: LocalLoginIdentifier,
+        password: CharArray,
+        explicitDeviceMove: Boolean,
+    ): LocalAuthenticationResult
+    suspend fun refresh(credentials: LocalGatewayCredentials): LocalAuthenticationResult
+    suspend fun current(credentials: LocalGatewayCredentials, settled: Boolean): LocalSessionViewResult
+    suspend fun logout(credentials: LocalGatewayCredentials): LocalSignOutResult
+}
+
+private class LocalMasterAuthenticationPeerAdapter(
+    val underlying: LocalMasterRpcRegisteredPeer,
+) : AuthenticationIngressPeer {
+    override val connectionId: DomainId get() = underlying.nativePeer.connectionId
+    override val scope: com.ukkera.pos.security.BranchScope get() = underlying.nativePeer.scope
+    override val deviceId: DomainId get() = underlying.nativePeer.deviceId
+    override fun isCurrent(): Boolean = underlying.isCurrent()
+    override fun equals(other: Any?): Boolean =
+        other is LocalMasterAuthenticationPeerAdapter && other.underlying === underlying
+    override fun hashCode(): Int = underlying.hashCode()
+}
+
+private class LocalMasterAuthenticationRegistrationAdapter(
+    private val registration: LocalMasterRpcPeerRegistration,
+) : AuthenticationIngressRegistration {
+    override fun retireAll() = registration.retireAll()
+    override suspend fun awaitSessionRevocation() = registration.awaitSessionRevocation()
+    override suspend fun revokeApplicationSession(session: RpcApplicationSession) =
+        registration.revokeApplicationSession(session)
+    override suspend fun captureSessionEpoch(): Any? = registration.captureSessionEpoch()
+    override suspend fun registerAuthenticationExchange(
+        session: RpcApplicationSession,
+        physical: RpcPhysicalSession,
+    ): AuthenticationIngressPeer? =
+        registration.registerAuthenticationExchange(session, physical)?.let(::LocalMasterAuthenticationPeerAdapter)
+    override fun currentHistoryGeneration(): Long = registration.currentHistoryGeneration()
+    override fun observeMonotonicMoment(): LocalAuthenticationObservation? = registration.observeMonotonicMoment()
+    override suspend fun isAuthenticationExchangeResultCurrent(
+        peer: AuthenticationIngressPeer,
+        session: RpcApplicationSession,
+    ): Boolean {
+        val raw = (peer as? LocalMasterAuthenticationPeerAdapter)?.underlying ?: return false
+        return registration.isAuthenticationExchangeResultCurrent(raw, session)
+    }
+    override suspend fun prepareAuthenticationExchangeResult(
+        session: RpcApplicationSession,
+        peer: AuthenticationIngressPeer,
+        view: LocalSessionView,
+    ): Boolean {
+        val raw = (peer as? LocalMasterAuthenticationPeerAdapter)?.underlying ?: return false
+        return registration.prepareAuthenticationExchangeResult(session, raw, view)
+    }
+    override suspend fun completeAuthenticationExchangeResult(
+        session: RpcApplicationSession,
+        peer: AuthenticationIngressPeer,
+        principal: LocalEmployeePrincipal,
+    ): Boolean {
+        val raw = (peer as? LocalMasterAuthenticationPeerAdapter)?.underlying ?: return false
+        return registration.completeAuthenticationExchangeResult(session, raw, principal)
+    }
+    override suspend fun authenticateLocal(credentials: LocalGatewayCredentials): LocalEmployeePrincipal? =
+        registration.principals.authenticateLocal(credentials)
+    override suspend fun signIn(
+        connectionId: DomainId,
+        login: LocalLoginIdentifier,
+        password: CharArray,
+        explicitDeviceMove: Boolean,
+    ): LocalAuthenticationResult = registration.client.signIn(connectionId, login, password, explicitDeviceMove)
+    override suspend fun refresh(credentials: LocalGatewayCredentials): LocalAuthenticationResult =
+        registration.client.refresh(credentials)
+    override suspend fun current(credentials: LocalGatewayCredentials, settled: Boolean): LocalSessionViewResult =
+        if (settled) registration.currentAfterExecutionSettles(credentials)
+        else registration.client.current(credentials)
+    override suspend fun logout(credentials: LocalGatewayCredentials): LocalSignOutResult =
+        registration.client.logout(credentials)
+}
+
 /**
  * Actual original-Host authentication exchanges. An admitted device scope is not an
  * employee login and is never accepted by a business procedure or identity binding.
@@ -79,14 +189,32 @@ internal fun isAuthenticationCurrentReadReclaimable(
  * adds its real employee identity to this exact exchange's revocation census without
  * changing the SDK scope's device-only metadata.
  */
-internal class LocalRpcMasterAuthenticationIngress(
-    private val registration: LocalMasterRpcPeerRegistration,
+internal class LocalRpcMasterAuthenticationIngress internal constructor(
+    private val registration: AuthenticationIngressRegistration,
     cleanupScope: CoroutineScope,
     private val parent: Job,
     private val ownsRegistration: Boolean = true,
     startOwnCleanupJob: Boolean = true,
     private val isRemoteSignInAllowed: () -> Boolean = { true },
+    private val timeSource: TimeSource = TimeSource.Monotonic,
+    private val v1ExchangeLifetime: Duration = EXCHANGE_LIFETIME_SECONDS.seconds,
+    private val v1TombstoneGrace: Duration = V1_TOMBSTONE_RECLAIM_GRACE_SECONDS.seconds,
 ) {
+    constructor(
+        registration: LocalMasterRpcPeerRegistration,
+        cleanupScope: CoroutineScope,
+        parent: Job,
+        ownsRegistration: Boolean = true,
+        startOwnCleanupJob: Boolean = true,
+        isRemoteSignInAllowed: () -> Boolean = { true },
+    ) : this(
+        registration = LocalMasterAuthenticationRegistrationAdapter(registration),
+        cleanupScope = cleanupScope,
+        parent = parent,
+        ownsRegistration = ownsRegistration,
+        startOwnCleanupJob = startOwnCleanupJob,
+        isRemoteSignInAllowed = isRemoteSignInAllowed,
+    )
     private class ResultAuthority(
         val original: LocalEmployeePrincipal,
         val access: OpaqueCredential,
@@ -107,12 +235,14 @@ internal class LocalRpcMasterAuthenticationIngress(
         val exchangeId: String,
         val action: LocalRpcAuthenticationAction,
         val digest: PayloadDigest,
-        val peer: LocalMasterRpcRegisteredPeer,
+        val peer: AuthenticationIngressPeer,
         val scope: RpcAuthorizationScope,
     ) {
         val gate = Mutex()
         var started = false
         var expired = false
+        var expiredAt: TimeMark? = null
+        var revoked = false
         var handlerFinished = false
         var nativeClean = false
         var authorityChecks = 0
@@ -286,6 +416,17 @@ internal class LocalRpcMasterAuthenticationIngress(
             if (isRetired() || !request.validateShape() || context.peer != context.physicalSession.peer) return null
             if (procedureVersion == authenticationCurrentProcedure.version &&
                 request.action != LocalRpcAuthenticationAction.CURRENT) return null
+            if ((request.action == LocalRpcAuthenticationAction.LOGIN ||
+                    request.action == LocalRpcAuthenticationAction.REFRESH) &&
+                !isRemoteSignInAllowed()
+            ) {
+                PosDiag.info(
+                    component = "rpc.master.auth",
+                    event = "auth_blocked_solo_mode",
+                    fields = mapOf("action" to request.action.name, "phase" to "authenticate"),
+                )
+                return null
+            }
             discardExpiredEntries()
             val digest = requestDigest(request)
             stage = LocalMasterRpcAuthenticationStage.SESSION_EPOCH_CAPTURE
@@ -300,7 +441,7 @@ internal class LocalRpcMasterAuthenticationIngress(
                     original.gate.withLock { original.expired } || !original.scope.session.isActive) return null
                 stage = LocalMasterRpcAuthenticationStage.SESSION_RETENTION
                 val peer = registration.registerAuthenticationExchange(original.scope.session, context.physicalSession) ?: return null
-                if (original.peer !== peer) return null
+                if (original.peer != peer) return null
                 stage = LocalMasterRpcAuthenticationStage.EXCHANGE_PUBLICATION
                 return original.scope.takeIf { !isRetired() && peer.isCurrent() && it.session.isActive }
                     .also { accepted = it != null }
@@ -317,10 +458,10 @@ internal class LocalRpcMasterAuthenticationIngress(
             }) return null
             stage = LocalMasterRpcAuthenticationStage.PEER_FINGERPRINT
             val fingerprint = context.peer.fingerprint ?: return null
-            val lifetimeSeconds = if (procedureVersion == authenticationCurrentProcedure.version)
-                CURRENT_EXCHANGE_LIFETIME_SECONDS else EXCHANGE_LIFETIME_SECONDS
+            val lifetime = if (procedureVersion == authenticationCurrentProcedure.version)
+                CURRENT_EXCHANGE_LIFETIME_SECONDS.seconds else v1ExchangeLifetime
             val session = RpcApplicationSession(fingerprint, DEVICE_EXCHANGE_PRINCIPAL,
-                request.exchangeId, lifetimeSeconds.seconds)
+                request.exchangeId, lifetime)
             unretained = session
             val scope = RpcAuthorizationScope(session, RESOURCE)
             stage = LocalMasterRpcAuthenticationStage.PEER_REGISTRATION
@@ -469,6 +610,17 @@ internal class LocalRpcMasterAuthenticationIngress(
                     }
                 }
             }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                currentCoroutineContext().ensureActive()
+                PosDiag.warn(
+                    component = "rpc.master.auth",
+                    event = "authorize_failed",
+                    fields = mapOf("operation" to context.operation.name, "stage" to stage.name),
+                    error = failure,
+                )
+                false
             } finally {
                 trace.finish()
                 val authzMs = authzMark.elapsedNow().inWholeMilliseconds
@@ -499,7 +651,7 @@ internal class LocalRpcMasterAuthenticationIngress(
             // Only the callback that claimed started may finish that original. This marker
             // follows completed bearer/request cleanup and precedes callback drain.
             // Completion on cancellation is not nativeClean.
-            owned?.takeIf { it.procedureVersion == authenticationCurrentProcedure.version }?.let { entry ->
+            owned?.let { entry ->
                 entry.gate.withLock { entry.handlerFinished = true }
             }
         }) {
@@ -550,20 +702,31 @@ internal class LocalRpcMasterAuthenticationIngress(
                             LocalAuthenticationResult.Denied(LocalAuthenticationDenial.AUTHENTICATION_REFUSED),
                         )
                     }
-                    val result = registration.client.signIn(entry.peer.nativePeer.connectionId,
+                    val result = registration.signIn(entry.peer.connectionId,
                         LocalLoginIdentifier(requireNotNull(request.login)), requireNotNull(request.password), request.explicitDeviceMove)
                     authenticationResult(entry, request, result)
                 }
-                LocalRpcAuthenticationAction.REFRESH -> withRequestBearer(entry, request) { credentials ->
-                    authenticationResult(entry, request, registration.client.refresh(credentials))
+                LocalRpcAuthenticationAction.REFRESH -> {
+                    if (!isRemoteSignInAllowed()) {
+                        PosDiag.info("rpc.master.auth", "refresh_blocked_solo_mode")
+                        return authenticationResult(
+                            entry,
+                            request,
+                            LocalAuthenticationResult.Denied(LocalAuthenticationDenial.AUTHENTICATION_REFUSED),
+                        )
+                    }
+                    withRequestBearer(entry, request) { credentials ->
+                        authenticationResult(entry, request, registration.refresh(credentials))
+                    }
                 }
                 LocalRpcAuthenticationAction.CURRENT -> {
                     var cleanResult = false
                     val reply = withRequestBearer(entry, request) { credentials ->
                         stage = LocalMasterRpcAuthenticationStage.CURRENT_SERVICE
-                        val result = if (procedureVersion == authenticationCurrentProcedure.version)
-                            registration.currentAfterExecutionSettles(credentials)
-                        else registration.client.current(credentials)
+                        val result = registration.current(
+                            credentials,
+                            settled = procedureVersion == authenticationCurrentProcedure.version,
+                        )
                         stage = LocalMasterRpcAuthenticationStage.RESULT_ATTACHMENT
                         cleanResult = result is LocalSessionViewResult.Current || result is LocalSessionViewResult.Denied ||
                             result is LocalSessionViewResult.Busy
@@ -587,7 +750,7 @@ internal class LocalRpcMasterAuthenticationIngress(
                     reply
                 }
                 LocalRpcAuthenticationAction.LOGOUT -> withRequestBearer(entry, request) { credentials ->
-                    publish(entry, LocalRpcAuthenticationResponse.capture(request.action, registration.client.logout(credentials)))
+                    publish(entry, LocalRpcAuthenticationResponse.capture(request.action, registration.logout(credentials)))
                 }
             }
         } catch (cancelled: CancellationException) {
@@ -663,8 +826,8 @@ internal class LocalRpcMasterAuthenticationIngress(
             val principal = authenticateDisposable(entry.peer, bearer) ?: return false
             currentCoroutineContext().ensureActive()
             if (principal.authenticationPurpose != AuthenticationPurpose.INTERACTIVE || principal.scope != view.scope ||
-                principal.scope != entry.peer.nativePeer.scope || principal.deviceId != view.deviceId ||
-                principal.deviceId != entry.peer.nativePeer.deviceId || principal.actorId != view.actorId ||
+                principal.scope != entry.peer.scope || principal.deviceId != view.deviceId ||
+                principal.deviceId != entry.peer.deviceId || principal.actorId != view.actorId ||
                 principal.sessionId != view.sessionId || principal.sessionGeneration != view.generation) return false
             stage = LocalMasterRpcAuthenticationStage.RESULT_ATTACHMENT
             if (!registration.completeAuthenticationExchangeResult(entry.scope.session, entry.peer, principal)) return false
@@ -695,19 +858,39 @@ internal class LocalRpcMasterAuthenticationIngress(
         return current.moment.elapsedMillis < minOf(view.accessExpiresAt.elapsedMillis, view.workExpiresAt.elapsedMillis)
     }
 
-    private suspend fun authenticateDisposable(peer: LocalMasterRpcRegisteredPeer,
+    private suspend fun authenticateDisposable(peer: AuthenticationIngressPeer,
         bearer: OpaqueCredential): LocalEmployeePrincipal? {
         val copy = bearer.useBytes(::OpaqueCredential)
-        return try { registration.principals.authenticateLocal(LocalGatewayCredentials(peer.nativePeer.connectionId, copy)) }
+        return try { registration.authenticateLocal(LocalGatewayCredentials(peer.connectionId, copy)) }
         finally { copy.destroy() }
     }
 
     private suspend fun <T> withRequestBearer(entry: Entry, request: LocalRpcAuthenticationRequest,
         work: suspend (LocalGatewayCredentials) -> T): T {
         val bearer = OpaqueCredential(requireNotNull(request.bearer))
-        return try { work(LocalGatewayCredentials(entry.peer.nativePeer.connectionId, bearer)) }
+        return try { work(LocalGatewayCredentials(entry.peer.connectionId, bearer)) }
         finally { bearer.destroy() }
     }
+
+    internal suspend fun activeEntryCountForTest(): Int = gate.withLock { entries.size }
+
+    internal suspend fun authenticateForTest(
+        procedureVersion: Int,
+        context: RpcAuthenticationContext,
+        request: LocalRpcAuthenticationRequest,
+    ): RpcAuthorizationScope? = authenticate(procedureVersion, context, request)
+
+    internal suspend fun authorizeForTest(
+        procedureVersion: Int,
+        context: RpcAuthorizationContext,
+    ): Boolean = authorize(procedureVersion, context)
+
+    internal suspend fun exchangeForTest(
+        procedureVersion: Int,
+        context: RpcCallContext,
+        request: LocalRpcAuthenticationRequest,
+    ): RpcReply<LocalRpcAuthenticationResponse, LocalRpcAuthenticationError> =
+        exchange(procedureVersion, context, request)
 
     private suspend fun publish(entry: Entry, response: LocalRpcAuthenticationResponse):
         RpcReply<LocalRpcAuthenticationResponse, LocalRpcAuthenticationError> {
@@ -724,17 +907,24 @@ internal class LocalRpcMasterAuthenticationIngress(
     }
 
     private suspend fun retireEntry(entry: Entry) = withContext(NonCancellable) {
-        entry.gate.withLock {
-            entry.expired = true
+        val needsRevoke = entry.gate.withLock {
+            if (!entry.expired) {
+                entry.expired = true
+                entry.expiredAt = timeSource.markNow()
+            }
             entry.authority?.access?.destroy()
             entry.response?.destroy()
             if (entry.procedureVersion == authenticationCurrentProcedure.version) {
                 entry.authority = null
                 entry.response = null
             }
+            !entry.revoked || entry.scope.session.isActive
         }
-        try { registration.revokeApplicationSession(entry.scope.session) }
-        catch (failure: Throwable) {
+        if (!needsRevoke) return@withContext
+        try {
+            registration.revokeApplicationSession(entry.scope.session)
+            entry.gate.withLock { entry.revoked = true }
+        } catch (failure: Throwable) {
             if (entry.procedureVersion == authenticationCurrentProcedure.version) {
                 cleanupFailure = failure
                 deny()
@@ -764,13 +954,31 @@ internal class LocalRpcMasterAuthenticationIngress(
                         authorityUncertain = entry.authorityUncertain,
                     )
                 }
-                // V1 every-original-once semantics remain physical-Closed-only, including CURRENT.
+                // V1 tombstones are reclaimed immediately on physical Closed, OR after the
+                // application session is expired/revoked and a bounded dedup grace has elapsed
+                // (so long-lived persistent LAN connections never lock up after 256 auth exchanges).
                 val closedOriginal = entry.procedureVersion == authenticationExchangeProcedure.version &&
                     entry.physical.closure.value == RpcPhysicalSessionClosure.Closed
+                val expiredV1Reclaimable = entry.procedureVersion == authenticationExchangeProcedure.version &&
+                    entry.gate.withLock {
+                        entry.expired &&
+                            entry.revoked &&
+                            !entry.scope.session.isActive &&
+                            (!entry.started || entry.handlerFinished) &&
+                            entry.authorityChecks == 0 &&
+                            entry.expiredAt?.let { it.elapsedNow() >= v1TombstoneGrace } == true
+                    }
                 if (closedOriginal) gate.withLock { entries.remove(entry) }
-                else if (renewable && acquireDecodedReclamation(entry)) {
-                    try { gate.withLock { entries.remove(entry) } }
-                    finally {
+                else if ((renewable || expiredV1Reclaimable) && acquireDecodedReclamation(entry)) {
+                    try {
+                        if (expiredV1Reclaimable) {
+                            entry.gate.withLock {
+                                entry.authority = null
+                                entry.response = null
+                            }
+                        }
+                        gate.withLock { entries.remove(entry) }
+                    } finally {
                         if (!releaseDecodedReclamation(entry)) {
                             val failure = IllegalStateException("Authentication read retention release is unresolved")
                             cleanupFailure = failure
@@ -834,7 +1042,7 @@ internal class LocalRpcMasterAuthenticationIngress(
             val owned = before.owned.filterNot { it.request.isDestroyed }
             if (owned.size >= MAXIMUM_DECODED_REQUESTS) return false
             val after = DecodedRequests(false,
-                owned + DecodedRequest(request, procedureVersion, TimeSource.Monotonic.markNow()), before.reclaiming)
+                owned + DecodedRequest(request, procedureVersion, timeSource.markNow()), before.reclaiming)
             if (decodedRequests.compareAndSet(before, after)) {
                 // A simultaneous close retains this exact object for cleanup, but it may not
                 // publish a live decoded secret after the synchronous denial cut.
@@ -860,9 +1068,9 @@ internal class LocalRpcMasterAuthenticationIngress(
         repeat(MAXIMUM_CAS_ATTEMPTS) {
             val before = decodedRequests.value
             for (owned in before.owned) {
-                val lifetimeSeconds = if (owned.procedureVersion == authenticationCurrentProcedure.version)
-                    CURRENT_EXCHANGE_LIFETIME_SECONDS else EXCHANGE_LIFETIME_SECONDS
-                if (!owned.request.isDestroyed && owned.created.elapsedNow() >= lifetimeSeconds.seconds) {
+                val lifetime = if (owned.procedureVersion == authenticationCurrentProcedure.version)
+                    CURRENT_EXCHANGE_LIFETIME_SECONDS.seconds else v1ExchangeLifetime
+                if (!owned.request.isDestroyed && owned.created.elapsedNow() >= lifetime) {
                     // Resource cleanup only: a full request lifetime measured from decoding.
                     // An entered callback claims before suspension, including before the
                     // endpoint can copy inputs. Expiry may clear only never-entered Q.
@@ -945,6 +1153,7 @@ internal class LocalRpcMasterAuthenticationIngress(
         const val MAXIMUM_DECODED_REQUESTS = 512
         const val MAXIMUM_CAS_ATTEMPTS = 128
         const val EXCHANGE_LIFETIME_SECONDS = 120
+        const val V1_TOMBSTONE_RECLAIM_GRACE_SECONDS = 30
         const val CURRENT_EXCHANGE_LIFETIME_SECONDS = 10
     }
 }

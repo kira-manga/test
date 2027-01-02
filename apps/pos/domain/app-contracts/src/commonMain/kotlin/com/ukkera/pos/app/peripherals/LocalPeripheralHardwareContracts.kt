@@ -71,12 +71,48 @@ data class LocalReceiptPrintDocument(
     val footerNoteEn: String? = null,
     val footerNoteAr: String? = null,
     val kickDrawerOnPrint: Boolean = false,
+    val timestampLocal: String? = null,
 ) {
     init {
         require(branchNameEn.isNotBlank() && branchNameEn.length <= 128)
         require(receiptNumber.isNotBlank() && receiptNumber.length <= 64)
         require(lines.size <= 500)
         if (isReprint) require(reprintSequence >= 1) { "Marked reprint requires reprintSequence >= 1" }
+    }
+}
+
+/** Typed validation failure codes for [LocalPeripheralStationConfig] so UI can map to localized resources. */
+enum class LocalPeripheralConfigError {
+    INVALID_PRINTER_PORT,
+    INVALID_PRINTER_COLUMNS,
+    INVALID_PRINTER_CONNECT_TIMEOUT,
+    INVALID_PRINTER_WRITE_TIMEOUT,
+    MISSING_PRINTER_HOST,
+    MISSING_PRINTER_ENDPOINT,
+    INVALID_DRAWER_PULSE_TIMING,
+    DRAWER_REQUIRES_ESC_POS_PRINTER,
+    INVALID_SCANNER_AFFIX_LENGTH,
+    INVALID_SCANNER_BURST_DELAY,
+    MISSING_SCANNER_SERIAL_DEVICE,
+    INVALID_SCALE_LABEL_PREFIX,
+    MISSING_SCALE_SERIAL_DEVICE,
+    INVALID_SCALE_BAUD_RATE;
+
+    fun englishMessage(): String = when (this) {
+        INVALID_PRINTER_PORT -> "Printer TCP port must be between 1 and 65535."
+        INVALID_PRINTER_COLUMNS -> "Printer line width must be between 24 and 64 columns."
+        INVALID_PRINTER_CONNECT_TIMEOUT -> "Printer connect timeout must be between 250 and 15000 ms."
+        INVALID_PRINTER_WRITE_TIMEOUT -> "Printer write timeout must be between 250 and 30000 ms."
+        MISSING_PRINTER_HOST -> "Enter a valid printer IP address or hostname."
+        MISSING_PRINTER_ENDPOINT -> "Enter a valid USB device path/VID:PID, desktop Bluetooth SPP serial port, or Bluetooth MAC address."
+        INVALID_DRAWER_PULSE_TIMING -> "Cash drawer pulse timing units must be between 1 and 255."
+        DRAWER_REQUIRES_ESC_POS_PRINTER -> "ESC/POS cash drawer kick requires an enabled ESC/POS receipt printer."
+        INVALID_SCANNER_AFFIX_LENGTH -> "Scanner prefix and suffix must each be at most 16 characters."
+        INVALID_SCANNER_BURST_DELAY -> "Scanner max inter-keystroke delay must be between 1 and 5000 ms."
+        MISSING_SCANNER_SERIAL_DEVICE -> "Enter a serial/USB-CDC device path for the serial barcode scanner."
+        INVALID_SCALE_LABEL_PREFIX -> "EAN-13 scale label prefix must be between 20 and 29."
+        MISSING_SCALE_SERIAL_DEVICE -> "Enter a serial device path for the weighing scale."
+        INVALID_SCALE_BAUD_RATE -> "Scale baud rate must be a standard RS-232 rate (e.g. 9600)."
     }
 }
 
@@ -119,57 +155,60 @@ data class LocalPeripheralStationConfig(
         enforceBurstTiming = scannerEnforceBurstTiming,
     )
 
-    /** Returns `null` when valid, or an actionable English error string when invalid. */
-    fun validate(): String? {
-        if (printerPort !in 1..65_535) return "Printer TCP port must be between 1 and 65535."
-        if (printerColumns !in 24..64) return "Printer line width must be between 24 and 64 columns."
-        if (printerConnectTimeoutMs !in 250..15_000) return "Printer connect timeout must be between 250 and 15000 ms."
-        if (printerWriteTimeoutMs !in 250..30_000) return "Printer write timeout must be between 250 and 30000 ms."
+    /** Returns `null` when valid, or a typed [LocalPeripheralConfigError] when invalid. */
+    fun validateTyped(): LocalPeripheralConfigError? {
+        if (printerPort !in 1..65_535) return LocalPeripheralConfigError.INVALID_PRINTER_PORT
+        if (printerColumns !in 24..64) return LocalPeripheralConfigError.INVALID_PRINTER_COLUMNS
+        if (printerConnectTimeoutMs !in 250..15_000) return LocalPeripheralConfigError.INVALID_PRINTER_CONNECT_TIMEOUT
+        if (printerWriteTimeoutMs !in 250..30_000) return LocalPeripheralConfigError.INVALID_PRINTER_WRITE_TIMEOUT
         if (printerEnabled) {
             when (printerProtocol) {
                 LocalPrinterTransportProtocol.ESC_POS_TCP_9100, LocalPrinterTransportProtocol.LAN_KITCHEN_KDS ->
                     if (printerHost.trim().isEmpty() || printerHost.length > 253) {
-                        return "Enter a valid printer IP address or hostname."
+                        return LocalPeripheralConfigError.MISSING_PRINTER_HOST
                     }
                 LocalPrinterTransportProtocol.ESC_POS_USB, LocalPrinterTransportProtocol.ESC_POS_BLUETOOTH ->
                     if (printerDeviceEndpoint.trim().isEmpty() || printerDeviceEndpoint.length > 160) {
-                        return "Enter a valid USB device path/VID:PID, desktop Bluetooth SPP serial port, or Bluetooth MAC address."
+                        return LocalPeripheralConfigError.MISSING_PRINTER_ENDPOINT
                     }
             }
         }
         if (drawerOnTimeUnits !in 1..255 || drawerOffTimeUnits !in 1..255) {
-            return "Cash drawer pulse timing units must be between 1 and 255."
+            return LocalPeripheralConfigError.INVALID_DRAWER_PULSE_TIMING
         }
         if (drawerEnabled && (!printerEnabled || printerProtocol == LocalPrinterTransportProtocol.LAN_KITCHEN_KDS)) {
-            return "ESC/POS cash drawer kick requires an enabled ESC/POS receipt printer."
+            return LocalPeripheralConfigError.DRAWER_REQUIRES_ESC_POS_PRINTER
         }
         if (scannerPrefix.length > 16 || scannerSuffix.length > 16) {
-            return "Scanner prefix and suffix must each be at most 16 characters."
+            return LocalPeripheralConfigError.INVALID_SCANNER_AFFIX_LENGTH
         }
         if (scannerMaxInterKeystrokeMillis !in 1L..5_000L) {
-            return "Scanner max inter-keystroke delay must be between 1 and 5000 ms."
+            return LocalPeripheralConfigError.INVALID_SCANNER_BURST_DELAY
         }
         if (scannerEnabled && scannerProtocol == ScannerProtocolV1.SERIAL_ASCII_CDC && scannerSerialDevice.trim().isEmpty()) {
-            return "Enter a serial/USB-CDC device path for the serial barcode scanner."
+            return LocalPeripheralConfigError.MISSING_SCANNER_SERIAL_DEVICE
         }
         if (scaleEnabled) {
             when (scaleProtocol) {
                 ScaleProtocolV1.EAN13_EMBEDDED_WEIGHT_LABEL, ScaleProtocolV1.EAN13_EMBEDDED_PRICE_LABEL ->
                     if (scaleLabelPrefix !in StandardEan13ScaleLabelRulesV1.STANDARD_PREFIXES) {
-                        return "EAN-13 scale label prefix must be between 20 and 29."
+                        return LocalPeripheralConfigError.INVALID_SCALE_LABEL_PREFIX
                     }
                 ScaleProtocolV1.SERIAL_CAS_CONTINUOUS, ScaleProtocolV1.SERIAL_TOLEDO_SICS -> {
                     if (scaleSerialDevice.trim().isEmpty()) {
-                        return "Enter a serial device path for the weighing scale."
+                        return LocalPeripheralConfigError.MISSING_SCALE_SERIAL_DEVICE
                     }
                     if (scaleBaudRate !in setOf(1200, 2400, 4800, 9600, 19200, 38400, 57600, 115200)) {
-                        return "Scale baud rate must be a standard RS-232 rate (e.g. 9600)."
+                        return LocalPeripheralConfigError.INVALID_SCALE_BAUD_RATE
                     }
                 }
             }
         }
         return null
     }
+
+    /** Returns `null` when valid, or an actionable English error string when invalid. */
+    fun validate(): String? = validateTyped()?.englishMessage()
 }
 
 /** Outcome of a real hardware printer or cash-drawer dispatch attempt. */

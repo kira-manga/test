@@ -280,7 +280,7 @@ sealed interface LocalFoodUiBody {
         val currentUnpaidPayableProfile: LocalFoodUiCurrentUnpaidPayableProfile = LocalFoodUiCurrentUnpaidPayableProfile.NEVER_SENT_ONLY) : LocalFoodUiBody {
         init {
             require(portions.size <= minOf(8, check.portionCount) && portions.map { it.portionId }.distinct().size == portions.size)
-            require(check.portionCount != 0 || originalQuotedTotal.currency == com.ukkera.pos.types.Currency.EGP &&
+            require(check.portionCount != 0 ||
                 originalQuotedTotal.minor == 0L && !chargeResolutionRequired && financial == null)
             currentUnpaidPayable?.let { amount ->
                 require(amount.currency == originalQuotedTotal.currency && amount.minor >= 0 &&

@@ -354,10 +354,10 @@ internal fun validateCapabilities(i: CatalogIndex, sku: CatalogSku, c: CatalogDi
     val stockPath = cap.fulfillment in setOf(FulfillmentKind.RETAIL, FulfillmentKind.PREPARED_BATCH, FulfillmentKind.ASSEMBLED_KIT)
     if (stocked != stockPath) invalid("Retail/batch/assembled paths require stock; recipe/virtual/service parents must not create fictional stock")
     if (cap.requiresExpiry && cap.tracking != StockTracking.LOT) invalid("Expiry requires lot tracking")
-    if (cap.tracking == StockTracking.SERIAL && (cap.measured || i.units[sku.baseUnitId]?.dimension != UnitDimension.COUNT)) {
-        invalid("Serial tracking requires whole count units, not measured inventory")
+    if (cap.tracking == StockTracking.SERIAL && (cap.measured || sku.quantityScale != 0 || i.units[sku.baseUnitId]?.dimension != UnitDimension.COUNT)) {
+        invalid("Serial tracking requires whole count units with zero fractional precision, not measured inventory")
     }
-    if (!cap.measured && cap.tracking != StockTracking.SERIAL && sku.quantityScale != 0) {
+    if (!cap.measured && sku.quantityScale != 0) {
         invalid("Fractional quantity precision requires explicit measured capability")
     }
     if (cap.ingredient && !stocked) invalid("An issued ingredient must have its own tracked stock")

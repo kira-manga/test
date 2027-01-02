@@ -448,6 +448,19 @@ internal val promotionCatalogJson: Json = Json {
     coerceInputValues = false
 }
 
+internal fun <T> boundedPromotionCatalogEncode(
+    value: T,
+    serializer: KSerializer<T>,
+    maximum: Int = LocalPromotionCatalogProfileV1.MAX_RECORD_BYTES,
+): StoredBytes? {
+    val bytes = promotionCatalogJson.encodeToString(serializer, value).encodeToByteArray(throwOnInvalidSequence = true)
+    return try {
+        if (bytes.size in 1..maximum) StoredBytes(bytes) else null
+    } finally {
+        bytes.fill(0)
+    }
+}
+
 internal fun <T> promotionCatalogEncode(
     value: T,
     serializer: KSerializer<T>,

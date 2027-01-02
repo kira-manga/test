@@ -2,6 +2,7 @@ package com.ukkera.pos.database
 
 import androidx.room3.Transactor
 import androidx.room3.useWriterConnection
+import com.ukkera.pos.security.NativeRoomWorkBusyBeforeSubmission
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -64,6 +65,8 @@ private suspend fun <T> localSecurityWriterInternal(
         else database.runtimeWriterConnection(invoke)
     } catch (cancelled: CancellationException) {
         throw cancelled
+    } catch (_: NativeRoomWorkBusyBeforeSubmission) {
+        throw RoomLocalAccessVerificationBusy()
     } catch (failure: Exception) {
         // Opt-in fixed-source diagnostics preserve the originating failure before
         // sanitization. No SQL/provider message, request value or cause escapes.

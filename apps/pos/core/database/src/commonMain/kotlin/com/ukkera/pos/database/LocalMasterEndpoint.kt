@@ -1355,6 +1355,8 @@ public class LocalMasterEndpoint internal constructor(
         override suspend fun perform(): LocalAuthenticationResult = authentication.signIn(connectionId, login, password, move)
         override fun clearInput() { password.fill('\u0000') }
         override fun discard(value: LocalAuthenticationResult) { value.destroyTokensIfPresent() }
+        override fun isCommittedChange(value: LocalAuthenticationResult): Boolean =
+            value is LocalAuthenticationResult.Authenticated
         override fun uncertain(value: LocalAuthenticationResult): Boolean = value is LocalAuthenticationResult.StorageUncertain
     }
 
@@ -1364,6 +1366,8 @@ public class LocalMasterEndpoint internal constructor(
         override suspend fun perform(): LocalAuthenticationResult = authentication.refresh(credentials)
         override fun clearInput() { credentials.bearer.destroy() }
         override fun discard(value: LocalAuthenticationResult) { value.destroyTokensIfPresent() }
+        override fun isCommittedChange(value: LocalAuthenticationResult): Boolean =
+            value is LocalAuthenticationResult.Authenticated
         override fun uncertain(value: LocalAuthenticationResult): Boolean = value is LocalAuthenticationResult.StorageUncertain
     }
 
@@ -1393,6 +1397,8 @@ public class LocalMasterEndpoint internal constructor(
         override fun busy(): LocalSignOutResult = LocalSignOutResult.Busy
         override suspend fun perform(): LocalSignOutResult = authentication.logout(credentials)
         override fun clearInput() { credentials.bearer.destroy() }
+        override fun isCommittedChange(value: LocalSignOutResult): Boolean =
+            value is LocalSignOutResult.Revoked
         override fun uncertain(value: LocalSignOutResult): Boolean = value is LocalSignOutResult.StorageUncertain
     }
 
@@ -1438,7 +1444,7 @@ public class LocalMasterEndpoint internal constructor(
             (value as? MutationReply.Recorded)?.physicalStart?.denyDelivery()
         }
         override fun isCommittedChange(value: MutationReply): Boolean =
-            value is MutationReply.Recorded && value.committed && !value.replayed
+            value is MutationReply.Recorded && !value.replayed
         override fun uncertain(value: MutationReply): Boolean = value is MutationReply.Deferred && value.reason == DeferredReason.STORAGE_UNCERTAIN
     }
 
@@ -1481,7 +1487,7 @@ public class LocalMasterEndpoint internal constructor(
             (value.reply as? MutationReply.Recorded)?.physicalStart?.denyDelivery()
         }
         override fun isCommittedChange(value: LanBusinessExecuteResult): Boolean =
-            value.reply is MutationReply.Recorded && value.reply.committed && !value.reply.replayed
+            value.reply is MutationReply.Recorded && !value.reply.replayed
         override fun uncertain(value: LanBusinessExecuteResult): Boolean =
             value.reply is MutationReply.Deferred && value.reply.reason == DeferredReason.STORAGE_UNCERTAIN
     }
@@ -1544,8 +1550,7 @@ public class LocalMasterEndpoint internal constructor(
             (value.recordedOrDeferred as? MutationReply.Recorded)?.physicalStart?.denyDelivery()
         }
         override fun isCommittedChange(value: PhysicalFreshStartReply): Boolean =
-            value.recordedOrDeferred is MutationReply.Recorded &&
-                value.recordedOrDeferred.committed && !value.recordedOrDeferred.replayed
+            value.recordedOrDeferred is MutationReply.Recorded && !value.recordedOrDeferred.replayed
         override fun uncertain(value: PhysicalFreshStartReply): Boolean =
             (value.recordedOrDeferred as? MutationReply.Deferred)?.reason == DeferredReason.STORAGE_UNCERTAIN
     }
@@ -1574,8 +1579,6 @@ public class LocalMasterEndpoint internal constructor(
             onWaitAbandoned()
             (value as? PhysicalInstructionReply.Published)?.instruction?.deny()
         }
-        override fun isCommittedChange(value: PhysicalInstructionReply): Boolean =
-            value is PhysicalInstructionReply.Published
         override fun uncertain(value: PhysicalInstructionReply): Boolean = value is PhysicalInstructionReply.StorageUncertain
     }
 
@@ -2063,6 +2066,8 @@ public class LocalMasterEndpoint internal constructor(
         override fun unavailable(): LocalEmployeeCreationDefinitionResultV1 = LocalEmployeeCreationDefinitionResultV1.Unavailable
         override fun busy(): LocalEmployeeCreationDefinitionResultV1 = LocalEmployeeCreationDefinitionResultV1.Busy
         override fun denied(): LocalEmployeeCreationDefinitionResultV1 = LocalEmployeeCreationDefinitionResultV1.Denied
+        override fun isCommittedChange(value: LocalEmployeeCreationDefinitionResultV1): Boolean =
+            value is LocalEmployeeCreationDefinitionResultV1.Captured
         override fun uncertain(value: LocalEmployeeCreationDefinitionResultV1): Boolean = value is LocalEmployeeCreationDefinitionResultV1.StorageUncertain
         override suspend fun perform(): LocalEmployeeCreationDefinitionResultV1 =
             administration?.captureEmployeeCreationDefinition(operator, draft) ?: LocalEmployeeCreationDefinitionResultV1.Unavailable
@@ -2105,6 +2110,8 @@ public class LocalMasterEndpoint internal constructor(
         override val readOnly: Boolean get() = !cancel
         override fun unavailable(): LocalAdministrationStatus = LocalAdministrationStatus.Unavailable
         override fun busy(): LocalAdministrationStatus = LocalAdministrationStatus.Busy
+        override fun isCommittedChange(value: LocalAdministrationStatus): Boolean =
+            cancel && value is LocalAdministrationStatus.Cancelled
         override fun uncertain(value: LocalAdministrationStatus): Boolean = value is LocalAdministrationStatus.StorageUncertain
         override suspend fun perform(): LocalAdministrationStatus =
             if (cancel) administration?.cancelAdministration(operator, command) ?: LocalAdministrationStatus.Unavailable
@@ -2142,6 +2149,8 @@ public class LocalMasterEndpoint internal constructor(
         override fun discard(value: LocalCompanyAuthorityResult<CompanyBusinessPublicationAction>) {
             if (value is LocalCompanyAuthorityResult.Value) value.value.discardUndeliveredSerialContent()
         }
+        override fun isCommittedChange(value: LocalCompanyAuthorityResult<CompanyBusinessPublicationAction>): Boolean =
+            value is LocalCompanyAuthorityResult.Value
     }
 
     private inner class SerialPrepareWork(operator: LocalGatewayCredentials, val requestId: DomainId, val company: CompanyScope,
@@ -2166,6 +2175,8 @@ public class LocalMasterEndpoint internal constructor(
         override fun discard(value: LocalCompanyAuthorityResult<CompanyBusinessPublicationAction>) {
             if (value is LocalCompanyAuthorityResult.Value) value.value.discardUndeliveredSerialContent()
         }
+        override fun isCommittedChange(value: LocalCompanyAuthorityResult<CompanyBusinessPublicationAction>): Boolean =
+            value is LocalCompanyAuthorityResult.Value
     }
 
     private inner class SerialRecoverWork(operator: LocalGatewayCredentials, val requestId: DomainId,
@@ -2176,6 +2187,8 @@ public class LocalMasterEndpoint internal constructor(
         override fun discard(value: LocalCompanyAuthorityResult<CompanyBusinessPublicationOutput>) {
             if (value is LocalCompanyAuthorityResult.Value) value.value.discardUndeliveredSerialContent()
         }
+        override fun isCommittedChange(value: LocalCompanyAuthorityResult<CompanyBusinessPublicationOutput>): Boolean =
+            value is LocalCompanyAuthorityResult.Value
     }
 
     private companion object {

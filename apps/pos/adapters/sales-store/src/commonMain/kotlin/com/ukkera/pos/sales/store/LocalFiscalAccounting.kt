@@ -381,14 +381,29 @@ public class LocalFiscalDocumentHandler : MasterCommandHandler {
         check(view.scope == context.scope && context.key == key &&
             semanticDigest(context.scope, context.originalActorId, key, normalized) == context.semanticDigest)
         val request = LocalFiscalDocumentCodec.decode(normalized)
-        val current = readFiscalDocument(view, request.fiscalDocumentId)
-        val seq = if (request is LocalFiscalDocumentRequestV1.QueueOriginal) readFiscalSequence(view, context.scope.branchId) else null
+        val req = fiscalAuthorizationRequirement(context.scope, request, context.operationId, context.semanticDigest)
+        val res = fiscalResources(context.scope, request.fiscalDocumentId, context.originalActorId)
+        fun refuseOutcome(reason: LocalFiscalDocumentRefusalV1): ProposedOutcome.Reject =
+            ProposedOutcome.Reject("sales.fiscal-document.refused",
+                LocalFiscalDocumentCodec.result(LocalFiscalDocumentResultV1.Refused(reason)))
+        val current: LocalSalesRow<LocalFiscalDocumentViewV1>?
+        val seq: LocalSalesRow<FiscalSequenceRecordV1>?
+        try {
+            current = readFiscalDocument(view, request.fiscalDocumentId)
+            seq = if (request is LocalFiscalDocumentRequestV1.QueueOriginal) readFiscalSequence(view, context.scope.branchId) else null
+        } catch (_: LocalSalesSourceUnavailable) {
+            return object : PreparedMutation() {
+                override val requirement: AuthorizationRequirement = req
+                override val affectedResources: Set<RecoveryResourceKey> = res
+                override val allowsActionApproval: Boolean = false
+                override fun evaluate(authorization: AuthorizedAction, recordedAt: UtcInstant): ProposedOutcome =
+                    refuseOutcome(LocalFiscalDocumentRefusalV1.NOT_FOUND)
+            }
+        }
         val sourceOwner = if (request is LocalFiscalDocumentRequestV1.QueueOriginal)
             view.claim(LocalFiscalDocumentCodec.sourceClaim(request.kind, request.sourceDocumentId)) else null
         val attemptOwner = if (request is LocalFiscalDocumentRequestV1.RecordAttempt)
             view.claim(LocalFiscalDocumentCodec.attemptClaim(request.attemptId)) else null
-        val req = fiscalAuthorizationRequirement(context.scope, request, context.operationId, context.semanticDigest)
-        val res = fiscalResources(context.scope, request.fiscalDocumentId, context.originalActorId)
         return object : PreparedMutation() {
             override val requirement: AuthorizationRequirement = req
             override val affectedResources: Set<RecoveryResourceKey> = res
@@ -396,8 +411,16 @@ public class LocalFiscalDocumentHandler : MasterCommandHandler {
             override fun evaluate(authorization: AuthorizedAction, recordedAt: UtcInstant): ProposedOutcome {
                 check(authorization.principalKind == PrincipalKind.LOCAL_EMPLOYEE && authorization.approvalId == null &&
                     authorization.isBoundTo(req, context.originalActorId))
-                return proposeFiscalDocument(context.scope, context.originalActorId, context.operationId,
-                    request, current, seq, sourceOwner, attemptOwner, recordedAt)
+                return try {
+                    proposeFiscalDocument(context.scope, context.originalActorId, context.operationId,
+                        request, current, seq, sourceOwner, attemptOwner, recordedAt)
+                } catch (_: LocalSalesWireCapacityExceeded) {
+                    refuseOutcome(LocalFiscalDocumentRefusalV1.STATE_ALREADY_TERMINAL)
+                } catch (_: LocalSalesCapacityExceeded) {
+                    refuseOutcome(LocalFiscalDocumentRefusalV1.STATE_ALREADY_TERMINAL)
+                } catch (_: ArithmeticException) {
+                    refuseOutcome(LocalFiscalDocumentRefusalV1.STATE_ALREADY_TERMINAL)
+                }
             }
         }
     }

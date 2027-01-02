@@ -253,7 +253,7 @@
     <string name="pos_setup_complete_opening_checkpoint_en">Finish opening step</string>
     <string name="pos_setup_complete_opening_checkpoint_ar">إنهاء خطوة الافتتاح</string>
     <string name="pos_setup_sku_en">SKU: %1$s</string>
-    <string name="pos_setup_sku_ar">SKU: %1$s</string>
+    <string name="pos_setup_sku_ar">رمز الصنف: %1$s</string>
     <string name="pos_setup_source_en">Source: %1$s</string>
     <string name="pos_setup_source_ar">المصدر: %1$s</string>
     <string name="pos_setup_remove_en">Remove</string>
@@ -315,9 +315,9 @@
     <string name="pos_setup_device_en">Device %1$s</string>
     <string name="pos_setup_device_ar">الجهاز %1$s</string>
     <string name="pos_setup_local_network_is_unavailable_in_this_en">Local network is unavailable right now. Check your store Wi-Fi and reopen setup.</string>
-    <string name="pos_setup_local_network_is_unavailable_in_this_ar">الشبكة المحلية غير متاحة الآن. تحقق من شبكة Wi-Fi بالمتجر وأعد فتح الإعداد.</string>
+    <string name="pos_setup_local_network_is_unavailable_in_this_ar">الشبكة المحلية غير متاحة الآن. تحقق من شبكة واي فاي بالمتجر وأعد فتح الإعداد.</string>
     <string name="pos_setup_check_your_network_or_continue_in_ad_en">Check that both devices are on the same store Wi-Fi, then tap Retry.</string>
-    <string name="pos_setup_check_your_network_or_continue_in_ad_ar">تأكد من اتصال الجهازين بنفس شبكة Wi-Fi بالمتجر، ثم اضغط إعادة المحاولة.</string>
+    <string name="pos_setup_check_your_network_or_continue_in_ad_ar">تأكد من اتصال الجهازين بنفس شبكة واي فاي بالمتجر، ثم اضغط إعادة المحاولة.</string>
     <string name="pos_setup_device_name_en">Device name</string>
     <string name="pos_setup_device_name_ar">اسم الجهاز</string>
     <string name="pos_setup_enter_a_short_device_name_en">Enter a short device name</string>
@@ -1343,7 +1343,7 @@
     <string name="pos_setup_preparing_the_database_en">Preparing branch storage</string>
     <string name="pos_setup_preparing_the_database_ar">تجهيز مساحة تخزين الفرع</string>
     <string name="pos_setup_local_network_didn_t_start_automatic_en">Local network didn't start automatically. You can open Counter Checkout now, or check your store Wi-Fi to pair devices.</string>
-    <string name="pos_setup_local_network_didn_t_start_automatic_ar">لم تعمل الشبكة المحلية تلقائيًا. يمكنك فتح شاشة الكاشير الآن، أو التحقق من شبكة Wi-Fi بالمتجر لربط الأجهزة.</string>
+    <string name="pos_setup_local_network_didn_t_start_automatic_ar">لم تعمل الشبكة المحلية تلقائيًا. يمكنك فتح شاشة الكاشير الآن، أو التحقق من شبكة واي فاي بالمتجر لربط الأجهزة.</string>
     <string name="pos_setup_local_network_didn_t_start_automatic_80e3cf_en">Local network didn't start automatically. You can open Master Admin now, or pair a Counter Register below.</string>
     <string name="pos_setup_local_network_didn_t_start_automatic_80e3cf_ar">لم تعمل الشبكة المحلية تلقائيًا. يمكنك فتح إدارة الخادم الآن، أو ربط جهاز كاشير أدناه.</string>
     <string name="pos_setup_connect_to_wi_fi_or_ethernet_to_add_en">Connect to Wi-Fi or Ethernet to add devices.</string>

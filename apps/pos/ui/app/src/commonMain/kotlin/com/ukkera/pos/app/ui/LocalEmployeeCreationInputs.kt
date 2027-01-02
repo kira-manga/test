@@ -3,11 +3,15 @@ package com.ukkera.pos.app.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -20,10 +24,10 @@ import com.ukkera.pos.app.LocalAdministrationWorkspace
 import com.ukkera.pos.app.navigation.NavigationToken
 import com.ukkera.pos.app.resources.*
 import com.ukkera.pos.app.setup.Consent
-import com.ukkera.pos.app.setup.GrantSwitches
 import com.ukkera.pos.app.setup.LocalSetupGrantInput
 import com.ukkera.pos.app.setup.LocalSetupPermissionSets
 import com.ukkera.pos.security.ActivatedLocalPolicy
+import com.ukkera.pos.security.GrantEffect
 import com.ukkera.pos.security.LocalAccountProvisioning
 import com.ukkera.pos.security.LocalEmployeeCreationConfigurationV1
 import com.ukkera.pos.security.LocalEmployeeCreationContextV1
@@ -45,7 +49,9 @@ internal fun LocalEmployeeCreationInputs(
     Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
         val context = creation.context
         if (context != null) {
-            SectionHeading(posText(Res.string.pos_admin_new_employee_en, Res.string.pos_admin_new_employee_ar))
+            if (LocalTopBarOverrideRegistry.current == null) {
+                SectionHeading(posText(Res.string.pos_admin_new_employee_en, Res.string.pos_admin_new_employee_ar))
+            }
             val targetChoices = remember(state.view, context.admittedDeviceIds) {
                 buildList {
                     state.view?.accounts.orEmpty().forEach { add(it.actorId to it.login.value) }
@@ -86,7 +92,7 @@ private fun EmployeeDefinitionInputs(
     context: LocalEmployeeCreationContextV1,
     enabled: Boolean,
     targetChoices: List<Pair<DomainId, String>> = emptyList(),
-    onCreate: (LocalAccountProvisioning, CharArray?) -> Unit,
+    onCreate: (LocalAccountProvisioning, CharArray?) -> Boolean,
 ) {
     val profiles = remember(context) { context.authenticationChoices.copyProfiles() }
     val defaultProfileIndex = remember(profiles, context.target.actorId) {
@@ -95,13 +101,25 @@ private fun EmployeeDefinitionInputs(
     }
     var login by remember(context) { mutableStateOf("") }
     var grants by remember(context) { mutableStateOf(emptyList<PermissionGrant>()) }
+    var knownGrants by remember(context) { mutableStateOf(emptyList<PermissionGrant>()) }
+    var customGrantSheetOpen by remember(context) { mutableStateOf(false) }
     var profileIndex by remember(context) { mutableStateOf(defaultProfileIndex) }
     var onward by remember(context) { mutableStateOf(emptySet<Int>()) }
     var withPassword by remember(context) { mutableStateOf(true) }
-    // Transient Compose password strings; cleared on dispose and immediately after submission.
+    // Transient Compose password strings; cleared on dispose and immediately after accepted submission.
     var password by remember(context) { mutableStateOf("") }
     var confirmPassword by remember(context) { mutableStateOf("") }
     var invalid by remember(context) { mutableStateOf(false) }
+
+    val activeGrants = remember(grants) { grants.distinct() }
+    val activeGrantSet = remember(activeGrants) { activeGrants.toSet() }
+    val mergedKnownGrants = remember(knownGrants, activeGrants) {
+        val knownSet = knownGrants.toSet()
+        knownGrants + activeGrants.filter { it !in knownSet }
+    }
+    LaunchedEffect(context, activeGrants) {
+        if (mergedKnownGrants != knownGrants) knownGrants = mergedKnownGrants
+    }
 
     fun clearSecrets() {
         password = ""
@@ -111,6 +129,7 @@ private fun EmployeeDefinitionInputs(
 
     val loginValid = remember(login) { runCatching { LocalLoginIdentifier(login.trim()) }.isSuccess }
     val passwordValid = !withPassword || (password.length in 4..1024 && password == confirmPassword)
+    val denyBadge = posText(Res.string.pos_admin_deny_en, Res.string.pos_admin_deny_ar)
 
     PosCard {
         OutlinedTextField(
@@ -130,12 +149,55 @@ private fun EmployeeDefinitionInputs(
         LocalSetupPermissionSets(context.scope, context.target.actorId, grants, enabled) { additions ->
             grants = grants + additions.filter { addition -> grants.none { it.permission == addition.permission } }
         }
-        GrantSwitches(context.target.actorId, grants, enabled) { grants = it }
-        ExpandableDetailsSection(posText(Res.string.pos_setup_custom_permission_en, Res.string.pos_setup_custom_permission_ar)) {
-            LocalSetupGrantInput(context.scope, context.target.actorId, enabled && grants.size < 1024, targetChoices = targetChoices) {
-                grants = grants + it
+        if (mergedKnownGrants.isNotEmpty()) {
+            val toggleItems = remember(mergedKnownGrants, activeGrantSet, grants.size, denyBadge) {
+                mergedKnownGrants.map { grant ->
+                    val checked = grant in activeGrantSet
+                    PermissionToggleItem(
+                        id = grant,
+                        action = grant.permission.action,
+                        verb = grant.permission.verb,
+                        checked = checked,
+                        enabled = checked || grants.size < 1024,
+                        badge = if (grant.effect == GrantEffect.DENY) denyBadge else null,
+                        payload = grant,
+                    )
+                }
+            }
+            GroupedPermissionsToggleGrid(
+                items = toggleItems,
+                enabled = enabled,
+                onToggle = { grant, checked ->
+                    grants = if (checked) {
+                        (grants + grant).distinct()
+                    } else {
+                        grants.filterNot { it == grant }
+                    }
+                },
+                onToggleCategory = { categoryGrants, checkAll ->
+                    grants = if (checkAll) {
+                        (grants + categoryGrants).distinct().take(1024)
+                    } else {
+                        val removeSet = categoryGrants.toSet()
+                        grants.filterNot { it in removeSet }
+                    }
+                },
+                showSearch = mergedKnownGrants.size > 10,
+            )
+            if (grants.isNotEmpty()) {
+                ExpandableDetailsSection(
+                    posText(Res.string.pos_setup_permission_limits_and_scope_en, Res.string.pos_setup_permission_limits_and_scope_ar),
+                ) {
+                    GroupedPermissionsSummary(grants = grants)
+                }
             }
         }
+        PosSecondaryButton(
+            text = posText(Res.string.pos_w19_adm_add_custom_perm_btn_en, Res.string.pos_w19_adm_add_custom_perm_btn_ar),
+            glyph = Glyph.PLUS,
+            enabled = enabled && grants.size < 1024,
+            onClick = { customGrantSheetOpen = true },
+        )
         if (grants.isEmpty()) {
             Notice(posText(Res.string.pos_admin_no_grants_selected_this_employee_has_en, Res.string.pos_admin_no_grants_selected_this_employee_has_ar), info = true)
         }
@@ -239,15 +301,18 @@ private fun EmployeeDefinitionInputs(
                     invalid = false
                     if (withPassword) {
                         val chars = password.toCharArray()
-                        clearSecrets()
-                        try {
+                        val accepted = try {
                             onCreate(definition, chars)
                         } finally {
                             chars.fill('\u0000')
                         }
+                        if (accepted) {
+                            clearSecrets()
+                        }
                     } else {
-                        clearSecrets()
-                        onCreate(definition, null)
+                        if (onCreate(definition, null)) {
+                            clearSecrets()
+                        }
                     }
                 } catch (_: IllegalArgumentException) {
                     invalid = true
@@ -256,5 +321,39 @@ private fun EmployeeDefinitionInputs(
                 }
             },
         )
+    }
+
+    if (customGrantSheetOpen) {
+        PosModalSheet(
+            visible = true,
+            onDismissRequest = { customGrantSheetOpen = false },
+            title = posText(Res.string.pos_w19_adm_add_custom_perm_btn_en, Res.string.pos_w19_adm_add_custom_perm_btn_ar),
+            subtitle = posText(Res.string.pos_w19_adm_add_custom_perm_sub_en, Res.string.pos_w19_adm_add_custom_perm_sub_ar),
+            maxDialogWidth = 680.dp,
+            footer = {
+                PosSecondaryButton(
+                    text = posText(Res.string.pos_w18_adm_close_en, Res.string.pos_w18_adm_close_ar),
+                    onClick = { customGrantSheetOpen = false },
+                )
+            },
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 520.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                LocalSetupGrantInput(
+                    scope = context.scope,
+                    actor = context.target.actorId,
+                    enabled = enabled && grants.size < 1024,
+                    targetChoices = targetChoices,
+                ) { addedGrant ->
+                    grants = grants + addedGrant
+                    customGrantSheetOpen = false
+                }
+            }
+        }
     }
 }

@@ -1,6 +1,7 @@
 package com.ukkera.pos.sales.store
 
 import com.ukkera.pos.database.*
+import com.ukkera.pos.inventory.InventoryRejection
 import com.ukkera.pos.inventory.store.*
 import com.ukkera.pos.recovery.RecoveryResourceKey
 import com.ukkera.pos.recovery.RecoveryResourceKind
@@ -142,12 +143,19 @@ public class LocalFoodRefundHandler(private val stock: LocalStockRepository,
             }
         } catch (_: FoodCapacityExceeded) { return refuse("food.refund.capacity_required") }
           catch (_: StockReadEvidenceCapacityExceeded) { return refuse("food.refund.capacity_required") }
+          catch (_: LocalStockHydrationCapacityUnavailable) { return refuse("food.refund.capacity_required") }
           catch (_: LocalSalesWireCapacityExceeded) { return refuse("food.refund.capacity_required") }
           catch (_: LocalSalesCapacityExceeded) { return refuse("food.refund.capacity_required") }
           catch (_: LocalSalesSourceUnavailable) { return refuse("food.refund.source_unavailable") }
+          catch (failure: SalesRuleViolation) { return refuse("food.refund.rule." + failure.rule.name.lowercase()) }
+          catch (failure: InventoryRejection) {
+            return refuse(failure.toFoodCode("food.refund.capacity_required", "food.refund.source_unavailable"))
+          }
           catch (failure: LocalStockRejected) {
-            if (failure.failure != LocalStockFailure.BOUND_EXCEEDED) throw failure
-            return refuse("food.refund.capacity_required")
+            return refuse(failure.toFoodCode("food.refund.capacity_required", "food.refund.source_unavailable", "food.refund.source_unavailable"))
+          }
+          finally {
+            if (!sealed) capture.discard()
           }
     }
 
@@ -155,12 +163,27 @@ public class LocalFoodRefundHandler(private val stock: LocalStockRepository,
         view: CommandReadView, context: CommandContext): PreparedMutation {
         if (context.operationId != request.target.recordingOperationId || view.aggregate(foodRefundSlotKey(context.operationId)) == null)
             return foodRefundUnavailablePreparation(context, DomainId(request.target.recordingOperationId.value))
-        val cut = readFoodRefundSlot(view, request.target.recordingOperationId, stock)
+        val cut = try {
+            readFoodRefundSlot(view, request.target.recordingOperationId, stock)
+        } catch (_: LocalSalesSourceUnavailable) {
+            return foodRefundUnavailablePreparation(context, DomainId(request.target.recordingOperationId.value))
+        } catch (_: FoodCapacityExceeded) {
+            return foodRefundUnavailablePreparation(context, DomainId(request.target.recordingOperationId.value))
+        } catch (_: LocalStockHydrationCapacityUnavailable) {
+            return foodRefundUnavailablePreparation(context, DomainId(request.target.recordingOperationId.value))
+        } catch (rejected: LocalStockRejected) {
+            if (rejected.failure.isStorageCorruption()) throw rejected
+            return foodRefundUnavailablePreparation(context, DomainId(request.target.recordingOperationId.value))
+        }
         val slot = cut.value
         if (slot.target != request.target || slot.originalActorId != context.originalActorId) return foodRefundUnavailablePreparation(context, cut.stored.key.id)
         val requirement = slot.requirement()
-        LocalFoodRefundCashJournalDomain.classifyOriginal(requirement, normalized)
-        check(view.aggregate(foodRefundRawKey(context.operationId)) == null && view.aggregate(foodRefundApplicationKey(context.operationId)) == null)
+        if (runCatching { LocalFoodRefundCashJournalDomain.classifyOriginal(requirement, normalized) }.isFailure ||
+            view.aggregate(foodRefundRawKey(context.operationId)) != null ||
+            view.aggregate(foodRefundApplicationKey(context.operationId)) != null
+        ) {
+            return foodRefundUnavailablePreparation(context, cut.stored.key.id)
+        }
         val admission = foodRefundAdmission(requirement, PhysicalRecordingAction.RETAIN_ORIGINAL)
         return FoodRefundPrepared(context, SecurityAction.REFUND_RECORD, cut.stored.key.id, Revision(0), slot.originalActorId,
             "food.refund.retain", slot.domain.amount, slot.domain.financialResources.toSet() + foodRefundAuthorityResources(requirement),
@@ -196,9 +219,14 @@ internal class FoodRefundPrepared(private val context: CommandContext, action: S
     override fun evaluate(authorization: AuthorizedAction, recordedAt: UtcInstant): ProposedOutcome = try {
         proposal(command(authorization, recordedAt), recordedAt)
     } catch (_: FoodCapacityExceeded) { foodRefundReject("food.refund.capacity_required") }
+      catch (_: LocalStockHydrationCapacityUnavailable) { foodRefundReject("food.refund.capacity_required") }
       catch (_: LocalSalesWireCapacityExceeded) { foodRefundReject("food.refund.capacity_required") }
       catch (_: LocalSalesCapacityExceeded) { foodRefundReject("food.refund.capacity_required") }
+      catch (_: LocalSalesSourceUnavailable) { foodRefundReject("food.refund.source_unavailable") }
       catch (failure: SalesRuleViolation) { foodRefundReject("food.refund.rule." + failure.rule.name.lowercase()) }
+      catch (failure: InventoryRejection) { foodRefundReject(failure.toFoodCode("food.refund.capacity_required", "food.refund.source_unavailable")) }
+      catch (failure: LocalStockRejected) { foodRefundReject(failure.toFoodCode("food.refund.capacity_required", "food.refund.source_unavailable", "food.refund.source_unavailable")) }
+      catch (_: ArithmeticException) { foodRefundReject("food.refund.rule.invalid_amount") }
 }
 
 private sealed interface FoodRefundStartDraft {
@@ -207,9 +235,14 @@ private sealed interface FoodRefundStartDraft {
 }
 private inline fun foodRefundStartDraft(block: () -> FoodRefundStartDraft): FoodRefundStartDraft = try { block() }
 catch (_: FoodCapacityExceeded) { FoodRefundStartDraft.Refused(foodRefundReject("food.refund.capacity_required")) }
+catch (_: LocalStockHydrationCapacityUnavailable) { FoodRefundStartDraft.Refused(foodRefundReject("food.refund.capacity_required")) }
 catch (_: LocalSalesWireCapacityExceeded) { FoodRefundStartDraft.Refused(foodRefundReject("food.refund.capacity_required")) }
 catch (_: LocalSalesCapacityExceeded) { FoodRefundStartDraft.Refused(foodRefundReject("food.refund.capacity_required")) }
+catch (_: LocalSalesSourceUnavailable) { FoodRefundStartDraft.Refused(foodRefundReject("food.refund.source_unavailable")) }
 catch (failure: SalesRuleViolation) { FoodRefundStartDraft.Refused(foodRefundReject("food.refund.rule." + failure.rule.name.lowercase())) }
+catch (failure: InventoryRejection) { FoodRefundStartDraft.Refused(foodRefundReject(failure.toFoodCode("food.refund.capacity_required", "food.refund.source_unavailable"))) }
+catch (failure: LocalStockRejected) { FoodRefundStartDraft.Refused(foodRefundReject(failure.toFoodCode("food.refund.capacity_required", "food.refund.source_unavailable", "food.refund.source_unavailable"))) }
+catch (_: ArithmeticException) { FoodRefundStartDraft.Refused(foodRefundReject("food.refund.rule.invalid_amount")) }
 
 internal fun foodRefundUnavailablePreparation(context: CommandContext, target: DomainId): PreparedMutation {
     val ordinary = FoodRefundPrepared(context, SecurityAction.RETURN_RECEIPT_LOOKUP, target, Revision(0), context.originalActorId,

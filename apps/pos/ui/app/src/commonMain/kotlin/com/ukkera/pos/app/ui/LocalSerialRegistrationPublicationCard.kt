@@ -64,17 +64,17 @@ private fun SerialPublicationPreview(preview: LocalSerialPublicationPreview) {
                             subtitle = posText(Res.string.pos_w17_cp_tech_signing_sub_en, Res.string.pos_w17_cp_tech_signing_sub_ar),
                             entries = listOf(
                                 PosTechnicalDetailEntry(posText(Res.string.pos_w18_cp_entity_ref_label_en, Res.string.pos_w18_cp_entity_ref_label_ar), "${value.authorityId.value} / ${value.publicationId.value}"),
-                                PosTechnicalDetailEntry(posResolvedText(language, Res.string.pos_admin_root_fingerprint_en, Res.string.pos_admin_root_fingerprint_ar), value.origin.rootFingerprint),
+                                PosTechnicalDetailEntry(posText(Res.string.pos_admin_root_fingerprint_en, Res.string.pos_admin_root_fingerprint_ar), value.origin.rootFingerprint),
                             ),
                             extraContent = {
-                                Text(posResolvedText(language, Res.string.pos_admin_permanent_sole_exact_code_authority_en, Res.string.pos_admin_permanent_sole_exact_code_authority_ar), style = MaterialTheme.typography.bodySmall)
-                                Text(posResolvedText(language, Res.string.pos_admin_company_branch_en, Res.string.pos_admin_company_branch_ar, value.company.companyId.value, value.origin.originalScope.branchId.value), style = MaterialTheme.typography.bodySmall)
-                                Text(posResolvedText(language, Res.string.pos_admin_original_issuer_head_en, Res.string.pos_admin_original_issuer_head_ar, value.origin.originalIssuerId.value, value.origin.headAuthorityId.value), style = MaterialTheme.typography.bodySmall)
-                                Text(posResolvedText(language, Res.string.pos_admin_original_allocation_en, Res.string.pos_admin_original_allocation_ar, value.origin.originalAllocationId.value, value.origin.originalAllocationDigest.value), style = MaterialTheme.typography.bodySmall)
-                                Text(posResolvedText(language, Res.string.pos_admin_founding_root_root_key_en, Res.string.pos_admin_founding_root_root_key_ar, value.origin.foundingActionId.value, value.origin.rootId.value, value.origin.rootKeyId.value), style = MaterialTheme.typography.bodySmall)
-                                Text(posResolvedText(language, Res.string.pos_admin_root_document_digest_en, Res.string.pos_admin_root_document_digest_ar, value.origin.rootDocumentDigest.value), style = MaterialTheme.typography.bodySmall)
-                                Text(posResolvedText(language, Res.string.pos_admin_head_enrollment_issuer_key_en, Res.string.pos_admin_head_enrollment_issuer_key_ar, value.origin.headEnrollmentId.value, value.origin.originalIssuerKeyId.value), style = MaterialTheme.typography.bodySmall)
-                                Text(posResolvedText(language, Res.string.pos_admin_issuer_delegation_digest_en, Res.string.pos_admin_issuer_delegation_digest_ar, value.origin.originalIssuerDelegationDigest.value), style = MaterialTheme.typography.bodySmall)
+                                Text(posText(Res.string.pos_admin_permanent_sole_exact_code_authority_en, Res.string.pos_admin_permanent_sole_exact_code_authority_ar), style = MaterialTheme.typography.bodySmall)
+                                Text(posText(Res.string.pos_admin_company_branch_en, Res.string.pos_admin_company_branch_ar, value.company.companyId.value, value.origin.originalScope.branchId.value), style = MaterialTheme.typography.bodySmall)
+                                Text(posText(Res.string.pos_admin_original_issuer_head_en, Res.string.pos_admin_original_issuer_head_ar, value.origin.originalIssuerId.value, value.origin.headAuthorityId.value), style = MaterialTheme.typography.bodySmall)
+                                Text(posText(Res.string.pos_admin_original_allocation_en, Res.string.pos_admin_original_allocation_ar, value.origin.originalAllocationId.value, value.origin.originalAllocationDigest.value), style = MaterialTheme.typography.bodySmall)
+                                Text(posText(Res.string.pos_admin_founding_root_root_key_en, Res.string.pos_admin_founding_root_root_key_ar, value.origin.foundingActionId.value, value.origin.rootId.value, value.origin.rootKeyId.value), style = MaterialTheme.typography.bodySmall)
+                                Text(posText(Res.string.pos_admin_root_document_digest_en, Res.string.pos_admin_root_document_digest_ar, value.origin.rootDocumentDigest.value), style = MaterialTheme.typography.bodySmall)
+                                Text(posText(Res.string.pos_admin_head_enrollment_issuer_key_en, Res.string.pos_admin_head_enrollment_issuer_key_ar, value.origin.headEnrollmentId.value, value.origin.originalIssuerKeyId.value), style = MaterialTheme.typography.bodySmall)
+                                Text(posText(Res.string.pos_admin_issuer_delegation_digest_en, Res.string.pos_admin_issuer_delegation_digest_ar, value.origin.originalIssuerDelegationDigest.value), style = MaterialTheme.typography.bodySmall)
                             },
                         )
                     },
@@ -93,7 +93,7 @@ private fun SerialPublicationPreview(preview: LocalSerialPublicationPreview) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Wave17SummaryRow(
                             label = posText(Res.string.pos_w17_cp_serial_code_label_en, Res.string.pos_w17_cp_serial_code_label_ar),
-                            value = value.serialCode,
+                            value = BilingualRtlFormatting.isolateCode(value.serialCode),
                         )
                         Wave17SummaryRow(
                             label = posText(Res.string.pos_w17_cp_serial_validity_label_en, Res.string.pos_w17_cp_serial_validity_label_ar),
@@ -106,8 +106,7 @@ private fun SerialPublicationPreview(preview: LocalSerialPublicationPreview) {
                         entries = listOf(
                             PosTechnicalDetailEntry(
                                 posText(Res.string.pos_w18_cp_entity_ref_label_en, Res.string.pos_w18_cp_entity_ref_label_ar),
-                                posResolvedText(
-                                    language,
+                                posText(
                                     Res.string.pos_w18_cp_id_rev_en,
                                     Res.string.pos_w18_cp_id_rev_ar,
                                     "${value.registrationId.value} / ${value.publicationId.value}",
@@ -117,12 +116,15 @@ private fun SerialPublicationPreview(preview: LocalSerialPublicationPreview) {
                             PosTechnicalDetailEntry(posText(Res.string.pos_w17_cp_serial_code_label_en, Res.string.pos_w17_cp_serial_code_label_ar), "${value.serialId.value} · ${value.serialCode}"),
                         ),
                         extraContent = {
-                            Text(posResolvedText(language, Res.string.pos_admin_company_branch_en, Res.string.pos_admin_company_branch_ar, value.company.companyId.value, value.scope.branchId.value), style = MaterialTheme.typography.bodySmall)
-                            Text(posResolvedText(language, Res.string.pos_admin_sku_publication_digest_en, Res.string.pos_admin_sku_publication_digest_ar, value.skuId.value, value.skuPublicationId.value, value.skuPublicationDigest.value), style = MaterialTheme.typography.bodySmall)
-                            Text(posResolvedText(language, Res.string.pos_admin_authority_publication_en, Res.string.pos_admin_authority_publication_ar, value.serialAuthority.authorityId.value, value.serialAuthority.publicationId.value), style = MaterialTheme.typography.bodySmall)
-                            Text(posResolvedText(language, Res.string.pos_admin_authority_content_origin_digests_en, Res.string.pos_admin_authority_content_origin_digests_ar, value.serialAuthority.contentDigest.value, value.serialAuthority.issuerOriginDigest.value), style = MaterialTheme.typography.bodySmall)
-                            Text(posResolvedText(language, Res.string.pos_admin_allocation_digest_en, Res.string.pos_admin_allocation_digest_ar, value.allocationId.value, value.allocationDigest.value), style = MaterialTheme.typography.bodySmall)
-                            Text(posResolvedText(language, Res.string.pos_admin_exact_predecessor_3b90d9_en, Res.string.pos_admin_exact_predecessor_3b90d9_ar, value.previous?.let { "${it.publicationId.value} / ${it.revision.value} / ${it.contentDigest.value}" } ?: "genesis", value.previous?.let { "${it.publicationId.value} / ${it.revision.value} / ${it.contentDigest.value}" } ?: "بداية"), style = MaterialTheme.typography.bodySmall)
+                            val predecessorValue = value.previous?.let {
+                                "${it.publicationId.value} / ${it.revision.value} / ${it.contentDigest.value}"
+                            } ?: posText(Res.string.pos_w19_shared_serial_genesis_en, Res.string.pos_w19_shared_serial_genesis_ar)
+                            Text(posText(Res.string.pos_admin_company_branch_en, Res.string.pos_admin_company_branch_ar, value.company.companyId.value, value.scope.branchId.value), style = MaterialTheme.typography.bodySmall)
+                            Text(posText(Res.string.pos_admin_sku_publication_digest_en, Res.string.pos_admin_sku_publication_digest_ar, value.skuId.value, value.skuPublicationId.value, value.skuPublicationDigest.value), style = MaterialTheme.typography.bodySmall)
+                            Text(posText(Res.string.pos_admin_authority_publication_en, Res.string.pos_admin_authority_publication_ar, value.serialAuthority.authorityId.value, value.serialAuthority.publicationId.value), style = MaterialTheme.typography.bodySmall)
+                            Text(posText(Res.string.pos_admin_authority_content_origin_digests_en, Res.string.pos_admin_authority_content_origin_digests_ar, value.serialAuthority.contentDigest.value, value.serialAuthority.issuerOriginDigest.value), style = MaterialTheme.typography.bodySmall)
+                            Text(posText(Res.string.pos_admin_allocation_digest_en, Res.string.pos_admin_allocation_digest_ar, value.allocationId.value, value.allocationDigest.value), style = MaterialTheme.typography.bodySmall)
+                            Text(posText(Res.string.pos_w19_shared_serial_predecessor_en, Res.string.pos_w19_shared_serial_predecessor_ar, predecessorValue), style = MaterialTheme.typography.bodySmall)
                         },
                     )
                 }
@@ -192,6 +194,7 @@ internal fun LocalSerialRegistrationPublicationCard(runtime: UkkeraRuntime, toke
     val fallbackScope = rememberCoroutineScope()
     val effectiveWorkHost = workHost ?: remember(fallbackScope) { PublicationCardWorkHost(fallbackScope) }
     val cardWorkKey = "serial-registration"
+    val skuLoadMoreWorkKey = "serial-registration-sku-load-more"
     val hostWorking by effectiveWorkHost.isWorking(cardWorkKey).collectAsState()
     val latestToken by rememberUpdatedState(token)
     val latestParent by rememberUpdatedState(parentReady)
@@ -212,6 +215,7 @@ internal fun LocalSerialRegistrationPublicationCard(runtime: UkkeraRuntime, toke
     var refreshPending by remember(identity) { mutableStateOf(false) }
     var problem by remember(identity) { mutableStateOf<LocalServiceProblem?>(null) }
     var notice by remember(identity) { mutableStateOf<LocalText?>(null) }
+    var noticeIsRejection by remember(identity) { mutableStateOf(false) }
     var stagedNeedsPending by remember(identity) { mutableStateOf(false) }
     var generatedRegistrationId by remember(identity) { mutableStateOf(DomainId.random()) }
     var skuOptions by remember(identity) { mutableStateOf<List<PosPickerOption<LocalRecord>>>(emptyList()) }
@@ -249,19 +253,24 @@ internal fun LocalSerialRegistrationPublicationCard(runtime: UkkeraRuntime, toke
     }
 
     LaunchedEffect(skuSearchQuery, session, attachment) {
+        effectiveWorkHost.cancel(skuLoadMoreWorkKey)
+        skuLoadingMore = false
         if (skuSearchQuery.isNotBlank()) kotlinx.coroutines.delay(250)
+        val requestedQuery = skuSearchQuery.trim()
         skuOptionsLoading = true
         val loaded = runCatching {
             session.workflows.read(
                 LocalWorkflowQuery(
                     LocalWorkflow.CATALOG,
-                    search = skuSearchQuery.trim(),
+                    search = requestedQuery,
                 ),
             )
         }.onFailure { if (it is CancellationException) throw it }.getOrNull()
         val availablePage = (loaded as? LocalReadResult.Available)?.page
-        skuOptions = toSerialPickerOptions(availablePage?.records.orEmpty())
-        skuNextCursor = availablePage?.nextCursor
+        if (skuSearchQuery.trim() == requestedQuery) {
+            skuOptions = toSerialPickerOptions(availablePage?.records.orEmpty())
+            skuNextCursor = availablePage?.nextCursor
+        }
         skuOptionsLoading = false
     }
 
@@ -344,13 +353,15 @@ internal fun LocalSerialRegistrationPublicationCard(runtime: UkkeraRuntime, toke
     }
     fun retire() {
         alive = false; val job = work; work = null
-        secret = ""; login = ""; confirmed = false; review = null; completed = null; status = null; problem = null; notice = null; localWorking = false; refreshPending = false
+        secret = ""; login = ""; confirmed = false; review = null; completed = null; status = null; problem = null; notice = null; noticeIsRejection = false; localWorking = false; refreshPending = false; skuLoadingMore = false
         effectiveWorkHost.cancel(cardWorkKey)
+        effectiveWorkHost.cancel(skuLoadMoreWorkKey)
         job?.cancel()
     }
     fun detachOnScroll() {
         alive = false
-        secret = ""; login = ""; confirmed = false; review = null; completed = null; status = null; problem = null; notice = null; localWorking = false; refreshPending = false
+        secret = ""; login = ""; confirmed = false; review = null; completed = null; status = null; problem = null; notice = null; noticeIsRejection = false; localWorking = false; refreshPending = false; skuLoadingMore = false
+        effectiveWorkHost.cancel(skuLoadMoreWorkKey)
     }
     DisposableEffect(session, token.entryId, attachment, identity) {
         alive = true
@@ -394,7 +405,13 @@ internal fun LocalSerialRegistrationPublicationCard(runtime: UkkeraRuntime, toke
             subtitle = posText(Res.string.pos_w17_cp_serial_sub_en, Res.string.pos_w17_cp_serial_sub_ar),
         )
         problem?.let { Notice(localProblem(it), caution = true, code = "POS-CAT-027", screen = "catalog.serial_registration") }
-        notice?.let { Notice(language.text(it), info = true, screen = "catalog.serial_registration") }
+        notice?.let { msg ->
+            if (noticeIsRejection) {
+                Notice(language.text(msg), caution = true, code = "POS-CAT-029", screen = "catalog.serial_registration")
+            } else {
+                Notice(language.text(msg), info = true, screen = "catalog.serial_registration")
+            }
+        }
         if (stagedNeedsPending) {
             PosPrimaryButton(
                 text = posText(Res.string.pos_w12_b3_open_pending_actions_en, Res.string.pos_w12_b3_open_pending_actions_ar),
@@ -442,28 +459,34 @@ internal fun LocalSerialRegistrationPublicationCard(runtime: UkkeraRuntime, toke
                 loadingMore = skuLoadingMore,
                 onLoadMore = {
                     val cursor = skuNextCursor ?: return@PosSearchablePickerField
-                    if (skuLoadingMore || skuOptionsLoading) return@PosSearchablePickerField
+                    if (skuLoadingMore || skuOptionsLoading || !owns()) return@PosSearchablePickerField
+                    val requestedQuery = skuSearchQuery.trim()
                     skuLoadingMore = true
-                    fallbackScope.launch {
-                        try {
-                            val loaded = runCatching {
-                                session.workflows.read(
-                                    LocalWorkflowQuery(
-                                        LocalWorkflow.CATALOG,
-                                        search = skuSearchQuery.trim(),
-                                        cursor = cursor,
-                                    ),
-                                )
-                            }.onFailure { if (it is CancellationException) throw it }.getOrNull()
-                            val availablePage = (loaded as? LocalReadResult.Available)?.page
-                            if (availablePage != null) {
-                                val nextOpts = toSerialPickerOptions(availablePage.records)
-                                skuOptions = (skuOptions + nextOpts).distinctBy { it.id }
-                                skuNextCursor = availablePage.nextCursor
-                            }
-                        } finally {
-                            skuLoadingMore = false
+                    val launched = effectiveWorkHost.launch(
+                        cardKey = skuLoadMoreWorkKey,
+                        onFinally = {
+                            if (owns()) skuLoadingMore = false
+                        },
+                    ) {
+                        val loaded = runCatching {
+                            session.workflows.read(
+                                LocalWorkflowQuery(
+                                    LocalWorkflow.CATALOG,
+                                    search = requestedQuery,
+                                    cursor = cursor,
+                                ),
+                            )
+                        }.onFailure { if (it is CancellationException) throw it }.getOrNull()
+                        currentCoroutineContext().ensureActive()
+                        val availablePage = (loaded as? LocalReadResult.Available)?.page
+                        if (availablePage != null && owns() && skuSearchQuery.trim() == requestedQuery && skuNextCursor == cursor) {
+                            val nextOpts = toSerialPickerOptions(availablePage.records)
+                            skuOptions = (skuOptions + nextOpts).distinctBy { it.id }
+                            skuNextCursor = availablePage.nextCursor
                         }
+                    }
+                    if (launched == null) {
+                        skuLoadingMore = false
                     }
                 },
             )
@@ -571,7 +594,11 @@ internal fun LocalSerialRegistrationPublicationCard(runtime: UkkeraRuntime, toke
                             }
                         },
                         enabled = canEditSerial,
-                        label = posText(Res.string.pos_w17_cp_serial_active_chip_en, Res.string.pos_w17_cp_serial_active_chip_ar, editor.serialCode),
+                        label = posText(
+                            Res.string.pos_w17_cp_serial_active_chip_en,
+                            Res.string.pos_w17_cp_serial_active_chip_ar,
+                            BilingualRtlFormatting.isolateCode(editor.serialCode),
+                        ),
                         leadingGlyph = if (canEditSerial) Glyph.CLOSE else Glyph.CHECK,
                     )
                 }
@@ -704,38 +731,34 @@ internal fun LocalSerialRegistrationPublicationCard(runtime: UkkeraRuntime, toke
                 retainedRefs.drop(page * 8).take(8).forEachIndexed { idx, ref ->
                     val numberText = language.digits((page * 8 + idx + 1).toString())
                     val itemTitle = if (ref.kind == CompanyBusinessPublicationKind.SERIAL_AUTHORITY_V1) {
-                        posResolvedText(language, Res.string.pos_w18_cp_serial_authority_item_en, Res.string.pos_w18_cp_serial_authority_item_ar, numberText)
+                        posText(Res.string.pos_w18_cp_serial_authority_item_en, Res.string.pos_w18_cp_serial_authority_item_ar, numberText)
                     } else {
-                        posResolvedText(language, Res.string.pos_w18_cp_serial_registration_item_en, Res.string.pos_w18_cp_serial_registration_item_ar, numberText)
+                        posText(Res.string.pos_w18_cp_serial_registration_item_en, Res.string.pos_w18_cp_serial_registration_item_ar, numberText)
                     }
-                    HorizontalDivider(color = LocalUkkeraTokens.current.border.subtle)
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(itemTitle, style = MaterialTheme.typography.titleSmall)
-                            StatusPill(
-                                text = language.text(ref.phase.authoringLabel()),
-                                caution = ref.phase == CompanyBusinessPublicationPhase.SIGNING_INTENT,
-                                info = ref.phase != CompanyBusinessPublicationPhase.SIGNING_INTENT,
-                            )
-                        }
-                        Wave18InfoDetailsButton(
-                            title = itemTitle,
-                            entries = listOf(
-                                PosTechnicalDetailEntry(posText(Res.string.pos_w18_cp_entity_ref_label_en, Res.string.pos_w18_cp_entity_ref_label_ar), ref.entityId.value),
-                                PosTechnicalDetailEntry(posText(Res.string.pos_w18_cp_publication_ref_label_en, Res.string.pos_w18_cp_publication_ref_label_ar), ref.publicationId.value),
-                                PosTechnicalDetailEntry(posText(Res.string.pos_w18_cp_action_ref_label_en, Res.string.pos_w18_cp_action_ref_label_ar), ref.originalActionId.value),
-                            ),
-                        )
-                        PosSecondaryButton(
-                            text = posResolvedText(language, Res.string.pos_admin_open_en, Res.string.pos_admin_open_ar),
-                            onClick = { run { original = ref.originalActionId; held = ref.phase != CompanyBusinessPublicationPhase.PREPARED; val result = gateway.review(ref.originalActionId); if (owns()) adopt(result, ref.originalActionId) } },
-                            enabled = ready(),
-                        )
-                    }
+                    PosListCard(
+                        title = itemTitle,
+                        leadingGlyph = if (ref.kind == CompanyBusinessPublicationKind.SERIAL_AUTHORITY_V1) Glyph.SHIELD else Glyph.GRID,
+                        status = HumanizedStatus(
+                            label = language.text(ref.phase.authoringLabel()),
+                            caution = ref.phase == CompanyBusinessPublicationPhase.SIGNING_INTENT,
+                            info = ref.phase != CompanyBusinessPublicationPhase.SIGNING_INTENT,
+                        ),
+                        infoDetailsTitle = itemTitle,
+                        infoDetailsEntries = listOf(
+                            PosTechnicalDetailEntry(posText(Res.string.pos_w18_cp_entity_ref_label_en, Res.string.pos_w18_cp_entity_ref_label_ar), ref.entityId.value, monospace = true),
+                            PosTechnicalDetailEntry(posText(Res.string.pos_w18_cp_publication_ref_label_en, Res.string.pos_w18_cp_publication_ref_label_ar), ref.publicationId.value, monospace = true),
+                            PosTechnicalDetailEntry(posText(Res.string.pos_w18_cp_action_ref_label_en, Res.string.pos_w18_cp_action_ref_label_ar), ref.originalActionId.value, monospace = true),
+                        ),
+                        enabled = ready(),
+                        onClick = {
+                            run {
+                                original = ref.originalActionId
+                                held = ref.phase != CompanyBusinessPublicationPhase.PREPARED
+                                val result = gateway.review(ref.originalActionId)
+                                if (owns()) adopt(result, ref.originalActionId)
+                            }
+                        },
+                    )
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (page > 0) PosSecondaryButton(text = posText(Res.string.pos_admin_previous_en, Res.string.pos_admin_previous_ar), onClick = { if (ready()) page-- }, enabled = ready())
@@ -757,8 +780,8 @@ internal fun LocalSerialRegistrationPublicationCard(runtime: UkkeraRuntime, toke
                             subtitle = posText(Res.string.pos_w17_cp_tech_signing_sub_en, Res.string.pos_w17_cp_tech_signing_sub_ar),
                             entries = listOf(
                                 PosTechnicalDetailEntry(posText(Res.string.pos_w18_cp_action_ref_label_en, Res.string.pos_w18_cp_action_ref_label_ar), "${selected.displayAction.originalActionId.value} / ${selected.displayAction.signingKeyId.value}"),
-                                PosTechnicalDetailEntry(posResolvedText(language, Res.string.pos_admin_root_fingerprint_en, Res.string.pos_admin_root_fingerprint_ar), selected.displayAction.rootFingerprint),
-                                PosTechnicalDetailEntry(posResolvedText(language, Res.string.pos_admin_content_sha_256_en, Res.string.pos_admin_content_sha_256_ar), selected.displayAction.proposal.contentDigest.value),
+                                PosTechnicalDetailEntry(posText(Res.string.pos_admin_root_fingerprint_en, Res.string.pos_admin_root_fingerprint_ar), selected.displayAction.rootFingerprint),
+                                PosTechnicalDetailEntry(posText(Res.string.pos_admin_content_sha_256_en, Res.string.pos_admin_content_sha_256_ar), selected.displayAction.proposal.contentDigest.value),
                             ),
                         )
                     },
@@ -785,12 +808,12 @@ internal fun LocalSerialRegistrationPublicationCard(runtime: UkkeraRuntime, toke
                     },
                 )
                 ConfirmRow(
-                    label = posResolvedText(language, Res.string.pos_admin_i_reviewed_this_exact_immutable_publ_en, Res.string.pos_admin_i_reviewed_this_exact_immutable_publ_ar),
+                    label = posText(Res.string.pos_admin_i_reviewed_this_exact_immutable_publ_en, Res.string.pos_admin_i_reviewed_this_exact_immutable_publ_ar),
                     checked = confirmed,
                     enabled = ready() && !held,
                 ) { confirmed = it }
                 PosPrimaryButton(
-                    text = posResolvedText(language, Res.string.pos_admin_approve_exact_original_en, Res.string.pos_admin_approve_exact_original_ar),
+                    text = posText(Res.string.pos_admin_approve_exact_original_en, Res.string.pos_admin_approve_exact_original_ar),
                     glyph = Glyph.SHIELD,
                     onClick = {
                         val selectedLogin = login
@@ -836,13 +859,13 @@ internal fun LocalSerialRegistrationPublicationCard(runtime: UkkeraRuntime, toke
                 Wave18InfoDetailsButton(
                     title = posText(Res.string.pos_w17_cp_tech_signing_title_en, Res.string.pos_w17_cp_tech_signing_title_ar),
                     entries = listOf(
-                        PosTechnicalDetailEntry(posResolvedText(language, Res.string.pos_admin_original_native_action_en, Res.string.pos_admin_original_native_action_ar, ""), id.value),
+                        PosTechnicalDetailEntry(posText(Res.string.pos_admin_original_native_action_en, Res.string.pos_admin_original_native_action_ar, ""), id.value),
                     ),
                 )
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                PosSecondaryButton(text = posResolvedText(language, Res.string.pos_admin_re_read_original_review_en, Res.string.pos_admin_re_read_original_review_ar), onClick = { run { val result = gateway.review(id); if (owns()) adopt(result, id) } }, enabled = ready())
-                PosSecondaryButton(text = posResolvedText(language, Res.string.pos_admin_recover_original_completion_only_en, Res.string.pos_admin_recover_original_completion_only_ar), onClick = { run { val result = gateway.completed(id); if (owns()) adopt(result, id) } }, enabled = ready())
+                PosSecondaryButton(text = posText(Res.string.pos_admin_re_read_original_review_en, Res.string.pos_admin_re_read_original_review_ar), onClick = { run { val result = gateway.review(id); if (owns()) adopt(result, id) } }, enabled = ready())
+                PosSecondaryButton(text = posText(Res.string.pos_admin_recover_original_completion_only_en, Res.string.pos_admin_recover_original_completion_only_ar), onClick = { run { val result = gateway.completed(id); if (owns()) adopt(result, id) } }, enabled = ready())
             }
         }
         completed?.let { selected ->
@@ -864,9 +887,11 @@ internal fun LocalSerialRegistrationPublicationCard(runtime: UkkeraRuntime, toke
                                         }
                                         val submitted = session.workflows.submit(result.operation.operationId)
                                         currentCoroutineContext().ensureActive()
+                                        val rejectedOutcome = (submitted as? LocalOperationResult.Recorded)
+                                            ?.takeIf { it.decision == LocalRecordedDecision.REJECTED }
                                         val liveDone = submitted is LocalOperationResult.Recorded &&
-                                            session.workflows.acknowledgeRecorded(submitted.operationId) is LocalAcknowledgementResult.Acknowledged &&
-                                            submitted.decision == LocalRecordedDecision.APPLIED
+                                            submitted.decision == LocalRecordedDecision.APPLIED &&
+                                            session.workflows.acknowledgeRecorded(submitted.operationId) is LocalAcknowledgementResult.Acknowledged
                                         runtime.notifyPendingChanged()
                                         if (entryOwned) {
                                             original = null; editor = SerialRegistrationEditor()
@@ -875,11 +900,26 @@ internal fun LocalSerialRegistrationPublicationCard(runtime: UkkeraRuntime, toke
                                         }
                                         if (owns()) {
                                             review = null; completed = null
-                                            stagedNeedsPending = !liveDone
-                                            notice = if (liveDone) {
-                                                posLocalText(Res.string.pos_w12_b3_activated_live_en, Res.string.pos_w12_b3_activated_live_ar)
+                                            if (rejectedOutcome != null) {
+                                                stagedNeedsPending = true
+                                                noticeIsRejection = true
+                                                val rejMsg = rejectedOutcome.message
+                                                notice = if (rejMsg.english.isNotBlank() || rejMsg.arabic.isNotBlank()) {
+                                                    rejMsg
+                                                } else {
+                                                    posLocalText(
+                                                        Res.string.pos_w19_shared_pending_feedback_rejected_en,
+                                                        Res.string.pos_w19_shared_pending_feedback_rejected_ar,
+                                                    )
+                                                }
                                             } else {
-                                                posLocalText(Res.string.pos_w12_b3_activation_pending_notice_en, Res.string.pos_w12_b3_activation_pending_notice_ar)
+                                                stagedNeedsPending = !liveDone
+                                                noticeIsRejection = false
+                                                notice = if (liveDone) {
+                                                    posLocalText(Res.string.pos_w12_b3_activated_live_en, Res.string.pos_w12_b3_activated_live_ar)
+                                                } else {
+                                                    posLocalText(Res.string.pos_w12_b3_activation_pending_notice_en, Res.string.pos_w12_b3_activation_pending_notice_ar)
+                                                }
                                             }
                                             refreshPending = true
                                         }
@@ -906,7 +946,7 @@ internal fun LocalSerialRegistrationPublicationCard(runtime: UkkeraRuntime, toke
                         enabled = ready(),
                     )
                     PosSecondaryButton(
-                        text = posResolvedText(language, Res.string.pos_admin_save_separate_exact_activation_en, Res.string.pos_admin_save_separate_exact_activation_ar),
+                        text = posText(Res.string.pos_admin_save_separate_exact_activation_en, Res.string.pos_admin_save_separate_exact_activation_ar),
                         onClick = { run { markStaged ->
                             val result = gateway.stageActivation(selected.originalActionId); currentCoroutineContext().ensureActive()
                             val entryOwned = entryOwns()
@@ -925,6 +965,7 @@ internal fun LocalSerialRegistrationPublicationCard(runtime: UkkeraRuntime, toke
                                     if (owns()) {
                                         review = null; completed = null
                                         stagedNeedsPending = true
+                                        noticeIsRejection = false
                                         notice = posLocalText(Res.string.pos_admin_exact_activation_saved_explicitly_re_en, Res.string.pos_admin_exact_activation_saved_explicitly_re_ar)
                                         refreshPending = true
                                     }
@@ -951,7 +992,7 @@ internal fun LocalSerialRegistrationPublicationCard(runtime: UkkeraRuntime, toke
                     )
                 }
             } else PosSecondaryButton(
-                text = posResolvedText(language, Res.string.pos_admin_continue_to_registration_en, Res.string.pos_admin_continue_to_registration_ar),
+                text = posText(Res.string.pos_admin_continue_to_registration_en, Res.string.pos_admin_continue_to_registration_ar),
                 onClick = { if (ready()) { original = null; completed = null; editor = SerialRegistrationEditor(); selectedSkuOption = null; serialScanDraft = ""; held = false } },
                 enabled = ready(),
             )

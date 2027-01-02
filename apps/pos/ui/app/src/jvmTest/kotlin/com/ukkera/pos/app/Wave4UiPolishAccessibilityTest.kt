@@ -17,6 +17,8 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -249,15 +251,15 @@ class Wave4UiPolishAccessibilityTest {
             // English: revision-conflict guidance + starter template editor opens with human-readable chips.
             compose.onNode(hasText("modified elsewhere", substring = true)).performScrollTo().assertIsDisplayed()
             compose.onNodeWithText("Start from Cashier").performScrollTo().performClick()
-            compose.onNodeWithText("Perform").performScrollTo().assertIsDisplayed()
-            compose.onNodeWithText("Allow").performScrollTo().assertIsDisplayed()
+            compose.onAllNodesWithText("Perform").onFirst().performScrollTo().assertIsDisplayed()
+            compose.onAllNodesWithText("Allow").onFirst().performScrollTo().assertIsDisplayed()
 
             // Arabic RTL: human-readable Arabic chips, revision-conflict copy, and balanced LRI/PDI isolates.
             compose.runOnIdle { language.value = AppLanguage.ARABIC }
             compose.onNode(hasText("تم تعديل قالب الدور من جلسة أخرى", substring = true)).performScrollTo().assertIsDisplayed()
-            compose.onNodeWithText("تنفيذ").performScrollTo().assertIsDisplayed()
-            compose.onNodeWithText("سماح").performScrollTo().assertIsDisplayed()
-            compose.onNodeWithText("خاص فقط").performScrollTo().assertIsDisplayed()
+            compose.onAllNodesWithText("تنفيذ").onFirst().performScrollTo().assertIsDisplayed()
+            compose.onAllNodesWithText("سماح").onFirst().performScrollTo().assertIsDisplayed()
+            compose.onAllNodesWithText("خاص فقط").onFirst().performScrollTo().assertIsDisplayed()
 
             assertAllRenderedTextsHaveBalancedIsolates()
         } finally {

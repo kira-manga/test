@@ -232,15 +232,33 @@ public class AndroidLocalBranchService : Service() {
     /** Explicit visible-user connection only. No secret, company or employee data in the notice. */
     private fun startLocalHostingNotice() {
         check(Build.VERSION.SDK_INT >= AndroidNativeKeyPolicy.MINIMUM_ANDROID_API && ownsPublishedSlot())
-        AndroidForegroundServiceNotice.startSpecialUseForeground(
-            service = this,
-            channelId = HOSTING_CHANNEL,
-            channelNameResId = R.string.local_master_channel,
-            notificationId = HOSTING_NOTIFICATION,
-            titleResId = R.string.local_master_title,
-            textResId = R.string.local_master_text,
-        )
-        if (::wakeLocks.isInitialized) wakeLocks.acquire()
+        try {
+            AndroidForegroundServiceNotice.startSpecialUseForeground(
+                service = this,
+                channelId = HOSTING_CHANNEL,
+                channelNameResId = R.string.local_master_channel,
+                notificationId = HOSTING_NOTIFICATION,
+                titleResId = R.string.local_master_title,
+                textResId = R.string.local_master_text,
+            )
+            if (::wakeLocks.isInitialized) wakeLocks.acquire()
+        } catch (failure: IllegalStateException) {
+            // Android 12+ throws ForegroundServiceStartNotAllowedException (a subclass of
+            // IllegalStateException) if the app moved to background before startForeground().
+            PosDiag.warn(
+                component = "android.service",
+                event = "foreground_service_start_not_allowed",
+                fields = mapOf("sdkInt" to Build.VERSION.SDK_INT.toString()),
+                error = failure,
+            )
+        } catch (failure: SecurityException) {
+            PosDiag.warn(
+                component = "android.service",
+                event = "foreground_service_security_denied",
+                fields = mapOf("sdkInt" to Build.VERSION.SDK_INT.toString()),
+                error = failure,
+            )
+        }
     }
 
     private class Slot(val service: AndroidLocalBranchService, val owner: AndroidLocalSetupOwner) {

@@ -108,8 +108,10 @@ internal fun returnStockIntentSummary(request: MutationRequest): List<LocalRecor
         add(recordValue(fieldLabel(LocalField.EXPECTED_POSTED_QUANTITY), quantityText(saved.expectedPostedQuantity)))
         add(recordValue(text("Explicit positive quantity in this posting", "الكمية الموجبة الصريحة في هذا الترحيل"), quantityText(total)))
         add(recordValue(text("Acceptance stock remaining if this exact posting commits", "مخزون القبول المتبقي إذا ثبت الترحيل الدقيق"), quantityText(remaining)))
-        add(recordValue(text("Actual inspection evidence / confirmed UTC time", "إثبات الفحص الفعلي / وقت UTC المذكور"),
-            literal("${saved.inspectionEvidence.evidenceId.value}\n${saved.inspectionEvidence.occurredAt.canonicalString()}")))
+        val inspectionTime = formatInstantText(saved.inspectionEvidence.occurredAt)
+        add(recordValue(text("Actual inspection evidence / confirmed time", "إثبات الفحص الفعلي / الوقت المذكور"),
+            text("${saved.inspectionEvidence.evidenceId.value}\n${inspectionTime.english}",
+                "${saved.inspectionEvidence.evidenceId.value}\n${inspectionTime.arabic}")))
         saved.selections.chunked(2).forEachIndexed { index, selections ->
             add(recordValue(text("Original allocation selections ${index * 2 + 1}–${index * 2 + selections.size}",
                 "التخصيصات الأصلية المختارة ${index * 2 + 1}–${index * 2 + selections.size}"), literal(selections.joinToString("\n") {

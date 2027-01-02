@@ -101,12 +101,12 @@ internal suspend fun purchasingWorkflow(access: GatewayAccess, query: LocalWorkf
             "Original-PO uncontested recognition never accepts a higher supplier price; the uplift stays disputed and unapproved. " +
             "Agreed invoice credits reduce remaining recognized payable once and retain their original source; they do not record a cash refund or change stock/cost. " +
             "Supplier cash payout and unapplied advance are explicit separate native workflows; allocating a paid advance is nonphysical. Variance approval, document amendments and unmatched charge resolution remain separate required workflows. ${readCut(cut.reply).english}" +
-            (editorProblem?.let { " The document read is retained, but its optional editor is unavailable: ${it.name}." } ?: ""),
+            (editorProblem?.let { " The document read is retained, but its optional editor is unavailable: ${serviceProblemText(it).english}" } ?: ""),
         "الصفحة الحالية المصرح بها فقط. تعتمد الأوامر مخصصات الاستلام؛ وتحفظ الفواتير المطالبات والفروق. تعترف المطابقة بالبضاعة المقبولة فقط، ولا تدفع للمورد أو توزع المصروفات ضمنيًا. " +
             "لا يعتمد الاعتراف بالمبلغ الأصلي غير المتنازع عليه سعر المورد الأعلى؛ وتبقى الزيادة محل نزاع وغير معتمدة. " +
             "تخفض خصومات الفاتورة المتفق عليها المستحق المعترف به المتبقي مرة واحدة وتحفظ مصدرها الأصلي؛ دون تسجيل رد نقدي أو تغيير المخزون أو التكلفة. " +
             "دفع نقدية المورد والدفعة المقدمة غير المخصصة مساران أصليان منفصلان وصريحان؛ وتخصيص دفعة مقدمة مدفوعة لا يحرك النقدية. تظل اعتماد الفروق وتعديل المستندات ومعالجة المصروفات غير المطابقة مسارات مطلوبة منفصلة. ${readCut(cut.reply).arabic}" +
-            (editorProblem?.let { " حُفظ عرض المستند، لكن محرره الاختياري غير متاح: ${it.name}." } ?: ""))
+            (editorProblem?.let { " حُفظ عرض المستند، لكن محرره الاختياري غير متاح: ${serviceProblemText(it).arabic}" } ?: ""))
     return LocalWorkflowPage(LocalWorkflow.PURCHASING, records, forms, notice,
         cursor("purchasing-${section.name}", cut.page.nextAfter))
 }
@@ -133,7 +133,7 @@ private suspend fun payablesDirectory(access: GatewayAccess, query: LocalWorkflo
             names(value.supplierNames, value.supplierId),
             text("Opening supplier obligation", "التزام المورد الافتتاحي"), listOf(
                 recordValue(fieldLabel(LocalField.AMOUNT), moneyText(value.amount)),
-                recordValue(fieldLabel(LocalField.BUSINESS_DATE), literal(value.openingDate.canonicalString())),
+                recordValue(fieldLabel(LocalField.BUSINESS_DATE), formatBusinessDateText(value.openingDate)),
                 recordValue(fieldLabel(LocalField.EXTERNAL_REFERENCE), literal(value.sourceReference)),
             ))
     }
@@ -208,8 +208,8 @@ internal fun purchasingDocument(value: LocalPurchasingDocumentViewV1, kind: Loca
         add(recordValue(fieldLabel(LocalField.EXPECTED_STORAGE_REVISION), literal(value.revision.value.toString())))
         add(recordValue(fieldLabel(LocalField.SUPPLIER_ID), literal(value.supplierId.value)))
         add(recordValue(fieldLabel(LocalField.PURCHASE_ID), literal(value.orderId.value)))
-        add(recordValue(fieldLabel(LocalField.BUSINESS_DATE), literal(value.date.canonicalString())))
-        value.dueDate?.let { add(recordValue(fieldLabel(LocalField.DUE_DATE), literal(it.canonicalString()))) }
+        add(recordValue(fieldLabel(LocalField.BUSINESS_DATE), formatBusinessDateText(value.date)))
+        value.dueDate?.let { add(recordValue(fieldLabel(LocalField.DUE_DATE), formatBusinessDateText(it))) }
         value.progressRevision?.let { add(recordValue(fieldLabel(LocalField.EXPECTED_PROGRESS_REVISION), literal(it.value.toString()))) }
         value.paymentTerms?.let { add(recordValue(fieldLabel(LocalField.PAYMENT_TERMS), literal(it))) }
         value.sourceEvidenceId?.let { add(recordValue(fieldLabel(LocalField.EVIDENCE_ID), literal(it.value))) }

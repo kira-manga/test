@@ -148,4 +148,6 @@ private suspend fun replayStockRejection(block: suspend () -> Unit): LocalStockF
     rejected.failure
 } catch (rejected: InventoryRejection) {
     mapInventoryRejection(rejected)
+} catch (_: LocalStockHydrationCapacityUnavailable) {
+    LocalStockFailure.BOUND_EXCEEDED
 }

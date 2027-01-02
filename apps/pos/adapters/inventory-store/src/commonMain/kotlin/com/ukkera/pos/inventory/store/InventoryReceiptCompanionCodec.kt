@@ -16,6 +16,7 @@ import com.ukkera.pos.types.Money
 import com.ukkera.pos.types.OperationId
 import com.ukkera.pos.types.Quantity
 import com.ukkera.pos.types.Revision
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -190,6 +191,8 @@ private data class StoredResult(val schemaVersion: Int, val kind: String, val sc
 
 internal inline fun <T> receiptGuard(block: () -> T): T = try {
     block()
+} catch (cancelled: CancellationException) {
+    throw cancelled
 } catch (failure: InventoryReceiptStoreRejected) {
     throw failure
 } catch (_: CharacterCodingException) {

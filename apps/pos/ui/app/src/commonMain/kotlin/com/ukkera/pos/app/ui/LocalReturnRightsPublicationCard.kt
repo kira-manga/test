@@ -502,31 +502,28 @@ internal fun LocalReturnRightsPublicationCard(runtime: UkkeraRuntime, token: Nav
                     Res.string.pos_w18_cp_return_policy_item_ar,
                     language.digits((page * 8 + idx + 1).toString()),
                 )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(itemLabel, style = MaterialTheme.typography.titleSmall)
-                        StatusPill(text = language.text(ref.phase.authoringLabel()), info = true)
-                    }
-                    Wave18InfoDetailsButton(
-                        title = itemLabel,
-                        entries = listOf(
-                            PosTechnicalDetailEntry(posText(Res.string.pos_w18_cp_publication_ref_label_en, Res.string.pos_w18_cp_publication_ref_label_ar), ref.publicationId.value),
-                            PosTechnicalDetailEntry(posText(Res.string.pos_w18_cp_entity_ref_label_en, Res.string.pos_w18_cp_entity_ref_label_ar), ref.entityId.value),
-                            PosTechnicalDetailEntry(posText(Res.string.pos_w18_cp_action_ref_label_en, Res.string.pos_w18_cp_action_ref_label_ar), ref.originalActionId.value),
-                        ),
-                    )
-                    PosSecondaryButton(
-                        text = posResolvedText(language, Res.string.pos_admin_open_en, Res.string.pos_admin_open_ar),
-                        onClick = { runAction {
-                            val result = gateway.review(ref.originalActionId); currentCoroutineContext().ensureActive(); if (owns()) adopt(result)
-                        } },
-                        enabled = ready(),
-                    )
-                }
+                PosListCard(
+                    title = itemLabel,
+                    leadingGlyph = Glyph.SHIELD,
+                    status = HumanizedStatus(
+                        label = language.text(ref.phase.authoringLabel()),
+                        info = true,
+                    ),
+                    infoDetailsTitle = itemLabel,
+                    infoDetailsEntries = listOf(
+                        PosTechnicalDetailEntry(posText(Res.string.pos_w18_cp_publication_ref_label_en, Res.string.pos_w18_cp_publication_ref_label_ar), ref.publicationId.value),
+                        PosTechnicalDetailEntry(posText(Res.string.pos_w18_cp_entity_ref_label_en, Res.string.pos_w18_cp_entity_ref_label_ar), ref.entityId.value),
+                        PosTechnicalDetailEntry(posText(Res.string.pos_w18_cp_action_ref_label_en, Res.string.pos_w18_cp_action_ref_label_ar), ref.originalActionId.value),
+                    ),
+                    enabled = ready(),
+                    onClick = {
+                        runAction {
+                            val result = gateway.review(ref.originalActionId)
+                            currentCoroutineContext().ensureActive()
+                            if (owns()) adopt(result)
+                        }
+                    },
+                )
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (page > 0) PosSecondaryButton(text = posResolvedText(language, Res.string.pos_admin_previous_en, Res.string.pos_admin_previous_ar), onClick = { if (ready()) page-- }, enabled = ready())
@@ -843,14 +840,31 @@ private fun ReturnRightsPreview(
             label = posText(Res.string.pos_w17_cp_return_rules_count_en, Res.string.pos_w17_cp_return_rules_count_ar),
             value = language.digits(definition.rules.size.toString()),
         )
-        if (definition.continuingRights.english.isNotBlank()) Text(definition.continuingRights.english, style = MaterialTheme.typography.bodySmall)
-        if (definition.continuingRights.arabic.isNotBlank()) Text(definition.continuingRights.arabic, style = MaterialTheme.typography.bodySmall)
+        val continuingText = language.text(definition.continuingRights)
+        if (continuingText.isNotBlank()) Text(continuingText, style = MaterialTheme.typography.bodySmall)
+        val notSpecifiedEn = posResolvedText(AppLanguage.ENGLISH, Res.string.pos_admin_not_specified_en, Res.string.pos_admin_not_specified_ar)
+        val notSpecifiedAr = posResolvedText(AppLanguage.ARABIC, Res.string.pos_admin_not_specified_en, Res.string.pos_admin_not_specified_ar)
         definition.rules.forEach { row ->
             HorizontalDivider(color = LocalUkkeraTokens.current.border.subtle)
+            val receiptDaysEn = row.receiptWindowDays?.toString() ?: notSpecifiedEn
+            val resolutionDaysEn = row.coveredResolutionDays?.toString() ?: notSpecifiedEn
+            val receiptDaysAr = row.receiptWindowDays?.let { AppLanguage.ARABIC.digits(it.toString()) } ?: notSpecifiedAr
+            val resolutionDaysAr = row.coveredResolutionDays?.let { AppLanguage.ARABIC.digits(it.toString()) } ?: notSpecifiedAr
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("${row.categoryCode} · ${language.text(row.reason.authoringLabel())}", style = MaterialTheme.typography.titleSmall)
+                Text("${BilingualRtlFormatting.isolateCode(row.categoryCode)} · ${language.text(row.reason.authoringLabel())}", style = MaterialTheme.typography.titleSmall)
                 Text(language.text(row.treatment.authoringLabel()), style = MaterialTheme.typography.bodySmall, color = Muted)
-                Text(posResolvedText(language, Res.string.pos_admin_receipt_days_resolution_days_en, Res.string.pos_admin_receipt_days_resolution_days_ar, row.receiptWindowDays ?: "Not specified", row.coveredResolutionDays ?: "Not specified", row.receiptWindowDays ?: "غير محدد", row.coveredResolutionDays ?: "غير محدد"), style = MaterialTheme.typography.bodySmall)
+                Text(
+                    posResolvedText(
+                        language,
+                        Res.string.pos_admin_receipt_days_resolution_days_en,
+                        Res.string.pos_admin_receipt_days_resolution_days_ar,
+                        receiptDaysEn,
+                        resolutionDaysEn,
+                        receiptDaysAr,
+                        resolutionDaysAr,
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                )
                 Text(posResolvedText(language, Res.string.pos_admin_exception_en, Res.string.pos_admin_exception_ar) + (row.exceptionBasis?.let { language.text(it.authoringLabel()) }
                     ?: posResolvedText(language, Res.string.pos_admin_not_specified_en, Res.string.pos_admin_not_specified_ar)), style = MaterialTheme.typography.bodySmall, color = Muted)
             }

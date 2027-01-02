@@ -164,7 +164,7 @@ internal class CommonFileMasterRestoreTarget(
                         }
                     } catch (cancelled: CancellationException) {
                         throw cancelled
-                    } catch (_: Throwable) {
+                    } catch (_: Exception) {
                         // Leave default unverified observation values so caller quarantines cleanly.
                     }
                     MasterRestoredObservation(bytes, sha, integrity, version, identity)
@@ -187,7 +187,7 @@ internal class CommonFileMasterRestoreTarget(
                 } catch (cancelled: CancellationException) {
                     writer.closeBestEffort()
                     throw cancelled
-                } catch (_: Throwable) {
+                } catch (_: Exception) {
                     writer.closeBestEffort()
                 }
                 ops.writeChildAtomic(
@@ -213,7 +213,7 @@ internal class CommonFileMasterRestoreTarget(
                 } catch (cancelled: CancellationException) {
                     writer.closeBestEffort()
                     throw cancelled
-                } catch (_: Throwable) {
+                } catch (_: Exception) {
                     writer.closeBestEffort()
                 }
                 ops.abortStage(stageName, DATABASE)

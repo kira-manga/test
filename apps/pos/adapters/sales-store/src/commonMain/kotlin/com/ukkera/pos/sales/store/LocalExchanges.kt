@@ -1,6 +1,9 @@
 package com.ukkera.pos.sales.store
 
 import com.ukkera.pos.database.*
+import com.ukkera.pos.inventory.InventoryRejection
+import com.ukkera.pos.inventory.store.LocalStockHydrationCapacityUnavailable
+import com.ukkera.pos.inventory.store.LocalStockRejected
 import com.ukkera.pos.inventory.store.LocalStockRepository
 import com.ukkera.pos.recovery.RecoveryResourceKind
 import com.ukkera.pos.sales.AcceptedReturnChanged
@@ -12,6 +15,7 @@ import com.ukkera.pos.sales.Exchanges
 import com.ukkera.pos.sales.PaymentRecord
 import com.ukkera.pos.sales.RefundRecord
 import com.ukkera.pos.sales.SalesAggregate
+import com.ukkera.pos.sales.SalesRule
 import com.ukkera.pos.sales.SalesSnapshotLinks
 import com.ukkera.pos.sales.SalesUniqueCheck
 import com.ukkera.pos.sales.SalesUniqueKind
@@ -199,10 +203,19 @@ public class LocalExchangeHandler(
 internal fun exchangeRefused(reason: LocalExchangeRefusalV1): ProposedOutcome.Reject =
     ProposedOutcome.Reject("sales.exchange.refused", LocalExchangeCodec.result(LocalExchangeResultV1.Refused(reason)))
 
+private fun exchangeRuleRefusal(rule: SalesRule): LocalExchangeRefusalV1 = when (rule) {
+    SalesRule.DUPLICATE_SOURCE_ALLOCATION -> LocalExchangeRefusalV1.DUPLICATE
+    else -> LocalExchangeRefusalV1.NOT_AVAILABLE
+}
+
 private fun exchangeUnavailable(context: CommandContext, request: LocalExchangeRequestV1): PreparedMutation =
     LocalSalesPrepared(context, SecurityAction.REFUND_RECORD, request.returnId, request.expectedReturnRevision,
         context.originalActorId, "exchange.unavailable", resources = setOf(entitlementResource(request.returnId),
-            orderResource(request.collectionId))) { _, _ -> exchangeRefused(LocalExchangeRefusalV1.NOT_AVAILABLE) }
+            orderResource(request.collectionId)),
+        mapRule = { exchangeRefused(exchangeRuleRefusal(it)) },
+        mapUnavailable = { exchangeRefused(LocalExchangeRefusalV1.NOT_AVAILABLE) }) { _, _ ->
+        exchangeRefused(LocalExchangeRefusalV1.NOT_AVAILABLE)
+    }
 
 private suspend fun prepareExchange(request: LocalExchangeRequestV1, view: CommandReadView, context: CommandContext): PreparedMutation {
     val returnKey = LocalSalesStoreProfile.key(LocalSalesStoreProfile.RETURN_KIND, request.returnId)
@@ -211,8 +224,15 @@ private suspend fun prepareExchange(request: LocalExchangeRequestV1, view: Comma
     // The return's whole predecessor chain is proven before the collection's read capture starts.
     val returned = try { readAcceptedReturn(view, request.saleId, request.claimId, request.returnId) }
         catch (_: LocalSalesSourceUnavailable) { return exchangeUnavailable(context, request) }
-    if (!normalizedCollection(LocalSalesStorage.required(view, collectionKey), view.scope).stockRequirements.normalized)
-        return exchangeUnavailable(context, request)
+        catch (_: LocalStockHydrationCapacityUnavailable) { return exchangeUnavailable(context, request) }
+        catch (rejected: LocalStockRejected) {
+            if (rejected.failure.isStorageCorruption()) throw rejected
+            return exchangeUnavailable(context, request)
+        }
+        catch (_: InventoryRejection) { return exchangeUnavailable(context, request) }
+    val normalized = try { normalizedCollection(LocalSalesStorage.required(view, collectionKey), view.scope).stockRequirements.normalized }
+        catch (_: LocalSalesSourceUnavailable) { return exchangeUnavailable(context, request) }
+    if (!normalized) return exchangeUnavailable(context, request)
     val ids = request.slices.map { it.attemptId }
     var duplicate = view.claim(LocalExchangeCodec.claim(request.exchangeId)) != null ||
         view.aggregate(LocalExchangeCodec.key(request.exchangeId)) != null
@@ -240,7 +260,19 @@ private suspend fun prepareExchange(request: LocalExchangeRequestV1, view: Comma
         sources.collection(collection, order, session)
         sources.finish(stock = false)
         readEvidence = capture.finish()
-    } catch (unavailable: LocalSalesSourceUnavailable) {
+    } catch (_: LocalSalesSourceUnavailable) {
+        capture.discard(); return exchangeUnavailable(context, request)
+    } catch (_: LocalStockHydrationCapacityUnavailable) {
+        capture.discard(); return exchangeUnavailable(context, request)
+    } catch (_: StockReadEvidenceCapacityExceeded) {
+        capture.discard(); return exchangeUnavailable(context, request)
+    } catch (_: LocalSalesWireCapacityExceeded) {
+        capture.discard(); return exchangeUnavailable(context, request)
+    } catch (rejected: LocalStockRejected) {
+        capture.discard()
+        if (rejected.failure.isStorageCorruption()) throw rejected
+        return exchangeUnavailable(context, request)
+    } catch (_: InventoryRejection) {
         capture.discard(); return exchangeUnavailable(context, request)
     } catch (failure: Throwable) { capture.discard(); throw failure }
 
@@ -257,7 +289,9 @@ private suspend fun prepareExchange(request: LocalExchangeRequestV1, view: Comma
         returned.original.caseRecoveryResources
     return LocalSalesPrepared(context, SecurityAction.REFUND_RECORD, accepted.id, request.expectedReturnRevision,
         collection.collectorId, "exchange.offset.apply", amount, resources,
-        setOf(RecoveryResourceKind.CASH_CUSTODY, RecoveryResourceKind.ORDER_CUSTODY, RecoveryResourceKind.REFUND_ENTITLEMENT)) { command, now ->
+        setOf(RecoveryResourceKind.CASH_CUSTODY, RecoveryResourceKind.ORDER_CUSTODY, RecoveryResourceKind.REFUND_ENTITLEMENT),
+        mapRule = { exchangeRefused(exchangeRuleRefusal(it)) },
+        mapUnavailable = { exchangeRefused(LocalExchangeRefusalV1.NOT_AVAILABLE) }) { command, now ->
         if (duplicate) exchangeRefused(LocalExchangeRefusalV1.DUPLICATE) else applyExchange(command, now, context, request,
             returned, cut, oldLink, readEvidence, ids, amount)
     }

@@ -4,6 +4,7 @@ import com.ukkera.pos.catalog.store.BranchActivityBodyV1
 import com.ukkera.pos.catalog.store.BranchActivitySourceUnavailable
 import com.ukkera.pos.catalog.store.ConfigurationBody
 import com.ukkera.pos.catalog.store.LocalBranchActivityProfileV1
+import com.ukkera.pos.catalog.store.LocalConfigurationBatchCodec
 import com.ukkera.pos.catalog.store.LocalConfigurationProfile
 import com.ukkera.pos.catalog.store.LocalConfigurationCodec
 import com.ukkera.pos.catalog.store.authenticBranchActivity
@@ -123,13 +124,23 @@ internal suspend fun catalogEffect(view: CommandReadView, scope: BranchScope, sk
 internal fun catalogEffectFromCommand(evidence: RetainedCommandEvidence, scope: BranchScope,
     skuId: DomainId): CatalogEffectV1? {
     if (!evidence.committed || evidence.nativeOriginalProvenance != null || evidence.scope != scope ||
-        evidence.command != LocalConfigurationProfile.COMMAND) return null
-    val result = try { LocalConfigurationCodec.decodeResult(evidence.result) } catch (cancelled: CancellationException) {
-        throw cancelled
-    } catch (_: Exception) {
-        return null
+        (evidence.command != LocalConfigurationProfile.COMMAND &&
+            evidence.command != LocalConfigurationProfile.BATCH_COMMAND)) return null
+    if (evidence.command == LocalConfigurationProfile.COMMAND) {
+        val result = try { LocalConfigurationCodec.decodeResult(evidence.result) } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            return null
+        }
+        if (result.code != "configuration.applied" || result.id != skuId) return null
+    } else {
+        val result = try { LocalConfigurationBatchCodec.decodeResult(evidence.result) } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            return null
+        }
+        if (result.code != "configuration.batch.applied" || result.installedCount <= 0) return null
     }
-    if (result.code != "configuration.applied" || result.id != skuId) return null
     val key = AggregateKey(LocalConfigurationProfile.SKU, skuId)
     val write = evidence.aggregateWrites.singleOrNull { it.key == key } ?: return null
     val record = try {
@@ -703,8 +714,32 @@ private class CompleteOpeningPrepared(
             ?: float.firstOrNull()?.amount?.currency
             ?: branchCurrency
             ?: Currency.EGP
-        val stockTotal = stock.fold(Money(sharedCurrency, 0)) { total, row -> total + row.value }
-        val floatTotal = float.fold(Money(sharedCurrency, 0)) { total, row -> total + row.amount }
+        val stockTotal = try {
+            stock.fold(Money(sharedCurrency, 0)) { total, row -> total + row.value }
+        } catch (_: IllegalArgumentException) {
+            return ProposedOutcome.Reject(
+                "setup.opening.currency_mismatch",
+                StoredBytes("""{"code":"setup.opening.currency_mismatch"}""".encodeToByteArray()),
+            )
+        } catch (_: ArithmeticException) {
+            return ProposedOutcome.Reject(
+                "setup.opening.totals_overflow",
+                StoredBytes("""{"code":"setup.opening.totals_overflow"}""".encodeToByteArray()),
+            )
+        }
+        val floatTotal = try {
+            float.fold(Money(sharedCurrency, 0)) { total, row -> total + row.amount }
+        } catch (_: IllegalArgumentException) {
+            return ProposedOutcome.Reject(
+                "setup.opening.currency_mismatch",
+                StoredBytes("""{"code":"setup.opening.currency_mismatch"}""".encodeToByteArray()),
+            )
+        } catch (_: ArithmeticException) {
+            return ProposedOutcome.Reject(
+                "setup.opening.totals_overflow",
+                StoredBytes("""{"code":"setup.opening.totals_overflow"}""".encodeToByteArray()),
+            )
+        }
         val stockDigest = LocalSetupCheckpointCodecV1.stockManifestDigest(stock)
         val floatDigest = LocalSetupCheckpointCodecV1.floatManifestDigest(float)
         val record = LocalSetupOpeningCheckpointV1(
@@ -1339,12 +1374,18 @@ public class LocalProductionSetupGoLivePrerequisites(
         } catch (_: IllegalArgumentException) {
             return unavailable(LocalSetupPrerequisiteCodeV1.OPENING_SETTLEMENT,
                 "unavailable:setup.opening.totals.currency-mismatch")
+        } catch (_: ArithmeticException) {
+            return unavailable(LocalSetupPrerequisiteCodeV1.OPENING_SETTLEMENT,
+                "unavailable:setup.opening.totals.overflow")
         }
         val expectedFloatTotal = try {
             actualFloat.fold(Money(sharedCurrency, 0)) { total, row -> total + row.second.amount }
         } catch (_: IllegalArgumentException) {
             return unavailable(LocalSetupPrerequisiteCodeV1.OPENING_SETTLEMENT,
                 "unavailable:setup.opening.totals.currency-mismatch")
+        } catch (_: ArithmeticException) {
+            return unavailable(LocalSetupPrerequisiteCodeV1.OPENING_SETTLEMENT,
+                "unavailable:setup.opening.totals.overflow")
         }
         if (record.stockValueTotal != expectedStockTotal || record.floatTotal != expectedFloatTotal)
             return unavailable(LocalSetupPrerequisiteCodeV1.OPENING_SETTLEMENT,

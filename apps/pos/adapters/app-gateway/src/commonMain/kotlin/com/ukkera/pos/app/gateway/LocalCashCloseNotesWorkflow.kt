@@ -76,7 +76,7 @@ internal fun cashCloseNoteSummary(request: MutationRequest): List<LocalRecordVal
         recordValue(fieldLabel(LocalField.EXPECTED_REVISION), literal(note.expectedSessionRevision.value.toString())),
         recordValue(previousNoteLabel(), note.expectedLatestNoteId?.let { literal(it.value) } ?: text("No previous explanation at this read", "لا يوجد تفسير سابق عند هذه القراءة")),
         recordValue(fieldLabel(LocalField.EVIDENCE_ID), literal(note.evidence.evidenceId.value)),
-        recordValue(fieldLabel(LocalField.OCCURRED_AT), literal(note.evidence.occurredAt.canonicalString())),
+        recordValue(fieldLabel(LocalField.OCCURRED_AT), formatInstantText(note.evidence.occurredAt)),
         recordValue(fieldLabel(LocalField.REASON), literal(note.reason)),
         recordValue(text("Effect", "الأثر"), text("Append-only explanation; no count, tender or balance changes and no physical money movement.",
             "تفسير يُضاف فقط؛ دون تغيير العد أو وسيلة الدفع أو الأرصدة ودون حركة أموال فعلية.")),
@@ -126,8 +126,8 @@ private fun cashCloseNoteRecord(note: LocalCashCloseNoteViewV1): LocalRecord = L
         add(recordValue(text("Explanation sequence (zero-based)", "تسلسل التفسير (يبدأ من الصفر)"), literal(note.position.value.toString())))
         add(recordValue(fieldLabel(LocalField.EVIDENCE_ID), literal(note.id.value)))
         add(recordValue(text("Author", "صاحب التفسير"), literal(note.evidence.actorId.value)))
-        add(recordValue(fieldLabel(LocalField.OCCURRED_AT), literal(note.evidence.occurredAt.canonicalString())))
-        add(recordValue(text("Master recorded at", "وقت التسجيل بالجهاز الرئيسي"), literal(note.recordedAt.canonicalString())))
+        add(recordValue(fieldLabel(LocalField.OCCURRED_AT), formatInstantText(note.evidence.occurredAt)))
+        add(recordValue(text("Master recorded at", "وقت التسجيل بالجهاز الرئيسي"), formatInstantText(note.recordedAt)))
         add(recordValue(text("Original explanation operation", "عملية التفسير الأصلية"), literal(note.operationId.value)))
         note.previousNoteId?.let { add(recordValue(previousNoteLabel(), literal(it.value))) }
         add(recordValue(fieldLabel(LocalField.REASON), literal(note.reason)))

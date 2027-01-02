@@ -21,7 +21,7 @@ internal fun requireOriginalCompanyPolicyV1(policy: PurchasingPolicyPublicationV
 internal fun requireOriginalCompanyPolicyV2(policy: PurchasingPolicyPublicationV1, delegation: PurchasingAuthorityDelegationV1,
     state: LocalProvisionerRegistryStateV2, original: LocalCompanyAuthorityBootstrapV2, rootFingerprint: String,
     policyPoint: ByteArray) {
-    val branch = requireNotNull(state.allocations.singleOrNull()).body.coordinates.scope
+    val branch = requireNotNull(state.allocations.singleOrNull { it.body.serial == 1L }).body.coordinates.scope
     val rootKey = original.original.key(SelfOwnedNativeKeyRoleV1.ROOT).keyId
     val headKey = original.key(LocalCompanyHeadKeyRoleV1.POLICY)
     requireOriginalCompanyPolicy(policy, delegation, branch, rootKey, original.headAuthorityId, original.headName, headKey.keyId,

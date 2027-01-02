@@ -7,17 +7,25 @@ import com.ukkera.pos.types.*
 import java.io.Closeable
 import java.util.IdentityHashMap
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /** One OS-authenticated console connection, owning only its actual service-side employee session. */
-internal class DesktopMasterEmployeeService(private val gateway: BranchUiGateway?) : Closeable {
+internal class DesktopMasterEmployeeService(
+    private val gateway: BranchUiGateway?,
+    private val scope: CoroutineScope? = null,
+    private val onBranchChange: ((String, Long) -> Unit)? = null,
+) : Closeable {
     private var employee: BranchUiSession? = null
     private var originalAttachment: LocalSessionAttachmentKey? = null
     private var correlation: DomainId? = null
+    private var changeWatchJob: Job? = null
     private val reviews = LinkedHashMap<DomainId, Any>()
     private val reviewIds = IdentityHashMap<Any, DomainId>()
     private var retailPhysicalSessionLifetime = LocalRetailPhysicalLifetime()
@@ -68,7 +76,21 @@ internal class DesktopMasterEmployeeService(private val gateway: BranchUiGateway
                             val s = result.session
                             if (!s.isCurrent()) { s.close(); listOf(SignInFailure.UNAVAILABLE) }
                             else {
-                                employee = s; originalAttachment = s.attachmentKey; correlation = DomainId.random()
+                                val nextCorrelation = DomainId.random()
+                                employee = s; originalAttachment = s.attachmentKey; correlation = nextCorrelation
+                                changeWatchJob?.cancel()
+                                changeWatchJob = null
+                                val watchScope = scope
+                                val notifyChange = onBranchChange
+                                val seqFlow = s.branchChangeSequence
+                                if (watchScope != null && notifyChange != null && seqFlow != null) {
+                                    val sessionId = nextCorrelation.value
+                                    changeWatchJob = watchScope.launch {
+                                        seqFlow.collect { seq ->
+                                            notifyChange(sessionId, seq)
+                                        }
+                                    }
+                                }
                                 listOf(project(s.display), s.attachmentKey, s.administration.configured,
                                     s.companyCatalog.configured, s.companyCatalog.foodConfiguration.configured,
                                     s.companyCatalog.returnRights.configured, s.companyCatalog.pricePolicies.configured,
@@ -470,8 +492,17 @@ internal class DesktopMasterEmployeeService(private val gateway: BranchUiGateway
         }
     }
 
+    /** Returns the currently signed-in session correlation and Master commit sequence, if any. */
+    internal suspend fun currentBranchChangeSnapshot(): Pair<String, Long>? = requests.withLock {
+        val corr = correlation?.value ?: return@withLock null
+        val seq = employee?.branchChangeSequence?.value ?: return@withLock null
+        corr to seq
+    }
+
     /** Synchronous denial only: closing a console never retires the cohost or Master service. */
     override fun close() {
+        changeWatchJob?.cancel()
+        changeWatchJob = null
         val s = employee
         val selected = correlation
         employee = null; originalAttachment = null; correlation = null

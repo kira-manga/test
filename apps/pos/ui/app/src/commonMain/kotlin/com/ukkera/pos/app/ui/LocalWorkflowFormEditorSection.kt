@@ -229,17 +229,21 @@ private fun RenderFormFieldControl(
     useQuantityStepper: Boolean,
     language: AppLanguage,
 ) {
+    val parsedInt = input.text.trim().toIntOrNull()
     val useStepper = useQuantityStepper &&
         !field.readOnly &&
         field.kind == LocalInputKind.INTEGER &&
-        field.field in STEPPER_QUANTITY_FIELDS
+        field.field in STEPPER_QUANTITY_FIELDS &&
+        parsedInt != null &&
+        !isError
     if (useStepper) {
-        val currentInt = input.text.trim().toIntOrNull()?.coerceAtLeast(0) ?: 1
+        val minVal = if (field.field == LocalField.FOOD_SERVING_COUNT) 1 else 0
+        val currentInt = parsedInt.coerceAtLeast(minVal)
         PosQuantityStepper(
             value = currentInt,
             onValueChange = { next -> change(LocalDraftValue(next.toString())) },
             label = language.text(field.label) + if (field.required) " *" else "",
-            min = if (field.field == LocalField.FOOD_SERVING_COUNT) 1 else 0,
+            min = minVal,
             max = if (field.field == LocalField.FOOD_SERVING_COUNT) 8 else 99_999,
             enabled = enabled,
         )
@@ -265,6 +269,7 @@ internal fun LazyListScope.workflowFormEditorItems(
     localBusy: Boolean,
     onRequestDiscardForm: () -> Unit,
     remoteMasterClient: Boolean = false,
+    gridColumns: Int = 1,
 ) {
     val foodForm = form.descriptor.action.workflow == LocalWorkflow.FOOD
     val routineAutoComplete = form.supportsRoutineAutoComplete()
@@ -365,8 +370,7 @@ internal fun LazyListScope.workflowFormEditorItems(
                     val zeroCount = language.digits(progress.zeroAllocations.toString())
                     val positiveCount = language.digits(progress.positiveSlices.toString())
                     StatusPill(
-                        text = posResolvedText(
-                            language,
+                        text = posText(
                             Res.string.pos_w17_opening_progress_en,
                             Res.string.pos_w17_opening_progress_ar,
                             reviewedCount,
@@ -380,15 +384,14 @@ internal fun LazyListScope.workflowFormEditorItems(
                     )
                     if (progress.positiveSlices > LocalOpeningAllocationPage.MAX_POSITIVE_LINES) {
                         Notice(
-                            posResolvedText(language, Res.string.pos_w17_opening_limit_notice_en, Res.string.pos_w17_opening_limit_notice_ar),
+                            posText(Res.string.pos_w17_opening_limit_notice_en, Res.string.pos_w17_opening_limit_notice_ar),
                             caution = true,
                             code = "POS-OPS-029",
                             screen = "workflow.form.editor.section",
                         )
                     } else if (progress.unfinishedAllocations > 0) {
                         Text(
-                            posResolvedText(
-                                language,
+                            posText(
                                 Res.string.pos_w17_opening_remaining_en,
                                 Res.string.pos_w17_opening_remaining_ar,
                                 language.digits(progress.unfinishedAllocations.toString()),
@@ -398,7 +401,7 @@ internal fun LazyListScope.workflowFormEditorItems(
                         )
                     } else if (progress.positiveSlices == 0) {
                         Notice(
-                            posResolvedText(language, Res.string.pos_w17_opening_all_zero_en, Res.string.pos_w17_opening_all_zero_ar),
+                            posText(Res.string.pos_w17_opening_all_zero_en, Res.string.pos_w17_opening_all_zero_ar),
                             info = true,
                         )
                     }
@@ -406,7 +409,7 @@ internal fun LazyListScope.workflowFormEditorItems(
                 openingCounts?.sourceProblem?.let { problem ->
                     Notice(localReadProblem(problem, remoteMasterClient), caution = true, code = "POS-OPS-027", screen = "workflow.form.editor.section")
                     Text(
-                        posResolvedText(language, Res.string.pos_w17_opening_kept_hint_en, Res.string.pos_w17_opening_kept_hint_ar),
+                        posText(Res.string.pos_w17_opening_kept_hint_en, Res.string.pos_w17_opening_kept_hint_ar),
                         style = MaterialTheme.typography.bodySmall,
                         color = tokens.text.secondary,
                     )
@@ -429,61 +432,59 @@ internal fun LazyListScope.workflowFormEditorItems(
         }
         val sliceAllocationIds = form.lines.mapNotNull { it.values[LocalField.ALLOCATION_ID]?.text }.toSet()
         if (openingSource.rows.isNotEmpty()) {
-            item(key = "opening-allocations-grid") {
-                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                    val columns = if (maxWidth >= 720.dp) 2 else 1
-                    val rowChunks = remember(openingSource.rows, columns) { openingSource.rows.chunked(columns) }
-                    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        rowChunks.forEach { chunk ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            val columns = if (gridColumns >= 2 && openingSource.rows.size > 1) 2 else 1
+            val rowChunks = openingSource.rows.chunked(columns)
+            itemsIndexed(
+                items = rowChunks,
+                key = { rowIdx, chunk -> "opening-alloc-row-$rowIdx-${chunk.joinToString("_") { it.allocationId.value }}" },
+                contentType = { _, _ -> "opening-allocation-row-$columns" },
+            ) { _, chunk ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    chunk.forEach { row ->
+                        key("opening-allocation-${row.allocationId.value}") {
+                            val hasSlices = row.allocationId.value in sliceAllocationIds
+                            val zero = openingCounts?.zeroAllocations?.contains(row.allocationId) == true
+                            val editable = !localBusy && !state.formFrozen && openingCounts?.sourceProblem == null
+                            PosCard(
+                                modifier = Modifier.weight(1f),
+                                padding = PaddingValues(16.dp),
                             ) {
-                                chunk.forEach { row ->
-                                    key("opening-allocation-${row.allocationId.value}") {
-                                        val hasSlices = row.allocationId.value in sliceAllocationIds
-                                        val zero = openingCounts?.zeroAllocations?.contains(row.allocationId) == true
-                                        val editable = !localBusy && !state.formFrozen && openingCounts?.sourceProblem == null
-                                        PosCard(
-                                            modifier = Modifier.weight(1f),
-                                            padding = PaddingValues(16.dp),
-                                        ) {
-                                            StatusPill(
-                                                text = when {
-                                                    zero -> posText(Res.string.pos_w17_opening_status_zero_en, Res.string.pos_w17_opening_status_zero_ar)
-                                                    hasSlices -> posText(Res.string.pos_w17_opening_status_started_en, Res.string.pos_w17_opening_status_started_ar)
-                                                    else -> posText(Res.string.pos_w17_opening_status_pending_en, Res.string.pos_w17_opening_status_pending_ar)
-                                                },
-                                                info = hasSlices && !zero,
-                                                caution = !hasSlices && !zero,
-                                            )
-                                            RecordContents(row.record, collapseTechnicalIds = true)
-                                            HorizontalDivider(color = LocalUkkeraTokens.current.border.subtle)
-                                            PosSecondaryButton(
-                                                text = posText(Res.string.pos_w17_opening_enter_count_en, Res.string.pos_w17_opening_enter_count_ar),
-                                                onClick = { controller.countOpeningAllocation(row.allocationId, token) },
-                                                enabled = editable && !hasSlices && group != null && form.lines.size < group.maximumLines,
-                                                glyph = Glyph.EDIT,
-                                            )
-                                            ConfirmRow(
-                                                posText(Res.string.pos_w17_opening_zero_confirm_en, Res.string.pos_w17_opening_zero_confirm_ar),
-                                                zero,
-                                                editable && !hasSlices,
-                                            ) { controller.confirmOpeningZero(row.allocationId, it, token) }
-                                            if (hasSlices) {
-                                                Text(
-                                                    posText(Res.string.pos_w17_opening_remove_entries_hint_en, Res.string.pos_w17_opening_remove_entries_hint_ar),
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    color = Muted,
-                                                )
-                                            }
-                                        }
-                                    }
+                                StatusPill(
+                                    text = when {
+                                        zero -> posText(Res.string.pos_w17_opening_status_zero_en, Res.string.pos_w17_opening_status_zero_ar)
+                                        hasSlices -> posText(Res.string.pos_w17_opening_status_started_en, Res.string.pos_w17_opening_status_started_ar)
+                                        else -> posText(Res.string.pos_w17_opening_status_pending_en, Res.string.pos_w17_opening_status_pending_ar)
+                                    },
+                                    info = hasSlices && !zero,
+                                    caution = !hasSlices && !zero,
+                                )
+                                RecordContents(row.record, collapseTechnicalIds = true)
+                                HorizontalDivider(color = LocalUkkeraTokens.current.border.subtle)
+                                PosSecondaryButton(
+                                    text = posText(Res.string.pos_w17_opening_enter_count_en, Res.string.pos_w17_opening_enter_count_ar),
+                                    onClick = { controller.countOpeningAllocation(row.allocationId, token) },
+                                    enabled = editable && !hasSlices && group != null && form.lines.size < group.maximumLines,
+                                    glyph = Glyph.EDIT,
+                                )
+                                ConfirmRow(
+                                    posText(Res.string.pos_w17_opening_zero_confirm_en, Res.string.pos_w17_opening_zero_confirm_ar),
+                                    zero,
+                                    editable && !hasSlices,
+                                ) { controller.confirmOpeningZero(row.allocationId, it, token) }
+                                if (hasSlices) {
+                                    Text(
+                                        posText(Res.string.pos_w17_opening_remove_entries_hint_en, Res.string.pos_w17_opening_remove_entries_hint_ar),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = Muted,
+                                    )
                                 }
-                                repeat(columns - chunk.size) { Spacer(Modifier.weight(1f)) }
                             }
                         }
                     }
+                    repeat(columns - chunk.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
         }

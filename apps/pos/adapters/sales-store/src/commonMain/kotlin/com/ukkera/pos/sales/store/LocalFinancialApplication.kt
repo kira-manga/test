@@ -9,7 +9,9 @@ import com.ukkera.pos.database.ProposedOutcome
 import com.ukkera.pos.database.StockReadCapture
 import com.ukkera.pos.database.StockReadEvidenceCapacityExceeded
 import com.ukkera.pos.database.requireStockRelational
+import com.ukkera.pos.inventory.InventoryRejection
 import com.ukkera.pos.inventory.store.LocalStockFailure
+import com.ukkera.pos.inventory.store.LocalStockHydrationCapacityUnavailable
 import com.ukkera.pos.inventory.store.LocalStockRejected
 import com.ukkera.pos.recovery.RecoveryResourceKey
 import com.ukkera.pos.recovery.RecoveryResourceKind
@@ -134,10 +136,27 @@ internal suspend fun prepareRetailApplication(kind: SalesRecordingKind, operatio
     } catch (_: NormalizedPaymentOriginCapacity) {
         capture?.discard()
         pendingRetailPreparation(context, fact, LocalJournalPendingReasonV3.STORAGE_CAPACITY_REQUIRED)
-    } catch (rejected: LocalStockRejected) {
-        if (rejected.failure != LocalStockFailure.BOUND_EXCEEDED) throw rejected
+    } catch (_: LocalStockHydrationCapacityUnavailable) {
         capture?.discard()
         pendingRetailPreparation(context, fact, LocalJournalPendingReasonV3.STORAGE_CAPACITY_REQUIRED)
+    } catch (_: LocalSalesWireCapacityExceeded) {
+        capture?.discard()
+        pendingRetailPreparation(context, fact, LocalJournalPendingReasonV3.STORAGE_CAPACITY_REQUIRED)
+    } catch (_: LocalSalesCapacityExceeded) {
+        capture?.discard()
+        pendingRetailPreparation(context, fact, LocalJournalPendingReasonV3.STORAGE_CAPACITY_REQUIRED)
+    } catch (rejected: LocalStockRejected) {
+        capture?.discard()
+        if (rejected.failure.isStorageCorruption()) throw rejected
+        pendingRetailPreparation(context, fact,
+            if (rejected.failure == LocalStockFailure.BOUND_EXCEEDED) LocalJournalPendingReasonV3.STORAGE_CAPACITY_REQUIRED
+            else LocalJournalPendingReasonV3.FINANCIAL_STATE_REQUIRES_RECONCILIATION)
+    } catch (_: InventoryRejection) {
+        capture?.discard()
+        pendingRetailPreparation(context, fact, LocalJournalPendingReasonV3.FINANCIAL_STATE_REQUIRES_RECONCILIATION)
+    } catch (other: Throwable) {
+        capture?.discard()
+        throw other
     }
 }
 
@@ -368,6 +387,17 @@ private inline fun retailFinancialProposal(context: CommandContext, fact: LocalR
     retailFinancialPending(context, fact, now, LocalJournalPendingReasonV3.STORAGE_CAPACITY_REQUIRED, preserveRetainedPending)
 } catch (_: LocalSalesWireCapacityExceeded) {
     retailFinancialPending(context, fact, now, LocalJournalPendingReasonV3.STORAGE_CAPACITY_REQUIRED, preserveRetainedPending)
+} catch (_: LocalStockHydrationCapacityUnavailable) {
+    retailFinancialPending(context, fact, now, LocalJournalPendingReasonV3.STORAGE_CAPACITY_REQUIRED, preserveRetainedPending)
+} catch (_: LocalSalesSourceUnavailable) {
+    retailFinancialPending(context, fact, now, LocalJournalPendingReasonV3.FINANCIAL_SOURCE_MISSING, preserveRetainedPending)
+} catch (rejected: LocalStockRejected) {
+    if (rejected.failure.isStorageCorruption()) throw rejected
+    retailFinancialPending(context, fact, now,
+        if (rejected.failure == LocalStockFailure.BOUND_EXCEEDED) LocalJournalPendingReasonV3.STORAGE_CAPACITY_REQUIRED
+        else LocalJournalPendingReasonV3.FINANCIAL_STATE_REQUIRES_RECONCILIATION, preserveRetainedPending)
+} catch (_: InventoryRejection) {
+    retailFinancialPending(context, fact, now, LocalJournalPendingReasonV3.FINANCIAL_STATE_REQUIRES_RECONCILIATION, preserveRetainedPending)
 } catch (rejected: SalesSnapshotRejectedException) {
     if (rejected.failure == SalesSnapshotFailure.TOO_LARGE)
         retailFinancialPending(context, fact, now, LocalJournalPendingReasonV3.STORAGE_CAPACITY_REQUIRED, preserveRetainedPending)

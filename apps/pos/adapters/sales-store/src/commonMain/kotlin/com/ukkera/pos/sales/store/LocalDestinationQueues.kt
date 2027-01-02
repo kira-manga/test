@@ -288,84 +288,95 @@ internal fun proposeDestinationQueue(
             localSalesEncode(value, DestinationCursorRecordV1.serializer(), 32_768),
         )
 
-    return when (request) {
-        is LocalDestinationQueueRequestV1.Enqueue -> when {
-            existingJob != null -> refuse(LocalDestinationQueueRefusalV1.JOB_ID_EXISTS)
-            existingIdemOwner != null -> refuse(LocalDestinationQueueRefusalV1.DUPLICATE_IDEMPOTENCY_KEY)
-            (cursor?.value?.entries?.count { it.state != LocalDestinationJobStateV1.ACKED } ?: 0) >= request.maxPendingDepth ->
-                refuse(LocalDestinationQueueRefusalV1.QUEUE_BACKPRESSURE_LIMIT)
-            else -> {
-                val seq = (cursor?.value?.lastEnqueuedSequence ?: 0L) + 1L
-                val created = LocalDestinationJobViewV1(
-                    jobId = request.jobId,
-                    revision = Revision(0),
-                    destination = request.destination,
-                    sequenceNumber = seq,
-                    sourceDocumentId = request.sourceDocumentId,
-                    idempotencyKey = request.idempotencyKey,
-                    payloadDigest = request.payloadDigest,
-                    financialWork = request.financialWork,
-                    state = LocalDestinationJobStateV1.QUEUED,
-                    attemptCount = 0,
-                    enqueuedAt = recordedAt,
-                    lastUpdatedAt = recordedAt,
-                )
-                val nextEntries = (cursor?.value?.entries ?: emptyList()) +
-                    DestinationCursorEntryV1(seq, request.jobId, LocalDestinationJobStateV1.QUEUED)
-                val nextCursor = DestinationCursorRecordV1(
-                    scope = LocalSalesScope.from(scope),
-                    destination = request.destination,
-                    revision = cursor?.value?.revision?.next() ?: Revision(0),
-                    lastEnqueuedSequence = seq,
-                    contiguousAckedSequence = cursor?.value?.contiguousAckedSequence ?: 0L,
-                    entries = nextEntries,
-                )
-                ProposedOutcome.Apply(
-                    LocalDestinationQueueCodec.result(LocalDestinationQueueResultV1.Recorded(created, nextCursor.toView())),
-                    listOf(jobWrite(created, null), cursorWrite(nextCursor, cursor?.stored)),
-                    listOf(
-                        ClaimChange.Acquire(LocalDestinationQueueCodec.jobClaim(created.jobId), created.jobId),
-                        ClaimChange.Acquire(LocalDestinationQueueCodec.idempotencyClaim(request.destination, request.idempotencyKey), created.jobId),
-                    ),
-                )
-            }
-        }
-        is LocalDestinationQueueRequestV1.RecordDelivery -> when {
-            existingJob == null || cursor == null -> refuse(LocalDestinationQueueRefusalV1.NOT_FOUND)
-            existingJob.value.revision != request.expectedRevision -> refuse(LocalDestinationQueueRefusalV1.STALE_REVISION)
-            existingJob.value.state == LocalDestinationJobStateV1.ACKED -> refuse(LocalDestinationQueueRefusalV1.ALREADY_ACKED)
-            else -> {
-                val updated = existingJob.value.copy(
-                    revision = existingJob.value.revision.next(),
-                    state = request.outcome,
-                    attemptCount = existingJob.value.attemptCount + 1,
-                    lastDiagnosticCode = request.diagnosticCode,
-                    lastUpdatedAt = recordedAt,
-                )
-                val updatedEntries = cursor.value.entries.map { entry ->
-                    if (entry.jobId == updated.jobId) entry.copy(state = request.outcome) else entry
-                }.sortedBy { it.sequenceNumber }
-                var contiguous = cursor.value.contiguousAckedSequence
-                for (entry in updatedEntries) {
-                    if (entry.sequenceNumber == contiguous + 1L && entry.state == LocalDestinationJobStateV1.ACKED) {
-                        contiguous = entry.sequenceNumber
-                    } else if (entry.sequenceNumber > contiguous) {
-                        break
+    return try {
+        when (request) {
+            is LocalDestinationQueueRequestV1.Enqueue -> when {
+                existingJob != null -> refuse(LocalDestinationQueueRefusalV1.JOB_ID_EXISTS)
+                existingIdemOwner != null -> refuse(LocalDestinationQueueRefusalV1.DUPLICATE_IDEMPOTENCY_KEY)
+                (cursor?.value?.entries?.count { it.state != LocalDestinationJobStateV1.ACKED } ?: 0) >= request.maxPendingDepth ->
+                    refuse(LocalDestinationQueueRefusalV1.QUEUE_BACKPRESSURE_LIMIT)
+                else -> {
+                    val seq = (cursor?.value?.lastEnqueuedSequence ?: 0L) + 1L
+                    val created = LocalDestinationJobViewV1(
+                        jobId = request.jobId,
+                        revision = Revision(0),
+                        destination = request.destination,
+                        sequenceNumber = seq,
+                        sourceDocumentId = request.sourceDocumentId,
+                        idempotencyKey = request.idempotencyKey,
+                        payloadDigest = request.payloadDigest,
+                        financialWork = request.financialWork,
+                        state = LocalDestinationJobStateV1.QUEUED,
+                        attemptCount = 0,
+                        enqueuedAt = recordedAt,
+                        lastUpdatedAt = recordedAt,
+                    )
+                    val nextEntries = (cursor?.value?.entries ?: emptyList()) +
+                        DestinationCursorEntryV1(seq, request.jobId, LocalDestinationJobStateV1.QUEUED)
+                    val nextCursor = DestinationCursorRecordV1(
+                        scope = LocalSalesScope.from(scope),
+                        destination = request.destination,
+                        revision = cursor?.value?.revision?.next() ?: Revision(0),
+                        lastEnqueuedSequence = seq,
+                        contiguousAckedSequence = cursor?.value?.contiguousAckedSequence ?: 0L,
+                        entries = nextEntries,
+                    )
+                    val cursorChange = try {
+                        cursorWrite(nextCursor, cursor?.stored)
+                    } catch (_: LocalSalesWireCapacityExceeded) {
+                        return refuse(LocalDestinationQueueRefusalV1.QUEUE_BACKPRESSURE_LIMIT)
                     }
+                    ProposedOutcome.Apply(
+                        LocalDestinationQueueCodec.result(LocalDestinationQueueResultV1.Recorded(created, nextCursor.toView())),
+                        listOf(jobWrite(created, null), cursorChange),
+                        listOf(
+                            ClaimChange.Acquire(LocalDestinationQueueCodec.jobClaim(created.jobId), created.jobId),
+                            ClaimChange.Acquire(LocalDestinationQueueCodec.idempotencyClaim(request.destination, request.idempotencyKey), created.jobId),
+                        ),
+                    )
                 }
-                val retainedEntries = updatedEntries.filter { it.sequenceNumber > contiguous }
-                val nextCursor = cursor.value.copy(
-                    revision = cursor.value.revision.next(),
-                    contiguousAckedSequence = contiguous,
-                    entries = retainedEntries,
-                )
-                ProposedOutcome.Apply(
-                    LocalDestinationQueueCodec.result(LocalDestinationQueueResultV1.Recorded(updated, nextCursor.toView())),
-                    listOf(jobWrite(updated, existingJob.stored), cursorWrite(nextCursor, cursor.stored)),
-                    emptyList(),
-                )
+            }
+            is LocalDestinationQueueRequestV1.RecordDelivery -> when {
+                existingJob == null || cursor == null -> refuse(LocalDestinationQueueRefusalV1.NOT_FOUND)
+                existingJob.value.revision != request.expectedRevision -> refuse(LocalDestinationQueueRefusalV1.STALE_REVISION)
+                existingJob.value.state == LocalDestinationJobStateV1.ACKED -> refuse(LocalDestinationQueueRefusalV1.ALREADY_ACKED)
+                else -> {
+                    val updated = existingJob.value.copy(
+                        revision = existingJob.value.revision.next(),
+                        state = request.outcome,
+                        attemptCount = existingJob.value.attemptCount + 1,
+                        lastDiagnosticCode = request.diagnosticCode,
+                        lastUpdatedAt = recordedAt,
+                    )
+                    val updatedEntries = cursor.value.entries.map { entry ->
+                        if (entry.jobId == updated.jobId) entry.copy(state = request.outcome) else entry
+                    }.sortedBy { it.sequenceNumber }
+                    var contiguous = cursor.value.contiguousAckedSequence
+                    for (entry in updatedEntries) {
+                        if (entry.sequenceNumber == contiguous + 1L && entry.state == LocalDestinationJobStateV1.ACKED) {
+                            contiguous = entry.sequenceNumber
+                        } else if (entry.sequenceNumber > contiguous) {
+                            break
+                        }
+                    }
+                    val retainedEntries = updatedEntries.filter { it.sequenceNumber > contiguous }
+                    val nextCursor = cursor.value.copy(
+                        revision = cursor.value.revision.next(),
+                        contiguousAckedSequence = contiguous,
+                        entries = retainedEntries,
+                    )
+                    ProposedOutcome.Apply(
+                        LocalDestinationQueueCodec.result(LocalDestinationQueueResultV1.Recorded(updated, nextCursor.toView())),
+                        listOf(jobWrite(updated, existingJob.stored), cursorWrite(nextCursor, cursor.stored)),
+                        emptyList(),
+                    )
+                }
             }
         }
+    } catch (_: LocalSalesWireCapacityExceeded) {
+        refuse(LocalDestinationQueueRefusalV1.QUEUE_BACKPRESSURE_LIMIT)
+    } catch (_: LocalSalesCapacityExceeded) {
+        refuse(LocalDestinationQueueRefusalV1.QUEUE_BACKPRESSURE_LIMIT)
     }
 }
 
@@ -379,15 +390,30 @@ public class LocalDestinationQueueHandler : MasterCommandHandler {
         check(view.scope == context.scope && context.key == key &&
             semanticDigest(context.scope, context.originalActorId, key, normalized) == context.semanticDigest)
         val request = LocalDestinationQueueCodec.decode(normalized)
-        val existingJob = readDestinationJob(view, request.jobId)
-        val dest = when (request) {
-            is LocalDestinationQueueRequestV1.Enqueue -> request.destination
-            is LocalDestinationQueueRequestV1.RecordDelivery -> existingJob?.value?.destination
+        val req = destinationQueueAuthorizationRequirement(context.scope, request, context.operationId, context.semanticDigest)
+        val existingJob: LocalSalesRow<LocalDestinationJobViewV1>?
+        val dest: LocalOutboxDestinationV1?
+        val cursor: LocalSalesRow<DestinationCursorRecordV1>?
+        try {
+            existingJob = readDestinationJob(view, request.jobId)
+            dest = when (request) {
+                is LocalDestinationQueueRequestV1.Enqueue -> request.destination
+                is LocalDestinationQueueRequestV1.RecordDelivery -> existingJob?.value?.destination
+            }
+            cursor = dest?.let { readDestinationCursor(view, it) }
+        } catch (_: LocalSalesSourceUnavailable) {
+            val res = destinationQueueResources((request as? LocalDestinationQueueRequestV1.Enqueue)?.destination, request.jobId, context.originalActorId)
+            return object : PreparedMutation() {
+                override val requirement: AuthorizationRequirement = req
+                override val affectedResources: Set<RecoveryResourceKey> = res
+                override val allowsActionApproval: Boolean = false
+                override fun evaluate(authorization: AuthorizedAction, recordedAt: UtcInstant): ProposedOutcome =
+                    ProposedOutcome.Reject("sales.destination-queue.refused",
+                        LocalDestinationQueueCodec.result(LocalDestinationQueueResultV1.Refused(LocalDestinationQueueRefusalV1.NOT_FOUND)))
+            }
         }
-        val cursor = dest?.let { readDestinationCursor(view, it) }
         val idemOwner = if (request is LocalDestinationQueueRequestV1.Enqueue)
             view.claim(LocalDestinationQueueCodec.idempotencyClaim(request.destination, request.idempotencyKey)) else null
-        val req = destinationQueueAuthorizationRequirement(context.scope, request, context.operationId, context.semanticDigest)
         val res = destinationQueueResources(dest, request.jobId, context.originalActorId)
         return object : PreparedMutation() {
             override val requirement: AuthorizationRequirement = req

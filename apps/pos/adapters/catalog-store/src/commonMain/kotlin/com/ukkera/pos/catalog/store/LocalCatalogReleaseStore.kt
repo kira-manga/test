@@ -72,23 +72,43 @@ internal fun catalogReleaseClaims(scope: BranchScope, reference: LocalCatalogRel
 }.sortedWith(compareBy<ClaimChange> { it.key.namespace }.thenBy { it.key.key })
 internal fun catalogReleaseResult(code: String, reference: LocalCatalogReleaseReferenceV1, storageRevision: Revision?): StoredBytes =
     catalogReleaseEncode(LocalCatalogReleaseResultV1(code, reference.catalogId, reference.publicationId, storageRevision), LocalCatalogReleaseResultV1.serializer())
+internal fun boundedCatalogReleaseChange(scope: BranchScope, operationId: OperationId, actorId: DomainId,
+    digest: PayloadDigest, now: UtcInstant, policyRevision: Revision, kind: String, id: DomainId,
+    before: Revision?, body: CatalogReleaseBody): AggregateChange? {
+    val payload = boundedCatalogReleaseEncode(CatalogReleaseRecord(scope, kind, id,
+        before?.next() ?: Revision(1), CatalogReleaseProducer(operationId, actorId, LocalCatalogReleaseProfileV1.ACTIVATE.name, digest),
+        now, policyRevision, body), CatalogReleaseRecord.serializer()) ?: return null
+    return AggregateChange(catalogReleaseKey(kind, id), before, LocalCatalogReleaseProfileV1.schema(kind), payload)
+}
 internal fun catalogReleaseChange(scope: BranchScope, operationId: OperationId, actorId: DomainId,
     digest: PayloadDigest, now: UtcInstant, policyRevision: Revision, kind: String, id: DomainId,
-    before: Revision?, body: CatalogReleaseBody): AggregateChange = AggregateChange(catalogReleaseKey(kind, id), before,
-    LocalCatalogReleaseProfileV1.schema(kind), catalogReleaseEncode(CatalogReleaseRecord(scope, kind, id,
-        before?.next() ?: Revision(1), CatalogReleaseProducer(operationId, actorId, LocalCatalogReleaseProfileV1.ACTIVATE.name, digest),
-        now, policyRevision, body), CatalogReleaseRecord.serializer()))
-internal fun catalogReleaseApply(scope: BranchScope, operationId: OperationId, actorId: DomainId, digest: PayloadDigest,
-    now: UtcInstant, policyRevision: Revision, request: LocalActivateCatalogReleaseV1, before: Revision?): ProposedOutcome.Apply {
+    before: Revision?, body: CatalogReleaseBody): AggregateChange =
+    boundedCatalogReleaseChange(scope, operationId, actorId, digest, now, policyRevision, kind, id, before, body)
+        ?: throw IllegalArgumentException("Catalog release exceeds wire capacity")
+internal fun boundedCatalogReleaseApply(scope: BranchScope, operationId: OperationId, actorId: DomainId, digest: PayloadDigest,
+    now: UtcInstant, policyRevision: Revision, request: LocalActivateCatalogReleaseV1, before: Revision?): ProposedOutcome {
     val reference = localCatalogReleaseReference(request.publication.definition)
-    return ProposedOutcome.Apply(catalogReleaseResult("catalog.release.activated", reference, before?.next() ?: Revision(1)), listOf(
-        catalogReleaseChange(scope, operationId, actorId, digest, now, policyRevision, LocalCatalogReleaseProfileV1.ACTIVE,
-            scope.branchId, before, CatalogReleaseBody.Active(reference)),
-        catalogReleaseChange(scope, operationId, actorId, digest, now, policyRevision, LocalCatalogReleaseProfileV1.PUBLICATION,
-            reference.publicationId, null, CatalogReleaseBody.Publication(request)))
-        .sortedWith(compareBy<AggregateChange> { it.key.kind }.thenBy { it.key.id.value }),
+    fun capacityRejected(): ProposedOutcome.Reject =
+        ProposedOutcome.Reject("catalog.release.capacity_required",
+            catalogReleaseResult("catalog.release.capacity_required", reference, null))
+    val active = boundedCatalogReleaseChange(scope, operationId, actorId, digest, now, policyRevision,
+        LocalCatalogReleaseProfileV1.ACTIVE, scope.branchId, before, CatalogReleaseBody.Active(reference))
+        ?: return capacityRejected()
+    val pub = boundedCatalogReleaseChange(scope, operationId, actorId, digest, now, policyRevision,
+        LocalCatalogReleaseProfileV1.PUBLICATION, reference.publicationId, null, CatalogReleaseBody.Publication(request))
+        ?: return capacityRejected()
+    val result = boundedCatalogReleaseEncode(
+        LocalCatalogReleaseResultV1("catalog.release.activated", reference.catalogId, reference.publicationId, before?.next() ?: Revision(1)),
+        LocalCatalogReleaseResultV1.serializer(),
+    ) ?: return capacityRejected()
+    return ProposedOutcome.Apply(result,
+        listOf(active, pub).sortedWith(compareBy<AggregateChange> { it.key.kind }.thenBy { it.key.id.value }),
         catalogReleaseClaims(scope, reference, before == null))
 }
+internal fun catalogReleaseApply(scope: BranchScope, operationId: OperationId, actorId: DomainId, digest: PayloadDigest,
+    now: UtcInstant, policyRevision: Revision, request: LocalActivateCatalogReleaseV1, before: Revision?): ProposedOutcome.Apply =
+    boundedCatalogReleaseApply(scope, operationId, actorId, digest, now, policyRevision, request, before) as? ProposedOutcome.Apply
+        ?: throw IllegalArgumentException("Catalog release exceeds wire capacity")
 
 /** Literal retained effect comparison, not a substitute for the native original join. */
 internal fun requireCatalogReleaseProducer(evidence: RetainedCommandEvidence, publications: LocalCompanyBusinessPublications?) {
@@ -335,7 +355,7 @@ private class CatalogReleaseActivationHandler(private val publications: LocalCom
             override fun evaluate(authorization: AuthorizedAction, recordedAt: UtcInstant): ProposedOutcome {
                 check(authorization.principalKind == PrincipalKind.LOCAL_EMPLOYEE && authorization.isBoundTo(required, context.originalActorId) && !held)
                 refusal?.let { return ProposedOutcome.Reject(it, catalogReleaseResult(it, reference, null)) }
-                return catalogReleaseApply(context.scope, context.operationId, context.originalActorId, context.semanticDigest,
+                return boundedCatalogReleaseApply(context.scope, context.operationId, context.originalActorId, context.semanticDigest,
                     recordedAt, authorization.policyRevision, request, previous?.active?.revision)
             }
         }

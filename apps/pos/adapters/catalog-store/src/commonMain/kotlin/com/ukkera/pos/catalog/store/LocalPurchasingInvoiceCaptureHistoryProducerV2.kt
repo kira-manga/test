@@ -47,12 +47,17 @@ internal class LocalPurchasingInvoiceCaptureHistoryProducerV2(
             check(!cut.sourceUnavailable)
             val resources = purchasingCaptureResources(command.scope, invoice, cut) + priceResource(command.actorId)
             val refusal = purchasingCaptureRefusal(request, cut)
-            val change = if (refusal != null) null else AggregateChange(purchasingKey(LocalPurchasingProfile.INVOICE, invoice.id), null,
-                LocalPurchasingProfile.schema(LocalPurchasingProfile.INVOICE), purchasingEncode(PurchasingRecord(command.scope,
-                    LocalPurchasingProfile.INVOICE, invoice.id, Revision(1),
+            val payload = if (refusal != null) null else boundedPurchasingEncode(
+                PurchasingRecord(command.scope, LocalPurchasingProfile.INVOICE, invoice.id, Revision(1),
                     PurchasingProducer(command.operationId, command.actorId, command.command.name, command.semanticDigest.value),
-                    command.recordedAt, command.policyRevision, purchasingCaptureBody(request, cut)), PurchasingRecord.serializer()))
-            val finalRefusal = refusal ?: if (checkNotNull(change).payload.size > 65_536) "purchasing.capacity_required" else null
+                    command.recordedAt, command.policyRevision, purchasingCaptureBody(request, cut)),
+                PurchasingRecord.serializer(),
+            )
+            val change = payload?.let {
+                AggregateChange(purchasingKey(LocalPurchasingProfile.INVOICE, invoice.id), null,
+                    LocalPurchasingProfile.schema(LocalPurchasingProfile.INVOICE), it)
+            }
+            val finalRefusal = refusal ?: if (change == null) "purchasing.capacity_required" else null
             if (!original.committed) {
                 check(finalRefusal != null && finalRefusal == original.code)
                 command.requireInvoiceCaptureRejection(invoiceCaptureRejection(finalRefusal, invoice.id), resources)

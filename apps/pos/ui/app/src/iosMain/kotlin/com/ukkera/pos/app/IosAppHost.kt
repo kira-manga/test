@@ -6,6 +6,8 @@ import com.ukkera.pos.app.files.IosLocalBranchReportFiles
 import com.ukkera.pos.app.files.IosLocalBranchReportStorageV1
 import com.ukkera.pos.app.files.IosLocalPurchasingDocumentFiles
 import com.ukkera.pos.security.LocalSetupCompositionMode
+import com.ukkera.pos.types.PosBackgroundGraceStore
+import com.ukkera.pos.types.posMonotonicMillis
 import platform.Foundation.NSThread
 import platform.UIKit.UIColor
 import platform.UIKit.UIViewController
@@ -53,6 +55,35 @@ class IosAppHost private constructor(
             bindDocuments = { it.bind(retained) },
             bindDocumentsFirst = true,
         )
+    }
+
+    /**
+     * Releases transient presentation bindings and pauses background runtime polling without
+     * immediately locking the session; elapsed background time is enforced against
+     * [PosBackgroundGraceStore] on [resumeFromBackground].
+     */
+    fun pauseForBackground() {
+        pauseForBackground(posMonotonicMillis())
+    }
+
+    fun pauseForBackground(nowMonotonicMs: Long) {
+        check(NSThread.isMainThread)
+        core.pauseForBackground(nowMonotonicMs)
+    }
+
+    /**
+     * Checks elapsed background time against [PosBackgroundGraceStore.current] and rebinds
+     * foreground presentation if a scene controller is attached.
+     * Returns `true` if the session stayed unlocked within grace, `false` if locked.
+     */
+    fun resumeFromBackground(): Boolean = resumeFromBackground(posMonotonicMillis())
+
+    fun resumeFromBackground(nowMonotonicMs: Long): Boolean {
+        check(NSThread.isMainThread)
+        if (core.closed) return false
+        val preserved = core.resumeFromBackground(nowMonotonicMs)
+        resumeForForeground()
+        return preserved
     }
 
     fun lockForBackground() {

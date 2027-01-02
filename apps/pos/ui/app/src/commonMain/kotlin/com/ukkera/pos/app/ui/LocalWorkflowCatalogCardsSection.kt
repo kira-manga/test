@@ -13,6 +13,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -58,6 +59,13 @@ internal object CatalogQuickAddBannerStore {
 
     fun dismiss() {
         mutableBanner.value = null
+    }
+
+    fun clearIfDifferentAttachment(attachmentKey: LocalSessionAttachmentKey?) {
+        val current = mutableBanner.value ?: return
+        if (current.attachmentKey != attachmentKey) {
+            mutableBanner.value = null
+        }
     }
 }
 
@@ -276,6 +284,9 @@ internal fun LazyListScope.catalogPublicationItems(
         state.formInput == null && !state.purchasingDocuments.hasDraft
 
     if (catalogStep == CatalogPublicationStep.NONE) item(key = "catalog-quick-add-confirmation-banner") {
+        LaunchedEffect(runtimePresentation.localAttachment) {
+            CatalogQuickAddBannerStore.clearIfDifferentAttachment(runtimePresentation.localAttachment)
+        }
         val currentBanner by CatalogQuickAddBannerStore.banner.collectAsState()
         val activeBanner = currentBanner?.takeIf { it.attachmentKey == runtimePresentation.localAttachment }
         if (activeBanner != null) {
@@ -325,8 +336,8 @@ internal fun LazyListScope.catalogPublicationItems(
             token = token,
             parentReady = baseParentReady && !guards.otherCardsBusy(excludeQuickAdd = true),
             mayStartNew = mayStartQuickAdd,
-            blockedByWorking = state.working || (!state.pendingLoaded && !state.hasConfirmedRecoveryBlocker),
-            blockedByRecovery = state.hasConfirmedRecoveryBlocker,
+            blockedByWorking = state.working,
+            blockedByRecovery = state.hasConfirmedRecoveryBlocker || (!state.pendingLoaded && !state.working),
             blockedByAttachment = state.attachmentReviewRequired,
             onRefreshBlocked = { controller.refreshConfigurationPending(token) },
             guardChanged = { draft, working ->

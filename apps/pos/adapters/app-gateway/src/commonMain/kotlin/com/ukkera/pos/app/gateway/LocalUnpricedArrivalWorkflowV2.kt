@@ -181,8 +181,8 @@ internal suspend fun unpricedArrivalWorkflowV2(access: GatewayAccess, query: Loc
             values = listOf(recordValue(fieldLabel(LocalField.SERIAL_ID), literal(serial.serialId.value)),
                 recordValue(fieldLabel(LocalField.SERIAL_CODE), literal(serial.serialCode)),
                 recordValue(fieldLabel(LocalField.EXPECTED_SERIAL_REGISTRATION_REVISION), literal(serial.registrationRevision.value.toString())),
-                recordValue(fieldLabel(LocalField.VALID_FROM), literal(serial.validFrom.canonicalString())),
-                recordValue(fieldLabel(LocalField.VALID_UNTIL), literal(serial.validUntil?.canonicalString() ?: "no supplied end"))), selectable = false)
+                recordValue(fieldLabel(LocalField.VALID_FROM), formatInstantText(serial.validFrom)),
+                recordValue(fieldLabel(LocalField.VALID_UNTIL), serial.validUntil?.let(::formatInstantText) ?: text("No end supplied", "لم يُحدد انتهاء"))), selectable = false)
         }, emptyList(), readCut(cut.reply))
     }
     if (reference == null && query.search.startsWith("arrival2-new:")) {
@@ -277,7 +277,7 @@ private suspend fun arrivalDetailWorkflowV2(access: GatewayAccess, query: LocalW
             listOf(recordValue(text("Source hold unit", "وحدة العهدة المصدر"), literal(event.sourceCustodyUnitId.value)),
                 recordValue(text("Affected hold unit", "وحدة العهدة المتأثرة"), literal(event.affectedCustodyUnitId.value)),
                 recordValue(fieldLabel(LocalField.QUANTITY), quantityText(event.quantity)),
-                recordValue(text("Recorded at master", "وقت التسجيل لدى الجهاز الرئيسي"), literal(event.recordedAt.canonicalString()))), selectable = false) }
+                recordValue(text("Recorded at master", "وقت التسجيل لدى الجهاز الرئيسي"), formatInstantText(event.recordedAt))), selectable = false) }
     val actions = when (selected?.disposition) {
         LocalArrivalDispositionV1.UNINSPECTED_HELD, LocalArrivalDispositionV1.PASSED_HELD -> listOf(LocalAction.ARRIVAL_QUALIFY, LocalAction.ARRIVAL_REJECT)
         LocalArrivalDispositionV1.REJECTED_HELD -> listOf(LocalAction.ARRIVAL_DISPATCH)
@@ -344,7 +344,11 @@ private fun arrivalItemRecordV2(value: LocalArrivalItemViewV2): LocalRecord = Lo
         recordValue(fieldLabel(LocalField.SKU_CODE), literal(value.code)),
         recordValue(fieldLabel(LocalField.PRODUCT_ID), literal(value.selection.productId.value)),
         recordValue(fieldLabel(LocalField.EXPECTED_PRODUCT_REVISION), literal(value.selection.productRevision.value.toString())),
-        recordValue(fieldLabel(LocalField.TRACKING), literal(value.tracking?.name ?: "not stocked")),
+        recordValue(fieldLabel(LocalField.TRACKING), value.tracking?.let { when (it) {
+            LocalArrivalTrackingV1.QUANTITY -> text("Quantity tracked", "تتبع بالكمية")
+            LocalArrivalTrackingV1.LOT -> text("Batch / lot tracked", "تتبع بالتشغيلة والصلاحية")
+            LocalArrivalTrackingV1.SERIAL -> text("Serial tracked", "تتبع بالرقم التسلسلي")
+        } } ?: text("Not stocked", "غير مخزن")),
         recordValue(fieldLabel(LocalField.UNIT), literal(value.selection.baseUnitId.value)),
         recordValue(fieldLabel(LocalField.QUANTITY_SCALE), literal(value.selection.quantityScale.toString())),
         recordValue(fieldLabel(LocalField.REQUIRES_EXPIRY), arrivalYesNoV2(value.requiresExpiry))), selectable = false)
@@ -358,8 +362,11 @@ private fun arrivalPurchasingRecordsV2(options: LocalArrivalEvidenceOptionsV2): 
             recordValue(text("Organization / company / branch", "المؤسسة والشركة والفرع"),
                 literal("${policy.scope.organizationId.value} / ${policy.scope.companyId.value} / ${policy.scope.branchId.value}")),
             recordValue(text("Publication / revision", "المنشور والمراجعة"), literal("${policy.publicationId.value} / ${policy.publicationRevision.value}")),
-            recordValue(text("Policy validity", "صلاحية السياسة"),
-                literal("${policy.validFrom.canonicalString()} / ${policy.validUntil?.canonicalString() ?: "no supplied end"}")),
+            recordValue(text("Policy validity", "صلاحية السياسة"), {
+                val from = formatInstantText(policy.validFrom)
+                val until = policy.validUntil?.let(::formatInstantText) ?: text("No end supplied", "لم يُحدد انتهاء")
+                text("${from.english} / ${until.english}", "${from.arabic} / ${until.arabic}")
+            }()),
             recordValue(text("Active pointer source", "مصدر المؤشر النشط"), source(policy.activePointer)),
             recordValue(text("Publication source", "مصدر المنشور"), source(policy.publication)),
             recordValue(fieldLabel(LocalField.EXPECTED_REQUESTER_POLICY_REVISION), literal(options.requesterPolicyRevision.value.toString()))), selectable = false),
@@ -380,7 +387,7 @@ private fun arrivalHeaderRecordV2(header: LocalArrivalHeaderV1): LocalRecord = L
     else text("Physically held — nonsellable and unpriced", "في العهدة فعليًا — غير قابل للبيع وغير مسعر"), buildList {
         add(recordValue(fieldLabel(LocalField.SUPPLIER_ID), literal(header.supplierId.value)))
         add(recordValue(fieldLabel(LocalField.EXPECTED_ARRIVAL_REVISION), literal(header.arrivalRevision.value.toString())))
-        add(recordValue(text("Recorded at master", "وقت التسجيل لدى الجهاز الرئيسي"), literal(header.recordedAt.canonicalString())))
+        add(recordValue(text("Recorded at master", "وقت التسجيل لدى الجهاز الرئيسي"), formatInstantText(header.recordedAt)))
         add(recordValue(text("Held partitions (not units)", "الأجزاء في العهدة (ليست عدد الوحدات)"), literal(header.heldSlices.toString())))
         header.supplierDeliveryReference?.let { add(recordValue(fieldLabel(LocalField.SUPPLIER_DELIVERY_REFERENCE), literal(it))) }
         header.localIntakeTag?.let { add(recordValue(fieldLabel(LocalField.LOCAL_INTAKE_TAG), literal(it.value))) }
@@ -397,10 +404,14 @@ private fun arrivalSliceRecordV2(slice: LocalArrivalSliceViewV1, arrivalId: Doma
         add(recordValue(fieldLabel(LocalField.SOURCE_ID), literal(slice.sourceId.value)))
         add(recordValue(text("Original source / hold unit", "المصدر ووحدة العهدة الأصليان"), literal("${slice.rootSourceId.value} / ${slice.originalCustodyUnitId.value}")))
         slice.parentCustodyUnitId?.let { add(recordValue(text("Parent partition", "الجزء الأصل"), literal(it.value))) }
-        add(recordValue(fieldLabel(LocalField.TRACKING), literal(slice.tracking.name)))
+        add(recordValue(fieldLabel(LocalField.TRACKING), when (slice.tracking) {
+            LocalArrivalTrackingV1.QUANTITY -> text("Quantity tracked", "تتبع بالكمية")
+            LocalArrivalTrackingV1.LOT -> text("Batch / lot tracked", "تتبع بالتشغيلة والصلاحية")
+            LocalArrivalTrackingV1.SERIAL -> text("Serial tracked", "تتبع بالرقم التسلسلي")
+        }))
         add(recordValue(fieldLabel(LocalField.OWNERSHIP), literal(slice.ownership.name)))
-        add(recordValue(fieldLabel(LocalField.LOT_ID), literal(slice.lotId?.value ?: "unobserved / not applicable")))
-        add(recordValue(fieldLabel(LocalField.EXPIRY_AT), literal(slice.expiresAt?.canonicalString() ?: "unobserved / unresolved when required")))
+        add(recordValue(fieldLabel(LocalField.LOT_ID), slice.lotId?.let { literal(it.value) } ?: absentText()))
+        add(recordValue(fieldLabel(LocalField.EXPIRY_AT), slice.expiresAt?.let(::formatInstantText) ?: text("Unobserved / unresolved when required", "غير مرصود / غير محسوم عند اشتراطه")))
         if (slice.tracking == LocalArrivalTrackingV1.SERIAL) {
             add(recordValue(fieldLabel(LocalField.SERIAL_ID), literal(slice.serialId?.value ?: "unresolved; hold tag is not serial registration")))
             add(recordValue(fieldLabel(LocalField.SERIAL_CODE), literal(slice.serialCode ?: "unobserved")))

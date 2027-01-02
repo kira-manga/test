@@ -48,6 +48,7 @@ import com.ukkera.pos.app.setup.LocalSetupConnectionPhase
 import com.ukkera.pos.app.setup.LocalSetupConnectionScreen
 import com.ukkera.pos.app.setup.LocalSetupEmployeePolicyTarget
 import com.ukkera.pos.app.setup.LocalSetupScreen
+import com.ukkera.pos.app.training.TrainingWorkspace
 import com.ukkera.pos.app.ui.AppLanguage
 import com.ukkera.pos.app.ui.CanvasBg
 import com.ukkera.pos.app.ui.LocalAppLanguage
@@ -85,6 +86,18 @@ internal fun DesktopMasterConsole(
     onOpenCounterCheckout: () -> Unit,
     onBack: () -> Unit,
 ) {
+    if (slot != null) {
+        // Instant 100% locally simulated Training Mode — bypasses Desktop IPC & real Master boot.
+        DesktopStandaloneDemoWorkspace(
+            key = slot,
+            language = language,
+            onLanguageChange = onLanguageChange,
+            window = window,
+            onRuntime = onRuntime,
+            onExitRequest = onBack,
+        )
+        return
+    }
     val scope = rememberCoroutineScope()
     var attempt by remember { mutableIntStateOf(0) }
     var controller by remember { mutableStateOf<DesktopRemoteSetupController?>(null) }
@@ -438,7 +451,7 @@ internal fun DesktopMasterConsole(
 }
 
 @Composable
-private fun DesktopStandaloneDemoWorkspace(
+internal fun DesktopStandaloneDemoWorkspace(
     key: Any?,
     language: AppLanguage,
     onLanguageChange: (AppLanguage) -> Unit,
@@ -447,6 +460,7 @@ private fun DesktopStandaloneDemoWorkspace(
     onExitRequest: () -> Unit,
 ) {
     val host = remember(key) {
+        TrainingWorkspace.setDisplayLanguage(language)
         DesktopAppHost(
             AppDependencies(
                 platform = PlatformCapabilities(PlatformFamily.DESKTOP),

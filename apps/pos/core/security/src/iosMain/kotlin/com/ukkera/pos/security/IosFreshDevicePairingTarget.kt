@@ -1354,6 +1354,10 @@ public class IosFreshDevicePairingTarget private constructor(
                 val laneParent = "${containerBase.trimEnd('/')}/$LANE_DIR"
                 val slotRoot = IosPrivateNamespaceLease.slotDirectoryPath(laneParent, composition)
                 if (!fm.fileExistsAtPath(slotRoot)) return true
+                val keySalt = if (isSimulatorFixture) sha256(containerBase.encodeToByteArray()).value.take(12) else "prod"
+                val storagePurpose = "ios-fresh-t-$keySalt"
+                var unlinkedStorageKeyId: DomainId? = null
+                var unlinkedSigningBinding: IosSelfOwnedSigningKeyBinding? = null
                 // Inspect persisted state fail-closed: only treat the target as unlinked when the
                 // namespace opens cleanly AND either STATE_FILE is genuinely absent or decrypts cleanly
                 // with zero credential enrollment and zero approvedMasterImported slots. Any Keychain,
@@ -1367,21 +1371,21 @@ public class IosFreshDevicePairingTarget private constructor(
                         requireObservedFileProtection = requireProtection,
                     )
                     try {
+                        val keyRefBytes = lease.readFile(KEY_REF_FILE, 128)
+                        val resolvedStorageKeyId = if (keyRefBytes != null) {
+                            DomainId(keyRefBytes.decodeToString().trim())
+                        } else {
+                            iosProfileKeyId(composition, "fresh-tgt-meta-$keySalt")
+                        }
                         val sealed = lease.readFile(STATE_FILE, SelfOwnedIosNativeProfileV1.MAXIMUM_STATE_BYTES)
                         if (sealed == null) {
+                            unlinkedStorageKeyId = resolvedStorageKeyId
                             false
                         } else {
-                            val keySalt = if (isSimulatorFixture) sha256(containerBase.encodeToByteArray()).value.take(12) else "prod"
-                            val keyRefBytes = lease.readFile(KEY_REF_FILE, 128)
-                            val storageKeyId = if (keyRefBytes != null) {
-                                DomainId(keyRefBytes.decodeToString().trim())
-                            } else {
-                                iosProfileKeyId(composition, "fresh-tgt-meta-$keySalt")
-                            }
                             val storageKey = IosSelfOwnedStorageKey.reopenExistingOnly(
                                 composition = composition,
-                                purpose = "ios-fresh-t-$keySalt",
-                                keyId = storageKeyId,
+                                purpose = storagePurpose,
+                                keyId = resolvedStorageKeyId,
                                 appIdGroup = appIdGroup,
                             )
                             try {
@@ -1392,8 +1396,18 @@ public class IosFreshDevicePairingTarget private constructor(
                                 } finally {
                                     plain.fill(0)
                                 }
-                                parsed.credentialJournalEnrolledActionId != null ||
+                                val isLinked = parsed.credentialJournalEnrolledActionId != null ||
                                     parsed.slots.any { it.approvedMasterImported }
+                                if (!isLinked) {
+                                    unlinkedStorageKeyId = resolvedStorageKeyId
+                                    unlinkedSigningBinding = IosSelfOwnedSigningKeyBinding(
+                                        composition = composition,
+                                        rootId = DomainId(parsed.preparationId),
+                                        signingKeyId = DomainId(parsed.keyId),
+                                        appIdGroup = appIdGroup,
+                                    )
+                                }
+                                isLinked
                             } finally {
                                 runCatching { storageKey.close() }
                             }
@@ -1403,7 +1417,18 @@ public class IosFreshDevicePairingTarget private constructor(
                     }
                 }.getOrDefault(true)
                 if (linked) return false
+                // Delete unlinked Keychain signingKey and storageKey BEFORE removing the slot directory;
+                // any unexpected Keychain deletion failure fails closed without stranding orphaned keys.
                 return runCatching {
+                    unlinkedSigningBinding?.let { IosSelfOwnedSigningKey.deleteExistingIfPresent(it) }
+                    unlinkedStorageKeyId?.let {
+                        IosSelfOwnedStorageKey.deleteExistingIfPresent(
+                            composition = composition,
+                            purpose = storagePurpose,
+                            keyId = it,
+                            appIdGroup = appIdGroup,
+                        )
+                    }
                     fm.removeItemAtPath(slotRoot, null)
                 }.getOrDefault(false)
             } finally {
@@ -1438,6 +1463,10 @@ public class IosFreshDevicePairingTarget private constructor(
             var lease: IosPrivateNamespaceLease? = null
             var storageKey: IosSelfOwnedStorageKey? = null
             var signingKey: IosSelfOwnedSigningKey? = null
+            var createdStorageKeyId: DomainId? = null
+            var createdSigningBinding: IosSelfOwnedSigningKeyBinding? = null
+            val keySalt = if (isSimulatorFixture) sha256(containerBase.encodeToByteArray()).value.take(12) else "prod"
+            val storagePurpose = "ios-fresh-t-$keySalt"
             var statePersisted = false
             try {
                 val laneParent = iosEnsureDir(containerBase, LANE_DIR)
@@ -1448,14 +1477,14 @@ public class IosFreshDevicePairingTarget private constructor(
                     containerBase = laneParent,
                     requireObservedFileProtection = requireProtection,
                 )
-                val keySalt = if (isSimulatorFixture) sha256(containerBase.encodeToByteArray()).value.take(12) else "prod"
                 // Allocate a fresh random Keychain key ID per new pairing slot so orphaned Keychain
                 // items from a prior pre-persistence failure or app reinstall never collide with
                 // fresh device registration on physical iPhones.
                 val storageKeyId = DomainId.random()
+                createdStorageKeyId = storageKeyId
                 storageKey = IosSelfOwnedStorageKey.createNew(
                     composition = composition,
-                    purpose = "ios-fresh-t-$keySalt",
+                    purpose = storagePurpose,
                     keyId = storageKeyId,
                     appIdGroup = appIdGroup,
                 )
@@ -1470,13 +1499,15 @@ public class IosFreshDevicePairingTarget private constructor(
                 val keyId = ids[2]
                 val responseId = ids[3]
                 val protection = expectedProtectionFor(isSimulatorFixture)
+                val signingBinding = IosSelfOwnedSigningKeyBinding(
+                    composition = composition,
+                    rootId = preparationId,
+                    signingKeyId = keyId,
+                    appIdGroup = appIdGroup,
+                )
+                createdSigningBinding = signingBinding
                 signingKey = IosSelfOwnedSigningKey.createAfterForcedIntent(
-                    binding = IosSelfOwnedSigningKeyBinding(
-                        composition = composition,
-                        rootId = preparationId,
-                        signingKeyId = keyId,
-                        appIdGroup = appIdGroup,
-                    ),
+                    binding = signingBinding,
                     protection = protection,
                 )
                 val publicPoint = signingKey.uncompressedPublicPoint()
@@ -1548,9 +1579,23 @@ public class IosFreshDevicePairingTarget private constructor(
                 runCatching { signingKey?.close() }
                 runCatching { storageKey?.close() }
                 runCatching { lease?.close() }
-                // Clean up an empty/partial slot directory if STATE_FILE was never persisted,
-                // so a transient pre-persistence failure cannot permanently brick retries with ALREADY_ENROLLED.
+                // Clean up unlinked Keychain keys and partial slot directory if STATE_FILE was
+                // never persisted, so a transient pre-persistence failure never strands orphaned
+                // Keychain items or bricks retries with ALREADY_ENROLLED.
                 if (!statePersisted) {
+                    createdSigningBinding?.let { binding ->
+                        runCatching { IosSelfOwnedSigningKey.deleteExistingIfPresent(binding) }
+                    }
+                    createdStorageKeyId?.let { keyId ->
+                        runCatching {
+                            IosSelfOwnedStorageKey.deleteExistingIfPresent(
+                                composition = composition,
+                                purpose = storagePurpose,
+                                keyId = keyId,
+                                appIdGroup = appIdGroup,
+                            )
+                        }
+                    }
                     runCatching { NSFileManager.defaultManager.removeItemAtPath(existingSlotRoot, null) }
                 }
                 releaseSlot(slotKey)

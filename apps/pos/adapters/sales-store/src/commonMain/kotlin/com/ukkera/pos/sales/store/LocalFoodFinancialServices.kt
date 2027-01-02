@@ -108,23 +108,19 @@ internal class FoodFinancialPrepared(private val context: CommandContext, action
             authorization.isBoundTo(requirement, context.originalActorId))
         return try { proposal(SalesCommand(context.operationId, authorization, recordedAt.value, context.semanticDigest, reason), recordedAt) }
         catch (_: FoodCapacityExceeded) { foodFinancialReject("food.financial.capacity_required") }
+        catch (_: LocalStockHydrationCapacityUnavailable) { foodFinancialReject("food.financial.capacity_required") }
         catch (_: LocalSalesWireCapacityExceeded) { foodFinancialReject("food.financial.capacity_required") }
+        catch (_: LocalSalesCapacityExceeded) { foodFinancialReject("food.financial.capacity_required") }
+        catch (_: LocalSalesSourceUnavailable) { foodFinancialReject("food.financial.target_unavailable") }
         catch (failure: SalesRuleViolation) { foodFinancialReject("food.financial.rule.${failure.rule.name.lowercase()}") }
         catch (failure: LocalStockRejected) {
-            when (failure.failure) {
-                LocalStockFailure.BOUND_EXCEEDED -> foodFinancialReject("food.financial.capacity_required")
-                LocalStockFailure.INSUFFICIENT_STOCK -> foodFinancialReject("food.financial.stock_unavailable")
-                else -> throw failure
-            }
+            foodFinancialReject(failure.toFoodCode("food.financial.capacity_required", "food.financial.stock_unavailable", "food.financial.stock_unavailable"))
         }
         catch (failure: InventoryRejection) {
-            when (failure.failure) {
-                InventoryFailure.BOUND_EXCEEDED -> foodFinancialReject("food.financial.capacity_required")
-                InventoryFailure.INSUFFICIENT_STOCK, InventoryFailure.UNSAFE_STOCK -> foodFinancialReject("food.financial.stock_unavailable")
-                else -> throw failure
-            }
+            foodFinancialReject(failure.toFoodCode("food.financial.capacity_required", "food.financial.stock_unavailable"))
         }
-        // Corruption, arithmetic and unexpected exceptions remain uncertainty. They are not
+        catch (_: ArithmeticException) { foodFinancialReject("food.financial.rule.${SalesRule.INVALID_AMOUNT.name.lowercase()}") }
+        // Corruption and unexpected storage faults remain uncertainty. They are not
         // a payment/refund outcome, recorded physical fact, empty work list or not-paid proof.
     }
 }

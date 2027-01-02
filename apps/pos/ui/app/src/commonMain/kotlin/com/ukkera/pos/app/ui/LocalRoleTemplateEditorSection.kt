@@ -1,5 +1,6 @@
 package com.ukkera.pos.app.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -9,13 +10,18 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -50,6 +56,7 @@ import com.ukkera.pos.security.LocalAccountAdministrationDetail
 import com.ukkera.pos.security.LocalAdministrationView
 import com.ukkera.pos.security.OwnerAccess
 import com.ukkera.pos.security.Permission
+import com.ukkera.pos.security.PermissionGrant
 import com.ukkera.pos.security.PermissionVerb
 import com.ukkera.pos.security.RequiredLimits
 import com.ukkera.pos.security.SecurityAction
@@ -65,6 +72,126 @@ private val TARGET_BOUND_ROLE_ACTIONS = setOf(
     SecurityAction.RECOVERY_RECONCILIATION,
 )
 
+internal data class LivePolicyPermissionDiff(
+    val added: Set<Permission>,
+    val removed: Set<Permission>,
+) {
+    val hasChanges: Boolean get() = added.isNotEmpty() || removed.isNotEmpty()
+}
+
+/**
+ * Updates an existing `(action, verb)` grant in place so editing never jumps it to the bottom
+ * of the list, or appends it when not yet present.
+ */
+internal fun upsertDraftGrantInPlace(
+    existing: List<BranchRoleGrantTemplateV1>,
+    grant: BranchRoleGrantTemplateV1,
+): List<BranchRoleGrantTemplateV1> {
+    val idx = existing.indexOfFirst { it.action == grant.action && it.verb == grant.verb }
+    return if (idx >= 0) {
+        existing.toMutableList().apply { this[idx] = grant }
+    } else {
+        existing + grant
+    }
+}
+
+/**
+ * Synthesizes a non-archived [BranchRoleTemplateV1] faithfully mirroring an employee's ACTUAL
+ * activated [LocalAccountAdministrationDetail.policy], preserving all local-realm grants, limits,
+ * targets, session concurrency, and approval configuration.
+ */
+internal fun buildCurrentPermissionsTemplate(
+    detail: LocalAccountAdministrationDetail,
+    displayName: String = "Current permissions",
+): BranchRoleTemplateV1 {
+    val policy = detail.policy
+    // Deduplicate by (action, verb) with explicit DENY taking precedence, matching AuthorizationEvaluator.
+    val byPermission = LinkedHashMap<Permission, BranchRoleGrantTemplateV1>()
+    policy.grants.forEach { grant ->
+        val action = grant.permission.action
+        if (!BranchRolePolicyComposerV1.isLocalRealmAction(action)) return@forEach
+        val key = grant.permission
+        val existing = byPermission[key]
+        if (existing != null && existing.effect == GrantEffect.DENY && grant.effect == GrantEffect.ALLOW) {
+            return@forEach
+        }
+        val cappedTargets = grant.targetIds?.takeIf { it.size in 1..64 }
+        val converted = runCatching {
+            BranchRoleGrantTemplateV1(
+                action = action,
+                verb = grant.permission.verb,
+                effect = grant.effect,
+                ownerAccess = grant.ownerAccess,
+                maximumAmountCurrency = grant.limits.maximumAmount?.currency,
+                maximumAmountMinor = grant.limits.maximumAmount?.minor,
+                noMonetaryCeilingCurrency = grant.limits.noMonetaryCeiling?.currency,
+                maximumPercentageBasisPoints = grant.limits.maximumPercentageBasisPoints,
+                targetIds = cappedTargets,
+            )
+        }.getOrNull()
+        if (converted != null) {
+            byPermission[key] = converted
+        }
+    }
+    val localSelfApprovals = policy.approvalPolicy?.namedSelfApprovalActions
+        .orEmpty()
+        .filter(BranchRolePolicyComposerV1::isLocalRealmAction)
+        .toSet()
+    return BranchRoleTemplateV1(
+        templateId = detail.account.actorId,
+        displayName = displayName.trim().ifBlank { "Current permissions" }.take(128),
+        revision = Revision(1),
+        grants = byPermission.values.toList(),
+        maximumConcurrentSessions = policy.sessionPolicy.maximumConcurrentSessions.coerceIn(1, 16),
+        approvalValidityMillis = (policy.approvalPolicy?.validForMillis ?: 60_000L).coerceIn(1L, 600_000L),
+        namedSelfApprovalActions = localSelfApprovals,
+        archived = false,
+    )
+}
+
+/**
+ * Finds an active template whose exact `(action, verb, effect)` permission set matches the
+ * employee's current local-realm grants, or returns `null` so the editor opens in
+ * `"Current permissions"` mode instead of silently pre-selecting Cashier.
+ */
+internal fun findExactMatchingRoleTemplate(
+    detail: LocalAccountAdministrationDetail,
+    templates: List<BranchRoleTemplateV1>,
+): BranchRoleTemplateV1? {
+    val currentSet = detail.policy.grants
+        .filter { BranchRolePolicyComposerV1.isLocalRealmAction(it.permission.action) }
+        .map { Triple(it.permission.action, it.permission.verb, it.effect) }
+        .toSet()
+    if (currentSet.isEmpty()) return null
+    return templates.firstOrNull { template ->
+        !template.archived &&
+            template.grants.map { Triple(it.action, it.verb, it.effect) }.toSet() == currentSet
+    }
+}
+
+/** Computes Added and Removed ALLOW permissions when comparing [activeTemplate] (minus [revokedPermissions]) against [currentGrants]. */
+internal fun computeLivePolicyPermissionDiff(
+    currentGrants: List<PermissionGrant>,
+    activeTemplate: BranchRoleTemplateV1,
+    revokedPermissions: Set<Permission>,
+): LivePolicyPermissionDiff {
+    val currentDenies = currentGrants.filter { it.effect == GrantEffect.DENY }.map { it.permission }.toSet()
+    val currentAllows = currentGrants
+        .filter { it.effect == GrantEffect.ALLOW && it.permission !in currentDenies }
+        .map { it.permission }
+        .toSet()
+    val nextDenies = activeTemplate.grants.filter { it.effect == GrantEffect.DENY }.map { Permission(it.action, it.verb) }.toSet()
+    val nextAllows = activeTemplate.grants
+        .filter { it.effect == GrantEffect.ALLOW }
+        .map { Permission(it.action, it.verb) }
+        .filter { it !in nextDenies && it !in revokedPermissions }
+        .toSet()
+    return LivePolicyPermissionDiff(
+        added = nextAllows - currentAllows,
+        removed = currentAllows - nextAllows,
+    )
+}
+
 /**
  * Branch-Manager-customizable role templates section (#730 / #715).
  *
@@ -79,11 +206,13 @@ internal fun LocalRoleTemplatesSection(
     token: NavigationToken,
 ) {
     val language = LocalAppLanguage.current
+    val tokens = LocalUkkeraTokens.current
     val branchCurrency = controller.branchCurrency
     val ws = state.roleTemplates
     val enabled = !state.working && !state.passwordEntryOpen && !state.creationOwnsInput
     var editingExisting by remember { mutableStateOf<BranchRoleTemplateV1?>(null) }
     var editorOpen by remember { mutableStateOf(false) }
+    var archiveCandidate by remember { mutableStateOf<BranchRoleTemplateV1?>(null) }
     var draftId by remember { mutableStateOf(DomainId.random()) }
     var draftName by remember { mutableStateOf("") }
     var draftSessions by remember { mutableIntStateOf(1) }
@@ -92,6 +221,25 @@ internal fun LocalRoleTemplatesSection(
     var draftValidationError by remember { mutableStateOf<String?>(null) }
     var lastSavedTemplateName by remember { mutableStateOf<String?>(null) }
     var pendingSaveTemplateId by remember { mutableStateOf<DomainId?>(null) }
+
+    LaunchedEffect(ws.problem) {
+        if (ws.problem == LocalServiceProblem.DENIED) {
+            editorOpen = false
+            archiveCandidate = null
+            pendingSaveTemplateId = null
+        }
+    }
+
+    LaunchedEffect(ws.rejectedCode) {
+        val code = ws.rejectedCode
+        if (code != null) {
+            PosDiag.warn(
+                component = "RoleTemplateEditor",
+                event = "master_rejected",
+                message = code,
+            )
+        }
+    }
 
     LaunchedEffect(ws.lastSavedTemplateId, state.working, ws.problem, ws.rejectedCode) {
         val awaiting = pendingSaveTemplateId
@@ -106,7 +254,7 @@ internal fun LocalRoleTemplatesSection(
         }
     }
 
-    // Inline grant-adder fields
+    // Grant-adder fields inside the editor modal
     var selectedAction by remember { mutableStateOf(SecurityAction.ORDER_CREATE) }
     var selectedVerb by remember { mutableStateOf(PermissionVerb.PERFORM) }
     var selectedEffect by remember { mutableStateOf(GrantEffect.ALLOW) }
@@ -196,7 +344,13 @@ internal fun LocalRoleTemplatesSection(
     fun openEditorFrom(template: BranchRoleTemplateV1?, existing: Boolean) {
         editingExisting = if (existing) template else null
         draftId = template?.templateId ?: DomainId.random()
-        draftName = template?.displayName.orEmpty()
+        draftName = if (template == null) {
+            ""
+        } else if (existing) {
+            template.displayName
+        } else {
+            localizedRoleTemplateDisplayName(template.displayName, language, fallbackTemplateName)
+        }
         draftSessions = (template?.maximumConcurrentSessions ?: 1).coerceIn(1, 16)
         draftApprovalMs = template?.approvalValidityMillis ?: 60_000L
         draftGrants = template?.grants.orEmpty()
@@ -272,7 +426,7 @@ internal fun LocalRoleTemplatesSection(
             val rawSavedName = ws.templates.firstOrNull { it.templateId == savedId }?.displayName
                 ?: lastSavedTemplateName
                 ?: fallbackTemplateName
-            val savedName = sanitizeDisplayTitle(rawSavedName, fallbackTemplateName)
+            val savedName = localizedRoleTemplateDisplayName(rawSavedName, language, fallbackTemplateName)
             Notice(
                 posText(
                     Res.string.pos_w12_b6_adm_saved_template_named_en,
@@ -304,7 +458,17 @@ internal fun LocalRoleTemplatesSection(
                     ) {
                         rowTemplates.forEach { template ->
                             key(template.templateId.value) {
-                                val cleanTitle = sanitizeDisplayTitle(template.displayName, fallbackTemplateName)
+                                val cleanTitle = localizedRoleTemplateDisplayName(
+                                    template.displayName,
+                                    language,
+                                    fallbackTemplateName,
+                                )
+                                val targetBoundLabels = template.grants
+                                    .filter { !it.targetIds.isNullOrEmpty() }
+                                    .map { grant ->
+                                        humanSecurityActionLabel(grant.action, grant.verb) to
+                                            grant.targetIds!!.sortedBy { it.value }.joinToString("\n") { it.value }
+                                    }
                                 val templateDetailEntries = buildList {
                                     add(
                                         PosTechnicalDetailEntry(
@@ -315,13 +479,15 @@ internal fun LocalRoleTemplatesSection(
                                     add(
                                         PosTechnicalDetailEntry(
                                             posText(Res.string.pos_w18_role_template_rev_label_en, Res.string.pos_w18_role_template_rev_label_ar),
-                                            template.revision.value.toString(),
+                                            language.digits(template.revision.value.toString()),
+                                            monospace = false,
                                         ),
                                     )
                                     add(
                                         PosTechnicalDetailEntry(
                                             posText(Res.string.pos_w12_b6_adm_max_sessions_label_en, Res.string.pos_w12_b6_adm_max_sessions_label_ar),
-                                            template.maximumConcurrentSessions.toString(),
+                                            language.digits(template.maximumConcurrentSessions.toString()),
+                                            monospace = false,
                                         ),
                                     )
                                     add(
@@ -331,16 +497,8 @@ internal fun LocalRoleTemplatesSection(
                                             monospace = false,
                                         ),
                                     )
-                                    template.grants.forEach { grant ->
-                                        val ids = grant.targetIds
-                                        if (!ids.isNullOrEmpty()) {
-                                            add(
-                                                PosTechnicalDetailEntry(
-                                                    "${grant.action.name} (${grant.verb.name})",
-                                                    ids.sortedBy { it.value }.joinToString("\n") { it.value },
-                                                ),
-                                            )
-                                        }
+                                    targetBoundLabels.forEach { (permLabel, targetList) ->
+                                        add(PosTechnicalDetailEntry(permLabel, targetList))
                                     }
                                 }
 
@@ -355,7 +513,7 @@ internal fun LocalRoleTemplatesSection(
                                     ) {
                                         PosIcon(
                                             glyph = Glyph.SHIELD,
-                                            tint = LocalUkkeraTokens.current.brand.action,
+                                            tint = tokens.brand.action,
                                             size = 18.dp,
                                         )
                                         Text(
@@ -404,14 +562,11 @@ internal fun LocalRoleTemplatesSection(
                                     }
                                     Text(
                                         posText(
-                                            Res.string.pos_admin_grants_max_sessions_approval_s_en,
-                                            Res.string.pos_admin_grants_max_sessions_approval_s_ar,
-                                            template.grants.size,
-                                            template.maximumConcurrentSessions,
-                                            template.approvalValidityMillis / 1000,
-                                            BilingualRtlFormatting.isolateCode(template.grants.size.toString()),
-                                            BilingualRtlFormatting.isolateCode(template.maximumConcurrentSessions.toString()),
-                                            BilingualRtlFormatting.isolateCode((template.approvalValidityMillis / 1000).toString()),
+                                            Res.string.pos_w19_adm_role_summary_stats_en,
+                                            Res.string.pos_w19_adm_role_summary_stats_ar,
+                                            language.digits(template.grants.size.toString()),
+                                            language.digits(template.maximumConcurrentSessions.toString()),
+                                            formatDurationHuman(template.approvalValidityMillis, language),
                                         ),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = Muted,
@@ -455,7 +610,7 @@ internal fun LocalRoleTemplatesSection(
                                             )
                                             PosSecondaryButton(
                                                 text = posText(Res.string.pos_admin_archive_en, Res.string.pos_admin_archive_ar),
-                                                onClick = { controller.archiveRoleTemplate(token, template.templateId, template.revision) },
+                                                onClick = { archiveCandidate = template },
                                                 enabled = enabled,
                                             )
                                         }
@@ -470,16 +625,137 @@ internal fun LocalRoleTemplatesSection(
                 }
             }
         }
+    }
 
-        if (editorOpen) {
-            PosCard(padding = PaddingValues(16.dp)) {
-                CardHeading(
-                    title = if (editingExisting != null) {
-                        posText(Res.string.pos_admin_edit_role_template_en, Res.string.pos_admin_edit_role_template_ar)
-                    } else {
-                        posText(Res.string.pos_admin_new_role_template_en, Res.string.pos_admin_new_role_template_ar)
+    // Archive Role Template Confirmation Modal
+    val confirmingArchive = archiveCandidate
+    if (confirmingArchive != null) {
+        val archiveTitle = localizedRoleTemplateDisplayName(confirmingArchive.displayName, language, fallbackTemplateName)
+        PosModalSheet(
+            visible = true,
+            onDismissRequest = { archiveCandidate = null },
+            title = posText(Res.string.pos_w19_adm_archive_confirm_title_en, Res.string.pos_w19_adm_archive_confirm_title_ar),
+            subtitle = archiveTitle,
+            footer = {
+                PosSecondaryButton(
+                    text = posText(Res.string.pos_admin_cancel_en, Res.string.pos_admin_cancel_ar),
+                    onClick = { archiveCandidate = null },
+                )
+                PosPrimaryButton(
+                    text = posText(Res.string.pos_admin_archive_en, Res.string.pos_admin_archive_ar),
+                    glyph = Glyph.CHECK,
+                    enabled = enabled,
+                    onClick = {
+                        archiveCandidate = null
+                        controller.archiveRoleTemplate(token, confirmingArchive.templateId, confirmingArchive.revision)
                     },
                 )
+            },
+        ) {
+            Text(
+                text = posText(
+                    Res.string.pos_w19_adm_archive_confirm_body_en,
+                    Res.string.pos_w19_adm_archive_confirm_body_ar,
+                    archiveTitle,
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+                color = TextPrimary,
+            )
+        }
+    }
+
+    // Clean Role Template Create/Edit Modal Sheet (never appends a 420-line form below the template grid!)
+    if (editorOpen) {
+        val invalidSessionsText = posText(Res.string.pos_admin_max_sessions_must_be_between_1_and_1_en, Res.string.pos_admin_max_sessions_must_be_between_1_and_1_ar)
+        val invalidApprovalText = posText(Res.string.pos_admin_approval_validity_must_be_between_1_en, Res.string.pos_admin_approval_validity_must_be_between_1_ar)
+        val editorTitle = if (editingExisting != null) {
+            posText(Res.string.pos_admin_edit_role_template_en, Res.string.pos_admin_edit_role_template_ar)
+        } else {
+            posText(Res.string.pos_admin_new_role_template_en, Res.string.pos_admin_new_role_template_ar)
+        }
+
+        PosModalSheet(
+            visible = true,
+            onDismissRequest = {
+                if (enabled) {
+                    editorOpen = false
+                    draftValidationError = null
+                    pendingSaveTemplateId = null
+                }
+            },
+            title = editorTitle,
+            maxDialogWidth = 760.dp,
+            footer = {
+                PosSecondaryButton(
+                    text = posText(Res.string.pos_admin_cancel_en, Res.string.pos_admin_cancel_ar),
+                    onClick = {
+                        editorOpen = false
+                        draftValidationError = null
+                        pendingSaveTemplateId = null
+                    },
+                    enabled = enabled,
+                )
+                PosPrimaryButton(
+                    text = if (editingExisting != null) {
+                        posText(Res.string.pos_admin_save_template_update_en, Res.string.pos_admin_save_template_update_ar)
+                    } else {
+                        posText(Res.string.pos_admin_create_role_template_en, Res.string.pos_admin_create_role_template_ar)
+                    },
+                    glyph = Glyph.CHECK,
+                    onClick = {
+                        val existing = editingExisting
+                        val nextRevision = existing?.revision?.next() ?: Revision(1)
+                        val sessions = draftSessions
+                        if (sessions !in 1..16) {
+                            draftValidationError = invalidSessionsText
+                            return@PosPrimaryButton
+                        }
+                        val approvalMs = draftApprovalMs
+                        if (approvalMs <= 0L) {
+                            draftValidationError = invalidApprovalText
+                            return@PosPrimaryButton
+                        }
+                        try {
+                            val trimmedName = draftName.trim()
+                            val template = BranchRoleTemplateV1(
+                                templateId = existing?.templateId ?: draftId,
+                                displayName = trimmedName,
+                                revision = nextRevision,
+                                grants = draftGrants,
+                                maximumConcurrentSessions = sessions,
+                                approvalValidityMillis = approvalMs,
+                                namedSelfApprovalActions = existing?.namedSelfApprovalActions.orEmpty(),
+                                archived = false,
+                            )
+                            draftValidationError = null
+                            lastSavedTemplateName = trimmedName
+                            pendingSaveTemplateId = template.templateId
+                            controller.saveRoleTemplate(token, template, expectedRevision = existing?.revision)
+                        } catch (error: IllegalArgumentException) {
+                            PosDiag.warn(
+                                component = "RoleTemplateEditor",
+                                event = "invalid_role_template",
+                                message = error.message ?: "Invalid role template configuration",
+                                error = error,
+                            )
+                            draftValidationError = posResolvedText(
+                                language,
+                                Res.string.pos_admin_invalid_role_template_configuration_en,
+                                Res.string.pos_admin_invalid_role_template_configuration_ar,
+                            )
+                        }
+                    },
+                    enabled = enabled && draftName.isNotBlank(),
+                )
+            },
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 560.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
                 OutlinedTextField(
                     value = draftName,
                     onValueChange = { if (it.length <= 128) draftName = it },
@@ -512,26 +788,21 @@ internal fun LocalRoleTemplatesSection(
                     color = TextPrimary,
                 )
 
-                // Group 1: Action
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Text(posText(Res.string.pos_admin_action_en, Res.string.pos_admin_action_ar), style = MaterialTheme.typography.labelMedium, color = Muted)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        LOCAL_ROLE_ACTIONS.forEach { action ->
-                            PosChip(
-                                selected = selectedAction == action,
-                                enabled = enabled,
-                                onClick = { selectedAction = action },
-                                label = humanSecurityActionLabel(action, PermissionVerb.PERFORM),
-                            )
-                        }
-                    }
+                    GroupedActionChipPicker(
+                        actions = LOCAL_ROLE_ACTIONS,
+                        selectedAction = selectedAction,
+                        enabled = enabled,
+                        onSelect = { selectedAction = it },
+                    )
 
                     HorizontalDivider(color = Outline)
                     Text(posText(Res.string.pos_admin_verb_effect_ownership_scope_en, Res.string.pos_admin_verb_effect_ownership_scope_ar), style = MaterialTheme.typography.labelMedium, color = Muted)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    PosChipGroup(horizontalSpacing = 6.dp, verticalSpacing = 6.dp) {
                         PermissionVerb.entries.forEach { verb ->
                             PosChip(
                                 selected = selectedVerb == verb,
@@ -541,7 +812,7 @@ internal fun LocalRoleTemplatesSection(
                             )
                         }
                     }
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    PosChipGroup(horizontalSpacing = 6.dp, verticalSpacing = 6.dp) {
                         GrantEffect.entries.forEach { effect ->
                             PosChip(
                                 selected = selectedEffect == effect,
@@ -690,7 +961,7 @@ internal fun LocalRoleTemplatesSection(
                                     maximumPercentageBasisPoints = pctBps,
                                     targetIds = parsedTargetIds,
                                 )
-                                draftGrants = draftGrants.filterNot { it.action == grant.action && it.verb == grant.verb } + grant
+                                draftGrants = upsertDraftGrantInPlace(draftGrants, grant)
                                 selectedTargetIds = emptySet()
                                 draftValidationError = null
                             } catch (error: IllegalArgumentException) {
@@ -724,69 +995,146 @@ internal fun LocalRoleTemplatesSection(
                         style = MaterialTheme.typography.titleSmall,
                         color = TextPrimary,
                     )
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        draftGrants.forEachIndexed { idx, grant ->
-                            key(grant.action, grant.verb) {
-                                if (idx > 0) HorizontalDivider(color = Outline)
-                                Row(
-                                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
+                    val groupedDraftGrants = remember(draftGrants) {
+                        groupItemsByPermissionCategory(draftGrants) { it.action }
+                    }
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        groupedDraftGrants.forEach { (category, categoryGrants) ->
+                            key(category) {
+                                Surface(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(tokens.radius.lg),
+                                    color = tokens.surface.sunken,
+                                    border = BorderStroke(1.dp, tokens.border.subtle),
                                 ) {
-                                    val ceilingLabel = when {
-                                        grant.noMonetaryCeilingCurrency != null -> posText(
-                                            Res.string.pos_admin_no_ceiling_en,
-                                            Res.string.pos_admin_no_ceiling_ar,
-                                            grant.noMonetaryCeilingCurrency,
-                                            BilingualRtlFormatting.isolateCode(grant.noMonetaryCeilingCurrency.toString()),
-                                        )
-                                        grant.maximumAmountMinor != null && grant.maximumAmountCurrency != null ->
-                                            formatMoneyGrouped(Money(grant.maximumAmountCurrency!!, grant.maximumAmountMinor!!), language)
-                                        else -> "—"
-                                    }
-                                    val pctLabel = grant.maximumPercentageBasisPoints?.let {
-                                        " · ${BilingualRtlFormatting.isolateCode("${basisPointsToPercent(it)}%")}"
-                                    }.orEmpty()
-                                    val targetsLabel = grant.targetIds?.let { ids ->
-                                        val label = if (ids.size == 1) {
-                                            posText(Res.string.pos_w18_adm_grant_targets_one_en, Res.string.pos_w18_adm_grant_targets_one_ar)
-                                        } else {
-                                            posText(
-                                                Res.string.pos_w18_adm_grant_targets_count_en,
-                                                Res.string.pos_w18_adm_grant_targets_count_ar,
-                                                language.digits(ids.size.toString()),
+                                    Column(
+                                        modifier = Modifier.fillMaxWidth().padding(10.dp),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            PosIcon(glyph = category.glyph, tint = tokens.brand.action, size = 16.dp)
+                                            Text(
+                                                text = permissionCategoryLabel(category),
+                                                style = MaterialTheme.typography.labelLarge,
+                                                color = TextPrimary,
+                                                modifier = Modifier.weight(1f),
                                             )
+                                            StatusPill(text = language.digits(categoryGrants.size.toString()), info = true)
                                         }
-                                        " · $label"
-                                    }.orEmpty()
-                                    val permLabel = humanSecurityActionLabel(grant.action, grant.verb)
-                                    Text(
-                                        "${humanGrantEffectLabel(grant.effect)} · $permLabel (${humanOwnerAccessLabel(grant.ownerAccess)}) · $ceilingLabel$pctLabel$targetsLabel",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = TextPrimary,
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                    val targetIds = grant.targetIds
-                                    if (!targetIds.isNullOrEmpty()) {
-                                        PosInfoDetailsButton(
-                                            title = posText(Res.string.pos_w18_adm_grant_details_title_en, Res.string.pos_w18_adm_grant_details_title_ar),
-                                            subtitle = permLabel,
-                                            entries = listOf(
-                                                PosTechnicalDetailEntry(
-                                                    posText(Res.string.pos_workflow_exact_target_ids_en, Res.string.pos_workflow_exact_target_ids_ar),
-                                                    targetIds.sortedBy { it.value }.joinToString("\n") { it.value },
-                                                ),
-                                            ),
-                                            closeLabel = posText(Res.string.pos_w18_adm_close_en, Res.string.pos_w18_adm_close_ar),
-                                            copyLabel = posText(Res.string.pos_w18_adm_copy_en, Res.string.pos_w18_adm_copy_ar),
-                                            copiedLabel = posText(Res.string.pos_w18_adm_copied_en, Res.string.pos_w18_adm_copied_ar),
-                                        )
+                                        PosResponsiveGrid(
+                                            items = categoryGrants,
+                                            minItemWidth = 300.dp,
+                                            minColumns = 1,
+                                            maxColumns = 2,
+                                            horizontalSpacing = 8.dp,
+                                            verticalSpacing = 8.dp,
+                                        ) { grant ->
+                                            val ceilingLabel = when {
+                                                grant.noMonetaryCeilingCurrency != null -> posText(
+                                                    Res.string.pos_w19_adm_no_ceiling_currency_en,
+                                                    Res.string.pos_w19_adm_no_ceiling_currency_ar,
+                                                    language.currencyLabel(grant.noMonetaryCeilingCurrency!!),
+                                                )
+                                                grant.maximumAmountMinor != null && grant.maximumAmountCurrency != null ->
+                                                    formatMoneyGrouped(Money(grant.maximumAmountCurrency!!, grant.maximumAmountMinor!!), language)
+                                                else -> null
+                                            }
+                                            val pctLabel = grant.maximumPercentageBasisPoints?.let { bps ->
+                                                posText(
+                                                    Res.string.pos_w18_adm_grant_up_to_percent_en,
+                                                    Res.string.pos_w18_adm_grant_up_to_percent_ar,
+                                                    language.digits(basisPointsToPercent(bps)),
+                                                )
+                                            }
+                                            val targetsLabel = grant.targetIds?.let { ids ->
+                                                if (ids.size == 1) {
+                                                    posText(Res.string.pos_w18_adm_grant_targets_one_en, Res.string.pos_w18_adm_grant_targets_one_ar)
+                                                } else {
+                                                    posText(
+                                                        Res.string.pos_w18_adm_grant_targets_count_en,
+                                                        Res.string.pos_w18_adm_grant_targets_count_ar,
+                                                        language.digits(ids.size.toString()),
+                                                    )
+                                                }
+                                            }
+                                            val permLabel = humanSecurityActionLabel(grant.action, grant.verb)
+                                            Surface(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                shape = RoundedCornerShape(tokens.radius.md),
+                                                color = tokens.surface.card,
+                                                border = BorderStroke(1.dp, tokens.border.subtle),
+                                            ) {
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
+                                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                ) {
+                                                    Column(
+                                                        modifier = Modifier.weight(1f),
+                                                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                                                    ) {
+                                                        Text(
+                                                            text = permLabel,
+                                                            style = MaterialTheme.typography.labelMedium,
+                                                            color = TextPrimary,
+                                                        )
+                                                        FlowRow(
+                                                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                                                        ) {
+                                                            StatusPill(
+                                                                text = humanGrantEffectLabel(grant.effect),
+                                                                error = grant.effect == GrantEffect.DENY,
+                                                            )
+                                                            StatusPill(text = humanOwnerAccessLabel(grant.ownerAccess), info = true)
+                                                            ceilingLabel?.let { StatusPill(text = it, info = true) }
+                                                            pctLabel?.let { StatusPill(text = it, info = true) }
+                                                            targetsLabel?.let { StatusPill(text = it, caution = true) }
+                                                        }
+                                                    }
+                                                    val targetIds = grant.targetIds
+                                                    if (!targetIds.isNullOrEmpty()) {
+                                                        PosInfoDetailsButton(
+                                                            title = posText(Res.string.pos_w18_adm_grant_details_title_en, Res.string.pos_w18_adm_grant_details_title_ar),
+                                                            subtitle = permLabel,
+                                                            entries = listOf(
+                                                                PosTechnicalDetailEntry(
+                                                                    posText(Res.string.pos_workflow_exact_target_ids_en, Res.string.pos_workflow_exact_target_ids_ar),
+                                                                    targetIds.sortedBy { it.value }.joinToString("\n") { it.value },
+                                                                ),
+                                                            ),
+                                                            closeLabel = posText(Res.string.pos_w18_adm_close_en, Res.string.pos_w18_adm_close_ar),
+                                                            copyLabel = posText(Res.string.pos_w18_adm_copy_en, Res.string.pos_w18_adm_copy_ar),
+                                                            copiedLabel = posText(Res.string.pos_w18_adm_copied_en, Res.string.pos_w18_adm_copied_ar),
+                                                        )
+                                                    }
+                                                    IconButton(
+                                                        onClick = {
+                                                            draftGrants = draftGrants.filterNot {
+                                                                it.action == grant.action && it.verb == grant.verb
+                                                            }
+                                                        },
+                                                        enabled = enabled,
+                                                        modifier = Modifier.touchTarget(),
+                                                    ) {
+                                                        PosIcon(
+                                                            glyph = Glyph.TRASH,
+                                                            description = posText(Res.string.pos_w19_adm_remove_grant_en, Res.string.pos_w19_adm_remove_grant_ar),
+                                                            tint = Muted,
+                                                            size = 18.dp,
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
                                     }
-                                    PosSecondaryButton(
-                                        text = posText(Res.string.pos_setup_remove_en, Res.string.pos_setup_remove_ar),
-                                        onClick = { draftGrants = draftGrants.filterNot { it.action == grant.action && it.verb == grant.verb } },
-                                        enabled = enabled,
-                                    )
                                 }
                             }
                         }
@@ -801,69 +1149,6 @@ internal fun LocalRoleTemplatesSection(
                         code = "POS-ADM-021",
                         screen = "role.template.editor.section",
                     )
-                }
-
-                val invalidSessionsText = posText(Res.string.pos_admin_max_sessions_must_be_between_1_and_1_en, Res.string.pos_admin_max_sessions_must_be_between_1_and_1_ar)
-                val invalidApprovalText = posText(Res.string.pos_admin_approval_validity_must_be_between_1_en, Res.string.pos_admin_approval_validity_must_be_between_1_ar)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PosPrimaryButton(
-                        text = if (editingExisting != null) {
-                            posText(Res.string.pos_admin_save_template_update_en, Res.string.pos_admin_save_template_update_ar)
-                        } else {
-                            posText(Res.string.pos_admin_create_role_template_en, Res.string.pos_admin_create_role_template_ar)
-                        },
-                        glyph = Glyph.CHECK,
-                        onClick = {
-                            val existing = editingExisting
-                            val nextRevision = existing?.revision?.next() ?: Revision(1)
-                            val sessions = draftSessions
-                            if (sessions !in 1..16) {
-                                draftValidationError = invalidSessionsText
-                                return@PosPrimaryButton
-                            }
-                            val approvalMs = draftApprovalMs
-                            if (approvalMs <= 0L) {
-                                draftValidationError = invalidApprovalText
-                                return@PosPrimaryButton
-                            }
-                            try {
-                                val trimmedName = draftName.trim()
-                                val template = BranchRoleTemplateV1(
-                                    templateId = existing?.templateId ?: draftId,
-                                    displayName = trimmedName,
-                                    revision = nextRevision,
-                                    grants = draftGrants,
-                                    maximumConcurrentSessions = sessions,
-                                    approvalValidityMillis = approvalMs,
-                                    namedSelfApprovalActions = existing?.namedSelfApprovalActions.orEmpty(),
-                                    archived = false,
-                                )
-                                draftValidationError = null
-                                lastSavedTemplateName = trimmedName
-                                pendingSaveTemplateId = template.templateId
-                                controller.saveRoleTemplate(token, template, expectedRevision = existing?.revision)
-                            } catch (error: IllegalArgumentException) {
-                                PosDiag.warn(
-                                    component = "RoleTemplateEditor",
-                                    event = "invalid_role_template",
-                                    message = error.message ?: "Invalid role template configuration",
-                                    error = error,
-                                )
-                                draftValidationError = posResolvedText(
-                                    language,
-                                    Res.string.pos_admin_invalid_role_template_configuration_en,
-                                    Res.string.pos_admin_invalid_role_template_configuration_ar,
-                                )
-                            }
-                        },
-                        enabled = enabled && draftName.isNotBlank(),
-                    )
-                    OutlinedButton(
-                        onClick = { editorOpen = false; draftValidationError = null; pendingSaveTemplateId = null },
-                        enabled = enabled,
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.touchTarget(),
-                    ) { Text(posText(Res.string.pos_admin_cancel_en, Res.string.pos_admin_cancel_ar)) }
                 }
             }
         }
@@ -936,10 +1221,11 @@ internal fun LocalRoleTemplatesSection(
 /**
  * Live Branch-Manager Employee Policy Editor (#730 / #728).
  *
- * Composes an employee's next [com.ukkera.pos.security.ActivatedLocalPolicy] from any active
- * [BranchRoleTemplateV1] (with optional per-employee permission revocations) and applies it live
- * through `RoomLocalAdministrationService.updateEmployeePolicy` on the Master, where strict
- * non-escalation (`BranchEmployeePolicyUpdateReviewV1`) is enforced atomically.
+ * Always initializes from the employee's ACTUAL [detail.policy.grants] (either matching an
+ * existing template exactly or starting in `"Current permissions"` mode) — never silently
+ * overwriting a Branch Manager or custom employee with Cashier. Displays an explicit Added/Removed
+ * diff preview before applying through `RoomLocalAdministrationService.updateEmployeePolicy` on
+ * the Master, where strict non-escalation is enforced atomically.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -957,6 +1243,7 @@ internal fun LocalLiveEmployeePolicyEditorCard(
         )
         return
     }
+    val language = LocalAppLanguage.current
     val branchCurrency = controller.branchCurrency
     val ws = state.roleTemplates
     val customTemplates = remember(ws.templates) { ws.templates.filterNot { it.archived } }
@@ -976,29 +1263,64 @@ internal fun LocalLiveEmployeePolicyEditorCard(
         if (customTemplates.isNotEmpty()) customTemplates else listOf(starterCashier, starterManager)
     }
     val fallbackTemplateName = posText(Res.string.pos_w18_role_template_fallback_name_en, Res.string.pos_w18_role_template_fallback_name_ar)
+    val currentPermissionsLabel = posText(Res.string.pos_w19_adm_current_permissions_en, Res.string.pos_w19_adm_current_permissions_ar)
     val enabled = !state.working && !state.passwordEntryOpen && !state.creationOwnsInput
-    var selectedTemplateId by remember(detail.account.actorId) {
-        mutableStateOf(selectableTemplates.firstOrNull()?.templateId)
+
+    val currentTemplate = remember(detail.account.actorId, detail.policy.revision, currentPermissionsLabel) {
+        buildCurrentPermissionsTemplate(detail, currentPermissionsLabel)
+    }
+    val exactMatchingTemplate = remember(detail.account.actorId, detail.policy.revision, selectableTemplates) {
+        findExactMatchingRoleTemplate(detail, selectableTemplates)
+    }
+
+    // `null` = "Current permissions" mode (preserves employee's exact current grants).
+    var selectedTemplateId by remember(detail.account.actorId, detail.policy.revision) {
+        mutableStateOf<DomainId?>(exactMatchingTemplate?.templateId)
     }
     LaunchedEffect(selectableTemplates) {
-        if (selectedTemplateId == null || selectableTemplates.none { it.templateId == selectedTemplateId }) {
-            selectedTemplateId = selectableTemplates.firstOrNull()?.templateId
+        if (selectedTemplateId != null && selectableTemplates.none { it.templateId == selectedTemplateId }) {
+            selectedTemplateId = null
         }
     }
-    val selectedTemplate = selectableTemplates.firstOrNull { it.templateId == selectedTemplateId }
-        ?: selectableTemplates.firstOrNull()
-    var revokedPermissions by remember(detail.account.actorId, selectedTemplateId) {
+    LaunchedEffect(ws.rejectedCode) {
+        val code = ws.rejectedCode
+        if (code != null) {
+            PosDiag.warn(
+                component = "LiveEmployeePolicyEditor",
+                event = "master_rejected",
+                message = code,
+            )
+        }
+    }
+
+    val selectedPreset = selectableTemplates.firstOrNull { it.templateId == selectedTemplateId }
+    val activeTemplate = selectedPreset ?: currentTemplate
+    var revokedPermissions by remember(detail.account.actorId, detail.policy.revision, selectedTemplateId) {
         mutableStateOf<Set<Permission>>(emptySet())
+    }
+
+    val diff = remember(detail.policy.grants, activeTemplate, revokedPermissions) {
+        computeLivePolicyPermissionDiff(detail.policy.grants, activeTemplate, revokedPermissions)
     }
 
     PosCard {
         CardHeading(
             title = posText(Res.string.pos_setup_edit_employee_permissions_en, Res.string.pos_setup_edit_employee_permissions_ar),
-            subtitle = posText(Res.string.pos_admin_pick_a_role_preset_for_and_toggle_in_en, Res.string.pos_admin_pick_a_role_preset_for_and_toggle_in_ar, detail.account.login.value, BilingualRtlFormatting.isolateCode("@${detail.account.login.value}")),
+            subtitle = posText(
+                Res.string.pos_admin_pick_a_role_preset_for_and_toggle_in_en,
+                Res.string.pos_admin_pick_a_role_preset_for_and_toggle_in_ar,
+                detail.account.login.value,
+                BilingualRtlFormatting.isolateCode("@${detail.account.login.value}"),
+            ),
         )
         if (ws.lastPolicyUpdateActorId == detail.account.actorId && ws.lastPolicyUpdateEventId != null) {
             Notice(
-                posText(Res.string.pos_admin_permissions_saved_for_en, Res.string.pos_admin_permissions_saved_for_ar, detail.account.login.value, BilingualRtlFormatting.isolateCode("@${detail.account.login.value}")),
+                posText(
+                    Res.string.pos_admin_permissions_saved_for_en,
+                    Res.string.pos_admin_permissions_saved_for_ar,
+                    detail.account.login.value,
+                    BilingualRtlFormatting.isolateCode("@${detail.account.login.value}"),
+                ),
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
@@ -1023,92 +1345,118 @@ internal fun LocalLiveEmployeePolicyEditorCard(
         }
 
         Text(
-            posText(Res.string.pos_admin_role_preset_en, Res.string.pos_admin_role_preset_ar),
+            posText(Res.string.pos_w19_adm_apply_role_preset_en, Res.string.pos_w19_adm_apply_role_preset_ar),
             style = MaterialTheme.typography.labelMedium,
             color = Muted,
         )
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        PosChipGroup(horizontalSpacing = 8.dp, verticalSpacing = 8.dp) {
+            PosChip(
+                selected = selectedPreset == null,
+                enabled = enabled,
+                onClick = { selectedTemplateId = null },
+                label = currentPermissionsLabel,
+            )
             selectableTemplates.forEach { template ->
                 PosChip(
-                    selected = template.templateId == selectedTemplate?.templateId,
+                    selected = template.templateId == selectedPreset?.templateId,
                     enabled = enabled,
                     onClick = { selectedTemplateId = template.templateId },
-                    label = sanitizeDisplayTitle(template.displayName, fallbackTemplateName),
+                    label = localizedRoleTemplateDisplayName(template.displayName, language, fallbackTemplateName),
                 )
             }
         }
 
-        if (selectedTemplate != null) {
-            val allowGrants = remember(selectedTemplate) { selectedTemplate.grants.filter { it.effect == GrantEffect.ALLOW } }
-            if (allowGrants.isNotEmpty()) {
-                HorizontalDivider(color = Outline)
-                Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        posText(Res.string.pos_admin_included_permissions_en, Res.string.pos_admin_included_permissions_ar),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = Muted,
-                    )
-                    allowGrants.forEachIndexed { idx, grant ->
-                        key(grant.action, grant.verb) {
-                            if (idx > 0) HorizontalDivider(color = Outline)
-                            val perm = Permission(grant.action, grant.verb)
-                            val allowed = perm !in revokedPermissions
-                            RoleCheckRow(
-                                label = humanSecurityActionLabel(grant.action, grant.verb),
-                                checked = allowed,
-                                enabled = enabled,
-                                onChange = { next ->
-                                    revokedPermissions = if (next) revokedPermissions - perm else revokedPermissions + perm
-                                },
-                            )
-                        }
-                    }
-                }
-                HorizontalDivider(color = Outline)
-            }
-
-            val canIncrementRevision = detail.policy.revision.value < Long.MAX_VALUE
-            val previewCount = remember(selectedTemplate, revokedPermissions, detail.policy.revision) {
-                if (!canIncrementRevision) null else runCatching {
-                    BranchRolePolicyComposerV1.composeNextPolicy(
-                        scope = view.scope,
-                        actorId = detail.account.actorId,
-                        previousPolicyRevision = detail.policy.revision,
-                        roleTemplate = selectedTemplate,
-                        revokedPermissions = revokedPermissions,
-                        throttlePolicy = detail.policy.throttlePolicy,
-                        employeeCreationConfiguration = detail.policy.employeeCreationConfiguration,
-                    ).grants.size
-                }.getOrNull()
-            }
-            Text(
-                posText(
-                    Res.string.pos_admin_active_permissions_selected_max_conc_en,
-                    Res.string.pos_admin_active_permissions_selected_max_conc_ar,
-                    previewCount ?: 0,
-                    selectedTemplate.maximumConcurrentSessions,
-                    BilingualRtlFormatting.isolateCode((previewCount ?: 0).toString()),
-                    BilingualRtlFormatting.isolateCode(selectedTemplate.maximumConcurrentSessions.toString()),
+        if (diff.hasChanges) {
+            Notice(
+                text = posText(
+                    Res.string.pos_w19_adm_preset_diff_summary_en,
+                    Res.string.pos_w19_adm_preset_diff_summary_ar,
+                    language.digits(diff.added.size.toString()),
+                    language.digits(diff.removed.size.toString()),
                 ),
-                style = MaterialTheme.typography.bodySmall,
-                color = Muted,
+                info = true,
             )
-
-            PosPrimaryButton(
-                text = posText(Res.string.pos_admin_save_permissions_en, Res.string.pos_admin_save_permissions_ar),
-                glyph = Glyph.CHECK,
-                onClick = {
-                    controller.applyRoleTemplateToSelectedEmployee(
-                        token = token,
-                        displayed = view,
-                        template = selectedTemplate,
-                        revokedPermissions = revokedPermissions,
-                    )
-                },
-                enabled = enabled && canIncrementRevision && previewCount != null,
-                modifier = Modifier.fillMaxWidth(),
+        } else {
+            StatusPill(
+                text = posText(Res.string.pos_w19_adm_preset_no_changes_en, Res.string.pos_w19_adm_preset_no_changes_ar),
+                info = true,
             )
         }
+
+        val allowGrants = remember(activeTemplate) { activeTemplate.grants.filter { it.effect == GrantEffect.ALLOW } }
+        if (allowGrants.isNotEmpty()) {
+            HorizontalDivider(color = Outline)
+            val toggleItems = remember(allowGrants, revokedPermissions) {
+                allowGrants.map { grant ->
+                    val perm = Permission(grant.action, grant.verb)
+                    PermissionToggleItem(
+                        id = perm,
+                        action = grant.action,
+                        verb = grant.verb,
+                        checked = perm !in revokedPermissions,
+                        payload = perm,
+                    )
+                }
+            }
+            GroupedPermissionsToggleGrid(
+                items = toggleItems,
+                enabled = enabled,
+                onToggle = { perm, allowed ->
+                    revokedPermissions = if (allowed) revokedPermissions - perm else revokedPermissions + perm
+                },
+                onToggleCategory = { categoryPerms, allowAll ->
+                    revokedPermissions = if (allowAll) {
+                        revokedPermissions - categoryPerms.toSet()
+                    } else {
+                        revokedPermissions + categoryPerms
+                    }
+                },
+                showSearch = allowGrants.size > 10,
+            )
+            HorizontalDivider(color = Outline)
+        }
+
+        val canIncrementRevision = detail.policy.revision.value < Long.MAX_VALUE
+        val previewCount = remember(activeTemplate, revokedPermissions, detail.policy.revision) {
+            if (!canIncrementRevision) null else runCatching {
+                BranchRolePolicyComposerV1.composeNextPolicy(
+                    scope = view.scope,
+                    actorId = detail.account.actorId,
+                    previousPolicyRevision = detail.policy.revision,
+                    roleTemplate = activeTemplate,
+                    revokedPermissions = revokedPermissions,
+                    throttlePolicy = detail.policy.throttlePolicy,
+                    employeeCreationConfiguration = detail.policy.employeeCreationConfiguration,
+                ).grants.size
+            }.getOrNull()
+        }
+        Text(
+            posText(
+                Res.string.pos_admin_active_permissions_selected_max_conc_en,
+                Res.string.pos_admin_active_permissions_selected_max_conc_ar,
+                language.digits((previewCount ?: 0).toString()),
+                language.digits(activeTemplate.maximumConcurrentSessions.toString()),
+                language.digits((previewCount ?: 0).toString()),
+                language.digits(activeTemplate.maximumConcurrentSessions.toString()),
+            ),
+            style = MaterialTheme.typography.bodySmall,
+            color = Muted,
+        )
+
+        PosPrimaryButton(
+            text = posText(Res.string.pos_admin_save_permissions_en, Res.string.pos_admin_save_permissions_ar),
+            glyph = Glyph.CHECK,
+            onClick = {
+                controller.applyRoleTemplateToSelectedEmployee(
+                    token = token,
+                    displayed = view,
+                    template = activeTemplate,
+                    revokedPermissions = revokedPermissions,
+                )
+            },
+            enabled = enabled && canIncrementRevision && previewCount != null,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 
@@ -1134,11 +1482,11 @@ private fun verbLabel(verb: PermissionVerb): String = when (verb) {
 }
 
 @Composable
-private fun roleRejectionMessage(code: String): String {
-    val isolated = BilingualRtlFormatting.isolateCode(code)
-    return when {
-        code.contains("REVISION", ignoreCase = true) || code.contains("CONFLICT", ignoreCase = true) -> posText(Res.string.pos_admin_role_template_was_modified_elsewhere_en, Res.string.pos_admin_role_template_was_modified_elsewhere_ar, code, isolated)
-        code.contains("ESCALATION", ignoreCase = true) || code.contains("SELF", ignoreCase = true) -> posText(Res.string.pos_admin_policy_change_refused_by_master_non_en, Res.string.pos_admin_policy_change_refused_by_master_non_ar, code, isolated)
-        else -> posText(Res.string.pos_admin_role_template_change_rejected_by_mas_en, Res.string.pos_admin_role_template_change_rejected_by_mas_ar, code, isolated)
-    }
+private fun roleRejectionMessage(code: String): String = when {
+    code.contains("REVISION", ignoreCase = true) || code.contains("CONFLICT", ignoreCase = true) ->
+        posText(Res.string.pos_w19_adm_role_err_revision_en, Res.string.pos_w19_adm_role_err_revision_ar)
+    code.contains("ESCALATION", ignoreCase = true) || code.contains("SELF", ignoreCase = true) ->
+        posText(Res.string.pos_w19_adm_role_err_escalation_en, Res.string.pos_w19_adm_role_err_escalation_ar)
+    else ->
+        posText(Res.string.pos_w19_adm_role_err_generic_en, Res.string.pos_w19_adm_role_err_generic_ar)
 }

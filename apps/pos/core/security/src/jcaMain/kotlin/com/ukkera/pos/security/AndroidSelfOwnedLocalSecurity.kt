@@ -3,6 +3,7 @@ package com.ukkera.pos.security
 import com.ukkera.pos.types.DomainId
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
+import javax.crypto.AEADBadTagException
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -435,6 +436,15 @@ internal class AndroidSelfOwnedLocalSecurity(
                     }
                     output
                 } catch (failure: Throwable) { disposeOutput(output); throw failure }
+            } catch (_: AEADBadTagException) {
+                // Corrupt ciphertext/tag fails this operation without retiring Master data custody.
+                selfOwnedFail(SelfOwnedInstallationFailureV1.INVALID_INPUT)
+            } catch (_: IllegalArgumentException) {
+                // Invalid caller/data input fails this operation without retiring Master data custody.
+                selfOwnedFail(SelfOwnedInstallationFailureV1.INVALID_INPUT)
+            } catch (failure: SelfOwnedFailureV1) {
+                if (failure.reason !in NON_RETIRING_DATA_FAILURES) owner.denyDataUse()
+                throw failure
             } catch (failure: Throwable) { owner.denyDataUse(); throw failure }
             override fun discard(value: T) { disposeOutput(value) }
             override fun clearInputs() { clear() }
@@ -448,23 +458,22 @@ internal class AndroidSelfOwnedLocalSecurity(
      */
     fun observeNativeOnly(): AndroidSelfOwnedNativeClockSample? {
         if (retired.get() || owner.dataUseDeniedNoIo()) return null
-        return try {
+        try {
             work.requireActive() // Bounded PID/UID/OS-clock and denial checks, not IO-based custody.
             if (work.platform.pid() != processId || work.platform.principal() != processPrincipal) return denyObservation()
-            repeat(4) {
+            while (true) {
                 if (retired.get() || owner.dataUseDeniedNoIo()) return null
                 val previous = lastElapsedNanos.get()
                 val sampled = work.platform.elapsedRealtimeNanos()
                 if (sampled < 0L || sampled < previous) return denyObservation()
-                if (lastElapsedNanos.compareAndSet(previous, sampled)) {
+                if (sampled == previous || lastElapsedNanos.compareAndSet(previous, sampled)) {
                     work.requireActive()
                     return if (retired.get() || owner.dataUseDeniedNoIo()) null else
                         AndroidSelfOwnedNativeClockSample(issuerContextId, MonotonicMoment(bootId, sampled / 1_000_000L))
                 }
             }
-            denyObservation() // No spin, invented high-water sample or fresh issuer fallback.
         } catch (cancelled: CancellationException) { throw cancelled }
-        catch (_: Exception) { denyObservation() }
+        catch (_: Exception) { return denyObservation() }
     }
 
     fun retireNoIo() { retired.set(true) }
@@ -478,6 +487,11 @@ internal class AndroidSelfOwnedLocalSecurity(
 
     companion object {
         private const val MAXIMUM_PEPPER_MESSAGE_BYTES = 4 * 1024
+        private val NON_RETIRING_DATA_FAILURES: Set<SelfOwnedInstallationFailureV1> = setOf(
+            SelfOwnedInstallationFailureV1.INVALID_INPUT,
+            SelfOwnedInstallationFailureV1.CONFLICT,
+            SelfOwnedInstallationFailureV1.BUSY,
+        )
 
         /** Neutral boot-mark access to the unchanged Android derivation. */
         internal fun androidBootId(installationId: DomainId, bootCount: Int): DomainId =

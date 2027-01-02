@@ -1,6 +1,8 @@
 package com.ukkera.pos.sales.store
 
 import com.ukkera.pos.database.*
+import com.ukkera.pos.inventory.InventoryFailure
+import com.ukkera.pos.inventory.InventoryRejection
 import com.ukkera.pos.inventory.store.*
 import com.ukkera.pos.recovery.RecoveryResourceKey
 import com.ukkera.pos.recovery.RecoveryResourceKind
@@ -272,6 +274,37 @@ internal suspend fun planProductionBatch(
             ),
         )
 
+    fun mapStockFailure(
+        failure: LocalStockFailure,
+        shortageRefusal: LocalProductionBatchRefusalV1,
+        duplicateRefusal: LocalProductionBatchRefusalV1,
+    ): LocalProductionBatchRefusalV1 = when (failure) {
+        LocalStockFailure.STORAGE_INCONSISTENT -> throw LocalStockRejected(failure)
+        LocalStockFailure.INSUFFICIENT_STOCK,
+        LocalStockFailure.UNSAFE_STOCK -> shortageRefusal
+        LocalStockFailure.INVALID_UNIT,
+        LocalStockFailure.INVALID_SERIAL -> LocalProductionBatchRefusalV1.UNIT_MISMATCH
+        LocalStockFailure.SOURCE_ALREADY_USED -> duplicateRefusal
+        LocalStockFailure.STALE_REVISION -> LocalProductionBatchRefusalV1.REVISION_CONFLICT
+        LocalStockFailure.BOUND_EXCEEDED -> LocalProductionBatchRefusalV1.TOTAL_OVERFLOW
+        else -> LocalProductionBatchRefusalV1.STOCK_UNAVAILABLE
+    }
+
+    fun mapInventoryFailure(
+        failure: InventoryFailure,
+        shortageRefusal: LocalProductionBatchRefusalV1,
+        duplicateRefusal: LocalProductionBatchRefusalV1,
+    ): LocalProductionBatchRefusalV1 = when (failure) {
+        InventoryFailure.INSUFFICIENT_STOCK,
+        InventoryFailure.UNSAFE_STOCK -> shortageRefusal
+        InventoryFailure.UNIT_OR_SCALE_MISMATCH -> LocalProductionBatchRefusalV1.UNIT_MISMATCH
+        InventoryFailure.DUPLICATE_SOURCE -> duplicateRefusal
+        InventoryFailure.STALE_REVISION -> LocalProductionBatchRefusalV1.REVISION_CONFLICT
+        InventoryFailure.BOUND_EXCEEDED -> LocalProductionBatchRefusalV1.TOTAL_OVERFLOW
+        else -> LocalProductionBatchRefusalV1.STOCK_UNAVAILABLE
+    }
+
+    return try {
     if (!access.isStockActivated()) return refuse(LocalProductionBatchRefusalV1.STOCK_UNAVAILABLE)
 
     val currentRow = access.companionAggregate(LocalProductionBatchCodec.key(request.batchId))
@@ -313,14 +346,17 @@ internal suspend fun planProductionBatch(
                             movement = LocalStockProductionMovementKind.ISSUE_INGREDIENT,
                         )
                     } catch (rejected: LocalStockRejected) {
-                        val reason = when (rejected.failure) {
-                            LocalStockFailure.INSUFFICIENT_STOCK,
-                            LocalStockFailure.UNSAFE_STOCK -> LocalProductionBatchRefusalV1.INSUFFICIENT_INGREDIENT_STOCK
-                            LocalStockFailure.INVALID_UNIT,
-                            LocalStockFailure.INVALID_SERIAL -> LocalProductionBatchRefusalV1.UNIT_MISMATCH
-                            else -> throw rejected
-                        }
-                        return refuse(reason)
+                        return refuse(mapStockFailure(
+                            rejected.failure,
+                            LocalProductionBatchRefusalV1.INSUFFICIENT_INGREDIENT_STOCK,
+                            LocalProductionBatchRefusalV1.BATCH_ALREADY_EXISTS,
+                        ))
+                    } catch (rejected: InventoryRejection) {
+                        return refuse(mapInventoryFailure(
+                            rejected.failure,
+                            LocalProductionBatchRefusalV1.INSUFFICIENT_INGREDIENT_STOCK,
+                            LocalProductionBatchRefusalV1.BATCH_ALREADY_EXISTS,
+                        ))
                     }
                     // Authoritative warehouse valuation cost replaces any caller-supplied cost figure.
                     actualIssued += LocalProductionIngredientIssueV1(
@@ -436,13 +472,17 @@ internal suspend fun planProductionBatch(
                             sliceOwnerId = request.batchId,
                         )
                     } catch (rejected: LocalStockRejected) {
-                        val reason = when (rejected.failure) {
-                            LocalStockFailure.INVALID_UNIT,
-                            LocalStockFailure.INVALID_SERIAL -> LocalProductionBatchRefusalV1.UNIT_MISMATCH
-                            LocalStockFailure.UNSAFE_STOCK -> LocalProductionBatchRefusalV1.STOCK_UNAVAILABLE
-                            else -> throw rejected
-                        }
-                        return refuse(reason)
+                        return refuse(mapStockFailure(
+                            rejected.failure,
+                            LocalProductionBatchRefusalV1.STOCK_UNAVAILABLE,
+                            LocalProductionBatchRefusalV1.YIELD_ALREADY_POSTED,
+                        ))
+                    } catch (rejected: InventoryRejection) {
+                        return refuse(mapInventoryFailure(
+                            rejected.failure,
+                            LocalProductionBatchRefusalV1.STOCK_UNAVAILABLE,
+                            LocalProductionBatchRefusalV1.YIELD_ALREADY_POSTED,
+                        ))
                     }
                 }
                 val next = current.second.copy(
@@ -497,14 +537,17 @@ internal suspend fun planProductionBatch(
                             movement = LocalStockProductionMovementKind.SALE_ASSEMBLED,
                         )
                     } catch (rejected: LocalStockRejected) {
-                        val reason = when (rejected.failure) {
-                            LocalStockFailure.INSUFFICIENT_STOCK,
-                            LocalStockFailure.UNSAFE_STOCK -> LocalProductionBatchRefusalV1.INSUFFICIENT_ASSEMBLED_STOCK
-                            LocalStockFailure.INVALID_UNIT,
-                            LocalStockFailure.INVALID_SERIAL -> LocalProductionBatchRefusalV1.UNIT_MISMATCH
-                            else -> throw rejected
-                        }
-                        return refuse(reason)
+                        return refuse(mapStockFailure(
+                            rejected.failure,
+                            LocalProductionBatchRefusalV1.INSUFFICIENT_ASSEMBLED_STOCK,
+                            LocalProductionBatchRefusalV1.DUPLICATE_ASSEMBLED_SALE,
+                        ))
+                    } catch (rejected: InventoryRejection) {
+                        return refuse(mapInventoryFailure(
+                            rejected.failure,
+                            LocalProductionBatchRefusalV1.INSUFFICIENT_ASSEMBLED_STOCK,
+                            LocalProductionBatchRefusalV1.DUPLICATE_ASSEMBLED_SALE,
+                        ))
                     }
                     val next = current.second.copy(
                         revision = current.second.revision.next(),
@@ -533,6 +576,22 @@ internal suspend fun planProductionBatch(
                 }
             }
         }
+    }
+    } catch (_: LocalSalesWireCapacityExceeded) {
+        refuse(LocalProductionBatchRefusalV1.TOTAL_OVERFLOW)
+    } catch (_: LocalSalesCapacityExceeded) {
+        refuse(LocalProductionBatchRefusalV1.TOTAL_OVERFLOW)
+    } catch (_: LocalStockHydrationCapacityUnavailable) {
+        refuse(LocalProductionBatchRefusalV1.STOCK_UNAVAILABLE)
+    } catch (_: LocalSalesSourceUnavailable) {
+        refuse(LocalProductionBatchRefusalV1.STOCK_UNAVAILABLE)
+    } catch (rejected: LocalStockRejected) {
+        if (rejected.failure.isStorageCorruption()) throw rejected
+        refuse(LocalProductionBatchRefusalV1.STOCK_UNAVAILABLE)
+    } catch (_: InventoryRejection) {
+        refuse(LocalProductionBatchRefusalV1.STOCK_UNAVAILABLE)
+    } catch (_: ArithmeticException) {
+        refuse(LocalProductionBatchRefusalV1.TOTAL_OVERFLOW)
     }
 }
 
@@ -611,8 +670,29 @@ public class LocalProductionBatchHandler(
             ): StreamedMutationDecision {
                 check(authorization.principalKind == PrincipalKind.LOCAL_EMPLOYEE && authorization.approvalId == null &&
                     authorization.isBoundTo(req, context.originalActorId))
-                return stock.executeProductionBatch(view, context, normalized, sink, recordedAt) { access ->
-                    planProductionBatch(access, request)
+                return try {
+                    stock.executeProductionBatch(view, context, normalized, sink, recordedAt) { access ->
+                        planProductionBatch(access, request)
+                    }
+                } catch (_: LocalSalesWireCapacityExceeded) {
+                    StreamedMutationDecision.Reject("sales.production-batch.refused",
+                        LocalProductionBatchCodec.result(LocalProductionBatchResultV1.Refused(LocalProductionBatchRefusalV1.TOTAL_OVERFLOW)))
+                } catch (_: LocalStockHydrationCapacityUnavailable) {
+                    StreamedMutationDecision.Reject("sales.production-batch.refused",
+                        LocalProductionBatchCodec.result(LocalProductionBatchResultV1.Refused(LocalProductionBatchRefusalV1.STOCK_UNAVAILABLE)))
+                } catch (_: LocalSalesSourceUnavailable) {
+                    StreamedMutationDecision.Reject("sales.production-batch.refused",
+                        LocalProductionBatchCodec.result(LocalProductionBatchResultV1.Refused(LocalProductionBatchRefusalV1.STOCK_UNAVAILABLE)))
+                } catch (rejected: LocalStockRejected) {
+                    if (rejected.failure.isStorageCorruption()) throw rejected
+                    StreamedMutationDecision.Reject("sales.production-batch.refused",
+                        LocalProductionBatchCodec.result(LocalProductionBatchResultV1.Refused(
+                            if (rejected.failure == LocalStockFailure.BOUND_EXCEEDED) LocalProductionBatchRefusalV1.TOTAL_OVERFLOW
+                            else LocalProductionBatchRefusalV1.STOCK_UNAVAILABLE,
+                        )))
+                } catch (_: InventoryRejection) {
+                    StreamedMutationDecision.Reject("sales.production-batch.refused",
+                        LocalProductionBatchCodec.result(LocalProductionBatchResultV1.Refused(LocalProductionBatchRefusalV1.STOCK_UNAVAILABLE)))
                 }
             }
         }

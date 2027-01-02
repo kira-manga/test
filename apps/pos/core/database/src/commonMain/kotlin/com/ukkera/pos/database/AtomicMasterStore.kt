@@ -14,6 +14,7 @@ import com.ukkera.pos.security.CurrentAuthorizationProvider
 import com.ukkera.pos.security.LocalAuthenticatedPeer
 import com.ukkera.pos.security.LocalEmployeePrincipal
 import com.ukkera.pos.security.LocalGatewayCredentials
+import com.ukkera.pos.security.NativeRoomWorkBusyBeforeSubmission
 import com.ukkera.pos.security.PayloadDigest
 import com.ukkera.pos.security.ResultRecoveryDecision
 import com.ukkera.pos.security.ResultRecoveryPolicy
@@ -548,6 +549,7 @@ public class AtomicMasterStore internal constructor(
         // useWriterConnection returns, including outer COMMIT/invalidation failures.
         val callerContext = currentCoroutineContext()
         var verification: RoomLocalAccessPrincipalVerifier.ReadVerification? = null
+        var activeView: TransactionView? = null
         return try {
             val stored = database.runtimeApprovedWriterConnection(request.actionApprovalId?.let { request.operationId }) { connection ->
                 requireDurableWriter(connection)
@@ -590,6 +592,7 @@ public class AtomicMasterStore internal constructor(
                     val digest = selected.digest
                     val identity = selected.identity
                     val view = transactionView(connection, principal)
+                    activeView = view
                     try {
                         rpcAudience?.let { view.bindLocalDisplayRpcAudience(it) }
                         val reply = run transactionBody@ {
@@ -735,8 +738,11 @@ public class AtomicMasterStore internal constructor(
             else stored
         } catch (cancelled: CancellationException) {
             throw cancelled
+        } catch (_: NativeRoomWorkBusyBeforeSubmission) {
+            KernelReply.Deferred(DeferredReason.SERVICE_BUSY)
         } catch (failure: Exception) {
-            if (physicalAction?.isStart() == true) reportPhysicalRecordingFailure(failure)
+            val cause = activeView?.diagnosticCause ?: failure
+            if (physicalAction?.isStart() == true) reportPhysicalRecordingFailure(cause)
             KernelReply.Deferred(DeferredReason.STORAGE_UNCERTAIN)
         }
     }

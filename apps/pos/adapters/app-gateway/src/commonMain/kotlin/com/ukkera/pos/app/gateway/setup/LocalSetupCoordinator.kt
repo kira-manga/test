@@ -1325,7 +1325,6 @@ internal suspend fun provisionDefaultStoreDefaultsOnGateway(
         val existingRoutes = if (isFreshStore || warehouseJustCreated) {
             emptyList()
         } else {
-            session.workflows.read(com.ukkera.pos.app.LocalWorkflowQuery(com.ukkera.pos.app.LocalWorkflow.SETUP))
             (session.workflows.read(
                 com.ukkera.pos.app.LocalWorkflowQuery(com.ukkera.pos.app.LocalWorkflow.SETUP, cursor = "cfg|${com.ukkera.pos.catalog.store.LocalConfigurationProfile.SALES_ROUTE}|-"),
             ) as? com.ukkera.pos.app.LocalReadResult.Available)?.page?.records.orEmpty()
@@ -1404,6 +1403,12 @@ internal suspend fun provisionDefaultStoreDefaultsOnGateway(
     } catch (failure: Throwable) {
         PosDiag.warn("setup.quick_store", "default_store_defaults_failed", error = failure)
     } finally {
-        runCatching { session.logout() }
+        kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
+            try {
+                session.logout()
+            } catch (failure: Exception) {
+                PosDiag.warn("setup.quick_store", "default_store_session_logout_failed", error = failure)
+            }
+        }
     }
 }

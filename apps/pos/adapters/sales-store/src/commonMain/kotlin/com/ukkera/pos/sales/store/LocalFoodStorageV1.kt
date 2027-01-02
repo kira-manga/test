@@ -484,4 +484,9 @@ internal suspend fun foodClosingWork(view: CommandReadView, ownerId: DomainId): 
         foodClaimIndexId(FoodClaimIndexTargetV1.OWNER, ownerId)))
 } catch (_: FoodCapacityExceeded) {
     FoodClosingWork.CapacityRequired
+} catch (_: com.ukkera.pos.inventory.store.LocalStockHydrationCapacityUnavailable) {
+    FoodClosingWork.CapacityRequired
+} catch (rejected: com.ukkera.pos.inventory.store.LocalStockRejected) {
+    if (rejected.failure.isStorageCorruption()) throw rejected
+    FoodClosingWork.CapacityRequired
 }

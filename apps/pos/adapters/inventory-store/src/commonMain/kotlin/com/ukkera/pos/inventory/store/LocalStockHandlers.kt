@@ -72,7 +72,23 @@ internal abstract class StockCommandHandler(
             semanticDigest(context.scope, context.originalActorId, key, normalized) == context.semanticDigest,
             LocalStockFailure.STORAGE_INCONSISTENT)
         requireLegacyStockCurrent(view)
-        return prepareStock(normalized, view, context)
+        return try {
+            prepareStock(normalized, view, context)
+        } catch (failure: Throwable) {
+            val mapped = mapStockBusinessFailure(failure) ?: throw failure
+            val (documentId, revision, reasonCode) = legacyStockCommandBinding(key, normalized)
+            val barriers = if (key == LocalStockStoreProfile.RECEIVE_PO) poReceiptBarriers else setOf(RecoveryResourceKind.STOCK)
+            preparedStock(
+                context = context,
+                documentId = documentId,
+                revision = revision,
+                reasonCode = reasonCode,
+                resources = setOf(RecoveryResourceKey(RecoveryResourceKind.STOCK, documentId)),
+                barrierKinds = barriers,
+            ) {
+                rejectStock(documentId, mapped)
+            }
+        }
     }
     protected abstract suspend fun prepareStock(normalized: StoredBytes, view: CommandReadView, context: CommandContext): PreparedMutation
 }
@@ -118,27 +134,85 @@ internal fun preparedStock(
             authorization.isBoundTo(requirement, context.originalActorId), LocalStockFailure.STORAGE_INCONSISTENT)
         return try {
             action(recordedAt)
-        } catch (failure: LocalStockRejected) {
-            // Current-row/parser/producer failures never become durable business rejections.
-            if (failure.failure in stockUncertainFailures) throw failure
-            rejectStock(documentId, failure.failure)
-        } catch (failure: InventoryRejection) {
-            val mapped = mapInventoryRejection(failure) ?: throw failure
+        } catch (failure: Throwable) {
+            // Current-row/parser/producer/scope uncertainties never become durable business rejections.
+            val mapped = mapStockBusinessFailure(failure) ?: throw failure
             rejectStock(documentId, mapped)
         }
     }
 }
 
-internal fun mapInventoryRejection(failure: InventoryRejection): LocalStockFailure? = when (failure.failure) {
+internal fun mapInventoryRejection(failure: InventoryRejection): LocalStockFailure = when (failure.failure) {
     InventoryFailure.STALE_REVISION -> LocalStockFailure.STALE_REVISION
     InventoryFailure.DUPLICATE_SOURCE -> LocalStockFailure.SOURCE_ALREADY_USED
-    InventoryFailure.INVALID_QUANTITY -> LocalStockFailure.INVALID_QUANTITY
+    InventoryFailure.INVALID_QUANTITY,
+    InventoryFailure.NEGATIVE_VALUE -> LocalStockFailure.INVALID_QUANTITY
     InventoryFailure.UNIT_OR_SCALE_MISMATCH -> LocalStockFailure.INVALID_UNIT
     InventoryFailure.INSUFFICIENT_STOCK -> LocalStockFailure.INSUFFICIENT_STOCK
     InventoryFailure.UNSAFE_STOCK -> LocalStockFailure.UNSAFE_STOCK
+    InventoryFailure.WRONG_SCOPE -> LocalStockFailure.WRONG_SCOPE
+    InventoryFailure.WRONG_OWNERSHIP,
     InventoryFailure.UNSUPPORTED_LINEAGE -> LocalStockFailure.UNSUPPORTED_VALUE_LINEAGE
+    InventoryFailure.INVALID_STATE,
+    InventoryFailure.RESERVATION_NOT_ACTIVE,
+    InventoryFailure.COLLECTION_RESOLUTION_REQUIRED,
+    InventoryFailure.INVALID_ORIGINAL_ALLOCATION,
+    InventoryFailure.KITCHEN_CONFIRMATION_REQUIRED,
+    InventoryFailure.KITCHEN_ALREADY_STARTED -> LocalStockFailure.INVALID_STATE
     InventoryFailure.BOUND_EXCEEDED -> LocalStockFailure.BOUND_EXCEEDED
+}
+
+/**
+ * Shared business-failure classifier for `inventory-store`, `sales-store`, and `catalog-store`.
+ * Returns a durable [LocalStockFailure] for business and capacity rejections, or `null` for
+ * storage/protocol/scope uncertainties and unrelated exceptions that must propagate fail-closed.
+ */
+public fun mapStockBusinessFailure(failure: Throwable): LocalStockFailure? = when (failure) {
+    is LocalStockRejected -> failure.failure.takeUnless { it in stockUncertainFailures }
+    is InventoryRejection -> mapInventoryRejection(failure).takeUnless { it in stockUncertainFailures }
+    is LocalStockHydrationCapacityUnavailable -> LocalStockFailure.BOUND_EXCEEDED
     else -> null
+}
+
+private fun legacyStockCommandBinding(key: CommandKey, normalized: StoredBytes): Triple<DomainId, Revision, String> = when (key) {
+    LocalStockStoreProfile.OPENING,
+    LocalStockStoreProfile.OPENING_SERIAL,
+    LocalStockStoreProfile.RECEIVE,
+    LocalStockStoreProfile.RECEIVE_SERIAL -> {
+        val req = LocalStockCommandCodec.receipt(normalized)
+        Triple(req.receiptId, req.expectedBasisRevision, req.reasonCode)
+    }
+    LocalStockStoreProfile.RECEIVE_PO -> {
+        val req = LocalStockCommandCodec.poReceipt(normalized)
+        Triple(req.receiptId, req.expectedBasisRevision, req.reasonCode)
+    }
+    LocalStockStoreProfile.INSPECT,
+    LocalStockStoreProfile.INSPECT_SERIAL -> {
+        val req = LocalStockCommandCodec.inspection(normalized)
+        Triple(req.inspectionId, req.expectedReceiptRevision, req.reasonCode)
+    }
+    LocalStockStoreProfile.COUNT_CAPTURE,
+    LocalStockStoreProfile.COUNT_CAPTURE_SERIAL -> {
+        val req = LocalStockCommandCodec.countCapture(normalized)
+        Triple(req.countId, req.expectedItemRevision, req.reasonCode)
+    }
+    LocalStockStoreProfile.COUNT_POST,
+    LocalStockStoreProfile.COUNT_POST_SERIAL -> {
+        val req = LocalStockCommandCodec.countPost(normalized)
+        Triple(req.countId, req.expectedCountRevision, req.reasonCode)
+    }
+    LocalStockStoreProfile.RECALL,
+    LocalStockStoreProfile.RECALL_SERIAL -> {
+        val req = LocalStockCommandCodec.recall(normalized)
+        Triple(req.lotId, req.expectedItemRevision, req.reasonCode)
+    }
+    LocalStockStoreProfile.TRANSFER,
+    LocalStockStoreProfile.TRANSFER_SERIAL,
+    LocalStockStoreProfile.TRANSFER_OWNED -> {
+        val req = LocalStockCommandCodec.transfer(normalized)
+        Triple(req.transferId, req.expectedItemRevision, req.reasonCode)
+    }
+    else -> throw LocalStockRejected(LocalStockFailure.STORAGE_INCONSISTENT)
 }
 
 internal val stockUncertainFailures = setOf(LocalStockFailure.MALFORMED, LocalStockFailure.NON_CANONICAL,

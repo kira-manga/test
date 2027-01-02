@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import com.ukkera.pos.app.ui.ReviewField
 import com.ukkera.pos.security.LocalDevicePairingSdkIdentityV2
+import com.ukkera.pos.security.SelfOwnedInstalledIdentityTargetKindV2
 import com.ukkera.pos.security.SelfOwnedInstalledIdentityTargetV2
 import com.ukkera.pos.security.SelfOwnedIosActiveAppIdentityV2
 import com.ukkera.pos.security.SelfOwnedLinuxServiceIdentityV2
@@ -17,6 +18,7 @@ import com.ukkera.pos.app.resources.*
 import com.ukkera.pos.app.LocalText
 import com.ukkera.pos.app.ui.AppLanguage
 import com.ukkera.pos.app.ui.LocalAppLanguage
+import com.ukkera.pos.app.ui.posLocalText
 import com.ukkera.pos.app.ui.posResolvedText
 
 /** Bilingual label/value pair for rendering native/installed application identity DATA. */
@@ -25,7 +27,19 @@ internal data class LocalSetupInstalledIdentityField(
     val englishLabel: String,
     val arabicLabel: String,
     val value: String,
+    val localizedValue: LocalText? = null,
 )
+
+internal fun localizedInstalledIdentityKind(kind: SelfOwnedInstalledIdentityTargetKindV2): LocalText = when (kind) {
+    SelfOwnedInstalledIdentityTargetKindV2.WINDOWS_PACKAGED_APP_V1 -> posLocalText(Res.string.pos_w19_stp_id_kind_win_pkg_app_en, Res.string.pos_w19_stp_id_kind_win_pkg_app_ar)
+    SelfOwnedInstalledIdentityTargetKindV2.WINDOWS_PACKAGED_SERVICE_V1 -> posLocalText(Res.string.pos_w19_stp_id_kind_win_pkg_svc_en, Res.string.pos_w19_stp_id_kind_win_pkg_svc_ar)
+    SelfOwnedInstalledIdentityTargetKindV2.WINDOWS_SERVICE_V1 -> posLocalText(Res.string.pos_w19_stp_id_kind_win_svc_en, Res.string.pos_w19_stp_id_kind_win_svc_ar)
+    SelfOwnedInstalledIdentityTargetKindV2.MACOS_UI_V1 -> posLocalText(Res.string.pos_w19_stp_id_kind_mac_ui_en, Res.string.pos_w19_stp_id_kind_mac_ui_ar)
+    SelfOwnedInstalledIdentityTargetKindV2.MACOS_SERVICE_V1 -> posLocalText(Res.string.pos_w19_stp_id_kind_mac_svc_en, Res.string.pos_w19_stp_id_kind_mac_svc_ar)
+    SelfOwnedInstalledIdentityTargetKindV2.IOS_ACTIVE_APP_V1 -> posLocalText(Res.string.pos_w19_stp_id_kind_ios_app_en, Res.string.pos_w19_stp_id_kind_ios_app_ar)
+    SelfOwnedInstalledIdentityTargetKindV2.LINUX_UI_V1 -> posLocalText(Res.string.pos_w19_stp_id_kind_linux_ui_en, Res.string.pos_w19_stp_id_kind_linux_ui_ar)
+    SelfOwnedInstalledIdentityTargetKindV2.LINUX_SERVICE_V1 -> posLocalText(Res.string.pos_w19_stp_id_kind_linux_svc_en, Res.string.pos_w19_stp_id_kind_linux_svc_ar)
+}
 
 /**
  * Extracts review fields for an SDK-bound pairing identity without invoking the Android-only
@@ -70,13 +84,18 @@ internal fun installedIdentityTargetFields(
     target: SelfOwnedInstalledIdentityTargetV2,
     masterPrefix: Boolean = false,
 ): List<LocalSetupInstalledIdentityField> {
-    fun field(en: String, ar: String, value: String): LocalSetupInstalledIdentityField =
+    fun field(en: String, ar: String, value: String, localizedValue: LocalText? = null): LocalSetupInstalledIdentityField =
         if (masterPrefix) {
-            LocalSetupInstalledIdentityField(posResolvedText(AppLanguage.ENGLISH, Res.string.pos_setup_master_a2bdf0_en, Res.string.pos_setup_master_a2bdf0_ar, en, ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_setup_master_a2bdf0_en, Res.string.pos_setup_master_a2bdf0_ar, en, ar), value)
+            LocalSetupInstalledIdentityField(posResolvedText(AppLanguage.ENGLISH, Res.string.pos_setup_master_a2bdf0_en, Res.string.pos_setup_master_a2bdf0_ar, en, ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_setup_master_a2bdf0_en, Res.string.pos_setup_master_a2bdf0_ar, en, ar), value, localizedValue)
         } else {
-            LocalSetupInstalledIdentityField(en.replaceFirstChar { it.uppercaseChar() }, ar, value)
+            LocalSetupInstalledIdentityField(en.replaceFirstChar { it.uppercaseChar() }, ar, value, localizedValue)
         }
-    val kindField = field(posResolvedText(AppLanguage.ENGLISH, Res.string.pos_setup_installed_identity_kind_en, Res.string.pos_setup_installed_identity_kind_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_setup_installed_identity_kind_en, Res.string.pos_setup_installed_identity_kind_ar), target.kind.name)
+    val kindField = field(
+        posResolvedText(AppLanguage.ENGLISH, Res.string.pos_setup_installed_identity_kind_en, Res.string.pos_setup_installed_identity_kind_ar),
+        posResolvedText(AppLanguage.ARABIC, Res.string.pos_setup_installed_identity_kind_en, Res.string.pos_setup_installed_identity_kind_ar),
+        target.kind.name,
+        localizedValue = localizedInstalledIdentityKind(target.kind),
+    )
     return when (target) {
         is SelfOwnedWindowsPackagedAppIdentityV2 -> listOf(
             kindField,
@@ -127,7 +146,13 @@ internal fun installedIdentityTargetFields(
 
 @Composable
 internal fun InstalledIdentityFields(fields: List<LocalSetupInstalledIdentityField>) {
+    val language = LocalAppLanguage.current
     fields.forEach { field ->
-        ReviewField(LocalAppLanguage.current.text(LocalText(field.englishLabel, field.arabicLabel)), field.value)
+        val displayValue = field.localizedValue?.let { language.text(it) } ?: field.value
+        ReviewField(
+            language.text(LocalText(field.englishLabel, field.arabicLabel)),
+            displayValue,
+            code = field.localizedValue == null,
+        )
     }
 }

@@ -38,10 +38,10 @@ internal fun GrantDetails(
     index: Int,
     grant: PermissionGrant,
     limitsInitiallyExpanded: Boolean = false,
-    humanLabels: Boolean = false,
+    humanLabels: Boolean = true,
 ) {
     if (humanLabels) {
-        HumanReadableGrantDetails(grant = grant)
+        HumanReadableGrantDetails(index = index, grant = grant)
         return
     }
     PosCard(padding = PaddingValues(16.dp)) {
@@ -59,12 +59,12 @@ internal fun GrantDetails(
                 modifier = Modifier.weight(1f).semantics { heading() },
             )
             StatusPill(
-                text = grant.effect.name,
+                text = humanGrantEffectLabel(grant.effect),
                 error = grant.effect == GrantEffect.DENY,
             )
         }
         Text(
-            readableEnumLabel(grant.permission.action.name) + " · " + readableEnumLabel(grant.permission.verb.name),
+            humanSecurityActionLabel(grant.permission.action, grant.permission.verb),
             style = MaterialTheme.typography.bodySmall,
             color = Muted,
         )
@@ -127,9 +127,16 @@ internal fun GrantDetails(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun HumanReadableGrantDetails(grant: PermissionGrant) {
+private fun HumanReadableGrantDetails(index: Int, grant: PermissionGrant) {
     val language = LocalAppLanguage.current
     val actionTitle = humanSecurityActionLabel(grant.permission.action, grant.permission.verb)
+    val grantIndexLabel = posText(Res.string.pos_workflow_grant_en, Res.string.pos_workflow_grant_ar) +
+        " " + language.digits((index + 1).toString())
+    val scopeText = if (grant.scope is BranchScope) {
+        posText(Res.string.pos_w19_shared_grant_branch_scope_en, Res.string.pos_w19_shared_grant_branch_scope_ar)
+    } else {
+        posText(Res.string.pos_w19_shared_grant_company_scope_en, Res.string.pos_w19_shared_grant_company_scope_ar)
+    }
     val effectText = humanGrantEffectLabel(grant.effect)
     val ownerText = humanOwnerAccessLabel(grant.ownerAccess)
     val limitText = when {
@@ -263,7 +270,7 @@ private fun HumanReadableGrantDetails(grant: PermissionGrant) {
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Text(
-                text = actionTitle,
+                text = "$grantIndexLabel · $actionTitle",
                 style = MaterialTheme.typography.titleSmall,
                 color = TextPrimary,
             )
@@ -277,6 +284,10 @@ private fun HumanReadableGrantDetails(grant: PermissionGrant) {
                 )
                 StatusPill(
                     text = ownerText,
+                    info = true,
+                )
+                StatusPill(
+                    text = scopeText,
                     info = true,
                 )
                 limitText?.let { StatusPill(text = it, info = true) }
@@ -404,11 +415,6 @@ internal fun humanOwnerAccessLabel(access: OwnerAccess): String = when (access) 
     OwnerAccess.OWN_ONLY -> posText(Res.string.pos_admin_own_only_en, Res.string.pos_admin_own_only_ar)
     OwnerAccess.ANY_OWNER -> posText(Res.string.pos_admin_any_owner_en, Res.string.pos_admin_any_owner_ar)
 }
-
-private fun readableEnumLabel(raw: String): String =
-    raw.split('_').joinToString(" ") { part ->
-        part.lowercase().replaceFirstChar { it.uppercase() }
-    }
 
 @Composable
 private fun LimitsDetails(limits: PermissionLimits) {

@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Wave 19D: Grouped Permissions Categories & Controls -->
+    <string name="pos_w19_adm_perm_cat_cash_drawer_en">Cash Drawer &amp; Shifts</string>
+    <string name="pos_w19_adm_perm_cat_cash_drawer_ar">الصندوق والورديات</string>
+    <string name="pos_w19_adm_perm_cat_catalog_pricing_en">Catalog &amp; Pricing</string>
+    <string name="pos_w19_adm_perm_cat_catalog_pricing_ar">الكتالوج والأسعار</string>
+    <string name="pos_w19_adm_perm_cat_inventory_purchasing_en">Inventory &amp; Purchasing</string>
+    <string name="pos_w19_adm_perm_cat_inventory_purchasing_ar">المخزون والمشتريات</string>
+    <string name="pos_w19_adm_perm_cat_returns_refunds_en">Returns &amp; Refunds</string>
+    <string name="pos_w19_adm_perm_cat_returns_refunds_ar">المرتجعات والاسترداد</string>
+    <string name="pos_w19_adm_perm_cat_kitchen_dining_en">Kitchen &amp; Dining</string>
+    <string name="pos_w19_adm_perm_cat_kitchen_dining_ar">المطبخ والصالة</string>
+    <string name="pos_w19_adm_perm_cat_reports_staff_settings_en">Reports, Staff &amp; Settings</string>
+    <string name="pos_w19_adm_perm_cat_reports_staff_settings_ar">التقارير والموظفون والإعدادات</string>
+    <string name="pos_w19_adm_perm_search_placeholder_en">Search permissions...</string>
+    <string name="pos_w19_adm_perm_search_placeholder_ar">ابحث في الصلاحيات...</string>
+    <string name="pos_w19_adm_perm_count_of_en">%1$s / %2$s</string>
+    <string name="pos_w19_adm_perm_count_of_ar">%1$s / %2$s</string>
+    <string name="pos_w19_adm_perm_no_matches_en">No permissions match your search.</string>
+    <string name="pos_w19_adm_perm_no_matches_ar">لا توجد صلاحيات تطابق البحث.</string>
+    <string name="pos_w19_adm_perm_expand_en">Show</string>
+    <string name="pos_w19_adm_perm_expand_ar">عرض</string>
+    <string name="pos_w19_adm_perm_collapse_en">Hide</string>
+    <string name="pos_w19_adm_perm_collapse_ar">إخفاء</string>
+
+    <!-- Wave 19D: Standalone Detail/Editor Titles & Custom Permission Sheet -->
+    <string name="pos_w19_adm_employee_detail_title_en">Employee Details</string>
+    <string name="pos_w19_adm_employee_detail_title_ar">تفاصيل الموظف</string>
+    <string name="pos_w19_adm_device_detail_title_en">Branch Device</string>
+    <string name="pos_w19_adm_device_detail_title_ar">جهاز الفرع</string>
+    <string name="pos_w19_adm_add_employee_title_en">Add Employee</string>
+    <string name="pos_w19_adm_add_employee_title_ar">إضافة موظف</string>
+    <string name="pos_w19_adm_add_custom_perm_btn_en">Add custom permission</string>
+    <string name="pos_w19_adm_add_custom_perm_btn_ar">إضافة صلاحية مخصصة</string>
+    <string name="pos_w19_adm_add_custom_perm_sub_en">Add a specific permission with custom limits or targets.</string>
+    <string name="pos_w19_adm_add_custom_perm_sub_ar">أضف صلاحية محددة بحدود أو أهداف مخصصة.</string>
+
+    <!-- Wave 19D: Role Templates, Live Policy Editor & Localization -->
+    <string name="pos_w19_adm_role_cashier_en">Cashier</string>
+    <string name="pos_w19_adm_role_cashier_ar">كاشير</string>
+    <string name="pos_w19_adm_role_cashier_direct_returns_en">Cashier (Direct Returns)</string>
+    <string name="pos_w19_adm_role_cashier_direct_returns_ar">كاشير (مرتجعات مباشرة)</string>
+    <string name="pos_w19_adm_role_branch_manager_en">Branch Manager</string>
+    <string name="pos_w19_adm_role_branch_manager_ar">مدير فرع</string>
+    <string name="pos_w19_adm_current_permissions_en">Current permissions</string>
+    <string name="pos_w19_adm_current_permissions_ar">الصلاحيات الحالية</string>
+    <string name="pos_w19_adm_apply_role_preset_en">Apply role preset...</string>
+    <string name="pos_w19_adm_apply_role_preset_ar">تطبيق قالب دور...</string>
+    <string name="pos_w19_adm_preset_diff_summary_en">Changes: +%1$s added, -%2$s removed</string>
+    <string name="pos_w19_adm_preset_diff_summary_ar">التغييرات: +%1$s مضافة، -%2$s محذوفة</string>
+    <string name="pos_w19_adm_preset_no_changes_en">Matches current permissions</string>
+    <string name="pos_w19_adm_preset_no_changes_ar">تطابق الصلاحيات الحالية</string>
+    <string name="pos_w19_adm_archive_confirm_title_en">Archive role template?</string>
+    <string name="pos_w19_adm_archive_confirm_title_ar">أرشفة قالب الدور؟</string>
+    <string name="pos_w19_adm_archive_confirm_body_en">Archive "%1$s"? Existing employees keep their current permissions, and you can view archived templates later.</string>
+    <string name="pos_w19_adm_archive_confirm_body_ar">هل تريد أرشفة «%1$s»؟ سيحتفظ الموظفون الحاليون بصلاحياتهم، ويمكنك عرض القوالب المؤرشفة لاحقًا.</string>
+    <string name="pos_w19_adm_role_err_revision_en">This role template was modified elsewhere. Refresh templates and try again.</string>
+    <string name="pos_w19_adm_role_err_revision_ar">تم تعديل قالب الدور من جلسة أخرى. حدّث القوالب وأعد المحاولة.</string>
+    <string name="pos_w19_adm_role_err_escalation_en">This permission change exceeds your own authority and was refused by the Master.</string>
+    <string name="pos_w19_adm_role_err_escalation_ar">يتجاوز هذا التعديل صلاحياتك الحالية وتم رفضه من الجهاز الرئيسي.</string>
+    <string name="pos_w19_adm_role_err_generic_en">Could not save this role template change. Refresh and try again.</string>
+    <string name="pos_w19_adm_role_err_generic_ar">تعذّر حفظ تعديل قالب الدور. حدّث الصفحة وأعد المحاولة.</string>
+    <string name="pos_w19_adm_no_ceiling_currency_en">No limit (%1$s)</string>
+    <string name="pos_w19_adm_no_ceiling_currency_ar">بدون سقف (%1$s)</string>
+    <string name="pos_w19_adm_role_summary_stats_en">%1$s permissions · Max %2$s sessions · Approval %3$s</string>
+    <string name="pos_w19_adm_role_summary_stats_ar">%1$s صلاحية · بحد أقصى %2$s جلسات · الموافقة %3$s</string>
+    <string name="pos_w19_adm_remove_grant_en">Remove</string>
+    <string name="pos_w19_adm_remove_grant_ar">إزالة</string>
+
+    <!-- Wave 19D: Human-friendly Policy Configuration Duration Labels -->
+    <string name="pos_w19_adm_access_lifetime_clean_en">Session access lifetime</string>
+    <string name="pos_w19_adm_access_lifetime_clean_ar">مدة صلاحية جلسة الوصول</string>
+    <string name="pos_w19_adm_work_lifetime_clean_en">Work session lifetime</string>
+    <string name="pos_w19_adm_work_lifetime_clean_ar">مدة صلاحية جلسة العمل</string>
+    <string name="pos_w19_adm_initial_delay_clean_en">Initial retry wait</string>
+    <string name="pos_w19_adm_initial_delay_clean_ar">الانتظار الأولي قبل إعادة المحاولة</string>
+    <string name="pos_w19_adm_maximum_delay_clean_en">Maximum retry wait</string>
+    <string name="pos_w19_adm_maximum_delay_clean_ar">أقصى انتظار قبل إعادة المحاولة</string>
+    <string name="pos_w19_adm_attempt_timeout_clean_en">Sign-in attempt timeout</string>
+    <string name="pos_w19_adm_attempt_timeout_clean_ar">مهلة محاولة الدخول</string>
+    <string name="pos_w19_adm_approval_validity_clean_en">Manager approval validity</string>
+    <string name="pos_w19_adm_approval_validity_clean_ar">صلاحية موافقة المدير</string>
+
+    <!-- Wave 19D: Clean Localized Hardware & Receipt Feedback -->
+    <string name="pos_w19_adm_hw_acknowledged_clean_en">Acknowledged by %1$s (%2$s bytes sent).</string>
+    <string name="pos_w19_adm_hw_acknowledged_clean_ar">تم التأكيد عبر %1$s (تم إرسال %2$s بايت).</string>
+    <string name="pos_w19_adm_hw_scale_rejected_clean_en">Scale reading rejected: %1$s.</string>
+    <string name="pos_w19_adm_hw_scale_rejected_clean_ar">تم رفض قراءة الميزان: %1$s.</string>
+    <string name="pos_w19_adm_hw_scale_unavailable_clean_en">Weighing scale is currently unavailable. Check the serial cable and port.</string>
+    <string name="pos_w19_adm_hw_scale_unavailable_clean_ar">الميزان غير متاح حاليًا. تحقق من الكابل والمنفذ التسلسلي.</string>
+    <string name="pos_w19_adm_hw_scan_rejected_clean_en">Could not decode this barcode. Check scanner framing and prefix settings.</string>
+    <string name="pos_w19_adm_hw_scan_rejected_clean_ar">تعذّر فك ترميز هذا الباركود. تحقق من إعدادات الماسح والبادئة.</string>
+    <string name="pos_w19_adm_hw_receipt_printed_drawer_en">Receipt printed and cash drawer opened.</string>
+    <string name="pos_w19_adm_hw_receipt_printed_drawer_ar">تمت طباعة الإيصال وفتح درج النقدية.</string>
+    <string name="pos_w19_adm_hw_receipt_reprint_sent_en">Marked reprint #%1$s sent to printer.</string>
+    <string name="pos_w19_adm_hw_receipt_reprint_sent_ar">تم إرسال النسخة المكررة رقم %1$s إلى الطابعة.</string>
+    <string name="pos_w19_adm_hw_receipt_sent_en">Receipt sent to printer.</string>
+    <string name="pos_w19_adm_hw_receipt_sent_ar">تم إرسال الإيصال إلى الطابعة.</string>
+    <string name="pos_w19_adm_hw_drawer_opened_en">Cash drawer opened.</string>
+    <string name="pos_w19_adm_hw_drawer_opened_ar">تم فتح درج النقدية.</string>
+    <string name="pos_w19_adm_hw_err_drawer_pulse_en">Cash drawer pulse timing is out of range.</string>
+    <string name="pos_w19_adm_hw_err_drawer_pulse_ar">توقيت نبضة درج النقدية خارج النطاق المسموح.</string>
+    <string name="pos_w19_adm_hw_err_scanner_affix_en">Scanner prefix and suffix must each be 16 characters or fewer.</string>
+    <string name="pos_w19_adm_hw_err_scanner_affix_ar">يجب ألا تتجاوز بادئة أو لاحقة الماسح ١٦ حرفًا.</string>
+    <string name="pos_w19_adm_hw_err_scanner_burst_en">Scanner keystroke delay is out of range.</string>
+    <string name="pos_w19_adm_hw_err_scanner_burst_ar">مهلة إدخال الماسح خارج النطاق المسموح.</string>
+    <string name="pos_w19_adm_hw_err_scale_prefix_en">Scale barcode prefix must be between 20 and 29.</string>
+    <string name="pos_w19_adm_hw_err_scale_prefix_ar">يجب أن تكون بادئة باركود الميزان بين ٢٠ و٢٩.</string>
+</resources>

@@ -607,7 +607,7 @@ private suspend fun receiveInterBranchPlan(
         trust = interBranchRouteTrust(routeAuth, interBranch),
     ) ?: throw LocalStockRejected(LocalStockFailure.AUTHORITY_UNAVAILABLE)
     val dispatched = verified.commit.fact as? InterBranchTransferFactV1.Dispatched
-        ?: throw LocalStockRejected(LocalStockFailure.MALFORMED)
+        ?: throw LocalStockRejected(LocalStockFailure.INVALID_STATE)
     val dispatch = dispatched.dispatch
     localStockCheck(
         destinationWarehouse.scope == read.scope && destinationWarehouse.warehouseId == dispatch.destinationWarehouseId && destinationWarehouse.active &&
@@ -721,7 +721,7 @@ private suspend fun receiveInterBranchPlan(
             ),
         )) {
             val key = stockKey(body)
-            localStockCheck(records.put(key, body) == null)
+            localStockCheck(records.put(key, body) == null, LocalStockFailure.SOURCE_ALREADY_USED)
             if (body is StockRelationalBody.ValueEvent || body is StockRelationalBody.ValueSlice) {
                 localStockCheck(read.normal(key) == null, LocalStockFailure.SOURCE_ALREADY_USED)
             }
@@ -778,20 +778,21 @@ private suspend fun recordInterBranchReceiptPlan(
         trust = interBranchRouteTrust(routeAuth, interBranch),
     ) ?: throw LocalStockRejected(LocalStockFailure.AUTHORITY_UNAVAILABLE)
     val received = verified.commit.fact as? InterBranchTransferFactV1.Received
-        ?: throw LocalStockRejected(LocalStockFailure.MALFORMED)
+        ?: throw LocalStockRejected(LocalStockFailure.INVALID_STATE)
     val dispatch = received.dispatch
     val receipt = received.receipt
     val documentKey = AggregateKey(LocalStockStoreProfile.INTER_BRANCH_TRANSFER_DOCUMENT, dispatch.transferId)
     val beforeDocRow = read.document(documentKey) ?: missingStock()
-    localStockCheck(read.claim(LocalStockStoreProfile.documentClaim(dispatch.transferId)) == dispatch.transferId)
+    localStockCheck(read.claim(LocalStockStoreProfile.documentClaim(dispatch.transferId)) == dispatch.transferId,
+        LocalStockFailure.STORAGE_INCONSISTENT)
     val priorDoc = stockBody(stockRecord(beforeDocRow, read.scope).body, StockInterBranchTransferDocumentV2Wire.serializer())
     localStockCheck(
         priorDoc.restoreRole() == LocalInterBranchTransferRole.SOURCE &&
             priorDoc.routeAuthorizationId == routeAuth.routeAuthorizationId &&
-            priorDoc.dispatch == dispatch &&
-            priorDoc.recordedLoss == null,
+            priorDoc.dispatch == dispatch,
         LocalStockFailure.STORAGE_INCONSISTENT,
     )
+    localStockCheck(priorDoc.recordedLoss == null, LocalStockFailure.INVALID_STATE)
     val stateBefore = priorDoc.restoreState()
     localStockCheck(stateBefore.revision == input.expectedRevision, LocalStockFailure.STALE_REVISION)
     val stateAfter = mapInventoryDomainFailure { stateBefore.applyReceipt(route.destination, receipt) }
@@ -825,7 +826,8 @@ private suspend fun settleInterBranchShortagePlan(
     localStockCheck(activation.body is StockRelationalBody.Activation && stockActivationShape(activation.body))
     val documentKey = AggregateKey(LocalStockStoreProfile.INTER_BRANCH_TRANSFER_DOCUMENT, input.transferId)
     val beforeDocRow = read.document(documentKey) ?: missingStock()
-    localStockCheck(read.claim(LocalStockStoreProfile.documentClaim(input.transferId)) == input.transferId)
+    localStockCheck(read.claim(LocalStockStoreProfile.documentClaim(input.transferId)) == input.transferId,
+        LocalStockFailure.STORAGE_INCONSISTENT)
     val priorDoc = stockBody(stockRecord(beforeDocRow, read.scope).body, StockInterBranchTransferDocumentV2Wire.serializer())
     localStockCheck(priorDoc.restoreRole() == LocalInterBranchTransferRole.SOURCE, LocalStockFailure.WRONG_SCOPE)
     val routeAuth = loadVerifiedRoute(read, interBranch, priorDoc.routeAuthorizationId)
@@ -862,18 +864,7 @@ private suspend fun settleInterBranchShortagePlan(
 private inline fun <T> mapInventoryDomainFailure(block: () -> T): T = try {
     block()
 } catch (rejected: InventoryRejection) {
-    val mapped = when (rejected.failure) {
-        InventoryFailure.WRONG_SCOPE -> LocalStockFailure.WRONG_SCOPE
-        InventoryFailure.STALE_REVISION -> LocalStockFailure.STALE_REVISION
-        InventoryFailure.INSUFFICIENT_STOCK -> LocalStockFailure.INSUFFICIENT_STOCK
-        InventoryFailure.UNSAFE_STOCK -> LocalStockFailure.UNSAFE_STOCK
-        InventoryFailure.INVALID_QUANTITY, InventoryFailure.NEGATIVE_VALUE -> LocalStockFailure.INVALID_QUANTITY
-        InventoryFailure.UNIT_OR_SCALE_MISMATCH -> LocalStockFailure.INVALID_UNIT
-        InventoryFailure.DUPLICATE_SOURCE -> LocalStockFailure.SOURCE_ALREADY_USED
-        InventoryFailure.INVALID_STATE, InventoryFailure.INVALID_ORIGINAL_ALLOCATION -> LocalStockFailure.STORAGE_INCONSISTENT
-        else -> LocalStockFailure.MALFORMED
-    }
-    throw LocalStockRejected(mapped)
+    throw LocalStockRejected(mapInventoryRejection(rejected))
 }
 
 private fun interBranchEffectId(request: LocalStockRelationalCommand): DomainId = when (request) {

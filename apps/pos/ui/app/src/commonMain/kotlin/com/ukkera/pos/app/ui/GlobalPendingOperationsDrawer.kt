@@ -65,9 +65,13 @@ internal fun GlobalPendingOperationsSheet(
     } else {
         null
     }
-    val areaLabels = remember(language, state.items) {
+    val distinctAreas = remember(state.items) {
         state.items.map { it.originArea }.distinct()
-    }.associateWith { areaTitle(it) }
+    }
+    val areaLabelPairs = distinctAreas.map { it to areaTitle(it) }
+    val areaLabels = remember(areaLabelPairs) {
+        areaLabelPairs.toMap()
+    }
 
     val uiItems = remember(
         state.items,

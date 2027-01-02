@@ -333,7 +333,7 @@ class ScopedMediaProductionViewUiTest {
             clickText("Preview captured media")
             assertThumbnailDisplayed(expectedThumbDesc)
             assertTextDisplayed("Scoped session media preview")
-            assertTextDisplayed("Verified media: image/png · ${pngPayload.size} bytes")
+            assertTextDisplayed("Verified media: image/png · ${com.ukkera.pos.app.ui.formatStorageBytes(pngPayload.size.toLong(), com.ukkera.pos.app.ui.AppLanguage.ENGLISH)}")
             assertTextDisplayed("Fetched from branch and cached for this session; cleared automatically on sign-out or lock.")
             compose.runOnIdle {
                 assertEquals(1, downloadCalls.get(), "Initial preview must invoke production gateway download once")

@@ -19,6 +19,7 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlin.coroutines.cancellation.CancellationException
 
 @Serializable
 internal sealed interface ConfigurationBody {
@@ -543,7 +544,7 @@ public class LocalConfigurationRepository(
             setOf(RecoveryResourceKey(RecoveryResourceKind.AUTHORIZATION, tenderId)))
     }
 
-    public fun readHandler(): MasterReadHandler = ConfigurationReadHandler(signatureCache, unitAuthority, productAuthority)
+    public fun readHandler(): MasterReadHandler = ConfigurationReadHandler(signatures, signatureCache, unitAuthority, productAuthority)
 }
 
 private data class VerifiedPublicationSignatureKey(
@@ -601,24 +602,69 @@ internal class VerifiedCompanyPublicationSignatureCache(
 private const val CONFIGURATION_AGGREGATE_BATCH_SIZE: Int = 100
 private const val CONFIGURATION_SEARCH_SCAN_LIMIT: Int = 2_000
 
-private fun selectDefaultSellingPriceRule(sku: LocalPublishedSkuV1): LocalPriceV1? =
-    sku.prices.minWithOrNull(
-        compareBy<LocalPriceV1>(
-            { if (it.channel == null) 0 else if (it.channel == "COUNTER") 1 else 2 },
-            { it.minimumQuantity.scaled },
-            { -it.priority },
-            { -it.effectiveFrom.value.toEpochMilliseconds() },
-            { it.ruleId.value },
-        ),
-    )
+private data class PreparedDefaultSellingPricing(
+    val sku: LocalPublishedSkuV1,
+    val overrides: Map<DomainId, ReadBranchPrice>,
+    val policies: Map<DomainId, ReadPricePolicy>,
+)
 
-private suspend fun resolveDefaultSellingUnitPrice(
+private fun selectDefaultSellingPriceRule(
+    sku: LocalPublishedSkuV1,
+    observedAt: UtcInstant,
+): LocalPriceV1? =
+    sku.prices
+        .filter { observedAt >= it.effectiveFrom && (it.effectiveUntil == null || observedAt < it.effectiveUntil) }
+        .minWithOrNull(
+            compareBy<LocalPriceV1>(
+                { if (it.channel == null) 0 else if (it.channel == "COUNTER") 1 else 2 },
+                { it.minimumQuantity.scaled },
+                { -it.priority },
+                { -it.effectiveFrom.value.toEpochMilliseconds() },
+                { it.ruleId.value },
+            ),
+        )
+
+private suspend fun prepareDefaultSellingPricing(
     view: CommandReadView,
     sku: LocalPublishedSkuV1,
+    signatures: CompanyPublicationSignatureVerifier,
+): PreparedDefaultSellingPricing {
+    val overrides = LinkedHashMap<DomainId, ReadBranchPrice>()
+    val policies = LinkedHashMap<DomainId, ReadPricePolicy>()
+    for (price in sku.prices) {
+        val branch = try {
+            readBranchPrice(view, sku.skuId, price.ruleId)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null
+        }
+        if (branch != null) {
+            overrides[price.ruleId] = branch
+            val policy = try {
+                readPricePolicy(view, sku.skuId, price.ruleId, signatures)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                null
+            }
+            if (policy != null) {
+                policies[price.ruleId] = policy
+            }
+        }
+    }
+    return PreparedDefaultSellingPricing(sku, overrides, policies)
+}
+
+private fun resolveDefaultSellingUnitPrice(
+    prepared: PreparedDefaultSellingPricing,
+    observedAt: UtcInstant,
 ): UnitPrice? {
-    val selectedRule = selectDefaultSellingPriceRule(sku) ?: return null
-    val override = runCatching { readBranchPrice(view, sku.skuId, selectedRule.ruleId) }.getOrNull()
-    return override?.change?.unitPrice ?: selectedRule.unitPrice
+    val selectedRule = selectDefaultSellingPriceRule(prepared.sku, observedAt) ?: return null
+    val override = prepared.overrides[selectedRule.ruleId]
+    val policy = prepared.policies[selectedRule.ruleId]
+    val disposition = branchPriceDisposition(selectedRule, policy, override, observedAt)
+    return if (disposition == "APPLIED") checkNotNull(override?.change?.unitPrice) else selectedRule.unitPrice
 }
 
 internal fun normalizeCatalogSearchText(input: String): String {
@@ -646,9 +692,12 @@ private fun matchesCatalogSearch(sku: LocalPublishedSkuV1, normalizedNeedle: Str
     return false
 }
 
-private class ConfigurationReadHandler(private val signatureCache: VerifiedCompanyPublicationSignatureCache,
+private class ConfigurationReadHandler(
+    private val signatures: CompanyPublicationSignatureVerifier,
+    private val signatureCache: VerifiedCompanyPublicationSignatureCache,
     private val unitAuthority: LocalCatalogUnitAuthority,
-    private val productAuthority: LocalCatalogProductAuthority) : MasterReadHandler {
+    private val productAuthority: LocalCatalogProductAuthority,
+) : MasterReadHandler {
     override val key: ReadKey = LocalConfigurationProfile.QUERY
     override fun normalize(input: StoredBytes): StoredBytes =
         encodeValue(decodeValue(input, LocalConfigurationQueryV1.serializer()), LocalConfigurationQueryV1.serializer())
@@ -791,25 +840,53 @@ private class ConfigurationReadHandler(private val signatureCache: VerifiedCompa
             val wrapped = com.ukkera.pos.inventory.store.storeBatchReadView(view, CONFIGURATION_AGGREGATE_BATCH_SIZE)
             val prefetcher = wrapped as com.ukkera.pos.inventory.store.LocalReadBatchPrefetcher
             val companyScope = view.scope.company()
-            val headIds = records.mapNotNull { (_, rec) ->
-                val sku = (rec.body as? ConfigurationBody.Sku)?.value?.definition ?: return@mapNotNull null
-                val rule = selectDefaultSellingPriceRule(sku) ?: return@mapNotNull null
-                priceContextId(companyScope, sku.skuId, rule.ruleId)
-            }
+            val headIds = records.flatMap { (_, rec) ->
+                val sku = (rec.body as? ConfigurationBody.Sku)?.value?.definition ?: return@flatMap emptyList()
+                sku.prices.map { rule -> priceContextId(companyScope, sku.skuId, rule.ruleId) }
+            }.distinct()
             if (headIds.isNotEmpty()) {
                 prefetcher.prefetchAggregates(LocalPricingProfile.OVERRIDE_CURRENT, headIds)
-                val eventIds = headIds.mapNotNull { headId ->
+                val presentOverrideHeadIds = mutableListOf<DomainId>()
+                val eventIds = mutableListOf<DomainId>()
+                for (headId in headIds) {
                     val row = prefetcher.cachedAggregate(LocalPricingProfile.key(LocalPricingProfile.OVERRIDE_CURRENT, headId))
-                        ?: return@mapNotNull null
-                    runCatching { decodeValue(row.payload, BranchPriceHeadV1.serializer()).eventId }.getOrNull()
+                        ?: continue
+                    presentOverrideHeadIds += headId
+                    try {
+                        eventIds += decodeValue(row.payload, BranchPriceHeadV1.serializer()).eventId
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        Unit
+                    }
+                }
+                if (presentOverrideHeadIds.isNotEmpty()) {
+                    prefetcher.prefetchAggregates(LocalPricingProfile.POLICY_CURRENT, presentOverrideHeadIds)
+                    val policyPubIds = mutableListOf<DomainId>()
+                    for (headId in presentOverrideHeadIds) {
+                        val row = prefetcher.cachedAggregate(LocalPricingProfile.key(LocalPricingProfile.POLICY_CURRENT, headId))
+                            ?: continue
+                        try {
+                            val activation = decodeValue(row.payload, PricePolicyActivationV1.serializer())
+                            policyPubIds += activation.publicationId
+                            eventIds += activation.eventId
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            Unit
+                        }
+                    }
+                    if (policyPubIds.isNotEmpty()) {
+                        prefetcher.prefetchAggregates(LocalPricingProfile.POLICY_PUBLICATION, policyPubIds.distinct())
+                    }
                 }
                 if (eventIds.isNotEmpty()) {
-                    prefetcher.prefetchAggregates(LocalPricingProfile.HISTORY_EVENT, eventIds)
+                    prefetcher.prefetchAggregates(LocalPricingProfile.HISTORY_EVENT, eventIds.distinct())
                 }
             }
             wrapped
         } else view
-        val values = records.map { (row, record) ->
+        val preparedItems = records.map { (row, record) ->
             val names = when (val body = record.body) {
                 is ConfigurationBody.Sku -> body.value.definition.names
                 is ConfigurationBody.Warehouse -> body.value.names
@@ -826,11 +903,8 @@ private class ConfigurationReadHandler(private val signatureCache: VerifiedCompa
                 is ConfigurationBody.Basis, is ConfigurationBody.CatalogCursor -> null
             }
             val skuDef = (record.body as? ConfigurationBody.Sku)?.value?.definition
-            val defaultUnitPrice = skuDef?.let { resolveDefaultSellingUnitPrice(priceView, it) }
-            val defaultPriceMinor = defaultUnitPrice?.let { price ->
-                runCatching { price.amount.toScaledLongExact(price.currency.fractionDigits) }.getOrNull()
-            }
-            LocalConfigurationListItemV1(
+            val preparedPricing = skuDef?.let { prepareDefaultSellingPricing(priceView, it, signatures) }
+            val baseItem = LocalConfigurationListItemV1(
                 id = record.id,
                 revision = record.revision,
                 storageRevision = row.revision,
@@ -840,12 +914,13 @@ private class ConfigurationReadHandler(private val signatureCache: VerifiedCompa
                 quantityScale = skuDef?.quantityScale,
                 canSell = skuDef?.canSell,
                 fulfillment = skuDef?.fulfillment,
-                defaultSellingPriceMinor = defaultPriceMinor,
-                defaultSellingPrice = defaultUnitPrice?.amount?.canonicalString(),
+                defaultSellingPriceMinor = null,
+                defaultSellingPrice = null,
                 barcodes = skuDef?.barcodes.orEmpty(),
                 tracking = skuDef?.tracking?.takeIf { it == LocalTrackingV1.SERIAL },
                 conversions = skuDef?.conversions.orEmpty(),
             )
+            baseItem to preparedPricing
         }
         val detail = if (isSingleLookup) records.singleOrNull()?.second?.let { record ->
             when (val body = record.body) {
@@ -890,8 +965,23 @@ private class ConfigurationReadHandler(private val signatureCache: VerifiedCompa
                 check(authorizations.size == requirements.size && authorizations.zip(requirements).all { (authorization, requirement) ->
                     authorization.isBoundTo(requirement, context.actorId)
                 })
-                return encodeValue(LocalConfigurationPageV1(query.kind,
-                    if (query.barcode != null && detail == null) emptyList() else values, nextAfter,
+                val values = if (query.barcode != null && detail == null) emptyList() else preparedItems.map { (baseItem, preparedPricing) ->
+                    if (preparedPricing == null) baseItem else {
+                        val defaultUnitPrice = resolveDefaultSellingUnitPrice(preparedPricing, observedAt)
+                        val defaultPriceMinor = defaultUnitPrice?.let { price ->
+                            try {
+                                price.amount.toScaledLongExact(price.currency.fractionDigits)
+                            } catch (_: ArithmeticException) {
+                                null
+                            }
+                        }
+                        baseItem.copy(
+                            defaultSellingPriceMinor = defaultPriceMinor,
+                            defaultSellingPrice = defaultUnitPrice?.amount?.canonicalString(),
+                        )
+                    }
+                }
+                return encodeValue(LocalConfigurationPageV1(query.kind, values, nextAfter,
                     cursor?.revision, detail), LocalConfigurationPageV1.serializer())
             }
         }

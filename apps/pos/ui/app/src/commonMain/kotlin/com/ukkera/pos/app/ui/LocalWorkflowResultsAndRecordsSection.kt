@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -721,6 +722,7 @@ internal fun LazyListScope.workflowPageRecordsItems(
     localBusy: Boolean,
     recordFilter: ((LocalRecord) -> Boolean)? = null,
     hideDefaultActionsCard: Boolean = false,
+    gridColumns: Int = 1,
 ) {
     val invoiceAction = modePolicy.invoiceAction
     val paymentCorrectionsOnly = modePolicy.mode == LocalSessionWorkspaceMode.PAYMENT_CORRECTIONS_ONLY
@@ -836,129 +838,116 @@ internal fun LazyListScope.workflowPageRecordsItems(
                 }
             }
             if (filteredRecords.isNotEmpty()) {
-                item(key = "workflow-records-grid") {
-                    val language = LocalAppLanguage.current
-                    val tokens = LocalUkkeraTokens.current
-                    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                        val columns = if (maxWidth >= 720.dp && state.reference == null && filteredRecords.size > 1) 2 else 1
-                        val recordRows = remember(filteredRecords, columns) { filteredRecords.chunked(columns) }
-                        Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            recordRows.forEachIndexed { rowIdx, rowRecords ->
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                ) {
-                                    rowRecords.forEachIndexed { colIdx, record ->
-                                        val index = rowIdx * columns + colIdx
-                                        val keyId = if (state.workflow == LocalWorkflow.EXCEPTIONS) {
-                                            "exc-$index-${record.reference.kind}-${record.reference.id.value}"
-                                        } else {
-                                            "record-${record.reference.kind}-${record.reference.id.value}"
+                val columns = if (gridColumns >= 2 && state.reference == null && filteredRecords.size > 1) 2 else 1
+                val recordRows = filteredRecords.chunked(columns)
+                itemsIndexed(
+                    items = recordRows,
+                    key = { rowIdx, rowRecords ->
+                        val first = rowRecords.first()
+                        if (state.workflow == LocalWorkflow.EXCEPTIONS) {
+                            "exc-row-$rowIdx-${first.reference.kind}-${first.reference.id.value}"
+                        } else {
+                            "record-row-$rowIdx-${rowRecords.joinToString("_") { "${it.reference.kind}-${it.reference.id.value}" }}"
+                        }
+                    },
+                    contentType = { _, _ -> "workflow-record-row-$columns" },
+                ) { rowIdx, rowRecords ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        rowRecords.forEachIndexed { colIdx, record ->
+                            val index = rowIdx * columns + colIdx
+                            val keyId = if (state.workflow == LocalWorkflow.EXCEPTIONS) {
+                                "exc-$index-${record.reference.kind}-${record.reference.id.value}"
+                            } else {
+                                "record-${record.reference.kind}-${record.reference.id.value}"
+                            }
+                            key(keyId) {
+                                val tokens = LocalUkkeraTokens.current
+                                val isSelected = state.reference == record.reference
+                                val prepared = rememberPreparedRecordPresentation(record, collapseTechnicalIds = true)
+                                val openRecord: () -> Unit = {
+                                    if (modePolicy.mode == LocalSessionWorkspaceMode.POLICY_FILTERED &&
+                                        state.workflow == LocalWorkflow.ORDERS && state.search.isEmpty() &&
+                                        record.reference.kind == LocalRecordKind.ORDER && state.reference == null
+                                    ) {
+                                        runtime.navigate(NavigationAction.Push(AppRoute.Order(record.reference.id)), token)
+                                    } else {
+                                        controller.selectRecord(record.reference, token)
+                                    }
+                                }
+                                val showOrdersQuickActions = state.workflow == LocalWorkflow.ORDERS &&
+                                    runtimePresentation.display?.workspaceMode == LocalSessionWorkspaceMode.POLICY_FILTERED &&
+                                    !state.managerOrderContext
+                                val showReprint = state.workflow in setOf(LocalWorkflow.ORDERS, LocalWorkflow.CHECKOUT) &&
+                                    record.reference.kind == LocalRecordKind.SALE
+                                val hasSupporting = prepared.bodyValues.isNotEmpty() || showOrdersQuickActions || showReprint
+                                PosListCard(
+                                    title = prepared.polishedTitle,
+                                    modifier = Modifier.weight(1f),
+                                    onClick = if (record.selectable) openRecord else null,
+                                    leadingGlyph = recordKindGlyph(record.reference.kind),
+                                    trailingMetric = prepared.trailingMetric,
+                                    trailingSubMetric = prepared.trailingSubMetric,
+                                    status = prepared.status,
+                                    infoDetailsTitle = posText(Res.string.pos_w18_details_title_en, Res.string.pos_w18_details_title_ar),
+                                    infoDetailsEntries = prepared.detailEntries,
+                                    showChevron = record.selectable && !isSelected,
+                                    selected = isSelected,
+                                    enabled = record.selectable && !localBusy && !state.formFrozen,
+                                    trailingActions = if (isSelected) {
+                                        {
+                                            PosIcon(Glyph.CHECK, tint = tokens.brand.action, modifier = Modifier.size(18.dp))
                                         }
-                                        key(keyId) {
-                                            val isSelected = state.reference == record.reference
-                                            val actionHint = if (record.selectable) {
-                                                language.text(
-                                                    when (state.workflow) {
-                                                        LocalWorkflow.RECEIVING, LocalWorkflow.INVENTORY, LocalWorkflow.CASH ->
-                                                            posLocalText(Res.string.pos_workflow_inspect_en, Res.string.pos_workflow_inspect_ar)
-                                                        LocalWorkflow.EXCEPTIONS, LocalWorkflow.RETURNS, LocalWorkflow.ORDERS ->
-                                                            posLocalText(Res.string.pos_workflow_review_en, Res.string.pos_workflow_review_ar)
-                                                        else -> posLocalText(Res.string.pos_admin_open_en, Res.string.pos_admin_open_ar)
-                                                    },
-                                                )
-                                            } else null
-                                            val openRecord: () -> Unit = {
-                                                if (modePolicy.mode == LocalSessionWorkspaceMode.POLICY_FILTERED &&
-                                                    state.workflow == LocalWorkflow.ORDERS && state.search.isEmpty() &&
-                                                    record.reference.kind == LocalRecordKind.ORDER && state.reference == null
-                                                ) {
-                                                    runtime.navigate(NavigationAction.Push(AppRoute.Order(record.reference.id)), token)
-                                                } else {
-                                                    controller.selectRecord(record.reference, token)
-                                                }
+                                    } else null,
+                                    supportingContent = if (hasSupporting) {
+                                        {
+                                            if (prepared.bodyValues.isNotEmpty()) {
+                                                RecordValues(prepared.bodyValues)
                                             }
-                                            Surface(
-                                                onClick = openRecord,
-                                                enabled = record.selectable && !localBusy && !state.formFrozen,
-                                                color = if (isSelected) tokens.brand.container else tokens.surface.card,
-                                                shadowElevation = if (isSelected) 2.dp else 1.dp,
-                                                modifier = Modifier.weight(1f).visibleKeyboardFocus(),
-                                                shape = RoundedCornerShape(tokens.radius.xxl),
-                                                border = BorderStroke(
-                                                    width = if (isSelected) 1.5.dp else 1.dp,
-                                                    color = if (isSelected) tokens.brand.action else tokens.border.default,
-                                                ),
-                                            ) {
-                                                Column(
-                                                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
-                                                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                                                ) {
-                                                    val showOrdersQuickActions = state.workflow == LocalWorkflow.ORDERS &&
-                                                        runtimePresentation.display?.workspaceMode == LocalSessionWorkspaceMode.POLICY_FILTERED &&
-                                                        !state.managerOrderContext
-                                                    val showReprint = state.workflow in setOf(LocalWorkflow.ORDERS, LocalWorkflow.CHECKOUT) &&
-                                                        record.reference.kind == LocalRecordKind.SALE
-                                                    RecordContents(
+                                            if (showOrdersQuickActions) {
+                                                @Composable
+                                                fun actions(label: String? = null, print: (() -> Unit)? = null) {
+                                                    LocalOrdersRecordQuickActions(
                                                         record = record,
-                                                        selected = isSelected,
-                                                        actionHint = actionHint.takeUnless { showOrdersQuickActions },
-                                                        collapseTechnicalIds = true,
+                                                        enabled = !localBusy && !state.formFrozen,
+                                                        onApplySelector = { selector -> controller.applyQuickSelector(selector, token) },
+                                                        uiHints = runtimePresentation.display.uiHints,
+                                                        reprintLabel = label,
+                                                        onReprint = print,
                                                     )
-                                                    if (showOrdersQuickActions || showReprint) {
-                                                        HorizontalDivider(color = tokens.border.subtle)
-                                                    }
-                                                    if (showOrdersQuickActions) {
-                                                        FlowRow(
-                                                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                                            verticalArrangement = Arrangement.spacedBy(6.dp),
-                                                            itemVerticalAlignment = Alignment.CenterVertically,
-                                                        ) {
-                                                            if (actionHint != null) {
-                                                                PosPrimaryButton(
-                                                                    text = actionHint,
-                                                                    onClick = openRecord,
-                                                                    enabled = !localBusy && !state.formFrozen,
-                                                                )
-                                                            }
-                                                            @Composable
-                                                            fun actions(label: String? = null, print: (() -> Unit)? = null) {
-                                                                LocalOrdersRecordQuickActions(
-                                                                    record = record,
-                                                                    enabled = !localBusy && !state.formFrozen,
-                                                                    onApplySelector = { selector -> controller.applyQuickSelector(selector, token) },
-                                                                    uiHints = runtimePresentation.display.uiHints,
-                                                                    reprintLabel = label,
-                                                                    onReprint = print,
-                                                                )
-                                                            }
-                                                            if (showReprint) {
-                                                                SaleReprintActionRow(
-                                                                    record = record,
-                                                                    branchName = runtimePresentation.display.branchName,
-                                                                    actorName = runtimePresentation.display.actorName,
-                                                                    peripherals = runtime.dependencies.peripherals,
-                                                                ) { label, ready, print -> actions(label, print.takeIf { ready }) }
-                                                            } else {
-                                                                actions()
-                                                            }
-                                                        }
-                                                    } else if (showReprint) {
+                                                }
+                                                FlowRow(
+                                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                                    itemVerticalAlignment = Alignment.CenterVertically,
+                                                ) {
+                                                    if (showReprint) {
                                                         SaleReprintActionRow(
                                                             record = record,
-                                                            branchName = runtimePresentation.display?.branchName,
-                                                            actorName = runtimePresentation.display?.actorName,
+                                                            branchName = runtimePresentation.display.branchName,
+                                                            actorName = runtimePresentation.display.actorName,
                                                             peripherals = runtime.dependencies.peripherals,
-                                                        )
+                                                        ) { label, ready, print -> actions(label, print.takeIf { ready }) }
+                                                    } else {
+                                                        actions()
                                                     }
                                                 }
+                                            } else if (showReprint) {
+                                                SaleReprintActionRow(
+                                                    record = record,
+                                                    branchName = runtimePresentation.display?.branchName,
+                                                    actorName = runtimePresentation.display?.actorName,
+                                                    peripherals = runtime.dependencies.peripherals,
+                                                )
                                             }
                                         }
-                                    }
-                                    repeat(columns - rowRecords.size) { Spacer(Modifier.weight(1f)) }
-                                }
+                                    } else null,
+                                )
                             }
                         }
+                        repeat(columns - rowRecords.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
             }
@@ -1012,15 +1001,14 @@ internal fun LazyListScope.workflowPageRecordsItems(
                     }
                 }
                 item(key = "manager-quote-components") {
-                    val language = LocalAppLanguage.current
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         CardHeading(posText(Res.string.pos_workflow_recorded_pricing_components_en, Res.string.pos_workflow_recorded_pricing_components_ar))
                         Notice(
-                            language.text(
-                                if (details.components.isEmpty()) posLocalText(Res.string.pos_workflow_component_allocations_were_not_suppl_en, Res.string.pos_workflow_component_allocations_were_not_suppl_ar)
-                                else if (details.originalQuote != null) posLocalText(Res.string.pos_workflow_original_posted_component_amounts_af_en, Res.string.pos_workflow_original_posted_component_amounts_af_ar)
-                                else posLocalText(Res.string.pos_workflow_these_are_the_original_posted_compon_en, Res.string.pos_workflow_these_are_the_original_posted_compon_ar),
-                            ),
+                            when {
+                                details.components.isEmpty() -> posText(Res.string.pos_workflow_component_allocations_were_not_suppl_en, Res.string.pos_workflow_component_allocations_were_not_suppl_ar)
+                                details.originalQuote != null -> posText(Res.string.pos_workflow_original_posted_component_amounts_af_en, Res.string.pos_workflow_original_posted_component_amounts_af_ar)
+                                else -> posText(Res.string.pos_workflow_these_are_the_original_posted_compon_en, Res.string.pos_workflow_these_are_the_original_posted_compon_ar)
+                            },
                             info = true,
                         )
                     }

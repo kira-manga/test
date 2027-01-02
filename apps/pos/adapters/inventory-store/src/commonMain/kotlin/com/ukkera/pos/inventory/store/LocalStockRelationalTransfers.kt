@@ -175,13 +175,12 @@ internal suspend fun requireTransferStockProducer(original: RetainedStreamedComm
         original.normalized == LocalStockRelationalCommandsV2.encode(request))
     val source = authority.retainedWarehouse(original, request.request.source.warehouseId)
     val destination = authority.retainedWarehouse(original, request.request.destinationWarehouseId)
-    val plan = transferPlan(request, RetainedReceiptAccess(stock), source, destination)
+    val observedSources = HashSet<StreamedSourceObservationV2>()
+    val plan = transferPlan(request, RetainedReceiptAccess(stock) { observedSources += it }, source, destination)
     requireScalarStockPlan(original, stock, plan, STOCK_TRANSFER_EFFECT_V2, request.request.transferId)
     original.frames { frame ->
         val actual = (frame as? RetainedCommandFrameV2.Source)?.value ?: return@frames
-        var used = false
-        transferPlan(request, RetainedReceiptAccess(stock) { if (it == actual) used = true }, source, destination)
-        localStockCheck(used)
+        localStockCheck(actual in observedSources)
     }
     stock.requireResources(plan.companionResources)
 }

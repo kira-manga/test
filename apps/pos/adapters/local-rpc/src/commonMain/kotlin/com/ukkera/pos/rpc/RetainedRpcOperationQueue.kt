@@ -59,6 +59,7 @@ internal class RetainedRpcOperationQueue(
 
     suspend fun <I, T : Any> execute(
         isCurrentLocked: () -> Boolean,
+        canDeliverResultLocked: () -> Boolean = isCurrentLocked,
         prepareInputLocked: () -> I?,
         destroyInput: (I) -> Unit,
         destroyResult: (T) -> Unit,
@@ -103,10 +104,11 @@ internal class RetainedRpcOperationQueue(
             currentCoroutineContext().ensureActive()
             return gate.withLock {
                 currentCoroutineContext().ensureActive()
-                if (!isCurrentLocked() || !operation.awaiting) {
+                val deliverable = operation.awaiting && canDeliverResultLocked()
+                if (!deliverable) {
                     onRetiredWaiterLocked?.invoke(operation.result?.exceptionOrNull())
                 }
-                check(isCurrentLocked() && operation.awaiting) { retiredMessage }
+                check(deliverable) { retiredMessage }
                 val result = checkNotNull(operation.result) { missingResultMessage }
                 operation.result = null
                 operation.awaiting = false

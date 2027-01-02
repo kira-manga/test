@@ -1,6 +1,8 @@
 package com.ukkera.pos.sales.store
 
 import com.ukkera.pos.database.*
+import com.ukkera.pos.inventory.store.LocalStockHydrationCapacityUnavailable
+import com.ukkera.pos.inventory.store.LocalStockRejected
 import com.ukkera.pos.inventory.store.LocalStockRepository
 import com.ukkera.pos.security.AuthorizationRequirement
 import com.ukkera.pos.security.SecurityAction
@@ -82,11 +84,25 @@ public class LocalRetailSupervisorHandler(private val stock: LocalStockRepositor
                 if (!localSalesSourcePresent(view, factKey, emptyList(), listOf(appKey))) {
                     return unavailableRetailFact(context)
                 }
-                val original = readRetailFact(view, request.originalRecordingOperationId, LocalJournalFactPhaseV3.ORIGINAL)
+                val original: LocalRetailJournalFactCutV3
+                val resolution: LocalRetailJournalFactCutV3?
+                try {
+                    original = readRetailFact(view, request.originalRecordingOperationId, LocalJournalFactPhaseV3.ORIGINAL)
+                    val target = original.slot.value.target
+                    resolution = if (view.aggregate(retailJournalFactKeyV3(LocalJournalFactPhaseV3.RESOLUTION, target.resolutionOperationId)) == null) null
+                        else readRetailFact(view, target.resolutionOperationId, LocalJournalFactPhaseV3.RESOLUTION)
+                } catch (_: LocalSalesSourceUnavailable) {
+                    return unavailableRetailFact(context)
+                } catch (_: NormalizedPaymentOriginCapacity) {
+                    return unavailableRetailFact(context)
+                } catch (_: LocalStockHydrationCapacityUnavailable) {
+                    return unavailableRetailFact(context)
+                } catch (rejected: LocalStockRejected) {
+                    if (rejected.failure.isStorageCorruption()) throw rejected
+                    return unavailableRetailFact(context)
+                }
                 val slot = original.slot.value
                 val target = slot.target
-                val resolution = if (view.aggregate(retailJournalFactKeyV3(LocalJournalFactPhaseV3.RESOLUTION, target.resolutionOperationId)) == null) null
-                    else readRetailFact(view, target.resolutionOperationId, LocalJournalFactPhaseV3.RESOLUTION)
                 LocalJournalPrepared(context, retailFactAction(target.kind, LocalJournalFactPhaseV3.RESOLUTION),
                     slot.id, Revision(0), slot.actorId, "financial.supervisor.review", slot.domain.amount,
                     retailJournalAuthorityResources(slot.requirement())) { _, _ ->

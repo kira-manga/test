@@ -98,7 +98,7 @@ private fun supplierAdvanceRecord(value: LocalSupplierAdvanceViewV1): LocalRecor
         recordValue(text("Unapplied source funds", "أموال المصدر غير المخصصة"), moneyText(value.unapplied)),
         recordValue(fieldLabel(LocalField.EXPECTED_ADVANCE_REVISION), literal(value.revision.value.toString())),
         recordValue(fieldLabel(LocalField.EXPECTED_ADVANCE_ALLOCATION_REVISION), literal(value.allocationRevision.value.toString())),
-        recordValue(text("Original payout recorded at", "وقت تسجيل الصرف الأصلي"), literal(value.recordedAt.canonicalString()))), supplierId = value.supplierId)
+        recordValue(text("Original payout recorded at", "وقت تسجيل الصرف الأصلي"), formatInstantText(value.recordedAt))), supplierId = value.supplierId)
 
 private fun supplierAdvanceAllocationForm(value: LocalSupplierAdvanceViewV1): LocalActionForm = form(LocalAction.SUPPLIER_ADVANCE_ALLOCATE, listOf(
     newIdField(LocalField.ALLOCATION_ID), idField(LocalField.ADVANCE_ID, value.id), idField(LocalField.SUPPLIER_ID, value.supplierId),
@@ -192,10 +192,10 @@ internal fun supplierAllocationRecord(value: LocalSupplierAllocationViewV1): Loc
     return LocalRecord(LocalRecordReference(LocalRecordKind.SUPPLIER_SETTLEMENT_ALLOCATION, value.id), literal(value.id.value),
         if (value.advanceId == null) text("Original supplier payout allocated", "خُصص صرف المورد الأصلي") else text("Earlier advance explicitly allocated — no new payout", "خُصصت دفعة سابقة صراحةً — دون صرف جديد"),
         listOf(recordValue(text("Original payment source", "مصدر الدفع الأصلي"), literal(value.paymentId.value)),
-            recordValue(fieldLabel(LocalField.ADVANCE_ID), literal(value.advanceId?.value ?: "ABSENT")), recordValue(fieldLabel(LocalField.AMOUNT), moneyText(value.amount)),
+            recordValue(fieldLabel(LocalField.ADVANCE_ID), value.advanceId?.let { literal(it.value) } ?: absentText()), recordValue(fieldLabel(LocalField.AMOUNT), moneyText(value.amount)),
             recordValue(text("Recognized due before", "المستحق المعترف به قبل التخصيص"), moneyText(value.remainingBefore)),
             recordValue(text("Recognized due after", "المستحق المعترف به بعد التخصيص"), moneyText(value.remainingAfter)),
-            recordValue(text("Allocation recorded at", "وقت تسجيل التخصيص"), literal(value.recordedAt.canonicalString()))), selectable = false)
+            recordValue(text("Allocation recorded at", "وقت تسجيل التخصيص"), formatInstantText(value.recordedAt))), selectable = false)
 }
 
 /** All 64 allowed allocations fit alongside the existing 89-row invoice detail bound. */

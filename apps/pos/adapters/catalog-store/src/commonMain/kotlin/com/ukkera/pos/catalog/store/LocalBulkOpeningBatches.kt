@@ -248,6 +248,7 @@ public enum class LocalBulkOpeningRefusalV1 {
     ALREADY_COMPLETE,
     CHUNK_OUT_OF_ORDER,
     RECEIPT_VERIFICATION_FAILED,
+    CAPACITY_REQUIRED,
 }
 
 @Serializable
@@ -335,6 +336,9 @@ public object LocalBulkOpeningCodec {
     internal fun encodeResult(result: LocalBulkOpeningResultV1): StoredBytes =
         encodeValue(result, LocalBulkOpeningResultV1.serializer(), MAX_RECORD_BYTES)
 
+    internal fun boundedEncodeResult(result: LocalBulkOpeningResultV1): StoredBytes? =
+        boundedEncodeValue(result, LocalBulkOpeningResultV1.serializer(), MAX_RECORD_BYTES)
+
     internal fun encodePage(page: LocalBulkOpeningPageV1): StoredBytes =
         encodeValue(page, LocalBulkOpeningPageV1.serializer(), MAX_OUTPUT_BYTES)
 
@@ -344,12 +348,23 @@ public object LocalBulkOpeningCodec {
     internal fun encodeRecord(record: BulkOpeningStoredRecordV1): StoredBytes =
         encodeValue(record, BulkOpeningStoredRecordV1.serializer(), MAX_RECORD_BYTES)
 
+    internal fun boundedEncodeRecord(record: BulkOpeningStoredRecordV1): StoredBytes? =
+        boundedEncodeValue(record, BulkOpeningStoredRecordV1.serializer(), MAX_RECORD_BYTES)
+
     internal fun decodeRecord(body: StoredBytes): BulkOpeningStoredRecordV1 =
         decodeValue(body, BulkOpeningStoredRecordV1.serializer(), MAX_RECORD_BYTES)
 
     internal fun key(batchId: DomainId): AggregateKey = AggregateKey(KIND, batchId)
     internal fun idClaim(batchId: DomainId): ClaimKey = ClaimKey(CLAIM_NAMESPACE, "batch/${batchId.value}")
     internal fun basisClaim(basisId: DomainId): ClaimKey = ClaimKey(CLAIM_NAMESPACE, "basis/${basisId.value}")
+
+    private fun <T> boundedEncodeValue(value: T, serializer: KSerializer<T>, maxBytes: Int): StoredBytes? {
+        val bytes = json.encodeToString(serializer, value).encodeToByteArray(throwOnInvalidSequence = true)
+        return if (bytes.size in 1..maxBytes) StoredBytes(bytes) else {
+            bytes.fill(0)
+            null
+        }
+    }
 
     private fun <T> encodeValue(value: T, serializer: KSerializer<T>, maxBytes: Int): StoredBytes {
         val bytes = json.encodeToString(serializer, value).encodeToByteArray(throwOnInvalidSequence = true)
@@ -494,6 +509,156 @@ private suspend fun isLegacyBulkOpeningReceiptOwner(
         readClaim(LocalStockStoreProfile.bulkOpeningReceiptClaim(first.chunkReceiptId)) == batchId
     } == true
     return !hasExplicitReceiptClaim && batch.chunks.any { it.chunkReceiptId == documentId }
+}
+
+private data class BulkOpeningPlanConflictCacheV1(
+    val legacyOccupiedReceiptIds: Set<DomainId>,
+    val conflictingSourceIds: Set<DomainId>,
+    val conflictingLineIds: Set<DomainId>,
+    val conflictingSerialIds: Set<DomainId>,
+    val conflictingSerialCodes: Set<String>,
+    val conflictingFirstEntrySkuIds: Set<DomainId>,
+)
+
+/** Single-pass scan caching all pending batch conflicts and legacy receipt reservations for PlanBatch. */
+private suspend fun scanBulkOpeningPlanConflicts(
+    view: CommandReadView,
+    chunkReceiptIds: Set<DomainId>,
+    sourceIds: Set<DomainId>,
+    lineIds: Set<DomainId>,
+    serialIds: Set<DomainId>,
+    serialCodes: Set<String>,
+    firstEntrySkuIds: Set<DomainId>,
+    excludeBatchId: DomainId,
+): BulkOpeningPlanConflictCacheV1 {
+    if (chunkReceiptIds.isEmpty() && sourceIds.isEmpty() && lineIds.isEmpty() &&
+        serialIds.isEmpty() && serialCodes.isEmpty() && firstEntrySkuIds.isEmpty()
+    ) {
+        return BulkOpeningPlanConflictCacheV1(emptySet(), emptySet(), emptySet(), emptySet(), emptySet(), emptySet())
+    }
+    val legacyOccupiedReceiptIds = mutableSetOf<DomainId>()
+    val conflictingSourceIds = mutableSetOf<DomainId>()
+    val conflictingLineIds = mutableSetOf<DomainId>()
+    val conflictingSerialIds = mutableSetOf<DomainId>()
+    val conflictingSerialCodes = mutableSetOf<String>()
+    val conflictingFirstEntrySkuIds = mutableSetOf<DomainId>()
+    val excludedBatch = if (firstEntrySkuIds.isNotEmpty()) {
+        readBulkOpeningBatchFrom(view.scope, excludeBatchId, { view.aggregate(it) }, { view.claim(it) })?.record?.batch
+    } else null
+    val itemClaimCache = mutableMapOf<DomainId, Boolean>()
+    suspend fun hasItemClaim(skuId: DomainId): Boolean =
+        itemClaimCache.getOrPut(skuId) { view.claim(LocalStockStoreProfile.itemClaim(skuId)) != null }
+    val excludedSelfPostedCache = mutableMapOf<DomainId, Boolean>()
+    suspend fun excludedBatchHasPosted(skuId: DomainId): Boolean =
+        excludedBatch != null && excludedSelfPostedCache.getOrPut(skuId) {
+            batchHasPostedChunkForSku(excludedBatch, skuId) { view.claim(it) }
+        }
+    StoreCursorPaginator.scanClaimKeys(view, LocalBulkOpeningCodec.CLAIM_NAMESPACE, "batch/", pageSize = 50) { entry ->
+        val batchId = entry.ownerId
+        val row = view.aggregate(LocalBulkOpeningCodec.key(batchId))
+            ?: throw LocalStockRejected(LocalStockFailure.STORAGE_INCONSISTENT)
+        check(row.schema == LocalBulkOpeningCodec.SCHEMA && row.digest == sha256(row.payload.copyBytes()))
+        val record = LocalBulkOpeningCodec.decodeRecord(row.payload)
+        check(record.scope == view.scope && record.batch.batchId == batchId && record.batch.revision == row.revision)
+        val batch = record.batch
+        if (chunkReceiptIds.isNotEmpty() && batch.chunks.any { it.chunkReceiptId in chunkReceiptIds }) {
+            val hasExplicitReceiptClaim = batch.chunks.firstOrNull()?.let { first ->
+                view.claim(LocalStockStoreProfile.bulkOpeningReceiptClaim(first.chunkReceiptId)) == batchId
+            } == true
+            if (!hasExplicitReceiptClaim) {
+                for (chunk in batch.chunks) {
+                    if (chunk.chunkReceiptId in chunkReceiptIds) legacyOccupiedReceiptIds += chunk.chunkReceiptId
+                }
+            }
+        }
+        if (batchId == excludeBatchId) return@scanClaimKeys true
+        var hasIdentityCandidate = false
+        val matchedSkus = mutableSetOf<DomainId>()
+        for (chunk in batch.chunks) {
+            for (slice in chunk.slices) {
+                if (!hasIdentityCandidate) {
+                    if (slice.sourceId in sourceIds) {
+                        hasIdentityCandidate = true
+                    } else if (lineIds.isNotEmpty() &&
+                        productionStockEventId("opening-batch-line", "${batch.batchId.value}/${chunk.chunkIndex}/${slice.sourceId.value}") in lineIds
+                    ) {
+                        hasIdentityCandidate = true
+                    } else if (slice.serialId != null && slice.serialId in serialIds) {
+                        hasIdentityCandidate = true
+                    } else if (slice.serialCode != null && slice.serialCode in serialCodes) {
+                        hasIdentityCandidate = true
+                    }
+                }
+                if (slice.skuId in firstEntrySkuIds) {
+                    matchedSkus += slice.skuId
+                }
+            }
+        }
+        if (!hasIdentityCandidate && matchedSkus.isEmpty()) return@scanClaimKeys true
+
+        val chunkPosted = BooleanArray(batch.chunks.size)
+        val batchPostedSkus = mutableSetOf<DomainId>()
+        for ((idx, chunk) in batch.chunks.withIndex()) {
+            val posted = view.claim(LocalStockStoreProfile.documentClaim(chunk.chunkReceiptId)) != null
+            chunkPosted[idx] = posted
+            if (posted) {
+                for (slice in chunk.slices) batchPostedSkus += slice.skuId
+            }
+        }
+        var firstSupersededChunkIdx = Int.MAX_VALUE
+        for ((idx, chunk) in batch.chunks.withIndex()) {
+            if (chunkPosted[idx]) continue
+            for (slice in chunk.slices) {
+                if (slice.skuId !in batchPostedSkus && hasItemClaim(slice.skuId)) {
+                    firstSupersededChunkIdx = idx
+                    break
+                }
+            }
+            if (firstSupersededChunkIdx != Int.MAX_VALUE) break
+        }
+        if (hasIdentityCandidate) {
+            for ((idx, chunk) in batch.chunks.withIndex()) {
+                if (!chunkPosted[idx] && idx >= firstSupersededChunkIdx) continue
+                for (slice in chunk.slices) {
+                    if (slice.sourceId in sourceIds) conflictingSourceIds += slice.sourceId
+                    if (lineIds.isNotEmpty()) {
+                        val plannedLineId = productionStockEventId("opening-batch-line", "${batch.batchId.value}/${chunk.chunkIndex}/${slice.sourceId.value}")
+                        if (plannedLineId in lineIds) conflictingLineIds += plannedLineId
+                    }
+                    if (slice.serialId != null && slice.serialId in serialIds) conflictingSerialIds += slice.serialId
+                    if (slice.serialCode != null && slice.serialCode in serialCodes) conflictingSerialCodes += slice.serialCode
+                }
+            }
+        }
+        for (skuId in matchedSkus) {
+            val otherHasPosted = skuId in batchPostedSkus
+            val otherHasViableUnposted = batch.chunks.withIndex().any { (idx, chunk) ->
+                !chunkPosted[idx] && idx < firstSupersededChunkIdx && chunk.slices.any { it.skuId == skuId }
+            }
+            val conflicts = if (excludedBatch == null) {
+                otherHasViableUnposted
+            } else if (otherHasPosted) {
+                true
+            } else if (otherHasViableUnposted && !hasItemClaim(skuId)) {
+                val selfHasPosted = excludedBatchHasPosted(skuId)
+                if (!selfHasPosted) {
+                    val otherAt = batch.plannedAt.value.toEpochMilliseconds()
+                    val selfAt = excludedBatch.plannedAt.value.toEpochMilliseconds()
+                    otherAt < selfAt || (otherAt == selfAt && batch.batchId.value < excludedBatch.batchId.value)
+                } else false
+            } else false
+            if (conflicts) conflictingFirstEntrySkuIds += skuId
+        }
+        true
+    }
+    return BulkOpeningPlanConflictCacheV1(
+        legacyOccupiedReceiptIds = legacyOccupiedReceiptIds,
+        conflictingSourceIds = conflictingSourceIds,
+        conflictingLineIds = conflictingLineIds,
+        conflictingSerialIds = conflictingSerialIds,
+        conflictingSerialCodes = conflictingSerialCodes,
+        conflictingFirstEntrySkuIds = conflictingFirstEntrySkuIds,
+    )
 }
 
 /** Resolves the owning batch ID when any persisted bulk-opening batch reserves a requested
@@ -1330,20 +1495,27 @@ private fun evaluateRecordChunkOutcome(
         committedValue = domainRecord.committedValue,
         committedAt = domainRecord.committedAt,
     )
+    if (existing.row.revision.value == Long.MAX_VALUE) {
+        return refuse(LocalBulkOpeningRefusalV1.CAPACITY_REQUIRED, "Bulk opening batch revision capacity exhausted")
+    }
     val updated = current.copy(
         revision = existing.row.revision.next(),
         committedChunks = current.committedChunks + persistedEntry,
         status = if (nextCheckpoint.isComplete) LocalBulkOpeningBatchStatusV1.COMPLETED else LocalBulkOpeningBatchStatusV1.IN_PROGRESS,
         updatedAt = recordedAt,
     )
+    val recordPayload = LocalBulkOpeningCodec.boundedEncodeRecord(BulkOpeningStoredRecordV1(scope, updated))
+        ?: return refuse(LocalBulkOpeningRefusalV1.CAPACITY_REQUIRED, "Recorded bulk opening batch exceeds storage size ceiling")
+    val resultPayload = LocalBulkOpeningCodec.boundedEncodeResult(LocalBulkOpeningResultV1.Recorded(updated))
+        ?: return refuse(LocalBulkOpeningRefusalV1.CAPACITY_REQUIRED, "Recorded bulk opening result exceeds storage size ceiling")
     val change = AggregateChange(
         key = LocalBulkOpeningCodec.key(request.batchId),
         expectedRevision = existing.row.revision,
         schema = LocalBulkOpeningCodec.SCHEMA,
-        payload = LocalBulkOpeningCodec.encodeRecord(BulkOpeningStoredRecordV1(scope, updated)),
+        payload = recordPayload,
     )
     return ProposedOutcome.Apply(
-        LocalBulkOpeningCodec.encodeResult(LocalBulkOpeningResultV1.Recorded(updated)),
+        resultPayload,
         listOf(change),
         emptyList(),
     )
@@ -1411,6 +1583,11 @@ public class LocalBulkOpeningCommandHandler(
             val allSerialIds = request.slices.mapNotNullTo(HashSet()) { it.serialId }
             val allSerialCodes = request.slices.mapNotNullTo(HashSet()) { it.serialCode }
             val allSkuIds = request.slices.mapTo(HashSet()) { it.skuId }
+            val chunkCount = (request.slices.size + ResumableBulkOpeningPlanner.MAX_POSITIVE_SLICES_PER_CHUNK - 1) /
+                ResumableBulkOpeningPlanner.MAX_POSITIVE_SLICES_PER_CHUNK
+            val allChunkReceiptIds = (0 until chunkCount).mapTo(HashSet(chunkCount)) { chunkIndex ->
+                localBulkOpeningChunkReceiptId(request.batchId, chunkIndex)
+            }
             val chunkIndexBySource = request.slices
                 .sortedWith(compareBy({ it.allocationId.value }, { it.sourceId.value }))
                 .mapIndexed { idx, slice -> slice.sourceId to (idx / ResumableBulkOpeningPlanner.MAX_POSITIVE_SLICES_PER_CHUNK) }
@@ -1420,19 +1597,16 @@ public class LocalBulkOpeningCommandHandler(
                     productionStockEventId("opening-batch-line", "${request.batchId.value}/$chunkIdx/${slice.sourceId.value}")
                 }
             }
-            val anyPendingSliceConflict = findBulkOpeningSliceConflictOwner(
+            val conflictCache = scanBulkOpeningPlanConflicts(
                 view = view,
+                chunkReceiptIds = allChunkReceiptIds,
                 sourceIds = allSourceIds,
                 lineIds = allLineIds,
                 serialIds = allSerialIds,
                 serialCodes = allSerialCodes,
-                excludeBatchId = request.batchId,
-            ) != null
-            val anyPendingFirstEntryConflict = allSkuIds.isNotEmpty() && findBulkOpeningSliceConflictOwner(
-                view = view,
                 firstEntrySkuIds = allSkuIds,
                 excludeBatchId = request.batchId,
-            ) != null
+            )
             loadPlanSources(
                 scope = context.scope,
                 request = request,
@@ -1445,7 +1619,7 @@ public class LocalBulkOpeningCommandHandler(
                     allowance != null && (allowance.committedQuantity.scaled > 0L || allowance.committedOwnedValue.minor > 0L)
                 },
                 isLegacyReceiptOccupied = { receiptId ->
-                    findLegacyBulkOpeningReceiptOwner(view, receiptId) != null
+                    receiptId in conflictCache.legacyOccupiedReceiptIds
                 },
                 hasArrivalConflict = { slice, lineId ->
                     stock.hasUnpricedArrivalConflict(
@@ -1456,21 +1630,14 @@ public class LocalBulkOpeningCommandHandler(
                         lotId = slice.lotId,
                         serialId = slice.serialId,
                         serialCode = slice.serialCode,
-                    ) || (anyPendingSliceConflict && findBulkOpeningSliceConflictOwner(
-                        view = view,
-                        sourceIds = setOf(slice.sourceId),
-                        lineIds = setOfNotNull(lineId),
-                        serialIds = setOfNotNull(slice.serialId),
-                        serialCodes = setOfNotNull(slice.serialCode),
-                        excludeBatchId = request.batchId,
-                    ) != null)
+                    ) ||
+                        slice.sourceId in conflictCache.conflictingSourceIds ||
+                        (lineId != null && lineId in conflictCache.conflictingLineIds) ||
+                        (slice.serialId != null && slice.serialId in conflictCache.conflictingSerialIds) ||
+                        (slice.serialCode != null && slice.serialCode in conflictCache.conflictingSerialCodes)
                 },
                 hasPlannedFirstEntryConflict = { skuId ->
-                    anyPendingFirstEntryConflict && findBulkOpeningSliceConflictOwner(
-                        view = view,
-                        firstEntrySkuIds = setOf(skuId),
-                        excludeBatchId = request.batchId,
-                    ) != null
+                    skuId in conflictCache.conflictingFirstEntrySkuIds
                 },
             )
         } else null

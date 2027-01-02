@@ -6,6 +6,7 @@ import com.ukkera.pos.database.LocalMasterPhysicalOriginalResponseV1
 import com.ukkera.pos.database.LocalMasterPhysicalRpcProtocolV1
 import com.ukkera.pos.database.LocalMasterRpcPeerRegistration
 import com.ukkera.pos.database.LocalMasterRpcRegisteredPeer
+import com.ukkera.pos.diagnostics.PosDiag
 import com.ukkera.pos.security.PayloadDigest
 import com.ukkera.pos.types.DomainId
 import dev.p2pkit.rpc.RpcApplicationSession
@@ -201,16 +202,24 @@ internal class LocalRpcMasterPhysicalOriginalIngress(
     }
 
     private suspend fun authorize(context: RpcAuthorizationContext): Boolean = withCallback({ false }) {
-        val entry = gate.withLock { entries.firstOrNull { it.scope.session === context.scope.session } }
-            ?: return@withCallback false
-        context.procedureName == LocalMasterPhysicalRpcProtocolV1.ORIGINAL.name &&
-            context.procedureVersion == LocalMasterPhysicalRpcProtocolV1.ORIGINAL.version &&
-            context.scope.resource == entry.scope.resource &&
-            context.originalPhysicalSession === entry.physical &&
-            context.physicalSession === entry.physical &&
-            context.peer == entry.physical.peer &&
-            !isRetired() &&
-            registration.physicalOriginalSessionCurrent(entry.scope.session, entry.peer)
+        try {
+            val entry = gate.withLock { entries.firstOrNull { it.scope.session === context.scope.session } }
+                ?: return@withCallback false
+            context.procedureName == LocalMasterPhysicalRpcProtocolV1.ORIGINAL.name &&
+                context.procedureVersion == LocalMasterPhysicalRpcProtocolV1.ORIGINAL.version &&
+                context.scope.resource == entry.scope.resource &&
+                context.originalPhysicalSession === entry.physical &&
+                context.physicalSession === entry.physical &&
+                context.peer == entry.physical.peer &&
+                !isRetired() &&
+                registration.physicalOriginalSessionCurrent(entry.scope.session, entry.peer)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            currentCoroutineContext().ensureActive()
+            PosDiag.warn("rpc.master.physical", "authorize_physical_original_failed", error = failure)
+            false
+        }
     }
 
     private suspend fun retain(
@@ -237,8 +246,9 @@ internal class LocalRpcMasterPhysicalOriginalIngress(
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (_: Exception) {
+        } catch (failure: Exception) {
             currentCoroutineContext().ensureActive()
+            PosDiag.warn("rpc.master.physical", "retain_physical_original_failed", error = failure)
             unavailable()
         }
     }

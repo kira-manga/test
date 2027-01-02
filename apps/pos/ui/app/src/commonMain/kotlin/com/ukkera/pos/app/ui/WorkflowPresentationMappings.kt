@@ -73,7 +73,7 @@ internal fun localWorkflows(
             AppArea.DEVICES -> listOf(LocalWorkflow.DEVICES)
             else -> listOf(LocalWorkflow.SETUP)
         }
-        if (allowedWorkflows == null) base else base.filter { it in allowedWorkflows }.ifEmpty { listOf(base.first()) }
+        if (allowedWorkflows == null) base else base.filter { it in allowedWorkflows }
     }
 
 @Composable
@@ -179,24 +179,45 @@ internal data class SyncMetadataNoticeParts(
     val leadingBody: String?,
     val syncSummary: String,
     val timestamp: String,
+    val formattedTimestamp: String = timestamp,
 )
 
 private val SYNC_METADATA_SUFFIX_REGEX = Regex(
-    "((?:Synced\\s*·\\s*rev\\s+[0-9\u0660-\u0669\u06F0-\u06F9]+|(?:محدّث|محدث|متزامن)\\s*·\\s*(?:المراجعة|مراجعة)\\s*\u2066?[0-9\u0660-\u0669\u06F0-\u06F9]+\u2069?))\\s*·\\s*(\u2066?\\d{4}-\\d{2}-\\d{2}(?:[ T]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?: UTC|Z)?)?\u2069?)\\s*$",
+    "((?:Synced\\s*·\\s*rev\\s+[0-9\u0660-\u0669\u06F0-\u06F9]+|(?:محدّث|محدث|متزامن)\\s*·\\s*(?:المراجعة|مراجعة)\\s*\u2066?[0-9\u0660-\u0669\u06F0-\u06F9]+\u2069?))\\s*·\\s*(\u2066?\\d{4}-\\d{2}-\\d{2}(?:[ Tt]\\d{2}:\\d{2}(?::\\d{2}(?:\\.\\d+)?)?(?: UTC|Z|z|[+-]\\d{2}:?\\d{2})?)?\u2069?)\\s*$",
 )
 
-internal fun splitSyncMetadataNotice(rawText: String, language: AppLanguage): SyncMetadataNoticeParts? {
+private fun normalizeSyncIsoTimestamp(raw: String): String {
+    val clean = raw.trim().removePrefix("\u2066").removeSuffix("\u2069").trim()
+    return if (clean.endsWith(" UTC", ignoreCase = true)) {
+        clean.dropLast(4).trimEnd() + "Z"
+    } else {
+        clean
+    }
+}
+
+internal fun splitSyncMetadataNotice(
+    rawText: String,
+    language: AppLanguage,
+    utcOffsetMinutes: Int = 0,
+): SyncMetadataNoticeParts? {
     val match = SYNC_METADATA_SUFFIX_REGEX.find(rawText) ?: return null
     val summary = match.groupValues[1].trim().trimEnd('·').trim()
     val rawTime = match.groupValues[2].trim()
     if (summary.isEmpty() || rawTime.isEmpty()) return null
     val cleanTime = rawTime.removePrefix("\u2066").removeSuffix("\u2069")
-    val formattedTime = if (language == AppLanguage.ARABIC) "\u2066$cleanTime\u2069" else cleanTime
+    val legacyTimestamp = if (language == AppLanguage.ARABIC) "\u2066$cleanTime\u2069" else cleanTime
+    val normalizedIso = normalizeSyncIsoTimestamp(cleanTime)
+    val localizedTime = formatStoreDateTime(
+        isoOrDate = normalizedIso,
+        language = language,
+        utcOffsetMinutes = utcOffsetMinutes,
+    )
     val leading = rawText.substring(0, match.range.first).trim().ifEmpty { null }
     return SyncMetadataNoticeParts(
         leadingBody = leading,
         syncSummary = summary,
-        timestamp = formattedTime,
+        timestamp = legacyTimestamp,
+        formattedTimestamp = localizedTime,
     )
 }
 
@@ -211,7 +232,7 @@ internal fun SyncMetadataNoticeContent(
     val parts = splitSyncMetadataNotice(rawText, language)
     if (parts == null) {
         Text(
-            isolateIdentifiersInRtl(rawText, language),
+            isolateIdentifiersInRtl(formatIsoTimestampsInText(rawText, language), language),
             style = MaterialTheme.typography.bodySmall,
             color = color,
             modifier = modifier,
@@ -220,7 +241,7 @@ internal fun SyncMetadataNoticeContent(
         Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
             parts.leadingBody?.let { body ->
                 Text(
-                    isolateIdentifiersInRtl(body, language),
+                    isolateIdentifiersInRtl(formatIsoTimestampsInText(body, language), language),
                     style = MaterialTheme.typography.bodySmall,
                     color = color,
                 )
@@ -236,8 +257,8 @@ internal fun SyncMetadataNoticeContent(
                     maxLines = 1,
                 )
                 Text(
-                    parts.timestamp,
-                    style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Ltr),
+                    parts.formattedTimestamp,
+                    style = MaterialTheme.typography.bodySmall,
                     color = color,
                     maxLines = 1,
                 )

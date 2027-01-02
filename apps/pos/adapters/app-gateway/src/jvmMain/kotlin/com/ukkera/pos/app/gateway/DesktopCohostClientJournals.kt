@@ -14,6 +14,7 @@ import com.ukkera.pos.types.DomainId
 import java.security.MessageDigest
 import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -234,13 +235,18 @@ internal class DesktopCohostJournalOwner private constructor(private val file: D
             if (ids.any { !CLIENT_JOURNAL_UUID_V1.matches(it.value) } || journalId == keyId || !binding.isCurrent())
                 return ClientJournalOutcome.Unavailable
             val lease = ClientJournalProcessLease.acquire(journalId) ?: return ClientJournalOutcome.Unavailable
-            val work = try { ClientJournalWork(lease, JvmClientJournalProcess()) } catch (_: Throwable) {
+            val work = try { ClientJournalWork(lease, JvmClientJournalProcess()) }
+            catch (cancelled: CancellationException) { lease.releaseUnused(); throw cancelled }
+            catch (_: Exception) {
                 lease.releaseUnused(); return ClientJournalOutcome.Unavailable
             }
             val file = try {
                 DesktopCohostJournalFile(deviceOwner, actorId, journalId, keyId, protection, work, binding,
                     DesktopClientJournalNative(storage.parent, work, storage.keys, storage.facts))
-            } catch (_: Throwable) {
+            } catch (cancelled: CancellationException) {
+                withContext(NonCancellable) { work.requestClose { /* no native open was attempted */ }.await() }
+                throw cancelled
+            } catch (_: Exception) {
                 withContext(NonCancellable) { work.requestClose { /* no native open was attempted */ }.await() }
                 return ClientJournalOutcome.Unavailable
             }

@@ -321,7 +321,7 @@ internal fun SignInScreen(
     }
     fun submit() {
         val currentSecretMaxLength = if (company) LOCAL_CREDENTIAL_SECRET_MAX_LENGTH else runtime.dependencies.branchGateway.signInSecretMaxLength
-        if (!configured || presentation.signingIn || !localSignInInputSupported(account, secret.length, currentSecretMaxLength)) return
+        if (!configured || presentation.signingIn || awaitingSignInOutcome || !localSignInInputSupported(account, secret.length, currentSecretMaxLength)) return
         val input = secret.toCharArray()
         val replaceSessions = explicitDeviceMove
         awaitingSignInOutcome = true
@@ -420,7 +420,7 @@ internal fun SignInScreen(
                     onValueChange = { if (it != account) { account = it; explicitDeviceMove = false } },
                     label = { Text(copy(Copy.ACCOUNT)) },
                     isError = account.length > LOCAL_CREDENTIAL_ACCOUNT_MAX_LENGTH,
-                    enabled = configured && !presentation.signingIn,
+                    enabled = configured && !presentation.signingIn && !awaitingSignInOutcome,
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp),
                     colors = fieldColors,
@@ -436,7 +436,7 @@ internal fun SignInScreen(
                     onValueChange = { secret = it },
                     label = copy(Copy.PASSWORD),
                     isError = secret.length > secretMaxLength,
-                    enabled = configured && !presentation.signingIn,
+                    enabled = configured && !presentation.signingIn && !awaitingSignInOutcome,
                     colors = fieldColors,
                     imeAction = ImeAction.Done,
                     keyboardActions = KeyboardActions(onDone = { submit() }),
@@ -466,13 +466,13 @@ internal fun SignInScreen(
                         caution = failure != SignInFailure.DENIED, code = "POS-ENT-010", screen = "entry.screens")
                 }
                 if (!company && configured) {
-                    ConfirmRow(copy(Copy.EXPLICIT_DEVICE_MOVE), explicitDeviceMove, !presentation.signingIn) {
+                    ConfirmRow(copy(Copy.EXPLICIT_DEVICE_MOVE), explicitDeviceMove, !presentation.signingIn && !awaitingSignInOutcome) {
                         explicitDeviceMove = it
                     }
                 }
                 Button(
                     onClick = ::submit,
-                    enabled = configured && !presentation.signingIn && localSignInInputSupported(account, secret.length, secretMaxLength),
+                    enabled = configured && !presentation.signingIn && !awaitingSignInOutcome && localSignInInputSupported(account, secret.length, secretMaxLength),
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 52.dp)
@@ -487,7 +487,7 @@ internal fun SignInScreen(
                         disabledContentColor = DisabledText,
                     ),
                 ) {
-                    if (presentation.signingIn) {
+                    if (presentation.signingIn || awaitingSignInOutcome) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(18.dp),
                             strokeWidth = 2.dp,
@@ -496,7 +496,7 @@ internal fun SignInScreen(
                         Spacer(Modifier.width(10.dp))
                     }
                     Text(
-                        copy(if (presentation.signingIn) Copy.SIGNING_IN else Copy.SIGN_IN),
+                        copy(if (presentation.signingIn || awaitingSignInOutcome) Copy.SIGNING_IN else Copy.SIGN_IN),
                         style = MaterialTheme.typography.labelLarge,
                     )
                 }

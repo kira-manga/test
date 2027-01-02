@@ -100,6 +100,7 @@ internal class LocalRetailPhysicalController(
     private val acknowledgementGateway = session.workflows
     private val mutableState = MutableStateFlow(LocalRetailWorkspace())
     val state: StateFlow<LocalRetailWorkspace> = mutableState.asStateFlow()
+    internal val foodUiSession: FoodUiSessionStateHolder = FoodUiSessionStateHolder()
     private var active = false
     private var activation = 0L
     private var work: Job? = null

@@ -157,7 +157,7 @@ internal fun paymentCorrectionSummary(request: MutationRequest): List<LocalRecor
             is LocalTenderSelectionV1.External -> literal("EXTERNAL · ${tender.tenderId.value} · ${tender.expectedPolicyRevision.value}")
         }),
         recordValue(fieldLabel(LocalField.EVIDENCE_ID), literal(value.evidence.evidenceId.value)),
-        recordValue(fieldLabel(LocalField.OCCURRED_AT), literal(value.evidence.occurredAt.canonicalString())),
+        recordValue(fieldLabel(LocalField.OCCURRED_AT), formatInstantText(value.evidence.occurredAt)),
         recordValue(fieldLabel(LocalField.REASON), literal(value.reason)),
         recordValue(text("Effect", "الأثر"), correctionEffect()),
     ) + listOfNotNull(
@@ -378,7 +378,7 @@ private fun originalPaymentRecord(saleId: DomainId, value: LocalPaymentCorrectio
         recordValue(text("Original intent operation", "عملية الطلب الأصلية"), literal(value.originalIntentOperationId.value)),
         recordValue(text("Original recording operation", "عملية التسجيل الأصلية"), literal(value.originalRecordingOperationId.value)),
         recordValue(text("Original attesting employee", "الموظف صاحب الإفادة الأصلية"), literal(value.originalAttestation.actorId.value)),
-        recordValue(text("Original confirmation timestamp", "وقت الإفادة الأصلية"), literal(value.originalAttestation.occurredAt.canonicalString())),
+        recordValue(text("Original confirmation timestamp", "وقت الإفادة الأصلية"), formatInstantText(value.originalAttestation.occurredAt)),
     ) + listOfNotNull(
         value.originalTerminal?.let { recordValue(fieldLabel(LocalField.PAYMENT_TERMINAL), literal(it)) },
         value.originalReference?.let { recordValue(fieldLabel(LocalField.EXTERNAL_REFERENCE), literal(it)) },
@@ -401,7 +401,7 @@ private fun originalCloseRecord(close: LocalPaymentCorrectionCloseViewV1): Local
         recordValue(text("Original actual safe delivery", "التسليم الفعلي الأصلي للخزنة"), moneyText(close.actualSafeDelivery)),
         recordValue(text("Original submitted by", "صاحب تقديم الإغلاق الأصلي"), literal(close.submittedBy.value)),
         recordValue(text("Original counted by", "صاحب العد الأصلي"), literal(close.countEvidence.actorId.value)),
-        recordValue(text("Original counted at", "وقت العد الأصلي"), literal(close.countEvidence.occurredAt.canonicalString())),
+        recordValue(text("Original counted at", "وقت العد الأصلي"), formatInstantText(close.countEvidence.occurredAt)),
     ), selectable = false,
 )
 
@@ -418,8 +418,8 @@ private fun correctionRecord(value: LocalPaymentCorrectionViewV1): LocalRecord =
         recordValue(text("Linked classification delta", "فرق التصنيف المرتبط"), moneyText(value.correctedClassificationDelta)),
         recordValue(text("Physical cash delta", "فرق النقدية الفعلي"), moneyText(value.physicalCashDelta)),
         recordValue(text("Author", "صاحب التصحيح"), literal(value.evidence.actorId.value)),
-        recordValue(fieldLabel(LocalField.OCCURRED_AT), literal(value.evidence.occurredAt.canonicalString())),
-        recordValue(text("Master recorded at", "وقت التسجيل بالجهاز الرئيسي"), literal(value.recordedAt.canonicalString())),
+        recordValue(fieldLabel(LocalField.OCCURRED_AT), formatInstantText(value.evidence.occurredAt)),
+        recordValue(text("Master recorded at", "وقت التسجيل بالجهاز الرئيسي"), formatInstantText(value.recordedAt)),
         recordValue(fieldLabel(LocalField.REASON), literal(value.reason)),
         recordValue(text("Original correction operation", "عملية التصحيح الأصلية"), literal(value.operationId.value)),
         recordValue(text("Original close operation", "عملية الإغلاق الأصلية"), literal(value.originalCloseOperationId.value)),
@@ -488,9 +488,12 @@ internal fun paymentCorrectionRecorded(entry: StoredClientIntentV1,
             LocalRecordedDecision.APPLIED, correctionEffect(), correctionRecord(result.correction).copy(
                 reference = LocalRecordReference(LocalRecordKind.PAYMENT_CORRECTION_HISTORY,
                     result.correction.paymentAttemptId, parentId = result.correction.saleId), selectable = true), reply.replayed)
-        is LocalPaymentCorrectionResultV1.Refused -> LocalOperationResult.Recorded(reply.operationId,
-            LocalRecordedDecision.REJECTED, text("Historical correction refused: ${result.reason.name}. No payment, close, cash or stock was changed. Keep this original operation for recovery; reload before any new intent.",
-                "رُفض التصحيح التاريخي: ${result.reason.name}. لم يتغير دفع أو إغلاق أو نقدية أو مخزون. احتفظ بهذه العملية الأصلية للاستعادة؛ أعد التحميل قبل طلب جديد."),
-            replayed = reply.replayed)
+        is LocalPaymentCorrectionResultV1.Refused -> {
+            val reasonText = localizedBackendCodeText(result.reason.name)
+            LocalOperationResult.Recorded(reply.operationId,
+                LocalRecordedDecision.REJECTED, text("Historical correction refused: ${reasonText.english} No payment, close, cash or stock was changed. Keep this original operation for recovery; reload before any new intent.",
+                    "رُفض التصحيح التاريخي: ${reasonText.arabic} لم يتغير دفع أو إغلاق أو نقدية أو مخزون. احتفظ بهذه العملية الأصلية للاستعادة؛ أعد التحميل قبل طلب جديد."),
+                replayed = reply.replayed, rejectionCode = result.reason.name)
+        }
     }
 }

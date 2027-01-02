@@ -145,6 +145,6 @@ internal fun capturedInvoiceRecognitionRecord(value: LocalCapturedSupplierInvoic
         value.unmatchedClaim?.let { add(recordValue(text("Claim still unmatched / unrecognized", "مطالبة غير مطابقة / غير مثبتة بعد"), moneyText(it))) }
         value.remainingDue?.let { add(recordValue(text("Remaining unpaid obligation", "الالتزام المتبقي غير المدفوع"), moneyText(it))) }
         add(recordValue(text("Settlement eligibility — separate permission still required", "أهلية التسوية — تلزم صلاحية منفصلة"),
-            literal(value.settlementEligible.toString())))
+            yesNoText(value.settlementEligible)))
     }, selectable = false,
 )

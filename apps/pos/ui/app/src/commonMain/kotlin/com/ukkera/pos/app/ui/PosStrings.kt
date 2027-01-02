@@ -21,7 +21,7 @@ public data class PosStringPair(
 )
 
 private fun normalizeFormatArgs(args: Array<out Any?>): Array<Any> =
-    Array(args.size) { index -> args[index] ?: "null" }
+    Array(args.size) { index -> args[index] ?: "" }
 
 @Composable
 public fun posText(en: StringResource, ar: StringResource): String =

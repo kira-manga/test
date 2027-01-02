@@ -15,6 +15,8 @@ import com.ukkera.pos.database.PreparedMutationAdmissionRestriction
 import com.ukkera.pos.database.ProposedOutcome
 import com.ukkera.pos.database.StoredBytes
 import com.ukkera.pos.database.semanticDigest
+import com.ukkera.pos.inventory.store.LocalStockHydrationCapacityUnavailable
+import com.ukkera.pos.inventory.store.LocalStockRejected
 import com.ukkera.pos.sales.CashSessionStatus
 import com.ukkera.pos.sales.HandoffAccepted
 import com.ukkera.pos.sales.HandoffCancelled
@@ -191,8 +193,20 @@ public class LocalOrderHandler(private val quoteSource: TransactionSalesQuoteSou
         val claim = LocalSalesStoreProfile.unique("order", request.orderId)
         val exists = view.aggregate(LocalSalesStoreProfile.key(LocalSalesStoreProfile.ORDER_KIND, request.orderId)) != null ||
             view.aggregate(LocalSalesStoreProfile.key(LocalSalesStoreProfile.ORDER_CONTEXT_KIND, request.orderId)) != null || view.claim(claim) != null
+        var quoteFailure: ProposedOutcome.Reject? = null
         val source = when (view) {
-            is CommandReadView -> quoteSource.current(view, request.selection)
+            is CommandReadView -> try {
+                quoteSource.current(view, request.selection)
+            } catch (unavailable: LocalSalesQuoteUnavailable) {
+                quoteFailure = salesUnavailable(unavailable.reason.toSalesUnavailable())
+                null
+            } catch (_: LocalStockHydrationCapacityUnavailable) {
+                quoteFailure = salesUnavailable(LocalSalesUnavailable.CAPACITY_REQUIRED)
+                null
+            } catch (rejected: LocalStockRejected) {
+                quoteFailure = rejected.toSalesOutcome()
+                null
+            }
             else -> (quoteSource as? LegacySalesOriginalQuoteSource
                 ?: error("Original legacy quotation source unavailable")).quoteBefore(view, request.selection)
         }
@@ -203,6 +217,7 @@ public class LocalOrderHandler(private val quoteSource: TransactionSalesQuoteSou
             if (exists) return@LegacyOrderCreateProgram salesRejected(SalesRule.DUPLICATE_SOURCE_ALLOCATION)
             if (!acceptingNewWork) return@LegacyOrderCreateProgram salesRejected(SalesRule.CLOSING_BLOCKED)
             if (work.value.orderIds.size >= LocalSalesStoreProfile.MAX_OPEN_WORK) return@LegacyOrderCreateProgram salesUnavailable(LocalSalesUnavailable.CAPACITY_REQUIRED)
+            quoteFailure?.let { return@LegacyOrderCreateProgram it }
             if (source == null) return@LegacyOrderCreateProgram salesUnavailable(LocalSalesUnavailable.SOURCE_REQUIRED)
             val priced = source.quote(request.orderId, Revision(0), now)
             requireSelectedQuote(request.selection, priced.quote, request.orderId, Revision(0))
@@ -230,7 +245,19 @@ public class LocalOrderHandler(private val quoteSource: TransactionSalesQuoteSou
         }
         val cut = readOrder(view, request.orderId)
         val acceptingNewWork = acceptsNewWork(view, cut.order.value.ownerId)
-        val source = quoteSource.current(view, request.selection)
+        var quoteFailure: ProposedOutcome.Reject? = null
+        val source = try {
+            quoteSource.current(view, request.selection)
+        } catch (unavailable: LocalSalesQuoteUnavailable) {
+            quoteFailure = salesUnavailable(unavailable.reason.toSalesUnavailable())
+            null
+        } catch (_: LocalStockHydrationCapacityUnavailable) {
+            quoteFailure = salesUnavailable(LocalSalesUnavailable.CAPACITY_REQUIRED)
+            null
+        } catch (rejected: LocalStockRejected) {
+            quoteFailure = rejected.toSalesOutcome()
+            null
+        }
         check(source == null || source.scope == context.scope) { "sales.catalog.scope" }
         val discountAdmission = manualDiscountAdmission(
             request.selection, source?.manualDiscountLimitUse(), context, request.orderId, request.expectedRevision,
@@ -242,6 +269,7 @@ public class LocalOrderHandler(private val quoteSource: TransactionSalesQuoteSou
             admissionRestriction = discountAdmission.admissionRestriction,
             additionalRequirements = discountAdmission.requirements) { command, now ->
             if (!acceptingNewWork) return@LocalSalesPrepared salesRejected(SalesRule.CLOSING_BLOCKED)
+            quoteFailure?.let { return@LocalSalesPrepared it }
             if (source == null) return@LocalSalesPrepared salesUnavailable(LocalSalesUnavailable.SOURCE_REQUIRED)
             val quoteRevision = cut.order.value.quote.revision.next()
             val priced = source.quote(request.orderId, quoteRevision, now)

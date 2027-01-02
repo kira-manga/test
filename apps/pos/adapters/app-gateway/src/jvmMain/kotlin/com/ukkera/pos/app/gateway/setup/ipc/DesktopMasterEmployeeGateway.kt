@@ -12,14 +12,25 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 
@@ -36,10 +47,26 @@ public class DesktopMasterEmployeeGateway internal constructor(
     private val pending = ConcurrentHashMap<Long, CompletableDeferred<IpcMessage.EmployeeReply>>()
     private class OperationUnavailable : IllegalStateException("Master operation is unavailable")
     private val active = MutableStateFlow<Session?>(null)
+    private val pendingBranchChangeLock = Any()
+    private var pendingBranchChange: Pair<String, Long>? = null
     override val configured: Boolean get() = live()
     override val signInSecretMaxLength: Int = 256
     internal fun reply(message: IpcMessage.EmployeeReply) { pending.remove(message.requestId)?.complete(message) }
+    internal fun onBranchChange(session: String, sequence: Long) {
+        val current = active.value
+        if (current != null && current.matchesSession(session)) {
+            current.onBranchChange(session, sequence)
+        } else {
+            synchronized(pendingBranchChangeLock) {
+                val prev = pendingBranchChange
+                if (prev == null || prev.first != session || sequence > prev.second) {
+                    pendingBranchChange = session to sequence
+                }
+            }
+        }
+    }
     internal fun disconnect() {
+        synchronized(pendingBranchChangeLock) { pendingBranchChange = null }
         active.value?.deny()
         pending.values.forEach { it.completeExceptionally(IllegalStateException("Master console disconnected")) }
         pending.clear()
@@ -110,11 +137,30 @@ public class DesktopMasterEmployeeGateway internal constructor(
         override val display: SessionDisplayContext get() = currentDisplay
         private val key = MutableStateFlow(data[1] as LocalSessionAttachmentKey?)
         private val state = MutableStateFlow(LocalSessionLifecycle.ACTIVE)
+        private val branchSequence = MutableStateFlow(
+            synchronized(pendingBranchChangeLock) {
+                val pending = pendingBranchChange
+                if (pending != null && pending.first == correlation) {
+                    pendingBranchChange = null
+                    pending.second
+                } else 0L
+            },
+        )
         private val checkGate = Mutex()
         private val denyLock = Any()
         override val lifecycle: StateFlow<LocalSessionLifecycle> = state
+        override val branchChangeSequence: StateFlow<Long> = branchSequence
         override val attachmentUpdates: StateFlow<LocalSessionAttachmentKey?> = key
         override fun isCurrent(): Boolean = active.value === this && live() && state.value == LocalSessionLifecycle.ACTIVE
+        fun matchesSession(session: String): Boolean = session == correlation
+        fun onBranchChange(session: String, sequence: Long) {
+            synchronized(denyLock) {
+                if (session != correlation || !isCurrent()) return
+                if (sequence > branchSequence.value) {
+                    branchSequence.value = sequence
+                }
+            }
+        }
         fun deny() {
             synchronized(denyLock) {
                 state.value = LocalSessionLifecycle.LOCKED
@@ -237,7 +283,17 @@ public class DesktopMasterEmployeeGateway internal constructor(
         override fun close() {
             if (state.value != LocalSessionLifecycle.ACTIVE) return
             deny()
-            scope.launch { runCatching { request(correlation, "close", emptyList()) } }
+            scope.launch {
+                withContext(NonCancellable) {
+                    try {
+                        request(correlation, "close", emptyList())
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        // Peer already disconnected; local session is already denied.
+                    }
+                }
+            }
         }
         override suspend fun logout(): LocalSessionEndResult {
             deny()
@@ -641,11 +697,47 @@ public class DesktopMasterEmployeeGateway internal constructor(
                 catch (cancelled: CancellationException) { throw cancelled }
                 catch (_: Exception) { LocalAcknowledgementResult.Unresolved(operationId, LocalServiceProblem.UNAVAILABLE) }
         }
-        private val workflowsPort: LocalWorkflowGateway = object : LocalWorkflowGateway {
+        private val workflowsPort = object : LocalWorkflowGateway, LocalWorkflowLiveViews {
             override suspend fun read(query: LocalWorkflowQuery): LocalReadResult =
                 try { call("workflows.read", listOf(query)) as LocalReadResult }
                 catch (cancelled: CancellationException) { throw cancelled }
                 catch (_: Exception) { LocalReadResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
+            override fun readUpdates(query: LocalWorkflowQuery): Flow<LocalWorkflowReadUpdate> =
+                readUpdates(query) { true }
+            override fun readUpdates(query: LocalWorkflowQuery, pollingAllowed: () -> Boolean): Flow<LocalWorkflowReadUpdate> = flow {
+                if (query.workflow == LocalWorkflow.EXCEPTIONS) return@flow
+                if (query.workflow == LocalWorkflow.REPORTS && query.branchReport?.after != null) return@flow
+                var lastObserved = branchSequence.value
+                var pendingChange = false
+                while (currentCoroutineContext().isActive && isCurrent()) {
+                    if (!pendingChange) {
+                        val nextSeq = branchSequence.first { it != lastObserved }
+                        lastObserved = nextSeq
+                        // Coalesce burst commits over 150ms before running a single authorized IPC read.
+                        delay(150L)
+                        lastObserved = branchSequence.value
+                        pendingChange = true
+                    } else {
+                        delay(150L)
+                        lastObserved = branchSequence.value
+                    }
+                    if (!pollingAllowed()) continue
+                    if (!isCurrent()) return@flow
+                    pendingChange = false
+                    val update = when (val result = read(query)) {
+                        is LocalReadResult.Available -> LocalWorkflowReadUpdate.Available(result.page)
+                        is LocalReadResult.Unavailable -> LocalWorkflowReadUpdate.Unavailable(result.problem)
+                    }
+                    currentCoroutineContext().ensureActive()
+                    emit(update)
+                    if (update is LocalWorkflowReadUpdate.Unavailable &&
+                        (update.problem == LocalServiceProblem.DENIED || update.problem == LocalServiceProblem.SESSION_ENDED)
+                    ) {
+                        return@flow
+                    }
+                }
+            }
+            override suspend fun invalidateReadViews() = Unit
             override suspend fun references(query: LocalReferenceQuery): LocalReferenceResult =
                 try { call("workflows.references", listOf(query)) as LocalReferenceResult }
                 catch (cancelled: CancellationException) { throw cancelled }
@@ -747,7 +839,15 @@ public class DesktopMasterEmployeeGateway internal constructor(
                             val sendDeny = {
                                 if (locallyDenied.compareAndSet(false, true)) {
                                     scope.launch {
-                                        runCatching { request(correlation, "retailPhysical.instructionDeny", listOf(raw.remoteCorrelation)) }
+                                        withContext(NonCancellable) {
+                                            try {
+                                                request(correlation, "retailPhysical.instructionDeny", listOf(raw.remoteCorrelation))
+                                            } catch (cancelled: CancellationException) {
+                                                throw cancelled
+                                            } catch (_: Exception) {
+                                                // Peer already disconnected; local instruction is already denied.
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -757,14 +857,33 @@ public class DesktopMasterEmployeeGateway internal constructor(
                                 override fun deny() { sendDeny() }
                                 override fun capture(observation: LocalRetailObservation): LocalRetailPhysicalCapture {
                                     if (!deliverable()) return LocalRetailPhysicalCapture.Rejected
-                                    return try {
-                                        val captured = runBlocking(Dispatchers.IO) {
-                                            call("retailPhysical.instructionCapture", listOf(raw.remoteCorrelation, observation)) as LocalRetailPhysicalCapture
+                                    val resultFuture = CompletableFuture<LocalRetailPhysicalCapture>()
+                                    scope.launch(Dispatchers.IO) {
+                                        try {
+                                            val captured = call("retailPhysical.instructionCapture", listOf(raw.remoteCorrelation, observation)) as LocalRetailPhysicalCapture
+                                            resultFuture.complete(captured)
+                                        } catch (cancelled: CancellationException) {
+                                            resultFuture.completeExceptionally(cancelled)
+                                            throw cancelled
+                                        } catch (failure: Throwable) {
+                                            resultFuture.completeExceptionally(failure)
                                         }
+                                    }
+                                    return try {
+                                        val captured = resultFuture.get(requestTimeoutMillis, TimeUnit.MILLISECONDS)
                                         if (captured != LocalRetailPhysicalCapture.InvalidInput) {
                                             locallyDenied.set(true)
                                         }
                                         captured
+                                    } catch (cancelled: CancellationException) {
+                                        throw cancelled
+                                    } catch (_: InterruptedException) {
+                                        Thread.currentThread().interrupt()
+                                        LocalRetailPhysicalCapture.Uncertain
+                                    } catch (exec: ExecutionException) {
+                                        val cause = exec.cause
+                                        if (cause is CancellationException) throw cause
+                                        LocalRetailPhysicalCapture.Uncertain
                                     } catch (_: Exception) {
                                         LocalRetailPhysicalCapture.Uncertain
                                     }

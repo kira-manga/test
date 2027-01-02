@@ -1,6 +1,7 @@
 package com.ukkera.pos.catalog.store
 
 import com.ukkera.pos.database.*
+import com.ukkera.pos.inventory.store.LocalStockHydrationCapacityUnavailable
 import com.ukkera.pos.inventory.store.LocalStockRepository
 import com.ukkera.pos.sales.CashSessionStatus
 import com.ukkera.pos.sales.supplierCashAuthorizationRequirement
@@ -13,6 +14,7 @@ internal class LocalSupplierCashInteractiveAuthorization(private val stock: Loca
     override suspend fun prepareRetainedStartAuthorization(view: CommandReadView, context: PhysicalRetainedStartContext): PhysicalRetainedStartRequirement? = try {
         current(view, context)
     } catch (_: PurchasingHydrationCapacityUnavailable) { null }
+      catch (_: LocalStockHydrationCapacityUnavailable) { null }
       catch (_: PurchasingInvoiceCaptureUnqualified) { null }
       catch (_: LocalSupplierCashSourceUnavailable) { null }
 

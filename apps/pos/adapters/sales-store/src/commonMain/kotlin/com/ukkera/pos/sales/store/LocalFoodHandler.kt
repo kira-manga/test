@@ -97,6 +97,18 @@ public class LocalFoodHandler(private val stock: LocalStockRepository, private v
             // In particular, an issued portion's CURRENT transitive reservation closure can
             // grow after its send. This is known capacity, not corruption or a lost commit.
             refusal("food.capacity.required")
+        } catch (_: LocalSalesWireCapacityExceeded) {
+            refusal("food.capacity.required")
+        } catch (_: LocalSalesSourceUnavailable) {
+            refusal("food.order.unavailable")
+        } catch (failure: SalesRuleViolation) {
+            refusal("food.rule.${failure.rule.name.lowercase()}")
+        } catch (failure: LocalSalesQuoteUnavailable) {
+            refusal("food.quote.${failure.reason.name.lowercase()}")
+        } catch (failure: InventoryRejection) {
+            refusal(failure.toFoodCode("food.capacity.required", "food.stock.unavailable"))
+        } catch (failure: LocalStockRejected) {
+            refusal(failure.toFoodCode("food.capacity.required", "food.stock.shortage", "food.stock.unavailable"))
         }
     }
 
@@ -177,8 +189,13 @@ public class LocalFoodHandler(private val stock: LocalStockRepository, private v
         val skuIds = portions.flatMap { it.recipe.ingredients }.map { it.skuId }.distinct()
         val ingredientCount = portions.sumOf { it.recipe.ingredients.size }
         var capacity = skuIds.size > LocalStockStoreProfile.MAX_ITEMS_PER_COMMAND || ingredientCount > LocalStockStoreProfile.MAX_LINES_PER_COMMAND
+        var stockFailureCode: String? = null
         val cut = if (capacity || selected.size != request.portionIds.size) null else try { stock.observe(view, skuIds) }
         catch (_: LocalStockHydrationCapacityUnavailable) { capacity = true; null }
+        catch (rejected: LocalStockRejected) {
+            stockFailureCode = rejected.toFoodCode("food.capacity.required", "food.stock.shortage", "food.stock.unavailable")
+            null
+        }
         val used = portions.any { portion ->
             view.claim(LocalStockStoreProfile.reservationClaim(foodReservationId(portion.selection.portionId))) != null ||
                 view.claim(LocalStockStoreProfile.sourceClaim(foodIssueId(portion.selection.portionId))) != null
@@ -192,6 +209,7 @@ public class LocalFoodHandler(private val stock: LocalStockRepository, private v
             ownerOrder(context, order, request.expectedOrderRevision)
             if (selected.size != request.portionIds.size) return@FoodPrepared foodReject("food.portion.unavailable")
             if (capacity) return@FoodPrepared foodReject("food.capacity.required")
+            stockFailureCode?.let { return@FoodPrepared foodReject(it) }
             if (!current) return@FoodPrepared foodReject("food.recipe.changed_requires_replacement")
             if (used || portions.any { it.preparation.status != FoodPreparationStatus.NOT_SENT }) return@FoodPrepared foodReject("food.portion.already_sent")
             val actual = checkNotNull(cut)
@@ -406,22 +424,18 @@ internal class FoodPrepared(private val context: CommandContext, action: Securit
             authorization.principalKind == PrincipalKind.LOCAL_EMPLOYEE && authorization.approvalId == null)
         return try { proposal(recordedAt) }
         catch (_: FoodCapacityExceeded) { foodReject("food.capacity.required") }
+        catch (_: LocalStockHydrationCapacityUnavailable) { foodReject("food.capacity.required") }
+        catch (_: LocalSalesCapacityExceeded) { foodReject("food.capacity.required") }
+        catch (_: LocalSalesSourceUnavailable) { foodReject("food.order.unavailable") }
         catch (failure: SalesRuleViolation) { foodReject("food.rule.${failure.rule.name.lowercase()}") }
         catch (failure: LocalStockRejected) {
-            when (failure.failure) {
-                LocalStockFailure.INSUFFICIENT_STOCK -> foodReject("food.stock.shortage")
-                LocalStockFailure.BOUND_EXCEEDED -> foodReject("food.capacity.required")
-                else -> throw failure
-            }
+            foodReject(failure.toFoodCode("food.capacity.required", "food.stock.shortage", "food.stock.unavailable"))
         }
         catch (failure: InventoryRejection) {
-            when (failure.failure) {
-                InventoryFailure.INSUFFICIENT_STOCK, InventoryFailure.UNSAFE_STOCK -> foodReject("food.stock.unavailable")
-                InventoryFailure.BOUND_EXCEEDED -> foodReject("food.capacity.required")
-                else -> throw failure
-            }
+            foodReject(failure.toFoodCode("food.capacity.required", "food.stock.unavailable"))
         }
         catch (failure: LocalSalesQuoteUnavailable) { foodReject("food.quote.${failure.reason.name.lowercase()}") }
         catch (_: LocalSalesWireCapacityExceeded) { foodReject("food.capacity.required") }
+        catch (_: ArithmeticException) { foodReject("food.rule.${SalesRule.INVALID_AMOUNT.name.lowercase()}") }
     }
 }

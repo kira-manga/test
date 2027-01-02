@@ -25,7 +25,7 @@ internal suspend fun cashWorkflow(access: GatewayAccess, query: LocalWorkflowQue
                 title = literal(item.drawerLabel),
                 status = literal(item.status),
                 values = buildList {
-                    add(recordValue(fieldLabel(LocalField.BUSINESS_DATE), literal(item.businessDate.canonicalString())))
+                    add(recordValue(fieldLabel(LocalField.BUSINESS_DATE), formatBusinessDateText(item.businessDate)))
                     add(recordValue(text("Expected cash", "النقدية المتوقعة"), moneyText(item.closingExpected)))
                     add(recordValue(fieldLabel(LocalField.COUNTED_CASH), moneyText(item.counted)))
                     add(recordValue(text("Recorded variance", "الفرق المسجل"), moneyText(item.variance)))
@@ -299,7 +299,7 @@ internal fun InputValues.cashEvidence(): LocalCashEvidenceV1 = LocalCashEvidence
 internal fun cashSessionRecord(session: LocalCashSessionViewV1): LocalRecord = LocalRecord(
     LocalRecordReference(LocalRecordKind.CASH_SESSION, session.id, session.revision), text("Your cash session", "جلستك النقدية"), literal(session.status), buildList {
         add(recordValue(fieldLabel(LocalField.DRAWER_ID), literal(session.drawerId.value)))
-        add(recordValue(fieldLabel(LocalField.BUSINESS_DATE), literal(session.businessDate.canonicalString())))
+        add(recordValue(fieldLabel(LocalField.BUSINESS_DATE), formatBusinessDateText(session.businessDate)))
         add(recordValue(text("Expected cash", "النقدية المتوقعة"), moneyText(session.expectedCash)))
         add(recordValue(text("Reserved cash out", "النقدية المحجوزة للصرف"), moneyText(session.reservedCashOut)))
         add(recordValue(text("Opening cash", "النقدية الافتتاحية"), moneyText(session.opening)))
@@ -357,8 +357,8 @@ private suspend fun cashTransferWorkflow(access: GatewayAccess, id: DomainId): L
         add(recordValue(fieldLabel(LocalField.AMOUNT), moneyText(transfer.amount)))
         add(recordValue(fieldLabel(LocalField.RECEIVING_CUSTODY_ID), literal(transfer.receivingCustodyId.value)))
         add(recordValue(text("Original sender session", "جلسة المرسل الأصلية"), literal(transfer.senderSessionId.value)))
-        add(recordValue(text("Sent at", "أُرسل في"), literal(transfer.sentAt.canonicalString())))
-        transfer.receivedAt?.let { add(recordValue(text("Received at", "استُلم في"), literal(it.canonicalString()))) }
+        add(recordValue(text("Sent at", "أُرسل في"), formatInstantText(transfer.sentAt)))
+        transfer.receivedAt?.let { add(recordValue(text("Received at", "استُلم في"), formatInstantText(it))) }
     })
     val forms = mutableListOf<LocalActionForm>()
     if (transfer.status == "AWAITING_RECEIPT" && access.installed.has(LocalSalesStoreProfile.CASH_COMMAND) && access.allow(LocalAction.CASH_RECEIVE_SAFE, id)) {

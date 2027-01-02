@@ -59,13 +59,15 @@ private suspend fun inspectionPlan(command: LocalStockRelationalCommand.Inspect,
     requireAllowance(allowance)
     localStockCheck(read.claim(LocalStockStoreProfile.allowanceClaim(line.request.allocationId)) == line.request.allocationId &&
         allowance.allocationId == line.request.allocationId && allowance.basisId == receipt.basisId && allowance.supplierId == receipt.supplierId &&
-        allowance.skuId == line.request.skuId && allowance.warehouseId == line.request.warehouseId && allowance.pendingInspectionQuantity >= request.quantity)
+        allowance.skuId == line.request.skuId && allowance.warehouseId == line.request.warehouseId, LocalStockFailure.STORAGE_INCONSISTENT)
+    localStockCheck(allowance.pendingInspectionQuantity >= request.quantity, LocalStockFailure.INVALID_QUANTITY)
     val sourceKey = receiptPosition(line.request.restore(), receipt.supplierId).inScope(read.scope)
-    localStockCheck(sourceKey.custody == StockCustody.QUARANTINE && sourceKey.pool.ownership == StockOwnership.CompanyOwned)
+    localStockCheck(sourceKey.custody == StockCustody.QUARANTINE && sourceKey.pool.ownership == StockOwnership.CompanyOwned,
+        LocalStockFailure.UNSUPPORTED_VALUE_LINEAGE)
     val source = (read.normal(LocalStockRelationalProfileV2.positionKey(sourceKey))?.body as? StockRelationalBody.Position)?.value ?: inconsistentStock()
     val destinationKey = sourceKey.copy(custody = StockCustody.RELEASED)
     val serial = inspectionSerial(read, request)
-    localStockCheck(registration == null || serial?.registration == null)
+    localStockCheck(registration == null || serial?.registration == null, LocalStockFailure.INVALID_SERIAL)
     if (registration != null) {
         val originalSerial = serial ?: inconsistentStock()
         requireSerialRegistration(registration, read.scope, originalSerial.serialId, originalSerial.skuId, originalSerial.serialCode, read.now)
@@ -139,13 +141,12 @@ internal suspend fun requireInspectionStockProducer(original: RetainedStreamedCo
     localStockCheck(original.identity.producer.command == LocalStockRelationalProfileV2.COMMAND && original.normalized == LocalStockRelationalCommandsV2.encode(request))
     val serial = inspectionSerial(RetainedReceiptAccess(stock), request.request)
     val registration = serial?.takeIf { it.registration == null }?.let { authority.retainedSerialRegistration(original, it.serialId) }
-    val plan = inspectionPlan(request, RetainedReceiptAccess(stock), registration)
+    val observedSources = HashSet<StreamedSourceObservationV2>()
+    val plan = inspectionPlan(request, RetainedReceiptAccess(stock) { observedSources += it }, registration)
     requireScalarStockPlan(original, stock, plan, STOCK_INSPECTION_EFFECT_V2, request.request.inspectionId)
     original.frames { frame ->
         val actual = (frame as? RetainedCommandFrameV2.Source)?.value ?: return@frames
-        var used = false
-        inspectionPlan(request, RetainedReceiptAccess(stock) { if (it == actual) used = true }, registration)
-        localStockCheck(used)
+        localStockCheck(actual in observedSources)
     }
     stock.requireResources(plan.companionResources)
 }

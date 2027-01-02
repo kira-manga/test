@@ -768,7 +768,7 @@ internal class AndroidSelfOwnedHistoryAnchor(
         val wall = System.currentTimeMillis(); known(wall >= 0)
         val facts = LocalInstallationAttemptFactsV2(
             candidateId, sequence, clock.issuerContextId, lifetimeId, previous.generation,
-            cut.original.recordDigest, 0L, 0L, 0L, 0L, cut.original.recordDigest, cut.original.recordDigest,
+            cut.original.recordDigest, 0L, 0L, 0L, 0L, h.foundingBodyDigest, cut.original.recordDigest,
             environment.bootCount, clock.moment.bootId, now, deadline, wall, null,
         )
         val attempt = NativeHistoryAttemptRecordV2(facts, NativeHistoryAttemptPhaseV2.PRE_SQL, previous.denialGeneration, null, null, null, null)

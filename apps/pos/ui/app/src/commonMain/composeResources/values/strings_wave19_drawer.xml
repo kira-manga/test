@@ -1,0 +1,111 @@
+<resources>
+    <!-- Wave 19D: Cash Drawer Safety, Reports Date Ranges, Localization & Polish (EN LTR + AR RTL) -->
+
+    <!-- Close-to-Safe explicit failure (never fall through to plain submit) -->
+    <string name="pos_w19_drawer_close_to_safe_unavailable_en">Close to Safe is unavailable right now. Please select a safe or turn off Drop to Safe before closing.</string>
+    <string name="pos_w19_drawer_close_to_safe_unavailable_ar">تعذّر الإغلاق إلى الخزنة الآن. يُرجى اختيار خزنة أو إيقاف خيار الإيداع في الخزنة قبل الإغلاق.</string>
+
+    <!-- Localized Counter / Drawer Names -->
+    <string name="pos_w19_drawer_counter_numbered_en">Counter %1$s</string>
+    <string name="pos_w19_drawer_counter_numbered_ar">كاشير %1$s</string>
+    <string name="pos_w19_drawer_main_counter_en">Main Counter</string>
+    <string name="pos_w19_drawer_main_counter_ar">الكاشير الرئيسي</string>
+
+    <!-- Unaccepted Safe Float Status -->
+    <string name="pos_w19_drawer_status_awaiting_receipt_en">Awaiting Receipt</string>
+    <string name="pos_w19_drawer_status_awaiting_receipt_ar">بانتظار الاستلام</string>
+
+    <!-- Reports: Date Range Validation & Period Labels -->
+    <string name="pos_w19_rpt_invalid_date_range_en">Start date cannot be after end date. Please select a valid date range.</string>
+    <string name="pos_w19_rpt_invalid_date_range_ar">لا يمكن أن يكون تاريخ البداية بعد تاريخ النهاية. يُرجى اختيار نطاق تاريخ صحيح.</string>
+    <string name="pos_w19_rpt_period_beginning_en">beginning</string>
+    <string name="pos_w19_rpt_period_beginning_ar">البداية</string>
+    <string name="pos_w19_rpt_period_now_en">now</string>
+    <string name="pos_w19_rpt_period_now_ar">الآن</string>
+
+    <!-- Reports: Pluralized Count Resources -->
+    <string name="pos_w19_rpt_plural_paid_sale_one_en">paid sale</string>
+    <string name="pos_w19_rpt_plural_paid_sale_one_ar">مبيعة واحدة مدفوعة</string>
+    <string name="pos_w19_rpt_plural_paid_sale_two_en">paid sales</string>
+    <string name="pos_w19_rpt_plural_paid_sale_two_ar">مبيعتان مدفوعتان</string>
+    <string name="pos_w19_rpt_plural_paid_sale_few_en">paid sales</string>
+    <string name="pos_w19_rpt_plural_paid_sale_few_ar">مبيعات مدفوعة</string>
+    <string name="pos_w19_rpt_plural_paid_sale_other_en">paid sales</string>
+    <string name="pos_w19_rpt_plural_paid_sale_other_ar">مبيعة مدفوعة</string>
+
+    <string name="pos_w19_rpt_plural_return_one_en">return</string>
+    <string name="pos_w19_rpt_plural_return_one_ar">مرتجع واحد</string>
+    <string name="pos_w19_rpt_plural_return_two_en">returns</string>
+    <string name="pos_w19_rpt_plural_return_two_ar">مرتجعان</string>
+    <string name="pos_w19_rpt_plural_return_few_en">returns</string>
+    <string name="pos_w19_rpt_plural_return_few_ar">مرتجعات</string>
+    <string name="pos_w19_rpt_plural_return_other_en">returns</string>
+    <string name="pos_w19_rpt_plural_return_other_ar">مرتجعًا</string>
+
+    <string name="pos_w19_rpt_plural_session_one_en">session</string>
+    <string name="pos_w19_rpt_plural_session_one_ar">جلسة واحدة</string>
+    <string name="pos_w19_rpt_plural_session_two_en">sessions</string>
+    <string name="pos_w19_rpt_plural_session_two_ar">جلستان</string>
+    <string name="pos_w19_rpt_plural_session_few_en">sessions</string>
+    <string name="pos_w19_rpt_plural_session_few_ar">جلسات</string>
+    <string name="pos_w19_rpt_plural_session_other_en">sessions</string>
+    <string name="pos_w19_rpt_plural_session_other_ar">جلسة</string>
+
+    <string name="pos_w19_rpt_plural_transfer_one_en">transfer</string>
+    <string name="pos_w19_rpt_plural_transfer_one_ar">تحويل واحد</string>
+    <string name="pos_w19_rpt_plural_transfer_two_en">transfers</string>
+    <string name="pos_w19_rpt_plural_transfer_two_ar">تحويلان</string>
+    <string name="pos_w19_rpt_plural_transfer_few_en">transfers</string>
+    <string name="pos_w19_rpt_plural_transfer_few_ar">تحويلات</string>
+    <string name="pos_w19_rpt_plural_transfer_other_en">transfers</string>
+    <string name="pos_w19_rpt_plural_transfer_other_ar">تحويلًا</string>
+
+    <string name="pos_w19_rpt_plural_deposit_one_en">deposit</string>
+    <string name="pos_w19_rpt_plural_deposit_one_ar">تأمين واحد</string>
+    <string name="pos_w19_rpt_plural_deposit_two_en">deposits</string>
+    <string name="pos_w19_rpt_plural_deposit_two_ar">تأمينان</string>
+    <string name="pos_w19_rpt_plural_deposit_few_en">deposits</string>
+    <string name="pos_w19_rpt_plural_deposit_few_ar">تأمينات</string>
+    <string name="pos_w19_rpt_plural_deposit_other_en">deposits</string>
+    <string name="pos_w19_rpt_plural_deposit_other_ar">تأمينًا</string>
+
+    <!-- Reports: Human-Readable Document Card Titles -->
+    <string name="pos_w19_rpt_doc_title_cash_session_en">Cash Shift</string>
+    <string name="pos_w19_rpt_doc_title_cash_session_ar">وردية نقدية</string>
+    <string name="pos_w19_rpt_doc_title_collection_en">Payment Collection</string>
+    <string name="pos_w19_rpt_doc_title_collection_ar">تحصيل دفع</string>
+    <string name="pos_w19_rpt_doc_title_paid_sale_en">Paid Sale</string>
+    <string name="pos_w19_rpt_doc_title_paid_sale_ar">مبيعة مدفوعة</string>
+    <string name="pos_w19_rpt_doc_title_accepted_return_en">Accepted Return</string>
+    <string name="pos_w19_rpt_doc_title_accepted_return_ar">مرتجع مقبول</string>
+    <string name="pos_w19_rpt_doc_title_safe_transfer_en">Safe Transfer</string>
+    <string name="pos_w19_rpt_doc_title_safe_transfer_ar">تحويل خزنة</string>
+    <string name="pos_w19_rpt_doc_title_food_collection_en">Kitchen Collection</string>
+    <string name="pos_w19_rpt_doc_title_food_collection_ar">تحصيل مطبخ</string>
+    <string name="pos_w19_rpt_doc_title_food_paid_sale_en">Kitchen Paid Sale</string>
+    <string name="pos_w19_rpt_doc_title_food_paid_sale_ar">مبيعة مطبخ مدفوعة</string>
+    <string name="pos_w19_rpt_doc_title_food_refund_en">Kitchen Refund Obligation</string>
+    <string name="pos_w19_rpt_doc_title_food_refund_ar">التزام استرداد مطبخ</string>
+    <string name="pos_w19_rpt_doc_title_payment_correction_en">Payment Correction</string>
+    <string name="pos_w19_rpt_doc_title_payment_correction_ar">تصحيح دفع</string>
+    <string name="pos_w19_rpt_doc_title_tender_breakdown_en">Sale Tender Breakdown</string>
+    <string name="pos_w19_rpt_doc_title_tender_breakdown_ar">تفصيل وسائل الدفع</string>
+    <string name="pos_w19_rpt_doc_title_container_deposit_en">Container Deposit</string>
+    <string name="pos_w19_rpt_doc_title_container_deposit_ar">تأمين عبوات</string>
+    <string name="pos_w19_rpt_doc_title_tip_en">Voluntary Tip</string>
+    <string name="pos_w19_rpt_doc_title_tip_ar">إكرامية اختيارية</string>
+    <string name="pos_w19_rpt_doc_title_summary_en">Period Summary</string>
+    <string name="pos_w19_rpt_doc_title_summary_ar">ملخص الفترة</string>
+    <string name="pos_w19_rpt_doc_info_title_en">Document Reference</string>
+    <string name="pos_w19_rpt_doc_info_title_ar">مرجع المستند</string>
+
+    <!-- Supplier Cash Panel -->
+    <string name="pos_w19_sp_manage_payout_en">Manage Payout</string>
+    <string name="pos_w19_sp_manage_payout_ar">إدارة الدفع</string>
+    <string name="pos_w19_sp_step_counter_en">Step %1$s of %2$s · %3$s</string>
+    <string name="pos_w19_sp_step_counter_ar">الخطوة %1$s من %2$s · %3$s</string>
+
+    <!-- iOS Report File Name Placeholder -->
+    <string name="pos_w19_rpt_file_name_placeholder_en">e.g. report-section.csv</string>
+    <string name="pos_w19_rpt_file_name_placeholder_ar">مثال: report-section.csv</string>
+</resources>

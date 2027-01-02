@@ -532,9 +532,12 @@ internal fun purchaseRequisitionSummary(request: MutationRequest): List<LocalRec
     return when (val value = LocalPurchaseRequisitionCodec.decode(request.payload)) {
         is LocalPurchaseRequisitionRequestV1.Submit -> buildList {
             add(recordValue(fieldLabel(LocalField.REQUISITION_ID), literal(value.requisitionId.value)))
-            add(recordValue(fieldLabel(LocalField.REQUISITION_KIND), literal(value.kind.name)))
+            add(recordValue(fieldLabel(LocalField.REQUISITION_KIND), when (value.kind) {
+                LocalPurchaseRequisitionKindV1.PURCHASE_REQUISITION -> text("Purchase requisition", "طلب شراء")
+                LocalPurchaseRequisitionKindV1.REORDER_PROPOSAL -> text("Reorder proposal", "مقترح إعادة طلب")
+            }))
             add(recordValue(fieldLabel(LocalField.NEED_SUMMARY), literal(value.needSummary)))
-            add(recordValue(fieldLabel(LocalField.BUSINESS_DATE), literal(value.requestedDate.canonicalString())))
+            add(recordValue(fieldLabel(LocalField.BUSINESS_DATE), formatBusinessDateText(value.requestedDate)))
             value.preferredSupplierId?.let { add(recordValue(fieldLabel(LocalField.SUPPLIER_ID), literal(it.value))) }
             add(recordValue(text("Requested line count", "عدد السطور المطلوبة"), literal(value.lines.size.toString())))
             value.lines.take(8).forEachIndexed { idx, line ->
@@ -549,7 +552,10 @@ internal fun purchaseRequisitionSummary(request: MutationRequest): List<LocalRec
         is LocalPurchaseRequisitionRequestV1.Review -> listOf(
             recordValue(fieldLabel(LocalField.REQUISITION_ID), literal(value.requisitionId.value)),
             recordValue(fieldLabel(LocalField.EXPECTED_STORAGE_REVISION), literal(value.expectedRevision.value.toString())),
-            recordValue(fieldLabel(LocalField.REVIEW_DECISION), literal(value.decision.name)),
+            recordValue(fieldLabel(LocalField.REVIEW_DECISION), when (value.decision) {
+                LocalPurchaseRequisitionReviewDecisionV1.APPROVE_FOR_PO -> text("Approve for PO", "اعتماد لأمر شراء")
+                LocalPurchaseRequisitionReviewDecisionV1.REJECT -> text("Reject", "رفض")
+            }),
             recordValue(fieldLabel(LocalField.REASON), literal(value.reviewNote)),
         )
         is LocalPurchaseRequisitionRequestV1.ConfigurePlanningRule -> listOf(
@@ -574,12 +580,17 @@ internal fun purchaseRequisitionRecorded(
         is LocalPurchaseRequisitionResultV1.Recorded -> {
             if (!reply.committed) unavailable()
             val req = parsed.requisition
+            val kindText = when (req.kind) {
+                LocalPurchaseRequisitionKindV1.PURCHASE_REQUISITION -> text("Purchase requisition", "طلب شراء")
+                LocalPurchaseRequisitionKindV1.REORDER_PROPOSAL -> text("Reorder proposal", "مقترح إعادة طلب")
+            }
+            val statusText = purchaseRequisitionStatusLabel(req.status)
             LocalOperationResult.Recorded(
                 reply.operationId,
                 decision,
                 text(
-                    "Purchase requisition recorded (${req.kind.name} · ${req.status.name}). No PO, stock movement, supplier debt, or payment was posted.",
-                    "تم تسجيل طلب الشراء (${req.kind.name} · ${req.status.name}). لم يُنشأ أمر شراء أو حركة مخزون أو دين مورد أو دفع.",
+                    "Purchase requisition recorded (${kindText.english} · ${statusText.english}). No PO, stock movement, supplier debt, or payment was posted.",
+                    "تم تسجيل طلب الشراء (${kindText.arabic} · ${statusText.arabic}). لم يُنشأ أمر شراء أو حركة مخزون أو دين مورد أو دفع.",
                 ),
                 purchaseRequisitionRecord(req),
                 reply.replayed,
@@ -600,41 +611,50 @@ internal fun purchaseRequisitionRecorded(
         }
         is LocalPurchaseRequisitionResultV1.Refused -> {
             if (reply.committed) unavailable()
+            val reasonText = localizedBackendCodeText(parsed.reason.name)
             LocalOperationResult.Recorded(
                 reply.operationId,
                 decision,
                 text(
-                    "Purchase requisition operation refused: ${parsed.reason.name}.",
-                    "رُفضت عملية طلب الشراء: ${parsed.reason.name}.",
+                    "Purchase requisition operation refused: ${reasonText.english}",
+                    "رُفضت عملية طلب الشراء: ${reasonText.arabic}",
                 ),
                 null,
                 reply.replayed,
+                rejectionCode = parsed.reason.name,
             )
         }
     }
 }
 
-private fun purchaseRequisitionRecord(value: LocalPurchaseRequisitionV1): LocalRecord = LocalRecord(
-    LocalRecordReference(LocalRecordKind.PURCHASE_REQUISITION, value.requisitionId),
-    literal(value.needSummary),
-    literal("${value.kind.name} · ${value.status.name}"),
-    buildList {
-        add(recordValue(fieldLabel(LocalField.REQUISITION_ID), literal(value.requisitionId.value)))
-        add(recordValue(fieldLabel(LocalField.REQUISITION_KIND), literal(value.kind.name)))
-        add(recordValue(text("Status", "الحالة"), literal(value.status.name)))
-        add(recordValue(fieldLabel(LocalField.EXPECTED_STORAGE_REVISION), literal(value.revision.value.toString())))
-        add(recordValue(fieldLabel(LocalField.NEED_SUMMARY), literal(value.needSummary)))
-        add(recordValue(fieldLabel(LocalField.BUSINESS_DATE), literal(value.requestedDate.canonicalString())))
-        add(recordValue(text("Requester employee", "الموظف مقدم الطلب"), literal(value.requesterActorId.value)))
-        add(recordValue(text("Submitted at", "وقت التقديم"), literal(value.submittedAt.canonicalString())))
-        value.preferredSupplierId?.let { add(recordValue(fieldLabel(LocalField.SUPPLIER_ID), literal(it.value))) }
-        add(recordValue(text("Requested line count", "عدد السطور المطلوبة"), literal(value.lines.size.toString())))
-        value.reviewedByActorId?.let { add(recordValue(text("Reviewed by employee", "الموظف المراجع"), literal(it.value))) }
-        value.reviewedAt?.let { add(recordValue(text("Reviewed at", "وقت المراجعة"), literal(it.canonicalString()))) }
-        value.reviewNote?.let { add(recordValue(text("Review outcome note", "ملاحظة نتيجة المراجعة"), literal(it))) }
-    },
-    supplierId = value.preferredSupplierId,
-)
+private fun purchaseRequisitionRecord(value: LocalPurchaseRequisitionV1): LocalRecord {
+    val kindText = when (value.kind) {
+        LocalPurchaseRequisitionKindV1.PURCHASE_REQUISITION -> text("Purchase requisition", "طلب شراء")
+        LocalPurchaseRequisitionKindV1.REORDER_PROPOSAL -> text("Reorder proposal", "مقترح إعادة طلب")
+    }
+    val statusText = purchaseRequisitionStatusLabel(value.status)
+    return LocalRecord(
+        LocalRecordReference(LocalRecordKind.PURCHASE_REQUISITION, value.requisitionId),
+        literal(value.needSummary),
+        text("${kindText.english} · ${statusText.english}", "${kindText.arabic} · ${statusText.arabic}"),
+        buildList {
+            add(recordValue(fieldLabel(LocalField.REQUISITION_ID), literal(value.requisitionId.value)))
+            add(recordValue(fieldLabel(LocalField.REQUISITION_KIND), kindText))
+            add(recordValue(text("Status", "الحالة"), statusText))
+            add(recordValue(fieldLabel(LocalField.EXPECTED_STORAGE_REVISION), literal(value.revision.value.toString())))
+            add(recordValue(fieldLabel(LocalField.NEED_SUMMARY), literal(value.needSummary)))
+            add(recordValue(fieldLabel(LocalField.BUSINESS_DATE), formatBusinessDateText(value.requestedDate)))
+            add(recordValue(text("Requester employee", "الموظف مقدم الطلب"), literal(value.requesterActorId.value)))
+            add(recordValue(text("Submitted at", "وقت التقديم"), formatInstantText(value.submittedAt)))
+            value.preferredSupplierId?.let { add(recordValue(fieldLabel(LocalField.SUPPLIER_ID), literal(it.value))) }
+            add(recordValue(text("Requested line count", "عدد السطور المطلوبة"), literal(value.lines.size.toString())))
+            value.reviewedByActorId?.let { add(recordValue(text("Reviewed by employee", "الموظف المراجع"), literal(it.value))) }
+            value.reviewedAt?.let { add(recordValue(text("Reviewed at", "وقت المراجعة"), formatInstantText(it))) }
+            value.reviewNote?.let { add(recordValue(text("Review outcome note", "ملاحظة نتيجة المراجعة"), literal(it))) }
+        },
+        supplierId = value.preferredSupplierId,
+    )
+}
 
 private fun purchaseRequisitionLineRecord(line: LocalPurchaseRequisitionLineV1): LocalRecord = LocalRecord(
     LocalRecordReference(LocalRecordKind.PURCHASE_REQUISITION_LINE, line.lineId),
@@ -644,7 +664,7 @@ private fun purchaseRequisitionLineRecord(line: LocalPurchaseRequisitionLineV1):
         add(recordValue(fieldLabel(LocalField.SKU_ID), literal(line.skuId.value)))
         add(recordValue(fieldLabel(LocalField.WAREHOUSE_ID), literal(line.warehouseId.value)))
         add(recordValue(fieldLabel(LocalField.QUANTITY), quantityText(line.quantity)))
-        line.neededByDate?.let { add(recordValue(fieldLabel(LocalField.REQUESTED_DELIVERY), literal(it.canonicalString()))) }
+        line.neededByDate?.let { add(recordValue(fieldLabel(LocalField.REQUESTED_DELIVERY), formatBusinessDateText(it))) }
         line.note?.let { add(recordValue(fieldLabel(LocalField.NOTES), literal(it))) }
         line.planningBasis?.let { basis ->
             add(recordValue(fieldLabel(LocalField.PLANNING_RULE_ID), literal(basis.ruleId.value)))
@@ -662,7 +682,8 @@ private fun purchaseRequisitionLineRecord(line: LocalPurchaseRequisitionLineV1):
 private fun reorderPlanningRuleRecord(rule: LocalReorderPlanningRuleV1): LocalRecord = LocalRecord(
     LocalRecordReference(LocalRecordKind.REORDER_PLANNING_RULE, rule.ruleId, rule.revision),
     text("Reorder planning rule", "قاعدة تخطيط إعادة الطلب"),
-    literal("${rule.skuId.value} · ${if (rule.active) "ACTIVE" else "INACTIVE"}"),
+    if (rule.active) text("${rule.skuId.value} · Active", "${rule.skuId.value} · نشط")
+    else text("${rule.skuId.value} · Inactive", "${rule.skuId.value} · غير نشط"),
     listOf(
         recordValue(fieldLabel(LocalField.PLANNING_RULE_ID), literal(rule.ruleId.value)),
         recordValue(fieldLabel(LocalField.SKU_ID), literal(rule.skuId.value)),
@@ -671,7 +692,7 @@ private fun reorderPlanningRuleRecord(rule: LocalReorderPlanningRuleV1): LocalRe
         recordValue(fieldLabel(LocalField.MAX_QUANTITY), quantityText(rule.maxQuantity)),
         recordValue(fieldLabel(LocalField.LEAD_TIME_DAYS), literal(rule.leadTimeDays.toString())),
         recordValue(fieldLabel(LocalField.DAILY_PROJECTED_DEMAND), quantityText(rule.dailyProjectedDemand)),
-        recordValue(text("Active", "نشط"), literal(rule.active.toString())),
+        recordValue(text("Active", "نشط"), yesNoText(rule.active)),
     ),
     selectable = false,
 )

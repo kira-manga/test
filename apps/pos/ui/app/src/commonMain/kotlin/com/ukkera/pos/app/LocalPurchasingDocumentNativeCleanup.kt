@@ -1,5 +1,6 @@
 package com.ukkera.pos.app
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /** Native adapters retain OS requests and I/O independently of a cancelled caller.
@@ -55,6 +56,7 @@ class LocalPurchasingDocumentNativeCleanup internal constructor() {
             val action = failure.retry ?: continue
             if (state.value.unconfirmed.none { it.holder === failure.holder }) continue
             try { action() }
+            catch (cancelled: CancellationException) { throw cancelled }
             catch (_: Throwable) { unconfirmed(failure.holder, action) }
         }
     }

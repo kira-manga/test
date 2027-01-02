@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -30,6 +31,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -68,6 +70,7 @@ import com.ukkera.pos.app.setup.LocalSetupEmployeePolicyTarget
 import com.ukkera.pos.app.setup.LocalSetupPhase
 import com.ukkera.pos.app.setup.MasterPendingEmployeeApprovalsCard
 import com.ukkera.pos.app.setup.PairingJourney
+import com.ukkera.pos.app.setup.problemText
 import com.ukkera.pos.app.training.TrainingAnchorIds
 import com.ukkera.pos.security.BranchScope
 import com.ukkera.pos.security.LocalAdministrationAction
@@ -159,25 +162,6 @@ internal fun LocalAdministrationScreen(
     val latestToken by rememberUpdatedState(token)
     val latestState by rememberUpdatedState(state)
     val needsDirectoryPolling = route != AppRoute.StationHardware && route != AppRoute.RoleTemplates
-    LaunchedEffect(controller, active, directory, needsDirectoryPolling) {
-        if (!active || !needsDirectoryPolling) return@LaunchedEffect
-        while (currentCoroutineContext().isActive) {
-            delay(10_000)
-            val s = latestState
-            val safeToAutoRefresh = !s.working &&
-                !s.passwordEntryOpen &&
-                !s.creationOwnsInput &&
-                s.readProblem == null &&
-                !s.restartRequired &&
-                s.query.targetId == null &&
-                s.query.cursor == null &&
-                s.targetInput.isEmpty() &&
-                s.original == null
-            if (safeToAutoRefresh) {
-                controller.refresh(latestToken, silent = true)
-            }
-        }
-    }
     if (!active) return
     if (!controller.displayCurrent(token)) {
         if (runtimePresentation.sessionProblem == null && runtimePresentation.localAttachment != null) {
@@ -194,8 +178,58 @@ internal fun LocalAdministrationScreen(
     var idLookupModalOpen by remember(directory) { mutableStateOf(false) }
     var directorySearch by remember(directory) { mutableStateOf("") }
     var sessionsModalOpen by remember(controller, state.query.targetId) { mutableStateOf(false) }
-    var confirmRequest by remember(controller, view?.snapshot, state.query.targetId) {
+    val detailOpen = state.query.targetId != null
+    val trimmedDirectorySearch = directorySearch.trim()
+    val filteredAccounts = remember(view?.accounts, detailOpen, trimmedDirectorySearch) {
+        val accounts = view?.accounts.orEmpty()
+        if (detailOpen || trimmedDirectorySearch.isEmpty()) {
+            accounts
+        } else {
+            accounts.filter {
+                it.login.value.contains(trimmedDirectorySearch, ignoreCase = true) ||
+                    it.actorId.value.contains(trimmedDirectorySearch, ignoreCase = true)
+            }
+        }
+    }
+    val filteredDevices = remember(view?.devices, detailOpen, trimmedDirectorySearch) {
+        val devices = view?.devices.orEmpty()
+        if (detailOpen || trimmedDirectorySearch.isEmpty()) {
+            devices
+        } else {
+            devices.filter {
+                it.deviceId.value.contains(trimmedDirectorySearch, ignoreCase = true) ||
+                    (it.publicKeyIdentifier?.contains(trimmedDirectorySearch, ignoreCase = true) == true)
+            }
+        }
+    }
+    var confirmRequest by remember(controller, state.query.targetId) {
         mutableStateOf<DirectAdminConfirmRequest?>(null)
+    }
+    val latestConfirmOpen by rememberUpdatedState(confirmRequest != null)
+    DisposableEffect(controller, confirmRequest != null) {
+        controller.updateDirectConfirmOpen(confirmRequest != null)
+        onDispose { controller.updateDirectConfirmOpen(false) }
+    }
+
+    LaunchedEffect(controller, active, directory, needsDirectoryPolling) {
+        if (!active || !needsDirectoryPolling) return@LaunchedEffect
+        while (currentCoroutineContext().isActive) {
+            delay(10_000)
+            val s = latestState
+            val safeToAutoRefresh = !s.working &&
+                !s.passwordEntryOpen &&
+                !s.creationOwnsInput &&
+                !latestConfirmOpen &&
+                s.readProblem == null &&
+                !s.restartRequired &&
+                s.query.targetId == null &&
+                s.query.cursor == null &&
+                s.targetInput.isEmpty() &&
+                s.original == null
+            if (safeToAutoRefresh) {
+                controller.refresh(latestToken, silent = true)
+            }
+        }
     }
 
     LaunchedEffect(state.invalidTarget) {
@@ -203,6 +237,11 @@ internal fun LocalAdministrationScreen(
     }
     LaunchedEffect(state.query.targetId) {
         if (state.query.targetId != null) idLookupModalOpen = false
+    }
+    LaunchedEffect(state.creation.observation) {
+        if (state.creation.observation == LocalEmployeeCreationObservation.TERMINAL_ACKNOWLEDGED) {
+            directorySearch = ""
+        }
     }
 
     val showStaffSection = directory == LocalAdministrationDirectory.ACCOUNTS && route == AppRoute.People
@@ -241,6 +280,16 @@ internal fun LocalAdministrationScreen(
         }
     }
 
+    LaunchedEffect(setupView?.branchOperatingMode) {
+        if (setupView?.branchOperatingMode == LocalBranchOperatingMode.SOLO &&
+            deviceModal == InWorkspaceDeviceModal.PAIR_LAN
+        ) {
+            inWorkspacePairingJourney.reset()
+            inWorkspaceSetup?.closeFreshDevicePairing()
+            deviceModal = null
+        }
+    }
+
     val expandPending = supportsDirectoryUtilities && (
         state.displayedOriginal != null ||
             state.pendingProblem != null ||
@@ -250,14 +299,40 @@ internal fun LocalAdministrationScreen(
 
     // One thing at a time: an open employee, device or new-employee form replaces the directory,
     // and every Back returns to the directory instead of leaving the workspace.
-    val detailOpen = state.query.targetId != null
     val creating = state.creation.target != null && state.creation.original == null
+    val standaloneSubView = supportsDirectoryUtilities && (detailOpen || creating)
     var discardCreation by remember(controller, state.creation.target) { mutableStateOf(false) }
     val creationClosable = creating && !state.working && !state.creation.passwordEntryOpen
     val detailClosable = detailOpen && !state.passwordEntryOpen && !state.creationOwnsInput
     WorkspaceBackHandler(runtime, enabled = active && (creationClosable || detailClosable)) {
         if (creationClosable) discardCreation = true else controller.refresh(token, firstPage = true)
     }
+
+    val topBarRegistry = LocalTopBarOverrideRegistry.current
+    val staffFallback = posText(Res.string.pos_w17_adm_staff_member_fallback_en, Res.string.pos_w17_adm_staff_member_fallback_ar)
+    val subViewTitle = when {
+        creating -> posText(Res.string.pos_w19_adm_add_employee_title_en, Res.string.pos_w19_adm_add_employee_title_ar)
+        showStaffSection -> detail?.account?.login?.value?.let { sanitizeDisplayTitle(it, staffFallback) }
+            ?: posText(Res.string.pos_w19_adm_employee_detail_title_en, Res.string.pos_w19_adm_employee_detail_title_ar)
+        else -> posText(Res.string.pos_w19_adm_device_detail_title_en, Res.string.pos_w19_adm_device_detail_title_ar)
+    }
+    val subViewParentTitle = if (showStaffSection) {
+        posText(Res.string.pos_admin_branch_employees_en, Res.string.pos_admin_branch_employees_ar)
+    } else {
+        posText(Res.string.pos_admin_branch_devices_en, Res.string.pos_admin_branch_devices_ar)
+    }
+    RegisterPosTopBarOverride(
+        active = active && standaloneSubView,
+        title = subViewTitle,
+        parentTitle = subViewParentTitle,
+        onNavigateUp = {
+            if (creationClosable) {
+                discardCreation = true
+            } else if (detailClosable) {
+                controller.refresh(token, firstPage = true)
+            }
+        },
+    )
 
     val allowedAreas = runtimePresentation.display?.allowedAreas.orEmpty()
     val hasPeopleArea = AppArea.PEOPLE in allowedAreas || area == AppArea.PEOPLE
@@ -343,88 +418,97 @@ internal fun LocalAdministrationScreen(
                     }
                 }
 
-                // Exact route-matched section header
-                item {
-                    val headerTitle = when (route) {
-                        AppRoute.RoleTemplates -> posText(Res.string.pos_admin_role_templates_en, Res.string.pos_admin_role_templates_ar)
-                        AppRoute.StationHardware -> posText(Res.string.pos_w12_b6_adm_header_hardware_title_en, Res.string.pos_w12_b6_adm_header_hardware_title_ar)
-                        AppRoute.Devices -> posText(Res.string.pos_admin_branch_devices_en, Res.string.pos_admin_branch_devices_ar)
-                        else -> posText(Res.string.pos_admin_branch_employees_en, Res.string.pos_admin_branch_employees_ar)
-                    }
-                    val headerSubtitle = when (route) {
-                        AppRoute.RoleTemplates -> posText(Res.string.pos_admin_set_permissions_and_spending_limits_en, Res.string.pos_admin_set_permissions_and_spending_limits_ar)
-                        AppRoute.StationHardware -> posText(Res.string.pos_w12_b6_adm_header_hardware_subtitle_en, Res.string.pos_w12_b6_adm_header_hardware_subtitle_ar)
-                        AppRoute.Devices -> posText(Res.string.pos_w12_b6_adm_header_devices_subtitle_en, Res.string.pos_w12_b6_adm_header_devices_subtitle_ar)
-                        else -> posText(Res.string.pos_admin_select_an_employee_to_manage_access_en, Res.string.pos_admin_select_an_employee_to_manage_access_ar)
-                    }
-                    FlowRow(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .let { mod ->
-                                if (showStaffSection) mod.spotlightAnchor(TrainingAnchorIds.PEOPLE_STAFF_TAB) else mod
-                            },
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                        itemVerticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        SectionHeading(title = headerTitle, subtitle = headerSubtitle)
-                        if (supportsDirectoryUtilities) {
-                            val remoteMasterOnlyDirectory = isRemoteMasterOnlyDirectoryUnavailable(
-                                remoteMasterClient = runtimePresentation.remoteMasterClient,
-                                readProblem = state.readProblem,
-                                employeeCreationConfigured = controller.employeeCreationConfigured,
-                                creationLoaded = state.creation.loaded,
-                                creationProblem = state.creation.problem,
-                                pendingLoaded = state.pendingLoaded,
-                                pendingProblem = state.pendingProblem,
-                            )
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                LiveSyncStatusPill(
-                                    readProblem = if (remoteMasterOnlyDirectory) null else state.readProblem,
-                                    sessionProblem = runtimePresentation.sessionProblem,
-                                    working = state.working || (view == null && state.readProblem == null),
-                                    onlineText = posText(Res.string.pos_admin_auto_syncing_en, Res.string.pos_admin_auto_syncing_ar),
-                                    wasOffline = state.reconnectingFromOffline,
+                // Exact route-matched section header — hidden when Employee Detail, Device Detail, or Add Employee is open
+                if (!standaloneSubView) {
+                    item(key = "section-header") {
+                        val headerTitle = when (route) {
+                            AppRoute.RoleTemplates -> posText(Res.string.pos_admin_role_templates_en, Res.string.pos_admin_role_templates_ar)
+                            AppRoute.StationHardware -> posText(Res.string.pos_w12_b6_adm_header_hardware_title_en, Res.string.pos_w12_b6_adm_header_hardware_title_ar)
+                            AppRoute.Devices -> posText(Res.string.pos_admin_branch_devices_en, Res.string.pos_admin_branch_devices_ar)
+                            else -> posText(Res.string.pos_admin_branch_employees_en, Res.string.pos_admin_branch_employees_ar)
+                        }
+                        val headerSubtitle = when (route) {
+                            AppRoute.RoleTemplates -> posText(Res.string.pos_admin_set_permissions_and_spending_limits_en, Res.string.pos_admin_set_permissions_and_spending_limits_ar)
+                            AppRoute.StationHardware -> posText(Res.string.pos_w12_b6_adm_header_hardware_subtitle_en, Res.string.pos_w12_b6_adm_header_hardware_subtitle_ar)
+                            AppRoute.Devices -> posText(Res.string.pos_w12_b6_adm_header_devices_subtitle_en, Res.string.pos_w12_b6_adm_header_devices_subtitle_ar)
+                            else -> posText(Res.string.pos_admin_select_an_employee_to_manage_access_en, Res.string.pos_admin_select_an_employee_to_manage_access_ar)
+                        }
+                        FlowRow(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .let { mod ->
+                                    if (showStaffSection) mod.spotlightAnchor(TrainingAnchorIds.PEOPLE_STAFF_TAB) else mod
+                                },
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            itemVerticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            SectionHeading(title = headerTitle, subtitle = headerSubtitle)
+                            if (supportsDirectoryUtilities) {
+                                val remoteMasterOnlyDirectory = isRemoteMasterOnlyDirectoryUnavailable(
+                                    remoteMasterClient = runtimePresentation.remoteMasterClient,
+                                    readProblem = state.readProblem,
+                                    employeeCreationConfigured = controller.employeeCreationConfigured,
+                                    creationLoaded = state.creation.loaded,
+                                    creationProblem = state.creation.problem,
+                                    pendingLoaded = state.pendingLoaded,
+                                    pendingProblem = state.pendingProblem,
                                 )
-                                IconButton(
-                                    onClick = { idLookupModalOpen = true },
-                                    enabled = !state.working && !state.passwordEntryOpen && !state.creationOwnsInput,
-                                    modifier = Modifier.touchTarget().testTag("admin-id-lookup-trigger"),
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    PosIcon(
-                                        glyph = Glyph.SEARCH,
-                                        description = posText(Res.string.pos_w12_b6_adm_find_by_id_short_en, Res.string.pos_w12_b6_adm_find_by_id_short_ar),
-                                        tint = Muted,
-                                        size = 18.dp,
+                                    LiveSyncStatusPill(
+                                        readProblem = if (remoteMasterOnlyDirectory) null else state.readProblem,
+                                        sessionProblem = runtimePresentation.sessionProblem,
+                                        working = state.working || (view == null && state.readProblem == null),
+                                        onlineText = posText(Res.string.pos_admin_auto_syncing_en, Res.string.pos_admin_auto_syncing_ar),
+                                        wasOffline = state.reconnectingFromOffline,
                                     )
-                                }
-                                if (view != null) {
-                                    val scopeAndSnapshotEntries = buildList {
-                                        add(PosTechnicalDetailEntry(posText(Res.string.pos_workflow_organization_scope_en, Res.string.pos_workflow_organization_scope_ar), view.scope.organizationId.value))
-                                        add(PosTechnicalDetailEntry(posText(Res.string.pos_workflow_company_scope_en, Res.string.pos_workflow_company_scope_ar), view.scope.companyId.value))
-                                        (view.scope as? BranchScope)?.let { branch ->
-                                            add(PosTechnicalDetailEntry(posText(Res.string.pos_workflow_branch_scope_en, Res.string.pos_workflow_branch_scope_ar), branch.branchId.value))
-                                        }
-                                        add(PosTechnicalDetailEntry(posText(Res.string.pos_admin_snapshot_identity_en, Res.string.pos_admin_snapshot_identity_ar), view.snapshot.value))
+                                    IconButton(
+                                        onClick = { idLookupModalOpen = true },
+                                        enabled = !state.working && !state.passwordEntryOpen && !state.creationOwnsInput,
+                                        modifier = Modifier.touchTarget().testTag("admin-id-lookup-trigger"),
+                                    ) {
+                                        PosIcon(
+                                            glyph = Glyph.SEARCH,
+                                            description = posText(Res.string.pos_w12_b6_adm_find_by_id_short_en, Res.string.pos_w12_b6_adm_find_by_id_short_ar),
+                                            tint = Muted,
+                                            size = 18.dp,
+                                        )
                                     }
-                                    PosInfoDetailsButton(
-                                        title = posText(Res.string.pos_w18_adm_directory_info_title_en, Res.string.pos_w18_adm_directory_info_title_ar),
-                                        subtitle = posText(Res.string.pos_w18_adm_directory_info_sub_en, Res.string.pos_w18_adm_directory_info_sub_ar),
-                                        entries = scopeAndSnapshotEntries,
-                                        closeLabel = posText(Res.string.pos_w18_adm_close_en, Res.string.pos_w18_adm_close_ar),
-                                        copyLabel = posText(Res.string.pos_w18_adm_copy_en, Res.string.pos_w18_adm_copy_ar),
-                                        copiedLabel = posText(Res.string.pos_w18_adm_copied_en, Res.string.pos_w18_adm_copied_ar),
-                                    )
+                                    if (view != null) {
+                                        val orgLabel = posText(Res.string.pos_workflow_organization_scope_en, Res.string.pos_workflow_organization_scope_ar)
+                                        val compLabel = posText(Res.string.pos_workflow_company_scope_en, Res.string.pos_workflow_company_scope_ar)
+                                        val branchLabel = posText(Res.string.pos_workflow_branch_scope_en, Res.string.pos_workflow_branch_scope_ar)
+                                        val snapLabel = posText(Res.string.pos_admin_snapshot_identity_en, Res.string.pos_admin_snapshot_identity_ar)
+                                        val scopeAndSnapshotEntries = remember(view.scope, view.snapshot, orgLabel, compLabel, branchLabel, snapLabel) {
+                                            buildList {
+                                                add(PosTechnicalDetailEntry(orgLabel, view.scope.organizationId.value))
+                                                add(PosTechnicalDetailEntry(compLabel, view.scope.companyId.value))
+                                                (view.scope as? BranchScope)?.let { branch ->
+                                                    add(PosTechnicalDetailEntry(branchLabel, branch.branchId.value))
+                                                }
+                                                add(PosTechnicalDetailEntry(snapLabel, view.snapshot.value))
+                                            }
+                                        }
+                                        PosInfoDetailsButton(
+                                            title = posText(Res.string.pos_w18_adm_directory_info_title_en, Res.string.pos_w18_adm_directory_info_title_ar),
+                                            subtitle = posText(Res.string.pos_w18_adm_directory_info_sub_en, Res.string.pos_w18_adm_directory_info_sub_ar),
+                                            entries = scopeAndSnapshotEntries,
+                                            closeLabel = posText(Res.string.pos_w18_adm_close_en, Res.string.pos_w18_adm_close_ar),
+                                            copyLabel = posText(Res.string.pos_w18_adm_copy_en, Res.string.pos_w18_adm_copy_ar),
+                                            copiedLabel = posText(Res.string.pos_w18_adm_copied_en, Res.string.pos_w18_adm_copied_ar),
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
                 }
 
-                if (detailOpen && supportsDirectoryUtilities) item(key = "back-to-directory") {
+                // Standalone fallback Back button ONLY when mounted outside UkkeraApp shell (topBarRegistry == null).
+                if (detailOpen && supportsDirectoryUtilities && topBarRegistry == null) item(key = "back-to-directory") {
                     PosSecondaryButton(
                         text = if (directory == LocalAdministrationDirectory.ACCOUNTS) {
                             posText(Res.string.pos_admin_back_to_employees_en, Res.string.pos_admin_back_to_employees_ar)
@@ -435,6 +519,18 @@ internal fun LocalAdministrationScreen(
                         onClick = { controller.refresh(token, firstPage = true) },
                         enabled = !state.working && detailClosable,
                     )
+                }
+
+                val setupProblem = setupView?.problem
+                if (supportsDirectoryUtilities && !detailOpen && !creating && inWorkspaceSetup != null && setupProblem != null) {
+                    item(key = "in-workspace-setup-problem") {
+                        Notice(
+                            problemText(setupProblem),
+                            caution = true,
+                            code = "POS-ADM-032",
+                            screen = "administration.screen",
+                        )
+                    }
                 }
 
                 if (!showHardwareSection) {
@@ -780,17 +876,7 @@ internal fun LocalAdministrationScreen(
 
                 // --- DIRECTORY ENTRIES (STAFF OR PAIRED DEVICES) ---
                 if (view != null && !creating && supportsDirectoryUtilities) {
-                    val q = directorySearch.trim()
-                    val filteredAccounts = if (detailOpen || q.isEmpty()) view.accounts
-                    else view.accounts.filter {
-                        it.login.value.contains(q, ignoreCase = true) ||
-                            it.actorId.value.contains(q, ignoreCase = true)
-                    }
-                    val filteredDevices = if (detailOpen || q.isEmpty()) view.devices
-                    else view.devices.filter {
-                        it.deviceId.value.contains(q, ignoreCase = true) ||
-                            (it.publicKeyIdentifier?.contains(q, ignoreCase = true) == true)
-                    }
+                    val q = trimmedDirectorySearch
 
                     if (view.accounts.isEmpty() && view.devices.isEmpty()) {
                         item {
@@ -860,20 +946,56 @@ internal fun LocalAdministrationScreen(
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
                                 row.forEach { (idx, device) ->
-                                    PosCard(modifier = Modifier.weight(1f)) {
-                                        DeviceSummary(
-                                            device = device,
-                                            selected = false,
-                                            index = idx,
-                                        )
-                                        PosSecondaryButton(
-                                            text = posText(Res.string.pos_admin_open_device_en, Res.string.pos_admin_open_device_ar),
-                                            onClick = { controller.select(device.deviceId, view, token) },
-                                            enabled = !state.working,
-                                            glyph = Glyph.CHEVRON_RIGHT,
-                                            modifier = Modifier.fillMaxWidth(),
+                                    val language = LocalAppLanguage.current
+                                    val tokens = LocalUkkeraTokens.current
+                                    val friendlyTitle = posText(
+                                        Res.string.pos_w17_adm_device_numbered_clean_en,
+                                        Res.string.pos_w17_adm_device_numbered_clean_ar,
+                                        language.digits((idx + 1).toString()),
+                                    )
+                                    val devIdLabel = posText(Res.string.pos_admin_device_id_en, Res.string.pos_admin_device_id_ar)
+                                    val revLabel = posText(Res.string.pos_admin_admission_revision_en, Res.string.pos_admin_admission_revision_ar)
+                                    val deviceInfoEntries = remember(device, language, devIdLabel, revLabel) {
+                                        listOf(
+                                            PosTechnicalDetailEntry(devIdLabel, device.deviceId.value),
+                                            PosTechnicalDetailEntry(revLabel, language.digits(device.revision.value.toString()), monospace = false),
                                         )
                                     }
+                                    PosListCard(
+                                        title = friendlyTitle,
+                                        onClick = { controller.select(device.deviceId, view, token) },
+                                        enabled = !state.working,
+                                        showChevron = true,
+                                        leadingContent = {
+                                            Surface(
+                                                modifier = Modifier.size(40.dp),
+                                                shape = CircleShape,
+                                                color = if (device.admitted) tokens.brand.container else tokens.surface.sunken,
+                                            ) {
+                                                Box(contentAlignment = Alignment.Center) {
+                                                    PosIcon(
+                                                        glyph = Glyph.DEVICES,
+                                                        tint = if (device.admitted) tokens.brand.action else tokens.text.secondary,
+                                                        size = 20.dp,
+                                                    )
+                                                }
+                                            }
+                                        },
+                                        statusPill = {
+                                            StatusPill(
+                                                text = if (device.admitted) {
+                                                    posText(Res.string.pos_admin_admitted_en, Res.string.pos_admin_admitted_ar)
+                                                } else {
+                                                    posText(Res.string.pos_admin_revoked_not_admitted_en, Res.string.pos_admin_revoked_not_admitted_ar)
+                                                },
+                                                caution = !device.admitted,
+                                            )
+                                        },
+                                        infoDetailsTitle = posText(Res.string.pos_w18_adm_device_info_title_en, Res.string.pos_w18_adm_device_info_title_ar),
+                                        infoDetailsSubtitle = friendlyTitle,
+                                        infoDetailsEntries = deviceInfoEntries,
+                                        modifier = Modifier.weight(1f),
+                                    )
                                 }
                                 if (wideGrid && row.size == 1) {
                                     Spacer(modifier = Modifier.weight(1f))
@@ -890,13 +1012,19 @@ internal fun LocalAdministrationScreen(
                                 Res.string.pos_w17_adm_device_default_name_en,
                                 Res.string.pos_w17_adm_device_default_name_ar,
                             )
-                            val scopeEntries = buildList {
-                                add(PosTechnicalDetailEntry(posText(Res.string.pos_workflow_organization_scope_en, Res.string.pos_workflow_organization_scope_ar), view.scope.organizationId.value))
-                                add(PosTechnicalDetailEntry(posText(Res.string.pos_workflow_company_scope_en, Res.string.pos_workflow_company_scope_ar), view.scope.companyId.value))
-                                (view.scope as? BranchScope)?.let { branch ->
-                                    add(PosTechnicalDetailEntry(posText(Res.string.pos_workflow_branch_scope_en, Res.string.pos_workflow_branch_scope_ar), branch.branchId.value))
+                            val orgLabel = posText(Res.string.pos_workflow_organization_scope_en, Res.string.pos_workflow_organization_scope_ar)
+                            val compLabel = posText(Res.string.pos_workflow_company_scope_en, Res.string.pos_workflow_company_scope_ar)
+                            val branchLabel = posText(Res.string.pos_workflow_branch_scope_en, Res.string.pos_workflow_branch_scope_ar)
+                            val snapLabel = posText(Res.string.pos_admin_snapshot_identity_en, Res.string.pos_admin_snapshot_identity_ar)
+                            val scopeEntries = remember(view.scope, view.snapshot, orgLabel, compLabel, branchLabel, snapLabel) {
+                                buildList {
+                                    add(PosTechnicalDetailEntry(orgLabel, view.scope.organizationId.value))
+                                    add(PosTechnicalDetailEntry(compLabel, view.scope.companyId.value))
+                                    (view.scope as? BranchScope)?.let { branch ->
+                                        add(PosTechnicalDetailEntry(branchLabel, branch.branchId.value))
+                                    }
+                                    add(PosTechnicalDetailEntry(snapLabel, view.snapshot.value))
                                 }
-                                add(PosTechnicalDetailEntry(posText(Res.string.pos_admin_snapshot_identity_en, Res.string.pos_admin_snapshot_identity_ar), view.snapshot.value))
                             }
                             PosCard {
                                 DeviceSummary(
@@ -953,24 +1081,45 @@ internal fun LocalAdministrationScreen(
                         item(key = "employee-detail-header-card") {
                             val language = LocalAppLanguage.current
                             var overflowOpen by remember(detail.account.actorId) { mutableStateOf(false) }
-                            val directoryAndSessionEntries = buildList {
-                                add(PosTechnicalDetailEntry(posText(Res.string.pos_workflow_organization_scope_en, Res.string.pos_workflow_organization_scope_ar), view.scope.organizationId.value))
-                                add(PosTechnicalDetailEntry(posText(Res.string.pos_workflow_company_scope_en, Res.string.pos_workflow_company_scope_ar), view.scope.companyId.value))
-                                (view.scope as? BranchScope)?.let { branch ->
-                                    add(PosTechnicalDetailEntry(posText(Res.string.pos_workflow_branch_scope_en, Res.string.pos_workflow_branch_scope_ar), branch.branchId.value))
-                                }
-                                add(PosTechnicalDetailEntry(posText(Res.string.pos_admin_snapshot_identity_en, Res.string.pos_admin_snapshot_identity_ar), view.snapshot.value))
-                                detail.retainedSessions.forEachIndexed { idx, session ->
-                                    val sessionStatusLabel = when (session.status) {
-                                        SessionStatus.ACTIVE -> posText(Res.string.pos_w18_adm_session_active_en, Res.string.pos_w18_adm_session_active_ar)
-                                        SessionStatus.REVOKED -> posText(Res.string.pos_admin_revoked_en, Res.string.pos_admin_revoked_ar)
+                            val orgLabel = posText(Res.string.pos_workflow_organization_scope_en, Res.string.pos_workflow_organization_scope_ar)
+                            val compLabel = posText(Res.string.pos_workflow_company_scope_en, Res.string.pos_workflow_company_scope_ar)
+                            val branchLabel = posText(Res.string.pos_workflow_branch_scope_en, Res.string.pos_workflow_branch_scope_ar)
+                            val snapLabel = posText(Res.string.pos_admin_snapshot_identity_en, Res.string.pos_admin_snapshot_identity_ar)
+                            val sessLabel = posText(Res.string.pos_admin_session_en, Res.string.pos_admin_session_ar)
+                            val activeStatusText = posText(Res.string.pos_w18_adm_session_active_en, Res.string.pos_w18_adm_session_active_ar)
+                            val revokedStatusText = posText(Res.string.pos_admin_revoked_en, Res.string.pos_admin_revoked_ar)
+                            val directoryAndSessionEntries = remember(
+                                view.scope,
+                                view.snapshot,
+                                detail.retainedSessions,
+                                language,
+                                orgLabel,
+                                compLabel,
+                                branchLabel,
+                                snapLabel,
+                                sessLabel,
+                                activeStatusText,
+                                revokedStatusText,
+                            ) {
+                                buildList {
+                                    add(PosTechnicalDetailEntry(orgLabel, view.scope.organizationId.value))
+                                    add(PosTechnicalDetailEntry(compLabel, view.scope.companyId.value))
+                                    (view.scope as? BranchScope)?.let { branch ->
+                                        add(PosTechnicalDetailEntry(branchLabel, branch.branchId.value))
                                     }
-                                    add(
-                                        PosTechnicalDetailEntry(
-                                            "${posText(Res.string.pos_admin_session_en, Res.string.pos_admin_session_ar)} ${idx + 1}",
-                                            "${session.sessionId.value} ($sessionStatusLabel)",
-                                        ),
-                                    )
+                                    add(PosTechnicalDetailEntry(snapLabel, view.snapshot.value))
+                                    detail.retainedSessions.forEachIndexed { idx, session ->
+                                        val sessionStatusLabel = when (session.status) {
+                                            SessionStatus.ACTIVE -> activeStatusText
+                                            SessionStatus.REVOKED -> revokedStatusText
+                                        }
+                                        add(
+                                            PosTechnicalDetailEntry(
+                                                "$sessLabel ${language.digits((idx + 1).toString())}",
+                                                "${session.sessionId.value} ($sessionStatusLabel)",
+                                            ),
+                                        )
+                                    }
                                 }
                             }
 
@@ -1158,17 +1307,35 @@ internal fun LocalAdministrationScreen(
                             }
                         }
 
-                        // Section 2: Clean Role & Permissions (Live Role Preset Editor + Human-Readable Grants List)
+                        // Section 2: Clean Role & Permissions (Live Role Preset Editor + Categorized Grouped Permissions Summary)
                         item(key = "employee-detail-role-permissions") {
                             val language = LocalAppLanguage.current
-                            val policyDetailEntries = buildList {
-                                add(PosTechnicalDetailEntry(posText(Res.string.pos_admin_policy_employee_id_en, Res.string.pos_admin_policy_employee_id_ar), detail.policy.actorId.value))
-                                add(PosTechnicalDetailEntry(posText(Res.string.pos_admin_activated_policy_revision_en, Res.string.pos_admin_activated_policy_revision_ar), detail.policy.revision.value.toString()))
-                                add(PosTechnicalDetailEntry(posText(Res.string.pos_admin_complete_grant_count_en, Res.string.pos_admin_complete_grant_count_ar), grants.size.toString()))
-                                add(PosTechnicalDetailEntry(posText(Res.string.pos_workflow_organization_scope_en, Res.string.pos_workflow_organization_scope_ar), detail.policy.scope.organizationId.value))
-                                add(PosTechnicalDetailEntry(posText(Res.string.pos_workflow_company_scope_en, Res.string.pos_workflow_company_scope_ar), detail.policy.scope.companyId.value))
-                                (detail.policy.scope as? BranchScope)?.let { branch ->
-                                    add(PosTechnicalDetailEntry(posText(Res.string.pos_workflow_branch_scope_en, Res.string.pos_workflow_branch_scope_ar), branch.branchId.value))
+                            val policyEmpLabel = posText(Res.string.pos_admin_policy_employee_id_en, Res.string.pos_admin_policy_employee_id_ar)
+                            val policyRevLabel = posText(Res.string.pos_admin_activated_policy_revision_en, Res.string.pos_admin_activated_policy_revision_ar)
+                            val grantCountLabel = posText(Res.string.pos_admin_complete_grant_count_en, Res.string.pos_admin_complete_grant_count_ar)
+                            val orgLabel = posText(Res.string.pos_workflow_organization_scope_en, Res.string.pos_workflow_organization_scope_ar)
+                            val compLabel = posText(Res.string.pos_workflow_company_scope_en, Res.string.pos_workflow_company_scope_ar)
+                            val branchLabel = posText(Res.string.pos_workflow_branch_scope_en, Res.string.pos_workflow_branch_scope_ar)
+                            val policyDetailEntries = remember(
+                                detail.policy,
+                                grants.size,
+                                language,
+                                policyEmpLabel,
+                                policyRevLabel,
+                                grantCountLabel,
+                                orgLabel,
+                                compLabel,
+                                branchLabel,
+                            ) {
+                                buildList {
+                                    add(PosTechnicalDetailEntry(policyEmpLabel, detail.policy.actorId.value))
+                                    add(PosTechnicalDetailEntry(policyRevLabel, language.digits(detail.policy.revision.value.toString()), monospace = false))
+                                    add(PosTechnicalDetailEntry(grantCountLabel, language.digits(grants.size.toString()), monospace = false))
+                                    add(PosTechnicalDetailEntry(orgLabel, detail.policy.scope.organizationId.value))
+                                    add(PosTechnicalDetailEntry(compLabel, detail.policy.scope.companyId.value))
+                                    (detail.policy.scope as? BranchScope)?.let { branch ->
+                                        add(PosTechnicalDetailEntry(branchLabel, branch.branchId.value))
+                                    }
                                 }
                             }
 
@@ -1211,12 +1378,7 @@ internal fun LocalAdministrationScreen(
                                     if (grants.isEmpty()) {
                                         Notice(posText(Res.string.pos_admin_no_activated_grants_en, Res.string.pos_admin_no_activated_grants_ar))
                                     } else {
-                                        Column(modifier = Modifier.fillMaxWidth()) {
-                                            grants.forEachIndexed { index, grant ->
-                                                if (index > 0) HorizontalDivider(color = Outline)
-                                                GrantDetails(index = index, grant = grant, humanLabels = true)
-                                            }
-                                        }
+                                        GroupedPermissionsSummary(grants = grants)
                                     }
                                 }
                             }
@@ -1419,7 +1581,10 @@ internal fun LocalAdministrationScreen(
         val dismissDeviceModal: () -> Unit = {
             if (setupView.work == null) {
                 when (activeModal) {
-                    InWorkspaceDeviceModal.PAIR_LAN -> inWorkspaceSetup.closeFreshDevicePairing()
+                    InWorkspaceDeviceModal.PAIR_LAN -> {
+                        inWorkspacePairingJourney.reset()
+                        inWorkspaceSetup.closeFreshDevicePairing()
+                    }
                     InWorkspaceDeviceModal.PENDING_ADMISSIONS -> inWorkspaceSetup.closeDeviceAdmissions()
                 }
                 deviceModal = null
@@ -1454,6 +1619,7 @@ internal fun LocalAdministrationScreen(
                         permission = true,
                         requestPermission = null,
                         openRegister = null,
+                        embeddedInSheet = true,
                     )
                 } else {
                     LocalSetupDeviceAdmissionScreen(
@@ -1463,6 +1629,7 @@ internal fun LocalAdministrationScreen(
                         onLanguageChange = runtime::changeLanguage,
                         modifier = Modifier.fillMaxSize(),
                         onBack = dismissDeviceModal,
+                        embeddedInSheet = true,
                     )
                 }
             }

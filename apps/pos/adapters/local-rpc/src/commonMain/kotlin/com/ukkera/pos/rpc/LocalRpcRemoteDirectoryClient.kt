@@ -10,6 +10,7 @@ import com.ukkera.pos.database.LocalMasterChangesPullBatchClient
 import com.ukkera.pos.database.LocalMasterChangesPullBatchReplyV1
 import com.ukkera.pos.database.LocalMasterChangesPullItemV1
 import com.ukkera.pos.database.LocalMasterChangesReplyV1
+import com.ukkera.pos.database.LocalMasterClientRpcBridgeV1
 import com.ukkera.pos.database.LocalMasterClientResultAcceptance
 import com.ukkera.pos.database.LocalMasterEndpointHealth
 import com.ukkera.pos.database.LocalMasterRpcBusinessAccess
@@ -20,6 +21,7 @@ import com.ukkera.pos.database.MutationRequest
 import com.ukkera.pos.database.ReadFailure
 import com.ukkera.pos.database.ReadReply
 import com.ukkera.pos.database.ReadRequest
+import com.ukkera.pos.diagnostics.PosDiag
 import com.ukkera.pos.recovery.OperationIdentity
 import com.ukkera.pos.security.LocalAuthenticationResult
 import com.ukkera.pos.security.LocalGatewayCredentials
@@ -27,6 +29,8 @@ import com.ukkera.pos.security.LocalLoginIdentifier
 import com.ukkera.pos.security.LocalSessionViewResult
 import com.ukkera.pos.security.LocalSignOutResult
 import com.ukkera.pos.types.DomainId
+import dev.p2pkit.rpc.RpcFailure
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -61,13 +65,39 @@ public class LocalRpcRemoteDirectoryClient internal constructor(
     override public suspend fun current(credentials: LocalGatewayCredentials): LocalSessionViewResult = authentication.current(credentials)
     override public suspend fun logout(credentials: LocalGatewayCredentials): LocalSignOutResult = authentication.logout(credentials)
 
+    private suspend fun <T : Any> exchangeOrUnavailable(
+        credentials: LocalGatewayCredentials,
+        access: LocalMasterRpcBusinessAccess?,
+        unavailable: () -> T,
+        busy: () -> T,
+        call: suspend (LocalMasterClientRpcBridgeV1, LocalGatewayCredentials, DomainId) -> T,
+    ): T {
+        currentCoroutineContext().ensureActive()
+        return try {
+            owner.directoryExchange(this, credentials, access, unavailable, busy, call)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (rpcFailure: RpcFailure) {
+            throw rpcFailure
+        } catch (retired: IllegalStateException) {
+            currentCoroutineContext().ensureActive()
+            PosDiag.warn(
+                component = "rpc.client.directory",
+                event = "exchange_unavailable",
+                fields = mapOf("profile" to profile.name),
+                error = retired,
+            )
+            unavailable()
+        }
+    }
+
     override public suspend fun read(credentials: LocalGatewayCredentials, request: ReadRequest): ReadReply {
         currentCoroutineContext().ensureActive()
         // An unsupported key cannot escape a closed workflow adapter. This is a
         // capability check, not authorization: the Master still validates the complete request.
         if (!descriptor.acceptsQuery(request.query))
             return ReadReply.Unavailable(ReadFailure.UNKNOWN_QUERY)
-        return owner.directoryExchange(this, credentials, LocalMasterRpcBusinessAccess.Read(request, profile),
+        return exchangeOrUnavailable(credentials, LocalMasterRpcBusinessAccess.Read(request, profile),
             { ReadReply.Unavailable(ReadFailure.STORAGE_UNCERTAIN) },
             { ReadReply.Unavailable(ReadFailure.SERVICE_BUSY) }) { bridge, actual, actor -> bridge.read(actual, request, actor) }
     }
@@ -78,7 +108,7 @@ public class LocalRpcRemoteDirectoryClient internal constructor(
         if (profile != this.profile) return LocalMasterChangesReplyV1.Unavailable(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
         if (!descriptor.acceptsQuery(selection.query))
             return LocalMasterChangesReplyV1.Unavailable(LocalRpcProfileDescriptor.rejectedChangesQueryFailure(selection.query))
-        return owner.directoryExchange(this, credentials, LocalMasterRpcBusinessAccess.Read(selection, profile),
+        return exchangeOrUnavailable(credentials, LocalMasterRpcBusinessAccess.Read(selection, profile),
             { LocalMasterChangesReplyV1.Unavailable(LocalMasterChangesFailureV1.STORAGE_UNCERTAIN) },
             { LocalMasterChangesReplyV1.Unavailable(LocalMasterChangesFailureV1.SERVICE_BUSY) }) { bridge, actual, actor ->
             bridge.snapshot(actual, selection, expectedCut, actor)
@@ -91,7 +121,7 @@ public class LocalRpcRemoteDirectoryClient internal constructor(
         if (profile != this.profile) return LocalMasterChangesReplyV1.Unavailable(LocalMasterChangesFailureV1.AUTHORIZATION_DENIED)
         if (!descriptor.acceptsQuery(selection.query))
             return LocalMasterChangesReplyV1.Unavailable(LocalRpcProfileDescriptor.rejectedChangesQueryFailure(selection.query))
-        return owner.directoryExchange(this, credentials, LocalMasterRpcBusinessAccess.Read(selection, profile),
+        return exchangeOrUnavailable(credentials, LocalMasterRpcBusinessAccess.Read(selection, profile),
             { LocalMasterChangesReplyV1.Unavailable(LocalMasterChangesFailureV1.STORAGE_UNCERTAIN) },
             { LocalMasterChangesReplyV1.Unavailable(LocalMasterChangesFailureV1.SERVICE_BUSY) }) { bridge, actual, actor ->
             bridge.pull(actual, selection, cursor, actor)
@@ -114,7 +144,7 @@ public class LocalRpcRemoteDirectoryClient internal constructor(
         captured.firstOrNull { !descriptor.acceptsQuery(it.query) }?.let { rejected ->
             return LocalMasterChangesBatchReplyV1.Unavailable(LocalRpcProfileDescriptor.rejectedChangesQueryFailure(rejected.query))
         }
-        return owner.directoryExchange(this, credentials, LocalMasterRpcBusinessAccess.Read(captured.first(), profile),
+        return exchangeOrUnavailable(credentials, LocalMasterRpcBusinessAccess.Read(captured.first(), profile),
             { LocalMasterChangesBatchReplyV1.Unavailable(LocalMasterChangesFailureV1.STORAGE_UNCERTAIN) },
             { LocalMasterChangesBatchReplyV1.Unavailable(LocalMasterChangesFailureV1.SERVICE_BUSY) }) { bridge, actual, actor ->
             bridge.snapshotBatch(actual, captured, actor)
@@ -135,7 +165,7 @@ public class LocalRpcRemoteDirectoryClient internal constructor(
         captured.firstOrNull { !descriptor.acceptsQuery(it.selection.query) }?.let { rejected ->
             return LocalMasterChangesPullBatchReplyV1.Unavailable(LocalRpcProfileDescriptor.rejectedChangesQueryFailure(rejected.selection.query))
         }
-        return owner.directoryExchange(this, credentials, LocalMasterRpcBusinessAccess.Read(captured.first().selection, profile),
+        return exchangeOrUnavailable(credentials, LocalMasterRpcBusinessAccess.Read(captured.first().selection, profile),
             { LocalMasterChangesPullBatchReplyV1.Unavailable(LocalMasterChangesFailureV1.STORAGE_UNCERTAIN) },
             { LocalMasterChangesPullBatchReplyV1.Unavailable(LocalMasterChangesFailureV1.SERVICE_BUSY) }) { bridge, actual, actor ->
             bridge.pullBatch(actual, captured, actor)
@@ -162,7 +192,7 @@ public class LocalRpcRemoteDirectoryClient internal constructor(
         currentCoroutineContext().ensureActive()
         if (!descriptor.acceptsCommand(request.command))
             return MutationReply.Deferred(request.operationId, DeferredReason.UNKNOWN_COMMAND)
-        return owner.directoryExchange(this, credentials, LocalMasterRpcBusinessAccess.Execute(request, profile),
+        return exchangeOrUnavailable(credentials, LocalMasterRpcBusinessAccess.Execute(request, profile),
             { MutationReply.Deferred(request.operationId, DeferredReason.STORAGE_UNCERTAIN) },
             { MutationReply.Deferred(request.operationId, DeferredReason.SERVICE_BUSY) }) { bridge, actual, actor -> bridge.execute(actual, request, actor, accept) }
     }
@@ -181,7 +211,7 @@ public class LocalRpcRemoteDirectoryClient internal constructor(
     }
 
     private suspend fun lookupOriginal(credentials: LocalGatewayCredentials, identity: OperationIdentity,
-        accept: (suspend (MutationReply.Recorded) -> Unit)?): LookupReply = owner.directoryExchange(this, credentials, LocalMasterRpcBusinessAccess.Lookup(identity, profile),
+        accept: (suspend (MutationReply.Recorded) -> Unit)?): LookupReply = exchangeOrUnavailable(credentials, LocalMasterRpcBusinessAccess.Lookup(identity, profile),
             { LookupReply.Deferred(identity.operationId, DeferredReason.STORAGE_UNCERTAIN) },
             { LookupReply.Deferred(identity.operationId, DeferredReason.SERVICE_BUSY) }) { bridge, actual, actor -> bridge.lookup(actual, identity, actor, accept) }
 

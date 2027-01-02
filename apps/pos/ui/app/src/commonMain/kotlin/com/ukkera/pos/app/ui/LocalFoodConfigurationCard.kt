@@ -712,26 +712,36 @@ internal fun LocalFoodConfigurationCard(runtime: UkkeraRuntime, token: Navigatio
                             text = posText(Res.string.pos_w12_b3_activate_now_en, Res.string.pos_w12_b3_activate_now_ar),
                             glyph = Glyph.CHECK,
                             onClick = {
-                                if (!editorReady()) return@PosPrimaryButton
+                                if (!editorReady() || activationHeld) return@PosPrimaryButton
                                 activationHeld = true
                                 runAction { markStaged -> val result = gateway.stageActivation(signed.originalActionId); currentCoroutineContext().ensureActive(); if (entryOwns()) finishStagedDirect(result, markStaged = markStaged) }
                             },
-                            enabled = ready && recipeEditor == null && stationEditor == null && routeEditor == null && picker == null,
+                            enabled = ready && !activationHeld && recipeEditor == null && stationEditor == null && routeEditor == null && picker == null,
                         )
                         PosSecondaryButton(
                             text = posResolvedText(language, Res.string.pos_food_stage_same_exact_recipe_activation_n_en, Res.string.pos_food_stage_same_exact_recipe_activation_n_ar),
                             onClick = {
-                                if (!editorReady()) return@PosSecondaryButton
+                                if (!editorReady() || activationHeld) return@PosSecondaryButton
                                 activationHeld = true
                                 runAction { markStaged -> val result = gateway.stageActivation(signed.originalActionId); currentCoroutineContext().ensureActive(); if (entryOwns()) staged(result, markStaged = markStaged) }
                             },
-                            enabled = ready && recipeEditor == null && stationEditor == null && routeEditor == null && picker == null,
+                            enabled = ready && !activationHeld && recipeEditor == null && stationEditor == null && routeEditor == null && picker == null,
                         )
                     }
                     if (activationHeld) Notice(posResolvedText(language, Res.string.pos_food_original_activation_may_be_retained_en, Res.string.pos_food_original_activation_may_be_retained_ar), caution = true, code = "POS-FOD-006", screen = "food.configuration.card")
                 }
                 status?.let { retained ->
-                    Text(posResolvedText(language, Res.string.pos_food_native_recipe_publications_master_ob_en, Res.string.pos_food_native_recipe_publications_master_ob_ar, retained.references.size, formatDisplayDateTime(retained.observedAt.canonicalString(), language)), style = MaterialTheme.typography.bodySmall, color = Muted)
+                    Text(
+                        posResolvedText(
+                            language,
+                            Res.string.pos_food_native_recipe_publications_master_ob_en,
+                            Res.string.pos_food_native_recipe_publications_master_ob_ar,
+                            language.digits(retained.references.size.toString()),
+                            formatDisplayDateTime(retained.observedAt.canonicalString(), language),
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Muted,
+                    )
                     retained.references.drop(retainedPage * 8).take(8).forEachIndexed { idx, reference ->
                         val phaseLabel = language.text(reference.phase.authoringLabel())
                         val recipeLabel = posResolvedText(
@@ -740,38 +750,36 @@ internal fun LocalFoodConfigurationCard(runtime: UkkeraRuntime, token: Navigatio
                             Res.string.pos_w18_cp_recipe_item_ar,
                             language.digits((retainedPage * 8 + idx + 1).toString()),
                         )
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text(recipeLabel, style = MaterialTheme.typography.titleSmall)
-                                StatusPill(phaseLabel, caution = reference.phase == CompanyBusinessPublicationPhase.SIGNING_INTENT, info = reference.phase != CompanyBusinessPublicationPhase.SIGNING_INTENT)
-                            }
-                            Wave18InfoDetailsButton(
-                                title = recipeLabel,
-                                entries = listOf(
-                                    PosTechnicalDetailEntry(posText(Res.string.pos_w18_cp_publication_ref_label_en, Res.string.pos_w18_cp_publication_ref_label_ar), reference.publicationId.value),
-                                    PosTechnicalDetailEntry(posText(Res.string.pos_w18_cp_action_ref_label_en, Res.string.pos_w18_cp_action_ref_label_ar), reference.originalActionId.value),
-                                ),
-                            )
-                            if (reference.phase != CompanyBusinessPublicationPhase.SIGNING_INTENT) {
-                                PosSecondaryButton(
-                                    text = posResolvedText(language, Res.string.pos_admin_open_en, Res.string.pos_admin_open_ar),
-                                    onClick = {
-                                        if (activationHeld && completed?.originalActionId != reference.originalActionId) return@PosSecondaryButton
-                                        runAction { val result = gateway.review(reference.originalActionId); currentCoroutineContext().ensureActive(); if (owns()) adopt(result) }
-                                    },
-                                    enabled = ready && (!activationHeld || completed?.originalActionId == reference.originalActionId) &&
-                                        stationEditor == null && routeEditor == null && picker == null &&
-                                        (recipeEditor == null || recipeEditor?.frozen == true && recipeEditor?.publicationId == reference.publicationId),
-                                )
-                            }
-                        }
-                        if (reference.phase == CompanyBusinessPublicationPhase.SIGNING_INTENT) {
-                            Notice(posResolvedText(language, Res.string.pos_food_held_signing_intent_a_key_signature_en, Res.string.pos_food_held_signing_intent_a_key_signature_ar), caution = true, code = "POS-FOD-005", screen = "food.configuration.card")
-                        }
+                        val isSigningIntent = reference.phase == CompanyBusinessPublicationPhase.SIGNING_INTENT
+                        val canOpen = ready && (!activationHeld || completed?.originalActionId == reference.originalActionId) &&
+                            stationEditor == null && routeEditor == null && picker == null &&
+                            (recipeEditor == null || recipeEditor?.frozen == true && recipeEditor?.publicationId == reference.publicationId)
+                        PosListCard(
+                            title = recipeLabel,
+                            leadingGlyph = Glyph.ORDER,
+                            status = HumanizedStatus(
+                                label = phaseLabel,
+                                caution = isSigningIntent,
+                                info = !isSigningIntent,
+                            ),
+                            infoDetailsTitle = recipeLabel,
+                            infoDetailsEntries = listOf(
+                                PosTechnicalDetailEntry(posText(Res.string.pos_w18_cp_publication_ref_label_en, Res.string.pos_w18_cp_publication_ref_label_ar), reference.publicationId.value),
+                                PosTechnicalDetailEntry(posText(Res.string.pos_w18_cp_action_ref_label_en, Res.string.pos_w18_cp_action_ref_label_ar), reference.originalActionId.value),
+                            ),
+                            enabled = if (isSigningIntent) true else canOpen,
+                            onClick = if (!isSigningIntent) {
+                                {
+                                    if (activationHeld && completed?.originalActionId != reference.originalActionId) return@PosListCard
+                                    runAction { val result = gateway.review(reference.originalActionId); currentCoroutineContext().ensureActive(); if (owns()) adopt(result) }
+                                }
+                            } else null,
+                            supportingContent = if (isSigningIntent) {
+                                {
+                                    Notice(posResolvedText(language, Res.string.pos_food_held_signing_intent_a_key_signature_en, Res.string.pos_food_held_signing_intent_a_key_signature_ar), caution = true, code = "POS-FOD-005", screen = "food.configuration.card")
+                                }
+                            } else null,
+                        )
                     }
                     if (retained.references.size > 8) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         PosSecondaryButton(text = posResolvedText(language, Res.string.pos_food_previous_retained_page_en, Res.string.pos_food_previous_retained_page_ar), onClick = { if (callbackCurrent() && ready) retainedPage-- }, enabled = ready && retainedPage > 0)

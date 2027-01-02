@@ -214,9 +214,9 @@ private class PreparedCashNonSale(
         // Even missing/unsupported/rejected proposals require the exact live actor
         // capability. This cannot be substituted by a grant supplied in the body.
         require(authorization.principalKind == PrincipalKind.LOCAL_EMPLOYEE &&
-            authorization.isBoundTo(requirement, context.originalActorId) &&
-            (session == null || authorization.actorId == session.custodianId)) { "Cash authorization binding mismatch" }
+            authorization.isBoundTo(requirement, context.originalActorId)) { "Cash authorization binding mismatch" }
         val before = session ?: return rejectCash(CashNonSaleResultV1.SessionMissing, encodeResult)
+        require(authorization.actorId == before.custodianId) { "Cash authorization binding mismatch" }
         // Classification alone cannot settle an invoice/payable or consume its
         // allowance. Keep historical decoding, but never post this new cash-only
         // success without a separately typed, authoritative source allocation.

@@ -5,6 +5,7 @@ import com.ukkera.pos.types.Revision
 import dev.p2pkit.core.AppId
 import dev.p2pkit.core.PeerFingerprint
 import dev.p2pkit.core.PeerId
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -246,6 +247,8 @@ public class IosMasterDevicePairingCustody(
             val nextState = previous?.next(record) ?: NativeDevicePairingStateV1(0L, listOf(record))
             writeStateLocked(previous, nextState)
             LocalCompanyAuthorityResult.Value(LocalDevicePairingAction(this, record))
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (failure: SelfOwnedFailureV1) {
             LocalCompanyAuthorityResult.Unavailable(LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE, failure.reason)
         } catch (_: Throwable) {
@@ -310,6 +313,8 @@ public class IosMasterDevicePairingCustody(
             val nextState = state.next(nextRecord)
             writeStateLocked(state, nextState)
             LocalCompanyAuthorityResult.Value(LocalDevicePairingAction(this, nextRecord))
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (_: Throwable) {
             LocalCompanyAuthorityResult.Unavailable(
                 LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE,
@@ -452,6 +457,8 @@ public class IosMasterDevicePairingCustody(
                 writeStateLocked(signingState, approvedState)
                 LocalCompanyAuthorityResult.Value(LocalDevicePairingApproval(approvedRecord, rootAnnouncementDoc()))
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (_: Throwable) {
             return LocalCompanyAuthorityResult.Unavailable(
                 LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE,
@@ -580,6 +587,8 @@ public class IosMasterDevicePairingCustody(
             LocalCompanyAuthorityResult.Value(
                 LocalDevicePairingUnsignedRetirement.fromNative(retiredRecord, rootAnnouncementDoc()),
             )
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (_: Throwable) {
             LocalCompanyAuthorityResult.Unavailable(
                 LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE,
@@ -875,6 +884,8 @@ public class IosMasterEmployeeEnrollmentCustody(
                     rootFingerprint = custody.rootFingerprint,
                 ),
             )
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (failure: SelfOwnedFailureV1) {
             LocalCompanyAuthorityResult.Unavailable(LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE, failure.reason)
         } catch (_: Throwable) {
@@ -966,6 +977,8 @@ public class IosMasterEmployeeEnrollmentCustody(
                 writeStateLocked(signingState, approvedState)
                 LocalCompanyAuthorityResult.Value(LocalEmployeeEnrollmentAuthorityReceipt(approvedRecord))
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (_: Throwable) {
             return LocalCompanyAuthorityResult.Unavailable(
                 LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE,
@@ -1329,6 +1342,8 @@ public class IosMasterEmployeePolicyCustody(
                     rootFingerprint = custody.rootFingerprint,
                 ),
             )
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (failure: SelfOwnedFailureV1) {
             LocalCompanyAuthorityResult.Unavailable(LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE, failure.reason)
         } catch (_: Throwable) {
@@ -1420,6 +1435,8 @@ public class IosMasterEmployeePolicyCustody(
                 writeStateLocked(signingState, approvedState)
                 LocalCompanyAuthorityResult.Value(LocalEmployeePolicyActivationAuthorityReceipt(approvedRecord))
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (_: Throwable) {
             return LocalCompanyAuthorityResult.Unavailable(
                 LocalCompanyAuthorityFailure.NATIVE_UNAVAILABLE,

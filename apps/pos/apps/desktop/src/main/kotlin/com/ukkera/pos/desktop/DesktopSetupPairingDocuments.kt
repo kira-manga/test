@@ -6,6 +6,7 @@ import com.ukkera.pos.app.gateway.setup.LocalSetupPairingDocuments
 import com.ukkera.pos.app.setup.LocalSetupPairingDocumentKind
 import com.ukkera.pos.app.setup.LocalSetupProblem
 import com.ukkera.pos.app.setup.defaultExportFileName
+import com.ukkera.pos.app.ui.AppLanguage
 import java.awt.EventQueue
 import java.awt.FileDialog
 import java.awt.Frame
@@ -132,6 +133,30 @@ internal class DesktopSetupPairingDocuments : LocalSetupPairingDocuments {
         }
     }
 
-    private fun title(mode: Int, kind: LocalSetupPairingDocumentKind): String =
-        (if (mode == FileDialog.LOAD) "Open " else "Save ") + kind.name.lowercase().replace('_', ' ') + " document"
+    private fun title(mode: Int, kind: LocalSetupPairingDocumentKind): String {
+        val arabic = defaultDesktopLanguage() == AppLanguage.ARABIC
+        val kindLabel = if (arabic) {
+            when (kind) {
+                LocalSetupPairingDocumentKind.SDK_IDENTITY -> "مستند هوية الجهاز"
+                LocalSetupPairingDocumentKind.CHALLENGE -> "مستند تحدي الاقتران"
+                LocalSetupPairingDocumentKind.POSSESSION -> "مستند إثبات الملكية"
+                LocalSetupPairingDocumentKind.UNSIGNED_RETIREMENT -> "مستند إيقاف الاقتران"
+                LocalSetupPairingDocumentKind.APPROVED_MASTER -> "مستند الجهاز الرئيسي المعتمد"
+            }
+        } else {
+            when (kind) {
+                LocalSetupPairingDocumentKind.SDK_IDENTITY -> "device identity document"
+                LocalSetupPairingDocumentKind.CHALLENGE -> "pairing challenge document"
+                LocalSetupPairingDocumentKind.POSSESSION -> "possession proof document"
+                LocalSetupPairingDocumentKind.UNSIGNED_RETIREMENT -> "retirement document"
+                LocalSetupPairingDocumentKind.APPROVED_MASTER -> "approved master document"
+            }
+        }
+        val prefix = if (arabic) {
+            if (mode == FileDialog.LOAD) "فتح " else "حفظ "
+        } else {
+            if (mode == FileDialog.LOAD) "Open " else "Save "
+        }
+        return prefix + kindLabel
+    }
 }

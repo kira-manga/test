@@ -1,8 +1,12 @@
 package com.ukkera.pos.sales.store
 
 import com.ukkera.pos.database.*
+import com.ukkera.pos.inventory.store.LocalStockFailure
+import com.ukkera.pos.inventory.store.LocalStockHydrationCapacityUnavailable
+import com.ukkera.pos.inventory.store.LocalStockRejected
 import com.ukkera.pos.sales.CashSession
 import com.ukkera.pos.sales.CashSessionStatus
+import com.ukkera.pos.sales.SalesRule
 import com.ukkera.pos.sales.salesAuthorizationRequirement
 import com.ukkera.pos.security.AuthorizationRequirement
 import com.ukkera.pos.security.SecurityAction
@@ -161,23 +165,55 @@ public class LocalCashCloseNoteHandler : MasterCommandHandler, LocalMasterRpcRet
         check(view.scope == context.scope && context.key == key &&
             semanticDigest(context.scope, context.originalActorId, key, normalized) == context.semanticDigest)
         val request = LocalCashCloseNoteCodec.decode(normalized)
+        fun refuse(reason: LocalCashCloseNoteRefusalV1): ProposedOutcome.Reject = ProposedOutcome.Reject(
+            "cash.close.note.refused",
+            LocalCashCloseNoteCodec.result(LocalCashCloseNoteResultV1.Refused(reason)),
+        )
+        fun mapRule(rule: SalesRule): ProposedOutcome.Reject = refuse(when (rule) {
+            SalesRule.REVISION_CONFLICT -> LocalCashCloseNoteRefusalV1.STALE_REVIEW
+            SalesRule.DUPLICATE_SOURCE_ALLOCATION -> LocalCashCloseNoteRefusalV1.DUPLICATE_NOTE
+            SalesRule.OWNER_REQUIRED -> LocalCashCloseNoteRefusalV1.SELF_REVIEW
+            SalesRule.PAYLOAD_TOO_LARGE -> LocalCashCloseNoteRefusalV1.CAPACITY_REQUIRED
+            else -> LocalCashCloseNoteRefusalV1.SESSION_NOT_CLOSED
+        })
+        fun mapUnavailable(reason: LocalSalesUnavailable): ProposedOutcome.Reject = refuse(when (reason) {
+            LocalSalesUnavailable.CAPACITY_REQUIRED, LocalSalesUnavailable.REVISION_EXHAUSTED ->
+                LocalCashCloseNoteRefusalV1.CAPACITY_REQUIRED
+            else -> LocalCashCloseNoteRefusalV1.SESSION_NOT_AVAILABLE
+        })
+        fun refusePrepared(reason: LocalCashCloseNoteRefusalV1): PreparedMutation = LocalSalesPrepared(
+            context, SecurityAction.CASH_REVIEW, request.sessionId, request.expectedSessionRevision,
+            context.originalActorId, "cash.close.note", resources = setOf(cashResource(request.sessionId)),
+            mapRule = ::mapRule, mapUnavailable = ::mapUnavailable,
+        ) { _, _ -> refuse(reason) }
+
         if (!localSalesSourcePresent(view, CashNonSaleStoreProfile.sessionKey(request.sessionId),
                 listOf(LocalSalesStoreProfile.unique("cash_session", request.sessionId)),
                 listOf(LocalSalesStoreProfile.key(HEAD_KIND, request.sessionId))))
-            return LocalSalesPrepared(context, SecurityAction.CASH_REVIEW, request.sessionId, request.expectedSessionRevision,
-                context.originalActorId, "cash.close.note", resources = setOf(cashResource(request.sessionId))) { _, _ ->
-                ProposedOutcome.Reject("cash.close.note.refused",
-                    LocalCashCloseNoteCodec.result(LocalCashCloseNoteResultV1.Refused(LocalCashCloseNoteRefusalV1.SESSION_NOT_AVAILABLE)))
-            }
-        val session = LocalSalesStorage.cash(view, request.sessionId).session.value
-        val previous = if (closed(session)) head(view, session) else null
-        val id = request.evidence.evidenceId
-        val duplicate = localSalesSourcePresent(view, LocalSalesStoreProfile.key(NOTE_KIND, id), listOf(noteClaim(id)))
-        if (duplicate) storedNote(view, id) // A conflicting valid identity is not a missing/corrupt source.
+            return refusePrepared(LocalCashCloseNoteRefusalV1.SESSION_NOT_AVAILABLE)
+        val session: CashSession
+        val previous: LocalSalesRow<CloseNoteHeadV1>?
+        val duplicate: Boolean
+        try {
+            session = LocalSalesStorage.cash(view, request.sessionId).session.value
+            previous = if (closed(session)) head(view, session) else null
+            val id = request.evidence.evidenceId
+            duplicate = localSalesSourcePresent(view, LocalSalesStoreProfile.key(NOTE_KIND, id), listOf(noteClaim(id)))
+            if (duplicate) storedNote(view, id) // A conflicting valid identity is not a missing/corrupt source.
+        } catch (_: LocalSalesSourceUnavailable) {
+            return refusePrepared(LocalCashCloseNoteRefusalV1.SESSION_NOT_AVAILABLE)
+        } catch (_: LocalStockHydrationCapacityUnavailable) {
+            return refusePrepared(LocalCashCloseNoteRefusalV1.CAPACITY_REQUIRED)
+        } catch (rejected: LocalStockRejected) {
+            if (rejected.failure.isStorageCorruption()) throw rejected
+            return refusePrepared(
+                if (rejected.failure == LocalStockFailure.BOUND_EXCEEDED) LocalCashCloseNoteRefusalV1.CAPACITY_REQUIRED
+                else LocalCashCloseNoteRefusalV1.SESSION_NOT_AVAILABLE,
+            )
+        }
         return LocalSalesPrepared(context, SecurityAction.CASH_REVIEW, session.id, request.expectedSessionRevision,
-            session.custodianId, "cash.close.note", resources = setOf(cashResource(session.id))) { _, now ->
-            fun refuse(reason: LocalCashCloseNoteRefusalV1): ProposedOutcome = ProposedOutcome.Reject("cash.close.note.refused",
-                LocalCashCloseNoteCodec.result(LocalCashCloseNoteResultV1.Refused(reason)))
+            session.custodianId, "cash.close.note", resources = setOf(cashResource(session.id)),
+            mapRule = ::mapRule, mapUnavailable = ::mapUnavailable) { _, now ->
             when {
                 !closed(session) -> refuse(LocalCashCloseNoteRefusalV1.SESSION_NOT_CLOSED)
                 session.custodianId == context.originalActorId -> refuse(LocalCashCloseNoteRefusalV1.SELF_REVIEW)

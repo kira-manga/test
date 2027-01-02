@@ -495,7 +495,7 @@ internal fun LocalRetailPhysicalScreen(
                                         color = tokens.status.success.text,
                                     )
                                     Text(
-                                        retailMoney(context.remaining),
+                                        formatMoneyGrouped(context.remaining, language),
                                         style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
                                         fontWeight = FontWeight.Bold,
                                         color = tokens.status.success.text,
@@ -973,7 +973,7 @@ private fun RetailRefundReadPage(
                                             verticalAlignment = Alignment.CenterVertically,
                                         ) {
                                             Text(
-                                                retailMoney(due.amount),
+                                                formatMoneyGrouped(due.amount, LocalAppLanguage.current),
                                                 style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
                                                 fontWeight = FontWeight.Bold,
                                                 color = tokens.text.primary,
@@ -1033,7 +1033,7 @@ private fun RetailRefundReadPage(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        retailMoney(recovery.amount),
+                        formatMoneyGrouped(recovery.amount, LocalAppLanguage.current),
                         style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
                         fontWeight = FontWeight.Bold,
                         color = tokens.text.primary,
@@ -1217,7 +1217,7 @@ internal fun RetailInstructionDetails(value: LocalRetailInstructionDisplay) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    retailMoney(value.amount),
+                    formatMoneyGrouped(value.amount, LocalAppLanguage.current),
                     style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
                     fontWeight = FontWeight.Bold,
                     color = tokens.text.primary,
@@ -1270,12 +1270,12 @@ internal fun RetailObservationEditor(
                     LocalRetailObserved.CASH_PAID -> if (display.subject == LocalPaymentSubject.FOOD) {
                         posText(Res.string.pos_w17_pay_obs_cash_paid_en, Res.string.pos_w17_pay_obs_cash_paid_ar)
                     } else {
-                        posText(Res.string.pos_w17_pay_obs_cash_paid_amount_en, Res.string.pos_w17_pay_obs_cash_paid_amount_ar, retailMoney(display.amount))
+                        posText(Res.string.pos_w17_pay_obs_cash_paid_amount_en, Res.string.pos_w17_pay_obs_cash_paid_amount_ar, formatMoneyGrouped(display.amount, LocalAppLanguage.current))
                     }
                     LocalRetailObserved.EXTERNAL_ATTESTED -> posText(
                         Res.string.pos_w17_pay_obs_card_confirmed_en,
                         Res.string.pos_w17_pay_obs_card_confirmed_ar,
-                        retailMoney(display.amount),
+                        formatMoneyGrouped(display.amount, LocalAppLanguage.current),
                     )
                 }
                 PosChip(

@@ -117,7 +117,7 @@ internal class RoomLocalSecurityStore(
     internal fun currentRamSessionGeneration(): Long {
         val owner = database.runtimeHistoryOwner
         if (owner != null) {
-            return if (owner.operational) owner.currentHistoryGeneration else -1L
+            return owner.currentStableHistoryGeneration()
         }
         return database.currentStableDirectWriterGeneration()
     }

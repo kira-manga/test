@@ -29,7 +29,7 @@ data class LocalCompanyContainerDepositDraft(
     val liabilityMappingId: DomainId,
     val taxCategoryId: DomainId,
 ) {
-    init { require(amountPerContainer.currency == Currency.EGP && amountPerContainer.minor > 0) }
+    init { require(amountPerContainer.minor > 0) }
 }
 
 /** Owner-entered commercial promise. Unspecified periods stay null; literal text supplies no rules. */
@@ -184,7 +184,7 @@ data class LocalCompanySkuDraft(
 
     /** Deterministic publication input checks, before a UI freezes a retention request.
      * This does not establish native identity, catalog uniqueness or activation permission. */
-    fun validatePublicationInput() {
+    fun validatePublicationInput(currency: Currency = Currency.EGP) {
         require(listOf(publicationId, skuId, productId, baseUnitId, priceRuleId, taxPolicyId).distinct().size == 6)
         require(englishName.isNotBlank() || arabicName.isNotBlank())
         require((englishName + arabicName).none { it.code < 0x20 || it.code == 0x7f })
@@ -200,7 +200,8 @@ data class LocalCompanySkuDraft(
         } catch (malformed: CharacterCodingException) {
             throw IllegalArgumentException("Malformed publication text", malformed)
         }
-        require(UnitPrice.parse(Currency.EGP, unitPriceEgp).amount >= ExactDecimal.parse("0"))
+        require(UnitPrice.parse(currency, unitPriceEgp).amount >= ExactDecimal.parse("0"))
+        containerDeposit?.let { require(it.amountPerContainer.currency == currency) }
         PercentageRate.parse(taxPercent)
     }
 }

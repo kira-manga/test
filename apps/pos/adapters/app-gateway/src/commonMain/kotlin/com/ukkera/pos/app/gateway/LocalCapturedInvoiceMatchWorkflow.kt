@@ -144,7 +144,7 @@ internal fun capturedInvoiceMatchIdentitySummary(input: LocalMatchCapturedSuppli
         summaryField(LocalField.INVOICE_LINE_ID, input.invoiceLineId.value), summaryField(LocalField.EVIDENCE_ID, input.originalDocumentId.value),
         summaryField(LocalField.PURCHASE_ID, input.orderId.value), summaryField(LocalField.ALLOCATION_ID, input.allocationId.value),
         summaryField(LocalField.RECEIPT_ID, input.receiptId.value), summaryField(LocalField.RECEIPT_LINE_ID, input.receiptLineId.value),
-        summaryField(LocalField.QUANTITY, quantityText(input.quantity).english), summaryField(LocalField.REASON, input.reasonCode),
+        summaryField(LocalField.QUANTITY, quantityText(input.quantity)), summaryField(LocalField.REASON, input.reasonCode),
     )),
     summaryGroup(text("Observed source revisions — absence stays explicit", "مراجعات المصادر المرصودة — يبقى الغياب صريحًا"), listOf(
         summaryField(LocalField.EXPECTED_STORAGE_REVISION, input.expectedInvoiceRevision.value.toString()),

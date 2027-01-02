@@ -2,6 +2,7 @@ package com.ukkera.pos.catalog.store
 
 import com.ukkera.pos.database.*
 import com.ukkera.pos.inventory.*
+import com.ukkera.pos.inventory.store.LocalStockHydrationCapacityUnavailable
 import com.ukkera.pos.inventory.store.LocalStockRepository
 import com.ukkera.pos.recovery.*
 import com.ukkera.pos.sales.*
@@ -74,6 +75,7 @@ public class LocalSupplierCashHandler(private val stock: LocalStockRepository,
             val captureCut = try { reader.invoice(selected.row.key.id) }
                 catch (_: PurchasingInvoiceCaptureUnqualified) { null }
                 catch (_: PurchasingHydrationCapacityUnavailable) { null }
+                catch (_: LocalStockHydrationCapacityUnavailable) { null }
             if (captureCut == null || !purchasingCaptureSettlementEligible(captureCut))
                 return supplierCaptureFinancialDeferral(context, commitment, reader, selected, context.originalActorId,
                     request.reasonCode, supplierSettlementResources(supplier, null, target, null))
@@ -125,6 +127,9 @@ public class LocalSupplierCashHandler(private val stock: LocalStockRepository,
         } catch (_: PurchasingHydrationCapacityUnavailable) {
             return SupplierCashPrepared(context, commitment, context.originalActorId, request.reasonCode,
                 supplierSettlementResources(supplier, null, target, null)) { _, _ -> supplierReject("purchasing.capacity_unavailable") }
+        } catch (_: LocalStockHydrationCapacityUnavailable) {
+            return SupplierCashPrepared(context, commitment, context.originalActorId, request.reasonCode,
+                supplierSettlementResources(supplier, null, target, null)) { _, _ -> supplierReject("purchasing.capacity_unavailable") }
         } catch (unsupported: PurchasingInvoiceCaptureUnqualified) {
             return supplierCaptureFinancialDeferral(context, commitment, reader, unsupported.capture.invoice,
                 context.originalActorId, request.reasonCode, supplierSettlementResources(supplier, null, target, null))
@@ -140,7 +145,10 @@ public class LocalSupplierCashHandler(private val stock: LocalStockRepository,
         val requirement = slot.value.requirement()
         val resolve = phase == LocalSupplierCashPhase.RESOLUTION
         if (resolve) {
-            val original = supplierCashFact(view, target.recordingOperationId, LocalSupplierCashPhase.ORIGINAL)
+            val original = try { supplierCashFact(view, target.recordingOperationId, LocalSupplierCashPhase.ORIGINAL) }
+                catch (_: PurchasingHydrationCapacityUnavailable) { return supplierUnavailable(context, target.supplierId) }
+                catch (_: LocalStockHydrationCapacityUnavailable) { return supplierUnavailable(context, target.supplierId) }
+                catch (_: PurchasingInvoiceCaptureUnqualified) { return supplierUnavailable(context, target.supplierId) }
                 ?: return supplierUnavailable(context, target.supplierId)
             val request = LocalSupplierCashCodec.decode(normalized) as LocalSupplierCashRequest.RecordResolution
             if (request.resolverActorId != context.originalActorId || request.originalBodyDigest != original.value.bodyDigest ||
@@ -196,6 +204,7 @@ public class LocalSupplierCashHandler(private val stock: LocalStockRepository,
             val captureCut = try { captureReader.invoice(selected.row.key.id) }
                 catch (_: PurchasingInvoiceCaptureUnqualified) { null }
                 catch (_: PurchasingHydrationCapacityUnavailable) { null }
+                catch (_: LocalStockHydrationCapacityUnavailable) { null }
             if (captureCut == null || !purchasingCaptureSettlementEligible(captureCut))
                 return supplierCaptureFinancialDeferral(context, commitment, captureReader, selected, slot.originalActorId,
                     slot.domain.reasonCode, resources, resolve)
@@ -204,6 +213,8 @@ public class LocalSupplierCashHandler(private val stock: LocalStockRepository,
             SupplierCashPrepared(context, commitment, slot.originalActorId, slot.domain.reasonCode, resources + extra, resolve) { _, _ ->
                 ProposedOutcome.Reject("purchasing.supplier_cash_pending", LocalSupplierCashCodec.result(LocalSupplierCashResult.Pending(target, reason, phase))) }
         val fact = try { supplierCashFact(view, operationId, phase) ?: error("Purchasing retained supplier fact unavailable") }
+            catch (_: PurchasingHydrationCapacityUnavailable) { return pending(LocalSupplierCashPendingReason.STORAGE_CAPACITY_REQUIRED) }
+            catch (_: LocalStockHydrationCapacityUnavailable) { return pending(LocalSupplierCashPendingReason.STORAGE_CAPACITY_REQUIRED) }
             catch (unsupported: PurchasingInvoiceCaptureUnqualified) {
                 return supplierCaptureFinancialDeferral(context, commitment, captureReader, unsupported.capture.invoice,
                     slot.originalActorId, slot.domain.reasonCode, resources, resolve)
@@ -214,6 +225,8 @@ public class LocalSupplierCashHandler(private val stock: LocalStockRepository,
         val original = if (resolution) {
             try { supplierCashFact(view, target.recordingOperationId, LocalSupplierCashPhase.ORIGINAL)
                 ?: return pending(LocalSupplierCashPendingReason.ORIGINAL_APPLICATION_REQUIRED) }
+            catch (_: PurchasingHydrationCapacityUnavailable) { return pending(LocalSupplierCashPendingReason.STORAGE_CAPACITY_REQUIRED) }
+            catch (_: LocalStockHydrationCapacityUnavailable) { return pending(LocalSupplierCashPendingReason.STORAGE_CAPACITY_REQUIRED) }
             catch (unsupported: PurchasingInvoiceCaptureUnqualified) {
                 return supplierCaptureFinancialDeferral(context, commitment, captureReader, unsupported.capture.invoice,
                     slot.originalActorId, slot.domain.reasonCode, resources, resolve)
@@ -265,6 +278,7 @@ public class LocalSupplierCashHandler(private val stock: LocalStockRepository,
                         if (resolution) original.value else null, it, at) else LocalSupplierCashStorage.movementWrite(context, it, at) })
             }
         } catch (_: PurchasingHydrationCapacityUnavailable) { return pending(LocalSupplierCashPendingReason.STORAGE_CAPACITY_REQUIRED) }
+          catch (_: LocalStockHydrationCapacityUnavailable) { return pending(LocalSupplierCashPendingReason.STORAGE_CAPACITY_REQUIRED) }
           catch (unsupported: PurchasingInvoiceCaptureUnqualified) {
               return supplierCaptureFinancialDeferral(context, commitment, captureReader, unsupported.capture.invoice,
                   slot.originalActorId, slot.domain.reasonCode, resources, resolve)

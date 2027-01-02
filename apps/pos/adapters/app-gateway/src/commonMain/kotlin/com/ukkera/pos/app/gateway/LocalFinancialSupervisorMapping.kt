@@ -54,7 +54,7 @@ private fun supplierReviewBody(entry: StoredClientIntentV1, body: StoredBytes): 
     val result = LocalSupplierCashSupervisorCodec.decodeReview(body)
     val original = result.original
     require(original.target.recordingOperationId == request.originalRecordingOperationId && original.originalActorId == original.recordingActorId &&
-        original.originalBodyDigest == null && original.amount.currency == Currency.EGP && original.amount.minor > 0L &&
+        original.originalBodyDigest == null && original.amount.minor > 0L &&
         sha256(LocalSupplierCashCodec.encode(LocalSupplierCashRequest.RecordOriginal(original.target, result.originalOutcome)).copyBytes()) == original.bodyDigest &&
         (result.resolution == null) == (result.resolutionOutcome == null))
     fun application(fact: LocalSupplierCashSupervisorFact, outcome: LocalSupplierCashOutcome) {

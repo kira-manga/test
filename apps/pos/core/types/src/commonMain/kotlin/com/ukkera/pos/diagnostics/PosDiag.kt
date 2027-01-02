@@ -179,9 +179,10 @@ public object PosDiag {
     private val ring: ArrayDeque<BufferedEvent> = ArrayDeque(256)
 
     private var config: PosDiagConfig = defaultInitialConfig()
-    private var transport: PosDiagTransport = PosDiagTransport { endpoint, token, payload ->
+    private val defaultTransport: PosDiagTransport = PosDiagTransport { endpoint, token, payload ->
         posDiagPostBatch(endpoint, token, payload)
     }
+    private var transport: PosDiagTransport = defaultTransport
     private var schedulerStarted: Boolean = false
     private var shippingInFlight: Boolean = false
     private var flushQueued: Boolean = false
@@ -300,9 +301,12 @@ public object PosDiag {
 
     /**
      * Synchronous fatal diagnostic entry point for pre-`halt(70)` / pre-`SIGKILL` / custody-fault
-     * paths. Passes through [PosDiagRedactor] identically to [error]/[warn] and flushes locally
-     * (stderr/Log.e/NSLog + `fsync`ed local file sink where supported) synchronously on the caller
-     * thread before returning.
+     * paths. Passes through [PosDiagRedactor] identically to [error]/[warn] and ALWAYS flushes
+     * locally (stderr/Log.e/NSLog + `fsync`ed local file sink) synchronously on the caller thread
+     * regardless of [PosDiagConfig.localConsoleEnabled].
+     *
+     * When [flushSync] is `true`, also performs a bounded direct synchronous remote flush via
+     * [flushFatalBeforeHalt] bypassing backoff and ring-buffer backlog.
      */
     public fun fatal(
         component: String,
@@ -312,7 +316,129 @@ public object PosDiag {
         correlationId: String = "",
         latencyMs: Long? = null,
         error: Throwable? = null,
-    ): Unit = record(PosDiagLevel.FATAL, component, event, message, fields, correlationId, latencyMs, error)
+        flushSync: Boolean = false,
+        flushTimeoutMs: Long = 1_500L,
+    ) {
+        if (!flushSync) {
+            record(PosDiagLevel.FATAL, component, event, message, fields, correlationId, latencyMs, error)
+            return
+        }
+        val entry = buildRedactedEvent(
+            level = PosDiagLevel.FATAL,
+            component = component,
+            event = event,
+            message = message,
+            fields = fields,
+            correlationId = correlationId,
+            latencyMs = latencyMs,
+            throwable = error,
+        )
+        emitLocalSafely(PosDiagLevel.FATAL, entry)
+        val shipped = flushFatalBeforeHalt(entry, timeoutMs = flushTimeoutMs)
+        if (!shipped) {
+            var shouldStartScheduler = false
+            var flushInterval = 3_000L
+            var triggerImmediate = false
+            lock.withLock {
+                val cur = config
+                if (cur.remoteShippingEnabled) {
+                    enqueueToRingLocked(BufferedEvent(entry, retryCount = 0), cur.maxBufferSize)
+                    if (!schedulerStarted && cur.ingestToken.isNotBlank()) {
+                        schedulerStarted = true
+                        shouldStartScheduler = true
+                        flushInterval = cur.flushIntervalMillis
+                    }
+                    if (cur.ingestToken.isNotBlank()) {
+                        triggerImmediate = true
+                    }
+                }
+            }
+            if (shouldStartScheduler) {
+                posDiagSchedulePeriodic(flushInterval) {
+                    triggerFlushAsync(force = false)
+                }
+            }
+            if (triggerImmediate) {
+                triggerFlushAsync(force = false)
+            }
+        }
+    }
+
+    /**
+     * Directly ships a single [PosDiagEvent] (typically `FATAL`) synchronously within [timeoutMs],
+     * bypassing [nextAllowedShipMs] backoff, `shippingInFlight`, ring-buffer backlog (>40 items),
+     * and the async daemon thread. Never throws.
+     */
+    public fun flushFatalBeforeHalt(
+        entry: PosDiagEvent,
+        timeoutMs: Long = 1_500L,
+    ): Boolean {
+        val (cfg, tx) = lock.withLock { config to transport }
+        if (!cfg.remoteShippingEnabled || cfg.ingestToken.isBlank() || cfg.endpoint.isBlank()) {
+            return false
+        }
+        val boundedTimeout = timeoutMs.coerceIn(50L, 10_000L)
+        val payload = try {
+            val envelope = PosDiagBatchEnvelope(
+                deviceId = cfg.deviceId,
+                platform = cfg.platform,
+                sessionId = cfg.sessionId,
+                appVersion = cfg.appVersion,
+                role = cfg.role,
+                events = listOf(entry),
+            )
+            json.encodeToString(envelope).encodeToByteArray()
+        } catch (_: Throwable) {
+            return false
+        }
+        val status = posDiagRunBoundedSync(boundedTimeout) {
+            if (tx === defaultTransport) {
+                posDiagPostBatch(cfg.endpoint, cfg.ingestToken, payload, boundedTimeout)
+            } else {
+                tx.post(cfg.endpoint, cfg.ingestToken, payload)
+            }
+        }
+        val succeeded = status in 200..299
+        if (succeeded && entry.eventId.isNotEmpty()) {
+            lock.withLock {
+                val iter = ring.iterator()
+                while (iter.hasNext()) {
+                    if (iter.next().event.eventId == entry.eventId) {
+                        iter.remove()
+                        break
+                    }
+                }
+            }
+        }
+        return succeeded
+    }
+
+    /**
+     * Convenience pre-halt helper: constructs a redacted `FATAL` event, ALWAYS emits it
+     * synchronously to the local `fsync`ed fatal sink regardless of [PosDiagConfig.localConsoleEnabled],
+     * and directly ships it within [timeoutMs] bypassing backoff and ring-buffer backlog.
+     */
+    public fun flushFatalBeforeHalt(
+        message: String,
+        component: String = "native.fatal",
+        event: String = "pre_halt",
+        fields: Map<String, Any?> = emptyMap(),
+        error: Throwable? = null,
+        timeoutMs: Long = 1_500L,
+    ): Boolean {
+        val entry = buildRedactedEvent(
+            level = PosDiagLevel.FATAL,
+            component = component,
+            event = event,
+            message = message,
+            fields = fields,
+            correlationId = "",
+            latencyMs = null,
+            throwable = error,
+        )
+        emitLocalSafely(PosDiagLevel.FATAL, entry)
+        return flushFatalBeforeHalt(entry, timeoutMs = timeoutMs)
+    }
 
     public fun rpc(
         component: String,
@@ -333,6 +459,113 @@ public object PosDiag {
         merged["outcome"] = outcome
         merged.putAll(fields)
         record(lvl, component, "rpc_$method", "$method -> $outcome (${latencyMs}ms)", merged, correlationId, latencyMs, error)
+    }
+
+    private fun buildRedactedEvent(
+        level: PosDiagLevel,
+        component: String,
+        event: String,
+        message: String,
+        fields: Map<String, Any?>,
+        correlationId: String,
+        latencyMs: Long?,
+        throwable: Throwable?,
+    ): PosDiagEvent {
+        val now = posDiagNowMillis()
+        val redactedMsg = PosDiagRedactor.redactText(message)
+        val redactedFields = PosDiagRedactor.redactFields(fields)
+        val errText = throwable?.let {
+            PosDiagRedactor.redactText("${it::class.simpleName ?: "Throwable"}: ${it.message.orEmpty()}", 1024)
+        }.orEmpty()
+        val stack = if (level == PosDiagLevel.ERROR || level == PosDiagLevel.FATAL || level == PosDiagLevel.WARN) {
+            PosDiagRedactor.redactStackTrace(throwable)
+        } else {
+            ""
+        }
+        return lock.withLock {
+            val cur = config
+            val seq = ++nextEventSeq
+            PosDiagEvent(
+                tsMs = now,
+                level = level.name,
+                platform = cur.platform,
+                appVersion = cur.appVersion,
+                deviceId = cur.deviceId,
+                sessionId = cur.sessionId,
+                role = cur.role,
+                component = component.take(64),
+                event = event.take(96),
+                correlationId = correlationId.take(64),
+                latencyMs = latencyMs,
+                message = redactedMsg,
+                fields = redactedFields,
+                error = errText,
+                stackTrace = stack,
+                eventId = "${cur.sessionId}-$seq",
+                retried = false,
+            )
+        }
+    }
+
+    private fun emitLocalSafely(level: PosDiagLevel, entry: PosDiagEvent) {
+        try {
+            posDiagEmitLocal(level, entry)
+        } catch (_: Throwable) {
+            // Logging must NEVER disrupt POS execution.
+        }
+    }
+
+    private fun levelPriority(level: String): Int = when (level) {
+        PosDiagLevel.FATAL.name -> 5
+        PosDiagLevel.ERROR.name -> 4
+        PosDiagLevel.WARN.name -> 3
+        PosDiagLevel.INFO.name -> 2
+        PosDiagLevel.DEBUG.name -> 1
+        PosDiagLevel.TRACE.name -> 0
+        else -> 2
+    }
+
+    private fun isHighPriority(level: String): Boolean = levelPriority(level) >= 4
+
+    /** Evicts one entry from [ring], preserving ERROR/FATAL over WARN/INFO/DEBUG/TRACE. */
+    private fun evictOneLowPriorityFromRingLocked(): Boolean {
+        if (ring.isEmpty()) return false
+        if (levelPriority(ring.first().event.level) <= 2) {
+            ring.removeFirst()
+            return true
+        }
+        var victimIdx = -1
+        for (i in ring.indices) {
+            if (levelPriority(ring[i].event.level) <= 2) {
+                victimIdx = i
+                break
+            }
+        }
+        if (victimIdx < 0) {
+            for (i in ring.indices) {
+                if (levelPriority(ring[i].event.level) == 3) {
+                    victimIdx = i
+                    break
+                }
+            }
+        }
+        if (victimIdx < 0) victimIdx = 0
+        ring.removeAt(victimIdx)
+        return true
+    }
+
+    private fun enqueueToRingLocked(item: BufferedEvent, maxBufferSize: Int) {
+        val incomingHigh = isHighPriority(item.event.level)
+        while (ring.size >= maxBufferSize) {
+            if (!incomingHigh && ring.all { isHighPriority(it.event.level) }) {
+                // Never evict an ERROR/FATAL event to make room for an INFO/DEBUG/TRACE/WARN event.
+                droppedCount++
+                return
+            }
+            evictOneLowPriorityFromRingLocked()
+            droppedCount++
+        }
+        ring.addLast(item)
     }
 
     public fun record(
@@ -385,13 +618,11 @@ public object PosDiag {
                 eventId = "${cur.sessionId}-$seq",
                 retried = false,
             )
-            localEmit = cur.localConsoleEnabled
+            // Always emit FATAL locally (stderr/Log.e/NSLog + fsynced fatal file sink)
+            // regardless of localConsoleEnabled.
+            localEmit = cur.localConsoleEnabled || level == PosDiagLevel.FATAL
             if (cur.remoteShippingEnabled) {
-                while (ring.size >= cur.maxBufferSize) {
-                    ring.removeFirst()
-                    droppedCount++
-                }
-                ring.addLast(BufferedEvent(entry, retryCount = 0))
+                enqueueToRingLocked(BufferedEvent(entry, retryCount = 0), cur.maxBufferSize)
                 if (!schedulerStarted && cur.ingestToken.isNotBlank()) {
                     schedulerStarted = true
                     shouldStartScheduler = true
@@ -404,11 +635,7 @@ public object PosDiag {
         }
 
         if (localEmit) {
-            try {
-                posDiagEmitLocal(level, entry)
-            } catch (_: Throwable) {
-                // Logging must NEVER disrupt POS execution.
-            }
+            emitLocalSafely(level, entry)
         }
         if (shouldStartScheduler) {
             posDiagSchedulePeriodic(flushInterval) {
@@ -426,7 +653,22 @@ public object PosDiag {
     }
 
     /** Synchronous single-batch flush intended for deterministic unit tests and clean process shutdown. */
-    public fun flushBlockingForTest(): Int = drainOneBatchSync(force = true)
+    public fun flushBlockingForTest(): Int {
+        // Coordinate cleanly with any in-flight async flush so flushBlockingForTest never races
+        // against shippingInFlight/flushQueued and silently returns 0 while work is in progress.
+        val waitDeadline = posDiagNowMillis() + 1_500L
+        while (lock.withLock { shippingInFlight } && posDiagNowMillis() < waitDeadline) {
+            posDiagSleepBriefMillis(5L)
+        }
+        val sent = drainOneBatchSync(force = true)
+        lock.withLock {
+            if (!shippingInFlight && ring.isEmpty()) {
+                flushForcePending = false
+                flushQueued = false
+            }
+        }
+        return sent
+    }
 
     private fun triggerFlushAsync(force: Boolean) {
         var shouldSubmit = false
@@ -438,7 +680,7 @@ public object PosDiag {
             }
         }
         if (!shouldSubmit) return
-        posDiagRunAsync {
+        val accepted = posDiagRunAsync {
             try {
                 while (true) {
                     var rounds = 0
@@ -463,11 +705,19 @@ public object PosDiag {
                     }
                     if (!continueForced) break
                 }
-            } catch (_: Throwable) {
+            } finally {
                 lock.withLock {
-                    flushQueued = false
-                    flushForcePending = false
+                    if (!shippingInFlight) {
+                        flushQueued = false
+                        flushForcePending = false
+                    }
                 }
+            }
+        }
+        if (!accepted) {
+            lock.withLock {
+                flushQueued = false
+                flushForcePending = false
             }
         }
     }
@@ -548,8 +798,38 @@ public object PosDiag {
                             null
                         }
                     }
+                    // Make room in the ring for ERROR/FATAL retryable events by evicting lower-priority
+                    // INFO/DEBUG/TRACE/WARN items already queued in the ring.
+                    val highRetryCount = retryable.count { isHighPriority(it.event.level) }
+                    val neededForHigh = (highRetryCount - (config.maxBufferSize - ring.size)).coerceAtLeast(0)
+                    var evicted = 0
+                    while (evicted < neededForHigh && ring.any { !isHighPriority(it.event.level) }) {
+                        evictOneLowPriorityFromRingLocked()
+                        droppedCount++
+                        evicted++
+                    }
                     val space = (config.maxBufferSize - ring.size).coerceAtLeast(0)
-                    val keep = retryable.takeLast(space)
+                    val keep: List<BufferedEvent> = if (retryable.size <= space) {
+                        retryable
+                    } else if (space == 0) {
+                        emptyList()
+                    } else {
+                        // Preserve ERROR/FATAL events over INFO/DEBUG/TRACE/WARN on overflow retry,
+                        // keeping the newest events within each priority tier in original relative order.
+                        val selectedIndices = BooleanArray(retryable.size)
+                        var remaining = space
+                        for (tierMin in intArrayOf(5, 4, 3, 0)) {
+                            if (remaining <= 0) break
+                            for (i in retryable.indices.reversed()) {
+                                if (remaining <= 0) break
+                                if (!selectedIndices[i] && levelPriority(retryable[i].event.level) >= tierMin) {
+                                    selectedIndices[i] = true
+                                    remaining--
+                                }
+                            }
+                        }
+                        retryable.filterIndexed { idx, _ -> selectedIndices[idx] }
+                    }
                     for (i in keep.indices.reversed()) {
                         ring.addFirst(keep[i])
                     }

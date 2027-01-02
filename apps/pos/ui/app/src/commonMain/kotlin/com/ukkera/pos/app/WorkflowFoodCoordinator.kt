@@ -1,12 +1,133 @@
 package com.ukkera.pos.app
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.ukkera.pos.app.navigation.NavigationToken
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.OperationId
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+
+internal data class FoodFloorUiState(
+    val sessionScopeKey: String? = null,
+    val knownFloors: List<LocalFoodUiFloor> = emptyList(),
+    val cachedTables: LocalFoodUiBody.Tables? = null,
+    val modalTableId: DomainId? = null,
+)
+
+internal enum class FoodQuickAutoPhase { REQUESTED, CONFIRMED, STAGED, SUBMITTED, ACKNOWLEDGED }
+
+internal data class FoodQuickAutoRequest(
+    val workflow: LocalWorkflow,
+    val action: LocalAction,
+    val phase: FoodQuickAutoPhase = FoodQuickAutoPhase.REQUESTED,
+)
+
+internal enum class FoodKdsStatusFilter { ALL, QUEUED, PREPARING, READY }
+
+/**
+ * Entry-scoped (never process-global) UI state holder for Food/Floor/KDS views.
+ * Lives on the active controller's attachment lifetime and automatically clears all cached
+ * floor/table/modal and quick-auto-advance state on logout, branch switch, or session change.
+ */
+internal class FoodUiSessionStateHolder {
+    private val mutableFloorState = MutableStateFlow(FoodFloorUiState())
+    val floorState: StateFlow<FoodFloorUiState> = mutableFloorState.asStateFlow()
+    var floorSnapshot by mutableStateOf(FoodFloorUiState())
+        private set
+
+    private val mutableQuickAuto = MutableStateFlow<FoodQuickAutoRequest?>(null)
+    val quickAuto: StateFlow<FoodQuickAutoRequest?> = mutableQuickAuto.asStateFlow()
+
+    var gridWidthDp by mutableFloatStateOf(960f)
+    var checksSearchQuery by mutableStateOf("")
+    var checksSelectedChannel by mutableStateOf<String?>(null)
+    var menuSearchQuery by mutableStateOf("")
+    var customizingRecipeId by mutableStateOf<DomainId?>(null)
+    var kdsStatusFilter by mutableStateOf(FoodKdsStatusFilter.ALL)
+
+    private fun updateFloor(next: FoodFloorUiState) {
+        mutableFloorState.value = next
+        floorSnapshot = next
+    }
+
+    fun ensureSessionScope(scopeKey: String?) {
+        if (scopeKey == null) return
+        val current = mutableFloorState.value
+        if (current.sessionScopeKey != null && current.sessionScopeKey != scopeKey) {
+            clearAll()
+        }
+        if (mutableFloorState.value.sessionScopeKey != scopeKey) {
+            updateFloor(mutableFloorState.value.copy(sessionScopeKey = scopeKey))
+        }
+    }
+
+    fun syncFloors(scopeKey: String?, floors: List<LocalFoodUiFloor>) {
+        ensureSessionScope(scopeKey)
+        val current = mutableFloorState.value
+        if (current.knownFloors != floors || current.modalTableId != null) {
+            updateFloor(current.copy(sessionScopeKey = scopeKey ?: current.sessionScopeKey, knownFloors = floors, modalTableId = null))
+        }
+    }
+
+    fun syncTables(scopeKey: String?, tables: LocalFoodUiBody.Tables) {
+        ensureSessionScope(scopeKey)
+        val current = mutableFloorState.value
+        if (current.cachedTables != tables || current.modalTableId != null) {
+            updateFloor(current.copy(sessionScopeKey = scopeKey ?: current.sessionScopeKey, cachedTables = tables, modalTableId = null))
+        }
+    }
+
+    fun openTableModal(scopeKey: String?, tables: LocalFoodUiBody.Tables, tableId: DomainId) {
+        ensureSessionScope(scopeKey)
+        val current = mutableFloorState.value
+        updateFloor(
+            current.copy(
+                sessionScopeKey = scopeKey ?: current.sessionScopeKey,
+                cachedTables = tables,
+                modalTableId = tableId,
+            ),
+        )
+    }
+
+    fun clearTableModal() {
+        val current = mutableFloorState.value
+        if (current.modalTableId != null) {
+            updateFloor(current.copy(modalTableId = null))
+        }
+    }
+
+    fun startQuickAuto(workflow: LocalWorkflow, action: LocalAction) {
+        mutableQuickAuto.value = FoodQuickAutoRequest(workflow, action, FoodQuickAutoPhase.REQUESTED)
+    }
+
+    fun advanceQuickAuto(expected: FoodQuickAutoRequest, nextPhase: FoodQuickAutoPhase) {
+        if (mutableQuickAuto.value == expected) {
+            mutableQuickAuto.value = expected.copy(phase = nextPhase)
+        }
+    }
+
+    fun clearQuickAuto() {
+        mutableQuickAuto.value = null
+    }
+
+    fun clearAll() {
+        updateFloor(FoodFloorUiState())
+        mutableQuickAuto.value = null
+        checksSearchQuery = ""
+        checksSelectedChannel = null
+        menuSearchQuery = ""
+        customizingRecipeId = null
+        kdsStatusFilter = FoodKdsStatusFilter.ALL
+    }
+}
 
 /**
  * Cohesive internal coordinator owned by [LocalWorkflowController] for food/kitchen
@@ -214,14 +335,14 @@ internal class WorkflowFoodCoordinator(
     }
 
     /** The displayed row chooses a fresh read, not a command or a new expected revision. */
-    fun chooseKitchenTask(selected: LocalFoodUiTask, action: LocalAction, token: NavigationToken) {
+    fun chooseKitchenTask(selected: LocalFoodUiTask, action: LocalAction, token: NavigationToken): Boolean {
         val state = context.state
-        if (state.workflow != LocalWorkflow.KITCHEN || !context.accepts(token) || !state.canStart) return
-        val board = state.foodQuery as? LocalFoodUiQuery.StationTasks ?: return
-        val source = state.page?.food ?: return
-        val rows = source.body as? LocalFoodUiBody.Tasks ?: return
+        if (state.workflow != LocalWorkflow.KITCHEN || !context.accepts(token) || !state.canStart) return false
+        val board = state.foodQuery as? LocalFoodUiQuery.StationTasks ?: return false
+        val source = state.page?.food ?: return false
+        val rows = source.body as? LocalFoodUiBody.Tasks ?: return false
         if (source.query != board || selected.stationId != board.stationId || action != selected.kitchenBoardAction() ||
-            rows.tasks.singleOrNull { it.matchesKitchenBoardSelection(selected) } == null) return
+            rows.tasks.singleOrNull { it.matchesKitchenBoardSelection(selected) } == null) return false
         val target = LocalFoodUiQuery.Task(selected.stationId, selected.taskId)
         val query = LocalWorkflowQuery(LocalWorkflow.KITCHEN, food = target)
         context.mutableState.update { it.copy(foodQuery = target, kitchenBoardOrigin = board, page = null,
@@ -245,6 +366,7 @@ internal class WorkflowFoodCoordinator(
             applyFoodPage(query, page)
             beginForm(form)
         }
+        return true
     }
 
     /** Normal selection still performs a fresh protected read and preserves unresolved originals. */
@@ -294,28 +416,29 @@ internal class WorkflowFoodCoordinator(
     }
 
     /** Opens the existing FOOD_SEND review form pre-selected to all NOT_SENT portions of [course]. */
-    fun openFoodFireCourseForm(course: Int?, token: NavigationToken) {
+    fun openFoodFireCourseForm(course: Int?, token: NavigationToken): Boolean {
         val state = context.state
-        if (state.workflow != LocalWorkflow.FOOD || !context.accepts(token) || !state.canStart) return
-        val page = state.page ?: return
-        val checkBody = page.food?.body as? LocalFoodUiBody.Check ?: return
-        val sendForm = page.forms.singleOrNull { it.action == LocalAction.FOOD_SEND } ?: return
+        if (state.workflow != LocalWorkflow.FOOD || !context.accepts(token) || !state.canStart) return false
+        val page = state.page ?: return false
+        val checkBody = page.food?.body as? LocalFoodUiBody.Check ?: return false
+        val sendForm = page.forms.singleOrNull { it.action == LocalAction.FOOD_SEND } ?: return false
         val targetPortionIds = checkBody.portions
             .filter { it.preparation == LocalFoodPreparation.NOT_SENT && it.course == course }
             .take(8)
             .map { it.portionId }
             .toSet()
-        if (targetPortionIds.isEmpty()) return
+        if (targetPortionIds.isEmpty()) return false
         val portionField = sendForm.fields.filterIsInstance<LocalFormField.Scalar>()
-            .singleOrNull { it.field == LocalField.PORTION_ID } ?: return
+            .singleOrNull { it.field == LocalField.PORTION_ID } ?: return false
         val matchingRefs = portionField.references.filter { it.reference.id in targetPortionIds }.map { it.reference }
-        if (matchingRefs.isEmpty()) return
+        if (matchingRefs.isEmpty()) return false
         val prefilled = sendForm.copy(fields = sendForm.fields.map { field ->
             if (field is LocalFormField.Scalar && field.field == LocalField.PORTION_ID)
                 field.copy(initialValue = LocalScalarValue.References(matchingRefs))
             else field
         })
         beginForm(prefilled)
+        return true
     }
 
     /** Opens the multi-serving commercial line split form pre-targeted to [sourceLineId]. */

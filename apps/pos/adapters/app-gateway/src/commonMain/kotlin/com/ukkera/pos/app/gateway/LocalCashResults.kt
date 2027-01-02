@@ -39,14 +39,14 @@ internal fun cashCloseIntentSummary(request: MutationRequest): List<LocalRecordV
     add(recordValue(text("Actual closing safe delivery — count minus retained", "تسليم الخزنة الفعلي عند الإغلاق — المعدود ناقص المتبقي"),
         moneyText(close.counted - close.retainedFloat)))
     id(LocalField.EVIDENCE_ID, close.countEvidence.evidenceId)
-    add(recordValue(fieldLabel(LocalField.OCCURRED_AT), literal(close.countEvidence.occurredAt.canonicalString())))
+    add(recordValue(fieldLabel(LocalField.OCCURRED_AT), formatInstantText(close.countEvidence.occurredAt)))
     close.varianceReason?.let { add(recordValue(fieldLabel(LocalField.VARIANCE_REASON), literal(it))) }
     close.transferId?.let { id(LocalField.TRANSFER_ID, it) }
     close.receivingCustodyId?.let { id(LocalField.RECEIVING_CUSTODY_ID, it) }
     close.expectedSafeRevision?.let { revision(LocalField.EXPECTED_SAFE_REVISION, it) }
     close.deliveryEvidence?.let {
         id(LocalField.DELIVERY_EVIDENCE_ID, it.evidenceId)
-        add(recordValue(fieldLabel(LocalField.DELIVERY_OCCURRED_AT), literal(it.occurredAt.canonicalString())))
+        add(recordValue(fieldLabel(LocalField.DELIVERY_OCCURRED_AT), formatInstantText(it.occurredAt)))
     }
     add(recordValue(text("Effect", "الأثر"), text("Final close and actual disposition; not a sale, expense, employee debt or receiving acknowledgement.",
         "إغلاق ثابت وتصرف فعلي في النقدية؛ ليس بيعًا أو مصروفًا أو دين موظف أو تأكيد استلام.")))
@@ -73,7 +73,7 @@ internal fun cashCountIntentSummary(request: MutationRequest): List<LocalRecordV
             value.previousCountId?.let { id(LocalField.PREVIOUS_CASH_COUNT_ID, it) }
             id(LocalField.EVIDENCE_ID, value.evidence.evidenceId)
             add(recordValue(fieldLabel(LocalField.COUNTED_CASH), moneyText(value.counted)))
-            add(recordValue(fieldLabel(LocalField.OCCURRED_AT), literal(value.evidence.occurredAt.canonicalString())))
+            add(recordValue(fieldLabel(LocalField.OCCURRED_AT), formatInstantText(value.evidence.occurredAt)))
             value.reason?.let { add(recordValue(fieldLabel(LocalField.REASON), literal(it))) }
             add(recordValue(text("Effect", "الأثر"), text("Locked count/recount only. Original counts and cut remain; no cash movement, final close or balance correction.",
                 "عد أو إعادة عد ثابتة فقط. تبقى الأعداد الأصلية وحد الإغلاق؛ دون حركة نقدية أو إغلاق نهائي أو تصحيح رصيد.")))
@@ -85,7 +85,7 @@ internal fun cashCountIntentSummary(request: MutationRequest): List<LocalRecordV
             id(LocalField.RECEIVING_CUSTODY_ID, value.receivingCustodyId)
             revision(LocalField.EXPECTED_SAFE_REVISION, value.expectedSafeRevision)
             id(LocalField.DELIVERY_EVIDENCE_ID, value.evidence.evidenceId)
-            add(recordValue(fieldLabel(LocalField.DELIVERY_OCCURRED_AT), literal(value.evidence.occurredAt.canonicalString())))
+            add(recordValue(fieldLabel(LocalField.DELIVERY_OCCURRED_AT), formatInstantText(value.evidence.occurredAt)))
             add(recordValue(text("Effect", "الأثر"), text("Record the original actual delivery, not a new instruction to move cash. Separate receiving acknowledgement and final submission remain. No second sender debit or sale.",
                 "تسجيل التسليم الفعلي الأصلي، لا أمر جديد بنقل النقدية. يظل تأكيد الاستلام والتقديم النهائي منفصلين. لا خصم ثانٍ من المرسل أو بيع.")))
         }
@@ -137,6 +137,7 @@ internal fun cashRecorded(entry: StoredClientIntentV1, reply: MutationReply.Reco
     val decision = if (reply.committed) LocalRecordedDecision.APPLIED else LocalRecordedDecision.REJECTED
     var message = text("Cash operation recorded; review the original result before continuing.", "سُجلت العملية النقدية؛ راجع النتيجة الأصلية قبل المتابعة.")
     var record: LocalRecord? = null
+    var rejectionCode: String? = null
     try {
         val saved = entry.request()
         if (reply.operationId != entry.operationId || saved.command != LocalSalesStoreProfile.CASH_COMMAND || !actionMatches(entry.localAction, saved)) unavailable()
@@ -178,7 +179,7 @@ internal fun cashRecorded(entry: StoredClientIntentV1, reply: MutationReply.Reco
                         "سُجل الاستلام الفعلي للتحويل الأصلي. ليس هذا بيعًا آخر أو خصمًا جديدًا من المرسل أو أمرًا بنقل النقدية مجددًا.")
                     else -> message
                 }
-                record = LocalRecord(LocalRecordReference(target.kind, target.id, target.revision), entry.label.ui(), literal(result.action.name), buildList {
+                record = LocalRecord(LocalRecordReference(target.kind, target.id, target.revision), entry.label.ui(), salesActionLabel(result.action), buildList {
                     add(recordValue(text("Original result document", "مستند النتيجة الأصلي"), literal(result.documentId.value)))
                     result.amount?.let { amount -> add(recordValue(when (request) {
                         is LocalCashRequestV1.SubmitClose, is LocalCashRequestV1.RecordClosingCount,
@@ -204,18 +205,28 @@ internal fun cashRecorded(entry: StoredClientIntentV1, reply: MutationReply.Reco
             }
             is LocalSalesResultV1.Rejected -> {
                 if (reply.committed) unavailable()
-                message = text("Recorded cash rejection: ${result.rule.name}", "رفض نقدي مسجل: ${result.rule.name}")
+                rejectionCode = result.rule.name
+                message = salesRuleText(result.rule)
             }
             is LocalSalesResultV1.Unavailable -> {
                 if (reply.committed) unavailable()
-                message = text("Recorded cash refusal: ${result.reason.name}", "رفض نقدي مسجل لعدم التوفر: ${result.reason.name}")
+                rejectionCode = result.reason.name
+                message = salesUnavailableText(result.reason)
             }
             else -> unavailable()
         }
     } catch (_: Exception) {
+        if (!reply.committed) rejectionCode = reply.code.takeIf { it.isNotBlank() } ?: "REJECTED"
         message = text("The master recorded a ${if (reply.committed) "committed" else "rejected"} cash operation, but its details cannot be displayed. Keep the original operation ID; do not repeat a physical cash movement.",
             "سجل الجهاز الرئيسي عملية نقدية ${if (reply.committed) "مثبتة" else "مرفوضة"}، لكن لا يمكن عرض تفاصيلها. احتفظ بمعرف العملية الأصلي؛ لا تكرر حركة نقدية فعلية.")
         record = null
     }
-    return LocalOperationResult.Recorded(reply.operationId, decision, message, record, reply.replayed)
+    return LocalOperationResult.Recorded(
+        reply.operationId,
+        decision,
+        message,
+        record,
+        reply.replayed,
+        rejectionCode = if (decision == LocalRecordedDecision.REJECTED) rejectionCode ?: reply.code.takeIf { it.isNotBlank() } else null,
+    )
 }

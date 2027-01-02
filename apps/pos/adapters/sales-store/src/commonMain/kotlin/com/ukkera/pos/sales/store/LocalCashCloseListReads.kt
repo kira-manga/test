@@ -168,6 +168,6 @@ public class LocalCashCloseListReadHandler : MasterReadHandler {
 
     private companion object {
         const val SCAN_PAGE_SIZE = 100
-        const val MAX_SESSIONS_SCANNED = 500
+        const val MAX_SESSIONS_SCANNED = 50_000
     }
 }

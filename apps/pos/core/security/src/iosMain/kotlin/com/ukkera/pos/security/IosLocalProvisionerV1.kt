@@ -101,8 +101,8 @@ internal class IosLocalProvisionerV1(
             headEnrollmentId = DomainId(s.headEnrollmentId),
             headName = s.headName,
             headLogin = s.headLogin,
-            headAccountRevision = Revision(0L),
-            headCredentialRevision = Revision(0L),
+            headAccountRevision = Revision(s.headAccountRevision),
+            headCredentialRevision = Revision(s.headCredentialRevision),
             headEnabled = s.headEnabled && !headDenied,
             policyIssuanceEnabled = s.policyIssuanceEnabled && !headDenied,
             installationIssuanceEnabled = s.installationIssuanceEnabled && !headDenied,
@@ -651,15 +651,28 @@ internal class IosLocalProvisionerV1(
     override fun denyNewIssuance() { issuanceDenied = true }
 
     override suspend fun withdrawHeadIssuance(purpose: LocalCompanyHeadPurposeV1?): LocalCompanyAuthorityResult<Unit> = gate.withLock {
+        if (purpose == null) headDenied = true
         laneSyncLock.withRecursiveLock {
             try {
                 val state = readStateLocked()
                     ?: return@withRecursiveLock LocalCompanyAuthorityResult.Unavailable(LocalCompanyAuthorityFailure.HEAD_ENROLLMENT_REQUIRED)
-                val next = when (purpose) {
-                    null -> state.copy(headEnabled = false, policyIssuanceEnabled = false, installationIssuanceEnabled = false)
-                    LocalCompanyHeadPurposeV1.POLICY_PUBLISH -> state.copy(policyIssuanceEnabled = false)
-                    LocalCompanyHeadPurposeV1.FULL_D7_INSTALLATION_APPROVE -> state.copy(installationIssuanceEnabled = false)
+                val policyEnabled = state.policyIssuanceEnabled && purpose != null && purpose != LocalCompanyHeadPurposeV1.POLICY_PUBLISH
+                val installationEnabled = state.installationIssuanceEnabled && purpose != null && purpose != LocalCompanyHeadPurposeV1.FULL_D7_INSTALLATION_APPROVE
+                val enabled = state.headEnabled && purpose != null
+                if (state.headEnabled == enabled &&
+                    state.policyIssuanceEnabled == policyEnabled &&
+                    state.installationIssuanceEnabled == installationEnabled
+                ) {
+                    return@withRecursiveLock LocalCompanyAuthorityResult.Value(Unit)
                 }
+                val next = state.copy(
+                    headEnabled = enabled,
+                    headAccountRevision = state.headAccountRevision + (if (state.headEnabled != enabled) 1L else 0L),
+                    policyIssuanceEnabled = policyEnabled,
+                    headPolicyRevision = state.headPolicyRevision + (if (state.policyIssuanceEnabled != policyEnabled) 1L else 0L),
+                    installationIssuanceEnabled = installationEnabled,
+                    headInstallationRevision = state.headInstallationRevision + (if (state.installationIssuanceEnabled != installationEnabled) 1L else 0L),
+                )
                 writeStateLocked(next)
                 LocalCompanyAuthorityResult.Value(Unit)
             } catch (cancelled: CancellationException) {

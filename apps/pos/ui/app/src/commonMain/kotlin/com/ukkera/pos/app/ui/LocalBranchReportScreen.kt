@@ -47,10 +47,14 @@ import com.ukkera.pos.app.LocalBranchReportSection
 import com.ukkera.pos.app.LocalServiceProblem
 import com.ukkera.pos.app.LocalWorkBusy
 import com.ukkera.pos.app.LocalWorkspaceState
+import com.ukkera.pos.app.OperationalBusinessDay
+import com.ukkera.pos.app.resolveLocalBranchUtcOffsetMinutes
 import com.ukkera.pos.app.resources.*
 import com.ukkera.pos.app.training.TrainingAnchorIds
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.UtcInstant
+import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.datetime.LocalDate
 
 private const val MILLIS_PER_DAY_UTC: Long = 86_400_000L
 
@@ -115,38 +119,65 @@ internal fun visibleReportSectionsForGroup(
 private fun reportGroupFor(section: LocalBranchReportSection): ReportBusinessGroup =
     ReportBusinessGroup.entries.firstOrNull { section in it.sections } ?: ReportBusinessGroup.OVERVIEW
 
-private fun posDateRangeToUtcBounds(range: PosDateRange): Pair<UtcInstant?, UtcInstant?> {
-    val startIso = range.startDateIso?.takeIf { it.isNotBlank() }
+internal sealed interface PosDateRangeBoundsResult {
+    data class Valid(
+        val fromInclusive: UtcInstant?,
+        val throughExclusive: UtcInstant?,
+    ) : PosDateRangeBoundsResult
+
+    data object InvertedRange : PosDateRangeBoundsResult
+}
+
+internal fun posDateRangeToUtcBoundsChecked(
+    range: PosDateRange,
+    utcOffsetMinutes: Int = 0,
+): PosDateRangeBoundsResult {
+    val startIso = range.startDateIso?.trim()?.takeIf { it.isNotEmpty() }
     if (range.preset == PosDateRangePreset.ALL_TIME || startIso == null) {
-        return null to null
+        return PosDateRangeBoundsResult.Valid(null, null)
     }
-    val endIso = range.endDateIso?.takeIf { it.isNotBlank() } ?: startIso
-    val from = runCatching { UtcInstant.parseCanonical("${startIso}T00:00:00Z") }.getOrNull() ?: return null to null
-    val endDayMillis = isoDateToEpochMillis(endIso) ?: return null to null
-    val throughExclusiveIso = epochMillisToIsoDate(endDayMillis + MILLIS_PER_DAY_UTC)
-    val through = runCatching { UtcInstant.parseCanonical("${throughExclusiveIso}T00:00:00Z") }.getOrNull() ?: return null to null
-    return if (from < through) from to through else null to null
+    val endIso = range.endDateIso?.trim()?.takeIf { it.isNotEmpty() } ?: startIso
+    val startDate = runCatching { LocalDate.parse(startIso) }.getOrNull()
+        ?: return PosDateRangeBoundsResult.InvertedRange
+    val endDate = runCatching { LocalDate.parse(endIso) }.getOrNull()
+        ?: return PosDateRangeBoundsResult.InvertedRange
+    if (startDate > endDate) {
+        return PosDateRangeBoundsResult.InvertedRange
+    }
+    val from = OperationalBusinessDay.businessDayUtcWindow(startDate, utcOffsetMinutes).first
+    val through = OperationalBusinessDay.businessDayUtcWindow(endDate, utcOffsetMinutes).second
+    return if (from < through) {
+        PosDateRangeBoundsResult.Valid(from, through)
+    } else {
+        PosDateRangeBoundsResult.InvertedRange
+    }
 }
 
 internal fun utcBoundsToPosDateRange(
     from: UtcInstant?,
     through: UtcInstant?,
     nowEpochMillis: Long = currentPosEpochMillis(),
+    utcOffsetMinutes: Int = 0,
 ): PosDateRange {
     if (from == null && through == null) {
         return PosDateRange(preset = PosDateRangePreset.ALL_TIME)
     }
-    val startIso = from?.canonicalString()?.take(10)
+    val startIso = from?.let {
+        OperationalBusinessDay.resolveBusinessDate(it, utcOffsetMinutes).toString()
+    }
     val endIso = through?.let { inst ->
-        val dayMillis = isoDateToEpochMillis(inst.canonicalString().take(10))
-        if (dayMillis != null) epochMillisToIsoDate(dayMillis - MILLIS_PER_DAY_UTC) else inst.canonicalString().take(10)
+        OperationalBusinessDay.resolveBusinessDate(
+            UtcInstant(inst.value - 1.milliseconds),
+            utcOffsetMinutes,
+        ).toString()
     } ?: startIso
+    val localNowMillis = nowEpochMillis + utcOffsetMinutes.toLong() * 60_000L
     val matchedPreset = listOf(
         PosDateRangePreset.TODAY,
         PosDateRangePreset.LAST_7_DAYS,
         PosDateRangePreset.LAST_30_DAYS,
     ).firstOrNull { candidate ->
-        val resolved = resolveDateRangePreset(candidate, nowEpochMillis)
+        val resolved = resolveDateRangePreset(candidate, localNowMillis)
         resolved.startDateIso == startIso && resolved.endDateIso == endIso
     } ?: PosDateRangePreset.CUSTOM
     return PosDateRange(
@@ -183,21 +214,25 @@ internal fun LocalBranchReportScreen(
 ) {
     val language = LocalAppLanguage.current
     val tokens = LocalUkkeraTokens.current
+    val localOffsetMinutes = remember { resolveLocalBranchUtcOffsetMinutes() }
     var inspectTenderModalSaleId by remember { mutableStateOf<DomainId?>(null) }
     var lastPaidSalesPage by remember { mutableStateOf<LocalBranchReportPage?>(null) }
     var saleLookupModalOpen by remember { mutableStateOf(false) }
     var saleIdInput by remember(state.branchReportQuery.section, state.branchReportQuery.selectedSaleId) {
         mutableStateOf(state.branchReportQuery.selectedSaleId?.value.orEmpty())
     }
+    var dateRangeValidationError by remember(state.branchReportQuery.section) { mutableStateOf(false) }
     var dateRange by remember(
         state.branchReportQuery.section,
         state.branchReportQuery.periodFromInclusive,
         state.branchReportQuery.periodThroughExclusive,
+        localOffsetMinutes,
     ) {
         mutableStateOf(
             utcBoundsToPosDateRange(
-                state.branchReportQuery.periodFromInclusive,
-                state.branchReportQuery.periodThroughExclusive,
+                from = state.branchReportQuery.periodFromInclusive,
+                through = state.branchReportQuery.periodThroughExclusive,
+                utcOffsetMinutes = localOffsetMinutes,
             ),
         )
     }
@@ -222,9 +257,10 @@ internal fun LocalBranchReportScreen(
         } else if (page?.section == LocalBranchReportSection.PAID_SALES) {
             lastPaidSalesPage = page
             if (page.documents.isNotEmpty()) {
+                // Keep existing entries in stable order so Sale Receipt #N labels never shift across pages.
                 val merged = LinkedHashMap<DomainId, LocalBranchReportDocument>()
+                knownPaidSales.forEach { merged[it.id] = it }
                 page.documents.forEach { merged[it.id] = it }
-                knownPaidSales.forEach { if (it.id !in merged) merged[it.id] = it }
                 knownPaidSales = merged.values.take(200)
             }
         }
@@ -324,7 +360,7 @@ internal fun LocalBranchReportScreen(
                         add(PosTechnicalDetailEntry(sectionLabel, currentSectionTitle, monospace = false))
                         displayPage?.let { p ->
                             add(PosTechnicalDetailEntry(revLabel, language.digits(p.branchRevision.value.toString())))
-                            add(PosTechnicalDetailEntry(observedLabel, p.observedAt.canonicalString()))
+                            add(PosTechnicalDetailEntry(observedLabel, formatStoreDateTime(p.observedAt, language, localOffsetMinutes)))
                             add(PosTechnicalDetailEntry(branchIdLabel, p.branchId.value))
                             add(PosTechnicalDetailEntry(actorIdLabel, p.actorId.value))
                             p.selectedSaleId?.let { sid ->
@@ -450,6 +486,22 @@ internal fun LocalBranchReportScreen(
                             )
                         }
 
+                        val applyDateRange: (PosDateRange) -> Unit = { nextRange ->
+                            dateRange = nextRange
+                            if (wholePeriodReport) {
+                                val currentOffset = resolveLocalBranchUtcOffsetMinutes()
+                                when (val bounds = posDateRangeToUtcBoundsChecked(nextRange, currentOffset)) {
+                                    is PosDateRangeBoundsResult.Valid -> {
+                                        dateRangeValidationError = false
+                                        selectReportPeriod(bounds.fromInclusive, bounds.throughExclusive)
+                                    }
+                                    PosDateRangeBoundsResult.InvertedRange -> {
+                                        dateRangeValidationError = true
+                                    }
+                                }
+                            }
+                        }
+
                         val dateRangeField: @Composable (Modifier) -> Unit = { mod ->
                             Column(
                                 modifier = mod,
@@ -457,18 +509,26 @@ internal fun LocalBranchReportScreen(
                             ) {
                                 PosDateRangePickerField(
                                     value = if (wholePeriodReport) dateRange else PosDateRange(preset = PosDateRangePreset.ALL_TIME),
-                                    onValueChange = { nextRange ->
-                                        dateRange = nextRange
-                                        if (wholePeriodReport) {
-                                            val (from, through) = posDateRangeToUtcBounds(nextRange)
-                                            selectReportPeriod(from, through)
-                                        }
-                                    },
+                                    onValueChange = applyDateRange,
                                     label = posText(Res.string.pos_w12_b6_rpt_period_label_en, Res.string.pos_w12_b6_rpt_period_label_ar),
                                     enabled = canRead && wholePeriodReport,
+                                    nowEpochMillis = {
+                                        currentPosEpochMillis() + resolveLocalBranchUtcOffsetMinutes().toLong() * 60_000L
+                                    },
                                     modifier = Modifier.spotlightAnchor(TrainingAnchorIds.REPORTS_DATE_RANGE),
                                 )
-                                if (!wholePeriodReport) {
+                                if (wholePeriodReport && dateRangeValidationError) {
+                                    Notice(
+                                        posText(
+                                            Res.string.pos_w19_rpt_invalid_date_range_en,
+                                            Res.string.pos_w19_rpt_invalid_date_range_ar,
+                                        ),
+                                        caution = true,
+                                        code = "POS-RPT-014",
+                                        screen = "branch.report.screen",
+                                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                                    )
+                                } else if (!wholePeriodReport) {
                                     Text(
                                         text = posText(Res.string.pos_w18_rpt_date_overview_hint_en, Res.string.pos_w18_rpt_date_overview_hint_ar),
                                         style = MaterialTheme.typography.bodySmall,
@@ -507,10 +567,7 @@ internal fun LocalBranchReportScreen(
                                     PosSecondaryButton(
                                         text = posText(Res.string.pos_w12_b6_rpt_refresh_summary_en, Res.string.pos_w12_b6_rpt_refresh_summary_ar),
                                         glyph = Glyph.REFRESH,
-                                        onClick = {
-                                            val (from, through) = posDateRangeToUtcBounds(dateRange)
-                                            selectReportPeriod(from, through)
-                                        },
+                                        onClick = { applyDateRange(dateRange) },
                                         enabled = canRead,
                                         modifier = Modifier.testTag(PosTestTags.REPORTS_REFRESH_BUTTON),
                                     )
@@ -525,10 +582,7 @@ internal fun LocalBranchReportScreen(
                                     PosSecondaryButton(
                                         text = posText(Res.string.pos_w12_b6_rpt_refresh_summary_en, Res.string.pos_w12_b6_rpt_refresh_summary_ar),
                                         glyph = Glyph.REFRESH,
-                                        onClick = {
-                                            val (from, through) = posDateRangeToUtcBounds(dateRange)
-                                            selectReportPeriod(from, through)
-                                        },
+                                        onClick = { applyDateRange(dateRange) },
                                         enabled = canRead,
                                         modifier = Modifier.testTag(PosTestTags.REPORTS_REFRESH_BUTTON),
                                     )
@@ -551,7 +605,7 @@ internal fun LocalBranchReportScreen(
                                             language.digits((idx + 1).toString()),
                                         ),
                                         subtitle = primaryAmount,
-                                        badge = language.text(doc.status),
+                                        badge = humanizeRecordStatus(language.text(doc.status), language).label,
                                     )
                                 }
                             }
@@ -919,6 +973,27 @@ internal fun LocalBranchReportScreen(
                 modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                if (exporting) {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    ) {
+                        PosFixedProgressSlot(visible = true)
+                        Text(
+                            reportExportProgress(state.branchReportExport.progress),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Muted,
+                        )
+                        PosSecondaryButton(
+                            text = posText(Res.string.pos_reports_stop_waiting_keep_recovery_evidence_en, Res.string.pos_reports_stop_waiting_keep_recovery_evidence_ar),
+                            onClick = cancelExport,
+                            glyph = Glyph.CLOSE,
+                        )
+                    }
+                }
+                state.branchReportExport.result?.let { result ->
+                    ReportExportResult(result, canRead && filesBound, recoverExport)
+                }
                 when {
                     loadedTenderDoc != null -> {
                         ReportDocumentCard(LocalBranchReportSection.RETAIL_TENDER_BREAKDOWNS, loadedTenderDoc)

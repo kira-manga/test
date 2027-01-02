@@ -283,7 +283,8 @@ internal class LocalRpcOriginalHostOwner(
                     val phaseReady = state.value == LocalRpcFactoryPhase.READY
                     val op = parent.isActive && source.isCurrent() &&
                         phaseReady &&
-                        factory?.phase?.value == LocalRpcFactoryPhase.READY
+                        factory?.phase?.value == LocalRpcFactoryPhase.READY &&
+                        sessionIngress?.isCurrentForServing() == true
                     phaseReady to op
                 }
                 when {
@@ -296,7 +297,8 @@ internal class LocalRpcOriginalHostOwner(
                 gate.withLock {
                     parent.isActive && source.isCurrent() &&
                         state.value == LocalRpcFactoryPhase.READY &&
-                        factory?.phase?.value == LocalRpcFactoryPhase.READY
+                        factory?.phase?.value == LocalRpcFactoryPhase.READY &&
+                        sessionIngress?.isCurrentForServing() == true
                 }
             },
             reload = {

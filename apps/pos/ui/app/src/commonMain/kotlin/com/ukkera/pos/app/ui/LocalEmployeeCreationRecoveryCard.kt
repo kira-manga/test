@@ -71,7 +71,7 @@ internal fun LocalEmployeeCreationRecoveryCard(controller: LocalAdministrationCo
                 }
                 ReviewField(posText(Res.string.pos_admin_all_admitted_employee_devices_en, Res.string.pos_admin_all_admitted_employee_devices_ar),
                     sortedAdmittedDevices)
-                definition.policy.grants.forEachIndexed { index, grant -> GrantDetails(index, grant) }
+                definition.policy.grants.forEachIndexed { index, grant -> GrantDetails(index, grant, humanLabels = true) }
                 if (definition.policy.grants.isEmpty()) Notice(posText(Res.string.pos_admin_no_business_grants_requested_en, Res.string.pos_admin_no_business_grants_requested_ar), info = true)
                 PolicyConfigurationDetails(definition.policy, definition.tokenPolicy)
                 ReviewField(posText(Res.string.pos_admin_initial_password_requested_en, Res.string.pos_admin_initial_password_requested_ar),

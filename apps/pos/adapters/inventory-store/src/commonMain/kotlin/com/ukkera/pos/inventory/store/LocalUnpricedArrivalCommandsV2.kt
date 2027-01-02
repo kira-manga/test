@@ -31,9 +31,33 @@ private class ArrivalCommandHandlerV2(private val action: LocalArrivalActionV1, 
     override suspend fun prepare(normalized: StoredBytes, view: CommandReadView, context: CommandContext): PreparedMutation {
         check(context.scope == view.scope && context.key == key &&
             semanticDigest(context.scope, context.originalActorId, key, normalized) == context.semanticDigest)
-        return if (action == LocalArrivalActionV1.RECORD) record(arrivalDecode(normalized,
-            LocalRecordUnpricedArrivalV2.serializer(), 32_768), view, context)
-        else transition(arrivalTransitionV2(key, normalized), normalized, view, context)
+        return if (action == LocalArrivalActionV1.RECORD) {
+            val request = arrivalDecode(normalized, LocalRecordUnpricedArrivalV2.serializer(), 32_768)
+            try {
+                record(request, view, context)
+            } catch (_: ArrivalHydrationCapacityUnavailableV2) {
+                preparedArrivalRefusalV2(context, action, request.arrivalId, null, Revision(0), request.reasonCode,
+                    request.expectedRequesterPolicyRevision, arrivalRequestResourcesV2(context.scope, request),
+                    LocalArrivalFailureV2.CAPACITY_EXCEEDED)
+            } catch (_: LocalStockHydrationCapacityUnavailable) {
+                preparedArrivalRefusalV2(context, action, request.arrivalId, null, Revision(0), request.reasonCode,
+                    request.expectedRequesterPolicyRevision, arrivalRequestResourcesV2(context.scope, request),
+                    LocalArrivalFailureV2.CAPACITY_EXCEEDED)
+            }
+        } else {
+            val request = arrivalTransitionV2(key, normalized)
+            try {
+                transition(request, normalized, view, context)
+            } catch (_: ArrivalHydrationCapacityUnavailableV2) {
+                preparedArrivalRefusalV2(context, action, request.arrivalId, request.eventId, request.expectedArrivalRevision,
+                    request.reasonCode, request.expectedRequesterPolicyRevision, arrivalTransitionResourcesV2(request),
+                    LocalArrivalFailureV2.CAPACITY_EXCEEDED)
+            } catch (_: LocalStockHydrationCapacityUnavailable) {
+                preparedArrivalRefusalV2(context, action, request.arrivalId, request.eventId, request.expectedArrivalRevision,
+                    request.reasonCode, request.expectedRequesterPolicyRevision, arrivalTransitionResourcesV2(request),
+                    LocalArrivalFailureV2.CAPACITY_EXCEEDED)
+            }
+        }
     }
 
     private suspend fun record(request: LocalRecordUnpricedArrivalV2, view: CommandReadView, context: CommandContext): PreparedMutation {

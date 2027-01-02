@@ -169,17 +169,17 @@ public class AndroidLocalSetupNativeServices(
             AndroidLocalRoleResetSupport.inspectExistingRoleState(application, trainingSlot, headCustody)
         }
 
-    override suspend fun resetLocalDeviceRole(allowActiveReset: Boolean): Boolean {
-        if (masterTransfer != null || lifecycleTransfer != null || clientTransfer != null || freshTargetTransfer != null) {
-            return false
-        }
-        return withContext(Dispatchers.IO) {
-            val ok = AndroidLocalRoleResetSupport.resetLocalDeviceRole(application, trainingSlot, headCustody, allowActiveReset)
-            if (ok) {
-                synchronized(backupGate) { backups = null }
+    override suspend fun resetLocalDeviceRole(allowActiveReset: Boolean): Boolean = withContext(Dispatchers.IO) {
+        synchronized(backupGate) {
+            if (masterTransfer != null || lifecycleTransfer != null || clientTransfer != null || freshTargetTransfer != null) {
+                return@withContext false
             }
-            ok
         }
+        val ok = AndroidLocalRoleResetSupport.resetLocalDeviceRole(application, trainingSlot, headCustody, allowActiveReset)
+        if (ok) {
+            synchronized(backupGate) { backups = null }
+        }
+        ok
     }
 
     private suspend fun acquireFreshDeviceTarget(factory: suspend () -> AndroidDevicePairingTargetOpenResult):

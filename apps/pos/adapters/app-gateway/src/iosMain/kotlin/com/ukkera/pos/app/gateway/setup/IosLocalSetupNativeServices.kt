@@ -378,61 +378,68 @@ public class IosLocalSetupNativeServices private constructor(
             com.ukkera.pos.app.setup.LocalSetupExistingRoleState.NONE
         }
 
-    override suspend fun resetLocalDeviceRole(allowActiveReset: Boolean): Boolean {
-        if (masterTransfer != null || lifecycleTransfer != null || clientTransfer != null || freshTargetTransfer != null) {
-            return false
+    override suspend fun resetLocalDeviceRole(allowActiveReset: Boolean): Boolean = withContext(Dispatchers.IO) {
+        val hasActiveHandles = backupLock.withIosLock {
+            masterTransfer != null || lifecycleTransfer != null || clientTransfer != null || freshTargetTransfer != null
+        }
+        if (hasActiveHandles) {
+            return@withContext false
         }
         val current = inspectExistingLocalRoleState()
         if (!allowActiveReset &&
             (current == com.ukkera.pos.app.setup.LocalSetupExistingRoleState.ACTIVE_MASTER ||
                 current == com.ukkera.pos.app.setup.LocalSetupExistingRoleState.LINKED_CLIENT)
         ) {
-            return false
+            return@withContext false
         }
         // When clearing an incomplete Client without explicit active-reset confirmation, delegate
         // to fail-closed purgeUnlinkedFreshDeviceTarget() so an already-approved Master import
         // (approvedMasterImported == true) can never be wiped without confirmation (#884).
         if (!allowActiveReset && current == com.ukkera.pos.app.setup.LocalSetupExistingRoleState.INCOMPLETE_CLIENT) {
-            return purgeUnlinkedFreshDeviceTarget()
+            return@withContext purgeUnlinkedFreshDeviceTarget()
         }
-        return withContext(Dispatchers.IO) {
-            val fm = platform.Foundation.NSFileManager.defaultManager
-            val base = containerBase.trimEnd('/')
-            val slot = composition.directoryLabel
-            val paths = listOf(
-                "$base/UkkeraPosCustodyV1/$slot",
-                "$base/master-target-v1/UkkeraPosCustodyV1/$slot",
-                "$base/provisioner-v1/UkkeraPosCustodyV1/$slot",
-                "$base/fresh-device-target-v1/UkkeraPosCustodyV1/$slot",
-                "$base/paired-client-journals-v1/UkkeraPosCustodyV1/$slot",
-                "$base/client-target-v1/UkkeraPosCustodyV1/$slot",
-                "$base/master-backups-$slot",
-                setupStateDir,
-            )
-            var ok = true
-            for (path in paths) {
-                if (fm.fileExistsAtPath(path)) {
-                    val removed = fm.removeItemAtPath(path, null)
-                    if (!removed && fm.fileExistsAtPath(path)) ok = false
-                }
-            }
-            backupLock.lock()
-            try { cachedMasterBackups = null } finally { backupLock.unlock() }
-            runCatching { headCustody.clear() }
-            if (allowActiveReset) {
-                deleteSlotKeychainItems(slot)
-            }
-            PosDiag.info(
-                component = "ios.setup.role_reset",
-                event = "completed",
-                fields = mapOf(
-                    "previousState" to current.name,
-                    "allowActiveReset" to allowActiveReset.toString(),
-                    "ok" to ok.toString(),
-                ),
-            )
-            ok && inspectExistingLocalRoleState() == com.ukkera.pos.app.setup.LocalSetupExistingRoleState.NONE
+        val stillActive = backupLock.withIosLock {
+            masterTransfer != null || lifecycleTransfer != null || clientTransfer != null || freshTargetTransfer != null
         }
+        if (stillActive) {
+            return@withContext false
+        }
+        val fm = platform.Foundation.NSFileManager.defaultManager
+        val base = containerBase.trimEnd('/')
+        val slot = composition.directoryLabel
+        val paths = listOf(
+            "$base/UkkeraPosCustodyV1/$slot",
+            "$base/master-target-v1/UkkeraPosCustodyV1/$slot",
+            "$base/provisioner-v1/UkkeraPosCustodyV1/$slot",
+            "$base/fresh-device-target-v1/UkkeraPosCustodyV1/$slot",
+            "$base/paired-client-journals-v1/UkkeraPosCustodyV1/$slot",
+            "$base/client-target-v1/UkkeraPosCustodyV1/$slot",
+            "$base/master-backups-$slot",
+            setupStateDir,
+        )
+        var ok = true
+        for (path in paths) {
+            if (fm.fileExistsAtPath(path)) {
+                val removed = fm.removeItemAtPath(path, null)
+                if (!removed && fm.fileExistsAtPath(path)) ok = false
+            }
+        }
+        backupLock.lock()
+        try { cachedMasterBackups = null } finally { backupLock.unlock() }
+        runCatching { headCustody.clear() }
+        if (allowActiveReset) {
+            deleteSlotKeychainItems(slot)
+        }
+        PosDiag.info(
+            component = "ios.setup.role_reset",
+            event = "completed",
+            fields = mapOf(
+                "previousState" to current.name,
+                "allowActiveReset" to allowActiveReset.toString(),
+                "ok" to ok.toString(),
+            ),
+        )
+        ok && inspectExistingLocalRoleState() == com.ukkera.pos.app.setup.LocalSetupExistingRoleState.NONE
     }
 
     private suspend fun acquireFreshDeviceTarget(
@@ -506,6 +513,7 @@ public class IosLocalSetupNativeServices private constructor(
             is IosSelfOwnedMasterOpenResult.Opened -> {
                 holder.capture(native.service, commerce, publications)
                 runCatching { native.service.readAdmittedLanDevices() }
+                    .onFailure { if (it is CancellationException) throw it }
                     .getOrDefault(emptyMap())
                     .forEach { (fp, devId) -> holder.addTrustedClientFingerprint(fp, devId) }
                 refreshHostingState()
@@ -575,7 +583,9 @@ public class IosLocalSetupNativeServices private constructor(
             } else {
                 openOrCreateIosProdCredJournal(credOwner, access, service.custody.storageKey, credJournalId, isCreate)
             }
-        } catch (_: Throwable) {
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
             return null
         }
         val intentJournal = try {
@@ -588,7 +598,10 @@ public class IosLocalSetupNativeServices private constructor(
             } else {
                 openOrCreateIosProdIntentJournal(intentOwner, access, service.custody.storageKey, intentJournalId, isCreate)
             }
-        } catch (_: Throwable) {
+        } catch (cancelled: CancellationException) {
+            runCatching { credJournal.close() }
+            throw cancelled
+        } catch (_: Exception) {
             runCatching { credJournal.close() }
             return null
         }
@@ -965,9 +978,8 @@ public class IosLocalSetupNativeServices private constructor(
             )
         }
         val observed = IosLocalSetupNativeLanNetworks.observe().firstOrNull()
-        val lan = observed?.let {
-            OrganizationLan(listOf(it.subnet), it.interfaceName, it.localAddress, 0)
-        } ?: OrganizationLan(listOf("192.168.10.0/24"), "en0", "192.168.10.10", 0)
+            ?: throw IllegalStateException("No active local LAN network interface available for Master identity capture")
+        val lan = OrganizationLan(listOf(observed.subnet), observed.interfaceName, observed.localAddress, 0)
         val captureJob = SupervisorJob()
         val captureScope = CoroutineScope(captureJob + Dispatchers.IO)
         val ephemeral = IosOriginalRpcHostOwner(

@@ -19,6 +19,7 @@ import kotlin.concurrent.withLock
 public class DesktopPrivateRouteCheckpointStore(
     private val directory: Path = defaultDirectory(),
 ) : PrivateRouteCheckpointStore {
+    override val preferAsyncWrite: Boolean get() = true
     private val lock = ReentrantLock()
     private val checkpointFile: Path get() = directory.resolve(PrivateRouteCheckpointCodec.FILE_NAME)
     private val tempFile: Path get() = directory.resolve("${PrivateRouteCheckpointCodec.FILE_NAME}.tmp")

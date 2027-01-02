@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.LocalAdministrationUiGateway
 import com.ukkera.pos.app.LocalBranchWholePeriodSummary
 import com.ukkera.pos.app.navigation.AppArea
+import com.ukkera.pos.app.resolveLocalBranchUtcOffsetMinutes
 import com.ukkera.pos.app.resources.*
 import com.ukkera.pos.security.LocalAdministrationDirectory
 import com.ukkera.pos.security.LocalAdministrationQuery
@@ -218,9 +219,13 @@ internal fun LocalManagerDashboardCard(
                     caution = true,
                 )
                 isPeriodFiltered -> {
-                    val fromLabel = effectiveSummary.periodFromInclusive?.canonicalString()?.take(10) ?: "…"
-                    val throughLabel = effectiveSummary.periodThroughExclusive?.canonicalString()?.take(10) ?: "…"
-                    val rangeText = BilingualRtlFormatting.isolateCode("$fromLabel → $throughLabel")
+                    val localOffsetMinutes = remember { resolveLocalBranchUtcOffsetMinutes() }
+                    val rangeText = formatStoreInclusiveDateRange(
+                        fromInclusive = effectiveSummary.periodFromInclusive,
+                        throughExclusive = effectiveSummary.periodThroughExclusive,
+                        language = language,
+                        utcOffsetMinutes = localOffsetMinutes,
+                    )
                     StatusPill(
                         text = posText(Res.string.pos_dashboard_period_badge_en, Res.string.pos_dashboard_period_badge_ar, rangeText),
                         info = true,

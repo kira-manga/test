@@ -39,11 +39,10 @@ import com.ukkera.pos.types.Quantity
 import com.ukkera.pos.types.UtcInstant
 import com.ukkera.pos.app.resources.*
 
-internal fun formatFoodObservedTime(observedAt: UtcInstant): String {
-    val iso = observedAt.canonicalString()
-    val short = if (iso.length >= 16 && iso[10] == 'T') iso.substring(11, 16) else iso
-    return BilingualRtlFormatting.isolateCode(short)
-}
+internal fun formatFoodObservedTime(
+    observedAt: UtcInstant,
+    language: AppLanguage = AppLanguage.ENGLISH,
+): String = formatStoreTime(observedAt, language)
 
 @Composable
 internal fun FoodPanel(content: @Composable ColumnScope.() -> Unit) {

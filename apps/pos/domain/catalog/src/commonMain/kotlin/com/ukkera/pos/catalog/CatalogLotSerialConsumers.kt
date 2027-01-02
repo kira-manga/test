@@ -44,6 +44,7 @@ public enum class LotConsumerFailure {
     INVALID_QUANTITY,
     INSUFFICIENT_SELLABLE_LOT_QUANTITY,
     LOT_NOT_FOUND,
+    LOT_QUARANTINED,
     LOT_ALREADY_RELEASED_OR_NOT_QUARANTINED,
     LOT_RECALLED_OR_BLOCKED,
     LOT_EXPIRED,
@@ -165,7 +166,7 @@ public object CatalogLotConsumer {
                 lot.status == LotStatus.RECALLED || lot.status == LotStatus.BLOCKED ->
                     excluded[lot.lotId] = LotConsumerFailure.LOT_RECALLED_OR_BLOCKED
                 lot.status == LotStatus.QUARANTINED ->
-                    excluded[lot.lotId] = LotConsumerFailure.LOT_ALREADY_RELEASED_OR_NOT_QUARANTINED
+                    excluded[lot.lotId] = LotConsumerFailure.LOT_QUARANTINED
                 sku.capabilities.requiresExpiry && lot.expiryAt == null ->
                     excluded[lot.lotId] = LotConsumerFailure.EXPIRY_REQUIRED_BUT_MISSING
                 lot.expiryAt != null && lot.expiryAt <= at ->
@@ -261,10 +262,13 @@ public object CatalogSerialConsumer {
         }
         val sku = catalog.index.skus[skuId]
             ?: return SerialTransitionResult.Rejected(SerialConsumerFailure.SKU_NOT_FOUND_OR_UNSELLABLE, "SKU $skuId not found")
+        if (sku.status != CatalogStatus.ACTIVE || catalog.index.products[sku.productId]?.status != CatalogStatus.ACTIVE) {
+            return SerialTransitionResult.Rejected(SerialConsumerFailure.SKU_NOT_FOUND_OR_UNSELLABLE, "SKU $skuId or its product is not active")
+        }
         if (sku.capabilities.tracking != StockTracking.SERIAL) {
             return SerialTransitionResult.Rejected(SerialConsumerFailure.SKU_NOT_SERIAL_TRACKED, "SKU $skuId is not serial-tracked")
         }
-        val qtyCheck = CatalogQuantities.resolveForSale(catalog, skuId, unitQuantity)
+        val qtyCheck = CatalogQuantities.resolveSale(catalog.index, sku, unitQuantity)
         if (qtyCheck is CatalogQuantityResult.Rejected || (qtyCheck as CatalogQuantityResult.Resolved).snapshot.baseQuantity.scaled != pow10(sku.quantityScale)) {
             return SerialTransitionResult.Rejected(SerialConsumerFailure.FRACTIONAL_SERIAL_QUANTITY_FORBIDDEN, "Each serial registration must represent exactly 1 whole base unit")
         }

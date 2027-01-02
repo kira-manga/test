@@ -534,8 +534,19 @@ internal class LocalEndpointSetupClosureGateway(
 
     private fun recorded(entry: StoredClientIntentV1, reply: MutationReply.Recorded): LocalSetupMutationResult {
         val kind = kind(entry.localAction)
-        if (!reply.committed) return LocalSetupMutationResult.Recorded(
-            entry.operationId, kind, committed = false, code = reply.code)
+        if (!reply.committed) {
+            com.ukkera.pos.diagnostics.PosDiag.warn(
+                component = "gateway.setup_closure",
+                event = "setup_command_rejected",
+                fields = mapOf(
+                    "action" to entry.localAction.name,
+                    "command" to entry.commandName,
+                    "replyCode" to reply.code,
+                ),
+            )
+            return LocalSetupMutationResult.Recorded(
+                entry.operationId, kind, committed = false, code = reply.code)
+        }
         return when (entry.request().command) {
             LocalSetupResultProfileV1.ACKNOWLEDGE, LocalSetupResultProfileV1.GO_LIVE -> {
                 val outcome = LocalSetupResultCodecV1.decodeOutcome(reply.result)

@@ -115,6 +115,8 @@ internal class LocalAdministrationController(
     private var guard: GuardHandle? = null
     private var guardKind = LeaveGuard.CLEAN
     private var peripheralsDirty: Boolean = false
+    private var directConfirmOpen: Boolean = false
+    private var backgroundCancelledJob: Job? = null
     private data class Ticket(val activation: Long, val navigation: NavigationToken)
 
     fun activate(directory: LocalAdministrationDirectory) {
@@ -183,13 +185,15 @@ internal class LocalAdministrationController(
                 delay(150L)
                 val latest = runtime.branchDataVersion.value
                 lastObserved = latest
-                if (!current(generation) || paused) return@collect
+                if (!current(generation) || paused || directConfirmOpen) return@collect
                 if (loadedBranchDataVersion >= latest) return@collect
                 val s = state.value
                 if (!s.working && !s.passwordEntryOpen && !s.creationOwnsInput && s.original == null &&
                     s.readProblem != LocalServiceProblem.DENIED && !s.restartRequired
                 ) {
-                    read(s.query, preserveView = s.view != null)
+                    val refreshTemplates = s.query.directory == LocalAdministrationDirectory.ACCOUNTS &&
+                        roleTemplatesGateway.configured
+                    read(s.query, preserveView = s.view != null, refreshRoleTemplates = refreshTemplates)
                 }
             }
         }
@@ -201,7 +205,10 @@ internal class LocalAdministrationController(
         val cleanup = LocalSessionCleanup()
         cleanup.attempt { branchDataMonitor?.cancel(); branchDataMonitor = null }
         if (state.value.busy in setOf(LocalAdministrationBusy.READING, LocalAdministrationBusy.RECOVERING)) {
-            cleanup.attempt { work?.cancel(); work = null }
+            val toCancel = work
+            backgroundCancelledJob = toCancel
+            work = null
+            cleanup.attempt { toCancel?.cancel() }
             mutableState.update { it.copy(busy = LocalAdministrationBusy.NONE) }
         }
         cleanup.throwIfFailed()
@@ -214,17 +221,24 @@ internal class LocalAdministrationController(
         paused = false
         startBranchDataMonitor(activation)
         val s = state.value
-        val idle = !s.working && !s.passwordEntryOpen && !s.creationOwnsInput && s.original == null
-        if (idle && s.readProblem != LocalServiceProblem.DENIED && !s.restartRequired &&
-            (s.view == null || loadedBranchDataVersion < runtime.branchDataVersion.value)
-        ) {
-            read(s.query, preserveView = s.view != null)
+        val idle = !s.working && !s.passwordEntryOpen && !s.creationOwnsInput && s.original == null && !directConfirmOpen
+        if (idle && s.readProblem != LocalServiceProblem.DENIED && !s.restartRequired) {
+            val staleData = loadedBranchDataVersion < runtime.branchDataVersion.value
+            val needsRead = s.view == null || staleData
+            val needsTemplates = s.query.directory == LocalAdministrationDirectory.ACCOUNTS &&
+                roleTemplatesGateway.configured &&
+                (!s.roleTemplates.loaded || staleData)
+            if (needsRead || needsTemplates) {
+                read(s.query, preserveView = s.view != null, refreshRoleTemplates = needsTemplates)
+            }
         }
     }
 
     fun deactivate() {
         active = false
         paused = false
+        directConfirmOpen = false
+        backgroundCancelledJob = null
         loadedBranchDataVersion = -1L
         activation++ // Fence non-cooperative late replies before cancelling or clearing views.
         val cleanup = LocalSessionCleanup()
@@ -256,12 +270,14 @@ internal class LocalAdministrationController(
         close()
         return retained
     }
-    private fun current(generation: Long = activation): Boolean = !closed && active && generation == activation &&
+    private fun alive(generation: Long = activation): Boolean = !closed && active && generation == activation &&
         runtime.ownsLocalAttachment(session, owner, attachmentKey) && session.lifecycle?.value == LocalSessionLifecycle.ACTIVE
+    private fun current(generation: Long = activation): Boolean = alive(generation) && !paused
     private fun current(ticket: Ticket): Boolean = current(ticket.activation) && runtime.navigator.isCurrent(ticket.navigation)
     private fun accepts(token: NavigationToken): Boolean = current() && runtime.navigator.isCurrent(token) &&
         token.rootGeneration == owner.rootGeneration && token.entryId == owner.entryId && token.area == owner.area
-    fun displayCurrent(token: NavigationToken): Boolean = accepts(token)
+    fun displayCurrent(token: NavigationToken): Boolean = alive() && runtime.navigator.isCurrent(token) &&
+        token.rootGeneration == owner.rootGeneration && token.entryId == owner.entryId && token.area == owner.area
 
     /** A new request/target pair is selected once for the no-effect input phase. */
     fun beginCreation(token: NavigationToken, actorId: DomainId? = null) {
@@ -340,15 +356,15 @@ internal class LocalAdministrationController(
         token: NavigationToken,
         definition: LocalAccountProvisioning,
         password: CharArray? = null,
-    ) {
+    ): Boolean {
         var owned: CharArray? = null
         try {
-            if (!creationActionAvailable(token) || state.value.original != null || state.value.creation.original != null) return
-            val context = state.value.creation.context ?: return
+            if (!creationActionAvailable(token) || state.value.original != null || state.value.creation.original != null) return false
+            val context = state.value.creation.context ?: return false
             if (context.scope != definition.policy.scope || context.target.actorId != definition.actorId ||
-                context.admittedDeviceIds != definition.admittedDeviceIds) return
+                context.admittedDeviceIds != definition.admittedDeviceIds) return false
             val credentialWasProvided = password != null
-            if (password != null && password.size !in 4..1024) return
+            if (password != null && password.size !in 4..1024) return false
             owned = password?.copyOf()
             val input = owned
             val draft = LocalEmployeeCreationDraftV1(context.target.requestId, definition, credentialWasProvided)
@@ -443,6 +459,7 @@ internal class LocalAdministrationController(
                 }
             }
             owned = null
+            return true
         } finally {
             password?.fill('\u0000')
             owned?.fill('\u0000')
@@ -781,7 +798,11 @@ internal class LocalAdministrationController(
         read(LocalAdministrationQuery(state.value.query.directory, targetId = id))
     }
 
-    private fun read(query: LocalAdministrationQuery, preserveView: Boolean = false) {
+    private fun read(
+        query: LocalAdministrationQuery,
+        preserveView: Boolean = false,
+        refreshRoleTemplates: Boolean = false,
+    ) {
         mutableState.update {
             it.copy(
                 query = query,
@@ -798,6 +819,15 @@ internal class LocalAdministrationController(
         launchWork(LocalAdministrationBusy.READING) { ticket ->
             val result = gateway.read(query)
             if (current(ticket)) adoptRead(result)
+            if (current(ticket) && refreshRoleTemplates &&
+                query.directory == LocalAdministrationDirectory.ACCOUNTS &&
+                roleTemplatesGateway.configured &&
+                result is LocalAdministrationReadResult.Available
+            ) {
+                val includeArchived = state.value.roleTemplates.includeArchived
+                val listed = roleTemplatesGateway.listTemplates(includeArchived = includeArchived)
+                if (current(ticket)) adoptRoleTemplateList(listed, includeArchived)
+            }
         }
     }
 
@@ -1188,15 +1218,24 @@ internal class LocalAdministrationController(
         mutableState.update { it.copy(busy = kind) }
         syncGuard()
         val ticket = Ticket(activation, runtime.navigator.token())
-        val job = scope.launch(start = CoroutineStart.LAZY) {
+        lateinit var job: Job
+        job = scope.launch(start = CoroutineStart.LAZY) {
             try { if (current(ticket)) block(ticket); currentCoroutineContext().ensureActive() }
             catch (cancelled: CancellationException) {
-                if (current(ticket)) { if (failed != null) failed() else unavailable(kind) }
+                if (backgroundCancelledJob !== job && current(ticket)) {
+                    if (failed != null) failed() else unavailable(kind)
+                }
                 throw cancelled
             }
-            catch (failure: Exception) { com.ukkera.pos.diagnostics.PosDiag.warn("ui.admin", "launchWork_failed", error = failure); if (current(ticket)) { if (failed != null) failed() else unavailable(kind) } }
+            catch (failure: Exception) {
+                com.ukkera.pos.diagnostics.PosDiag.warn("ui.admin", "launchWork_failed", error = failure)
+                if (current(ticket)) { if (failed != null) failed() else unavailable(kind) }
+            }
             finally {
-                if (current(ticket.activation)) {
+                if (backgroundCancelledJob === job) {
+                    backgroundCancelledJob = null
+                }
+                if (alive(ticket.activation) && work === job) {
                     if (!runtime.navigator.isCurrent(ticket.navigation)) {
                         mutableState.update {
                             LocalAdministrationWorkspace(
@@ -1230,6 +1269,10 @@ internal class LocalAdministrationController(
                 else -> current.copy(view = null, passwordEntryOpen = false, operationProblem = LocalServiceProblem.UNAVAILABLE)
             }
         }
+    }
+
+    internal fun updateDirectConfirmOpen(open: Boolean) {
+        directConfirmOpen = open
     }
 
     internal fun updatePeripheralsDirtyGuard(dirty: Boolean) {

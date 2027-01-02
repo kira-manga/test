@@ -31,7 +31,13 @@ private fun readBoundedBody(stream: InputStream?, maxBytes: Int = 1024): String 
     }.getOrDefault("")
 }
 
-internal actual fun posDiagPostBatch(endpoint: String, token: String, payloadJson: ByteArray): Int {
+internal actual fun posDiagPostBatch(
+    endpoint: String,
+    token: String,
+    payloadJson: ByteArray,
+    timeoutMillis: Long,
+): Int {
+    val boundedTimeout = timeoutMillis.coerceIn(100L, 30_000L).toInt()
     val gzipped = ByteArrayOutputStream(payloadJson.size.coerceAtMost(32_768)).use { baos ->
         GZIPOutputStream(baos).use { gz -> gz.write(payloadJson) }
         baos.toByteArray()
@@ -39,8 +45,8 @@ internal actual fun posDiagPostBatch(endpoint: String, token: String, payloadJso
     val conn = (URI(endpoint).toURL().openConnection() as HttpURLConnection).apply {
         requestMethod = "POST"
         doOutput = true
-        connectTimeout = 5_000
-        readTimeout = 8_000
+        connectTimeout = boundedTimeout.coerceAtMost(5_000)
+        readTimeout = boundedTimeout
         useCaches = false
         setRequestProperty("User-Agent", "UkkeraPOS-Diag/1.0")
         setRequestProperty("Content-Type", "application/json; charset=utf-8")
@@ -70,6 +76,10 @@ private val jcaDiagExecutor: ScheduledExecutorService = Executors.newSingleThrea
     Thread(r, "ukkera-pos-diag").apply { isDaemon = true }
 }
 
+private val jcaFatalFlushExecutor = Executors.newCachedThreadPool { r ->
+    Thread(r, "ukkera-pos-diag-fatal").apply { isDaemon = true }
+}
+
 internal actual fun posDiagSchedulePeriodic(intervalMillis: Long, task: () -> Unit) {
     val period = intervalMillis.coerceAtLeast(1_000L)
     jcaDiagExecutor.scheduleWithFixedDelay(
@@ -80,6 +90,35 @@ internal actual fun posDiagSchedulePeriodic(intervalMillis: Long, task: () -> Un
     )
 }
 
-internal actual fun posDiagRunAsync(task: () -> Unit) {
-    runCatching { jcaDiagExecutor.execute { runCatching(task) } }
+internal actual fun posDiagRunAsync(task: () -> Unit): Boolean = try {
+    jcaDiagExecutor.execute { runCatching(task) }
+    true
+} catch (_: Throwable) {
+    false
+}
+
+internal actual fun posDiagRunBoundedSync(timeoutMillis: Long, task: () -> Int): Int {
+    val boundedMs = timeoutMillis.coerceIn(50L, 15_000L)
+    val future = try {
+        jcaFatalFlushExecutor.submit<Int> { runCatching(task).getOrDefault(-1) }
+    } catch (_: Throwable) {
+        return runCatching(task).getOrDefault(-1)
+    }
+    return try {
+        future.get(boundedMs, TimeUnit.MILLISECONDS)
+    } catch (_: java.util.concurrent.TimeoutException) {
+        future.cancel(true)
+        -408
+    } catch (_: Throwable) {
+        future.cancel(true)
+        -1
+    }
+}
+
+internal actual fun posDiagSleepBriefMillis(millis: Long) {
+    try {
+        Thread.sleep(millis.coerceIn(1L, 50L))
+    } catch (_: InterruptedException) {
+        Thread.currentThread().interrupt()
+    }
 }

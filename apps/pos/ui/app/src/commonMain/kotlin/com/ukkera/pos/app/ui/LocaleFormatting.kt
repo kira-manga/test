@@ -37,7 +37,24 @@ import com.ukkera.pos.app.resources.pos_w18_tender_wallet_ar
 import com.ukkera.pos.app.resources.pos_w18_tender_wallet_en
 import com.ukkera.pos.app.resources.pos_w18_unit_kg_ar
 import com.ukkera.pos.app.resources.pos_w18_unit_kg_en
+import com.ukkera.pos.app.resources.pos_w19_activity_bakery_ar
+import com.ukkera.pos.app.resources.pos_w19_activity_bakery_en
+import com.ukkera.pos.app.resources.pos_w19_activity_electronics_ar
+import com.ukkera.pos.app.resources.pos_w19_activity_electronics_en
+import com.ukkera.pos.app.resources.pos_w19_activity_pharmacy_ar
+import com.ukkera.pos.app.resources.pos_w19_activity_pharmacy_en
+import com.ukkera.pos.app.resources.pos_w19_status_other_ar
+import com.ukkera.pos.app.resources.pos_w19_status_other_en
+import com.ukkera.pos.app.resources.pos_w19_tender_cheque_ar
+import com.ukkera.pos.app.resources.pos_w19_tender_cheque_en
+import com.ukkera.pos.app.resources.pos_w19_tender_loyalty_ar
+import com.ukkera.pos.app.resources.pos_w19_tender_loyalty_en
+import com.ukkera.pos.app.resources.pos_w19_tender_other_ar
+import com.ukkera.pos.app.resources.pos_w19_tender_other_en
+import com.ukkera.pos.app.resources.pos_w19_tender_voucher_ar
+import com.ukkera.pos.app.resources.pos_w19_tender_voucher_en
 import com.ukkera.pos.types.Currency
+import com.ukkera.pos.types.UtcInstant
 
 private val TRAINING_CASH_INT_REGEX = Regex("(?:0|[1-9][0-9]{0,6})")
 private val TRAINING_CASH_DECIMAL_REGEXES: Map<Int, Regex> = (1..6).associateWith { decimals ->
@@ -65,6 +82,146 @@ internal fun formatWeightKgLabel(kgText: String, language: AppLanguage): String 
     return "${language.digits(kgText)} $unit"
 }
 
+// ---------------------------------------------------------------------------
+// Store-Timezone-Aware Date / Time / Period Formatting Wrappers
+// ---------------------------------------------------------------------------
+
+public fun formatStoreDateTime(
+    epochMillis: Long,
+    language: AppLanguage,
+    utcOffsetMinutes: Int = 0,
+    use24Hour: Boolean = false,
+    style: PosDateTimeStyle = PosDateTimeStyle.COMPACT,
+): String = formatPosDateTime(
+    epochMillis = epochMillis,
+    language = language,
+    utcOffsetMinutes = utcOffsetMinutes,
+    use24Hour = use24Hour,
+    style = style,
+)
+
+public fun formatStoreDateTime(
+    isoOrDate: String,
+    language: AppLanguage,
+    utcOffsetMinutes: Int = 0,
+    use24Hour: Boolean = false,
+    style: PosDateTimeStyle = PosDateTimeStyle.COMPACT,
+): String = formatPosDateTime(
+    isoOrDate = isoOrDate,
+    language = language,
+    utcOffsetMinutes = utcOffsetMinutes,
+    use24Hour = use24Hour,
+    style = style,
+)
+
+public fun formatStoreDateTime(
+    instant: UtcInstant,
+    language: AppLanguage,
+    utcOffsetMinutes: Int = 0,
+    use24Hour: Boolean = false,
+    style: PosDateTimeStyle = PosDateTimeStyle.COMPACT,
+): String = formatPosDateTime(
+    isoOrDate = instant.canonicalString(),
+    language = language,
+    utcOffsetMinutes = utcOffsetMinutes,
+    use24Hour = use24Hour,
+    style = style,
+)
+
+public fun formatStoreDate(
+    epochMillis: Long,
+    language: AppLanguage,
+    utcOffsetMinutes: Int = 0,
+): String = formatPosDate(
+    epochMillis = epochMillis,
+    language = language,
+    utcOffsetMinutes = utcOffsetMinutes,
+)
+
+public fun formatStoreDate(
+    isoDateOrInstant: String,
+    language: AppLanguage,
+    utcOffsetMinutes: Int = 0,
+): String = formatPosDate(
+    isoDateOrInstant = isoDateOrInstant,
+    language = language,
+    utcOffsetMinutes = utcOffsetMinutes,
+)
+
+public fun formatStoreDate(
+    instant: UtcInstant,
+    language: AppLanguage,
+    utcOffsetMinutes: Int = 0,
+): String = formatPosDate(
+    isoDateOrInstant = instant.canonicalString(),
+    language = language,
+    utcOffsetMinutes = utcOffsetMinutes,
+)
+
+public fun formatStoreTime(
+    epochMillis: Long,
+    language: AppLanguage,
+    utcOffsetMinutes: Int = 0,
+    use24Hour: Boolean = false,
+): String = formatPosTime(
+    epochMillis = epochMillis,
+    language = language,
+    utcOffsetMinutes = utcOffsetMinutes,
+    use24Hour = use24Hour,
+)
+
+public fun formatStoreTime(
+    isoDateTime: String,
+    language: AppLanguage,
+    utcOffsetMinutes: Int = 0,
+    use24Hour: Boolean = false,
+): String = formatPosTime(
+    isoDateTime = isoDateTime,
+    language = language,
+    utcOffsetMinutes = utcOffsetMinutes,
+    use24Hour = use24Hour,
+)
+
+public fun formatStoreTime(
+    instant: UtcInstant,
+    language: AppLanguage,
+    utcOffsetMinutes: Int = 0,
+    use24Hour: Boolean = false,
+): String = formatPosTime(
+    isoDateTime = instant.canonicalString(),
+    language = language,
+    utcOffsetMinutes = utcOffsetMinutes,
+    use24Hour = use24Hour,
+)
+
+public fun formatStoreInclusiveDateRange(
+    fromIso: String?,
+    throughExclusiveIso: String?,
+    language: AppLanguage,
+    utcOffsetMinutes: Int = 0,
+): String = formatInclusiveDateRange(
+    fromIso = fromIso,
+    throughExclusiveIso = throughExclusiveIso,
+    language = language,
+    utcOffsetMinutes = utcOffsetMinutes,
+)
+
+public fun formatStoreInclusiveDateRange(
+    fromInclusive: UtcInstant?,
+    throughExclusive: UtcInstant?,
+    language: AppLanguage,
+    utcOffsetMinutes: Int = 0,
+): String = formatInclusiveDateRange(
+    fromIso = fromInclusive?.canonicalString(),
+    throughExclusiveIso = throughExclusive?.canonicalString(),
+    language = language,
+    utcOffsetMinutes = utcOffsetMinutes,
+)
+
+// ---------------------------------------------------------------------------
+// Localized Commercial Labels (Zero Raw English Fallbacks in Arabic)
+// ---------------------------------------------------------------------------
+
 internal fun localizedTenderLabel(raw: String, language: AppLanguage): String {
     return when (raw.trim().uppercase().replace('-', '_').replace(' ', '_')) {
         "CASH" -> posResolvedText(language, Res.string.pos_w18_tender_cash_en, Res.string.pos_w18_tender_cash_ar)
@@ -76,12 +233,19 @@ internal fun localizedTenderLabel(raw: String, language: AppLanguage): String {
             posResolvedText(language, Res.string.pos_w18_tender_wallet_en, Res.string.pos_w18_tender_wallet_ar)
         "CREDIT", "ACCOUNT", "ACCOUNT_CREDIT", "STORE_CREDIT" ->
             posResolvedText(language, Res.string.pos_w18_tender_credit_en, Res.string.pos_w18_tender_credit_ar)
-        else -> humanizePlainCode(raw)
+        "CHECK", "CHEQUE", "BANK_CHECK" ->
+            posResolvedText(language, Res.string.pos_w19_tender_cheque_en, Res.string.pos_w19_tender_cheque_ar)
+        "VOUCHER", "COUPON", "GIFT_CARD", "GIFT_VOUCHER" ->
+            posResolvedText(language, Res.string.pos_w19_tender_voucher_en, Res.string.pos_w19_tender_voucher_ar)
+        "LOYALTY", "POINTS", "LOYALTY_POINTS" ->
+            posResolvedText(language, Res.string.pos_w19_tender_loyalty_en, Res.string.pos_w19_tender_loyalty_ar)
+        else -> posResolvedText(language, Res.string.pos_w19_tender_other_en, Res.string.pos_w19_tender_other_ar)
     }
 }
 
 internal fun localizedRecoveryStatusLabel(raw: String, language: AppLanguage): String {
-    return when (raw.trim().uppercase().replace('-', '_').replace(' ', '_')) {
+    val norm = raw.trim().uppercase().replace('-', '_').replace(' ', '_')
+    return when (norm) {
         "PENDING", "QUEUED", "STAGED", "OPEN" ->
             posResolvedText(language, Res.string.pos_w18_status_pending_en, Res.string.pos_w18_status_pending_ar)
         "UNRESOLVED", "DISPATCH_UNRESOLVED", "AWAITING_CONFIRMATION", "UNCERTAIN", "NEEDS_RESOLUTION" ->
@@ -92,9 +256,19 @@ internal fun localizedRecoveryStatusLabel(raw: String, language: AppLanguage): S
             posResolvedText(language, Res.string.pos_w18_status_completed_en, Res.string.pos_w18_status_completed_ar)
         "FAILED", "REJECTED", "DECLINED", "NOT_PAID", "ERROR" ->
             posResolvedText(language, Res.string.pos_w18_status_failed_en, Res.string.pos_w18_status_failed_ar)
-        "CANCELLED", "CANCELED", "VOIDED", "ABANDONED" ->
+        "CANCELLED", "CANCELED", "VOIDED", "VOID", "ABANDONED" ->
             posResolvedText(language, Res.string.pos_w18_status_cancelled_en, Res.string.pos_w18_status_cancelled_ar)
-        else -> humanizePlainCode(raw)
+        else -> {
+            val humanized = humanizeRecordStatus(raw, language).label
+            val looksRawMachineCode = humanized == raw.trim() || humanized == "\u2066${raw.trim()}\u2069"
+            if (looksRawMachineCode && language == AppLanguage.ARABIC) {
+                posResolvedText(language, Res.string.pos_w19_status_other_en, Res.string.pos_w19_status_other_ar)
+            } else if (looksRawMachineCode && raw.isBlank()) {
+                posResolvedText(language, Res.string.pos_w19_status_other_en, Res.string.pos_w19_status_other_ar)
+            } else {
+                humanized
+            }
+        }
     }
 }
 
@@ -110,19 +284,14 @@ internal fun localizedBusinessActivityLabel(raw: String, language: AppLanguage):
             posResolvedText(language, Res.string.pos_w18_activity_supermarket_en, Res.string.pos_w18_activity_supermarket_ar)
         "RETAIL", "RETAIL_STORE" ->
             posResolvedText(language, Res.string.pos_w18_activity_retail_en, Res.string.pos_w18_activity_retail_ar)
+        "PHARMACY", "DRUGSTORE" ->
+            posResolvedText(language, Res.string.pos_w19_activity_pharmacy_en, Res.string.pos_w19_activity_pharmacy_ar)
+        "BAKERY", "PASTRY" ->
+            posResolvedText(language, Res.string.pos_w19_activity_bakery_en, Res.string.pos_w19_activity_bakery_ar)
+        "ELECTRONICS", "TECH_STORE" ->
+            posResolvedText(language, Res.string.pos_w19_activity_electronics_en, Res.string.pos_w19_activity_electronics_ar)
         "GENERAL", "GENERAL_STORE", "MIXED" ->
             posResolvedText(language, Res.string.pos_w18_activity_general_en, Res.string.pos_w18_activity_general_ar)
-        else -> humanizePlainCode(raw)
+        else -> posResolvedText(language, Res.string.pos_w18_activity_general_en, Res.string.pos_w18_activity_general_ar)
     }
 }
-
-private fun humanizePlainCode(raw: String): String =
-    raw.trim()
-        .replace('_', ' ')
-        .replace('-', ' ')
-        .split(Regex("\\s+"))
-        .filter { it.isNotEmpty() }
-        .joinToString(" ") { part ->
-            part.lowercase().replaceFirstChar { ch -> ch.uppercaseChar() }
-        }
-        .ifEmpty { raw }

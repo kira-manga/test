@@ -43,7 +43,10 @@ data class LocalFoodPricePreview(val input: LocalFoodPreviewInput,
         require(lines.all { it.payable.currency == payable.currency && it.unitPrice.currency == payable.currency &&
             it.payable.minor >= 0 && it.quantity.scaled > 0 && it.net.currency == payable.currency &&
             it.tax.currency == payable.currency && it.net.minor >= 0 && it.tax.minor >= 0 && it.net + it.tax == it.payable })
-        require(lines.fold(Money(payable.currency, 0)) { sum, line -> sum + line.payable } == payable)
+        val linePayableSum = lines.fold(Money(payable.currency, 0)) { sum, line -> sum + line.payable }
+        // Line payables include portion-allocated (percentage) charges; fixed order-level charges
+        // sit outside individual lines so payable - sum(line.payable) is in 0..charges.
+        require(linePayableSum.minor <= payable.minor && (payable - linePayableSum).minor <= charges.minor)
     }
 }
 

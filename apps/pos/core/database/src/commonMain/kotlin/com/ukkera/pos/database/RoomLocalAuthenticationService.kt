@@ -564,6 +564,10 @@ internal class RoomLocalAuthenticationService(
         if (!slots.tryAcquire()) return busy
         return try { block() }
         catch (cancelled: CancellationException) { throw cancelled }
+        catch (_: RoomLocalAccessVerificationBusy) {
+            currentCoroutineContext().ensureActive()
+            busy
+        }
         catch (failure: RoomLocalStorageUncertain) {
             currentCoroutineContext().ensureActive()
             reportLocalMasterRpcReadFailure(LocalMasterRpcReadStage.PRINCIPAL, failure)

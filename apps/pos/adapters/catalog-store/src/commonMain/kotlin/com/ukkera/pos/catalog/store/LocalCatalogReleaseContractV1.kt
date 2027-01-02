@@ -270,6 +270,14 @@ internal val catalogReleaseJson: Json = Json {
     encodeDefaults = true; ignoreUnknownKeys = false; isLenient = false; coerceInputValues = false
 }
 
+internal fun <T> boundedCatalogReleaseEncode(value: T, serializer: KSerializer<T>,
+    maximum: Int = LocalCatalogReleaseProfileV1.MAX_RECORD_BYTES): StoredBytes? {
+    val text = catalogReleaseJson.encodeToString(serializer, value)
+    if (maximum !in 1..LocalCatalogReleaseProfileV1.MAX_RECORD_BYTES || text.length !in 1..maximum) return null
+    val bytes = text.encodeToByteArray(throwOnInvalidSequence = true)
+    return try { if (bytes.size in 1..maximum) StoredBytes(bytes) else null } finally { bytes.fill(0) }
+}
+
 internal fun <T> catalogReleaseEncode(value: T, serializer: KSerializer<T>,
     maximum: Int = LocalCatalogReleaseProfileV1.MAX_RECORD_BYTES): StoredBytes {
     val bytes = catalogReleaseBytes(catalogReleaseJson.encodeToString(serializer, value), maximum)

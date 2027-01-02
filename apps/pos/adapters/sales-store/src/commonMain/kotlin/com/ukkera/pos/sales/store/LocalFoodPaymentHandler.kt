@@ -1,6 +1,7 @@
 package com.ukkera.pos.sales.store
 
 import com.ukkera.pos.database.*
+import com.ukkera.pos.inventory.InventoryRejection
 import com.ukkera.pos.inventory.store.*
 import com.ukkera.pos.recovery.RecoveryResourceKey
 import com.ukkera.pos.recovery.RecoveryResourceKind
@@ -200,10 +201,19 @@ public class LocalFoodPaymentHandler(private val stock: LocalStockRepository,
                 } }
         } catch (_: FoodCapacityExceeded) { return refuse("food.payment.capacity_required") }
           catch (_: StockReadEvidenceCapacityExceeded) { return refuse("food.payment.capacity_required") }
+          catch (_: LocalStockHydrationCapacityUnavailable) { return refuse("food.payment.capacity_required") }
           catch (_: LocalSalesWireCapacityExceeded) { return refuse("food.payment.capacity_required") }
+          catch (_: LocalSalesCapacityExceeded) { return refuse("food.payment.capacity_required") }
+          catch (_: LocalSalesSourceUnavailable) { return refuse("food.payment.not_available") }
+          catch (failure: SalesRuleViolation) { return refuse("food.payment.rule." + failure.rule.name.lowercase()) }
+          catch (failure: InventoryRejection) {
+            return refuse(failure.toFoodCode("food.payment.capacity_required", "food.payment.not_available"))
+          }
           catch (failure: LocalStockRejected) {
-            if (failure.failure != LocalStockFailure.BOUND_EXCEEDED) throw failure
-            return refuse("food.payment.capacity_required")
+            return refuse(failure.toFoodCode("food.payment.capacity_required", "food.payment.not_available", "food.payment.not_available"))
+          }
+          finally {
+            if (!sealed) capture?.discard()
           }
     }
 
@@ -211,12 +221,27 @@ public class LocalFoodPaymentHandler(private val stock: LocalStockRepository,
         view: CommandReadView, context: CommandContext): PreparedMutation {
         if (context.operationId != request.target.recordingOperationId || view.aggregate(foodPaymentSlotKey(context.operationId)) == null)
             return foodPaymentUnavailablePreparation(context, DomainId(request.target.recordingOperationId.value))
-        val cut = readFoodPaymentSlot(view, request.target.recordingOperationId, stock)
+        val cut = try {
+            readFoodPaymentSlot(view, request.target.recordingOperationId, stock)
+        } catch (_: LocalSalesSourceUnavailable) {
+            return foodPaymentUnavailablePreparation(context, DomainId(request.target.recordingOperationId.value))
+        } catch (_: FoodCapacityExceeded) {
+            return foodPaymentUnavailablePreparation(context, DomainId(request.target.recordingOperationId.value))
+        } catch (_: LocalStockHydrationCapacityUnavailable) {
+            return foodPaymentUnavailablePreparation(context, DomainId(request.target.recordingOperationId.value))
+        } catch (rejected: LocalStockRejected) {
+            if (rejected.failure.isStorageCorruption()) throw rejected
+            return foodPaymentUnavailablePreparation(context, DomainId(request.target.recordingOperationId.value))
+        }
         val slot = cut.value
         if (slot.target != request.target || slot.originalActorId != context.originalActorId) return foodPaymentUnavailablePreparation(context, cut.stored.key.id)
         val requirement = slot.requirement()
-        LocalFoodCashJournalDomain.classifyOriginal(requirement, normalized)
-        check(view.aggregate(foodPaymentRawKey(context.operationId)) == null && view.aggregate(foodPaymentApplicationKey(context.operationId)) == null)
+        if (runCatching { LocalFoodCashJournalDomain.classifyOriginal(requirement, normalized) }.isFailure ||
+            view.aggregate(foodPaymentRawKey(context.operationId)) != null ||
+            view.aggregate(foodPaymentApplicationKey(context.operationId)) != null
+        ) {
+            return foodPaymentUnavailablePreparation(context, cut.stored.key.id)
+        }
         val admission = foodPaymentAdmission(requirement, PhysicalRecordingAction.RETAIN_ORIGINAL)
         return FoodPaymentPrepared(context, SecurityAction.COLLECTION_ATTEST, cut.stored.key.id, Revision(0), slot.originalActorId,
             "food.payment.retain", slot.domain.amount, slot.domain.financialResources.toSet() + foodPaymentAuthorityResources(requirement),
@@ -254,9 +279,14 @@ internal class FoodPaymentPrepared(private val context: CommandContext, action: 
     override fun evaluate(authorization: AuthorizedAction, recordedAt: UtcInstant): ProposedOutcome = try {
         proposal(command(authorization, recordedAt), recordedAt)
     } catch (_: FoodCapacityExceeded) { foodPaymentReject("food.payment.capacity_required") }
+      catch (_: LocalStockHydrationCapacityUnavailable) { foodPaymentReject("food.payment.capacity_required") }
       catch (_: LocalSalesWireCapacityExceeded) { foodPaymentReject("food.payment.capacity_required") }
       catch (_: LocalSalesCapacityExceeded) { foodPaymentReject("food.payment.capacity_required") }
+      catch (_: LocalSalesSourceUnavailable) { foodPaymentReject("food.payment.not_available") }
       catch (failure: SalesRuleViolation) { foodPaymentReject("food.payment.rule." + failure.rule.name.lowercase()) }
+      catch (failure: InventoryRejection) { foodPaymentReject(failure.toFoodCode("food.payment.capacity_required", "food.payment.not_available")) }
+      catch (failure: LocalStockRejected) { foodPaymentReject(failure.toFoodCode("food.payment.capacity_required", "food.payment.not_available", "food.payment.not_available")) }
+      catch (_: ArithmeticException) { foodPaymentReject("food.payment.rule.invalid_amount") }
 }
 
 private sealed interface FoodPaymentStartDraft {
@@ -265,9 +295,14 @@ private sealed interface FoodPaymentStartDraft {
 }
 private inline fun foodPaymentStartDraft(block: () -> FoodPaymentStartDraft): FoodPaymentStartDraft = try { block() }
 catch (_: FoodCapacityExceeded) { FoodPaymentStartDraft.Refused(foodPaymentReject("food.payment.capacity_required")) }
+catch (_: LocalStockHydrationCapacityUnavailable) { FoodPaymentStartDraft.Refused(foodPaymentReject("food.payment.capacity_required")) }
 catch (_: LocalSalesWireCapacityExceeded) { FoodPaymentStartDraft.Refused(foodPaymentReject("food.payment.capacity_required")) }
 catch (_: LocalSalesCapacityExceeded) { FoodPaymentStartDraft.Refused(foodPaymentReject("food.payment.capacity_required")) }
+catch (_: LocalSalesSourceUnavailable) { FoodPaymentStartDraft.Refused(foodPaymentReject("food.payment.not_available")) }
 catch (failure: SalesRuleViolation) { FoodPaymentStartDraft.Refused(foodPaymentReject("food.payment.rule." + failure.rule.name.lowercase())) }
+catch (failure: InventoryRejection) { FoodPaymentStartDraft.Refused(foodPaymentReject(failure.toFoodCode("food.payment.capacity_required", "food.payment.not_available"))) }
+catch (failure: LocalStockRejected) { FoodPaymentStartDraft.Refused(foodPaymentReject(failure.toFoodCode("food.payment.capacity_required", "food.payment.not_available", "food.payment.not_available"))) }
+catch (_: ArithmeticException) { FoodPaymentStartDraft.Refused(foodPaymentReject("food.payment.rule.invalid_amount")) }
 
 internal fun foodPaymentUnavailablePreparation(context: CommandContext, target: DomainId): PreparedMutation =
     FoodPaymentPrepared(context, SecurityAction.CASH_READ, target, Revision(0), context.originalActorId,

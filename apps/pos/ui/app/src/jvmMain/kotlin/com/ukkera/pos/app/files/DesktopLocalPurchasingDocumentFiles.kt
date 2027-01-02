@@ -7,7 +7,11 @@ import com.ukkera.pos.app.LocalPurchasingDocumentFileProblem
 import com.ukkera.pos.app.LocalPurchasingDocumentFileSelection
 import com.ukkera.pos.app.LocalPurchasingDocumentNativeCleanup
 import com.ukkera.pos.app.localPurchasingDocumentMediaMatches
+import com.ukkera.pos.app.resources.*
+import com.ukkera.pos.app.ui.AppLanguage
+import com.ukkera.pos.app.ui.posResolvedText
 import com.ukkera.pos.security.PurchasingEvidenceMediaV1
+import java.util.Locale
 import java.awt.Dialog
 import java.awt.EventQueue
 import java.awt.FileDialog
@@ -141,7 +145,8 @@ class DesktopLocalPurchasingDocumentFiles : LocalNativePurchasingDocumentFiles, 
                         continuation.resumeWith(Result.failure(LocalPurchasingDocumentFailure(LocalPurchasingDocumentFileProblem.NOT_BOUND)))
                         return@invokeLater
                     }
-                    val title = if (save) "Save original document / حفظ المستند الأصلي" else "Open original document / فتح المستند الأصلي"
+                    val dialogLanguage = resolveDesktopDialogLanguage(captured.window)
+                    val title = desktopDocumentDialogTitle(save = save, language = dialogLanguage)
                     val mode = if (save) FileDialog.SAVE else FileDialog.LOAD
                     chooser = when (val window = captured.window) {
                         is Frame -> FileDialog(window, title, mode)
@@ -367,4 +372,25 @@ private suspend fun readBounded(path: Path, unprovedClose: (Any) -> Unit, curren
         current()
         return bytes
     } catch (failure: Throwable) { bytes.fill(0); throw failure }
+}
+
+private fun resolveDesktopDialogLanguage(window: Window): AppLanguage {
+    val windowLocale = runCatching { window.locale }.getOrNull()
+    val isArabicLocale = (windowLocale ?: Locale.getDefault()).language.equals("ar", ignoreCase = true)
+    val isRtlWindow = runCatching { !window.componentOrientation.isLeftToRight }.getOrDefault(false)
+    return if (isArabicLocale || isRtlWindow) AppLanguage.ARABIC else AppLanguage.ENGLISH
+}
+
+internal fun desktopDocumentDialogTitle(save: Boolean, language: AppLanguage): String = if (save) {
+    posResolvedText(
+        language,
+        Res.string.pos_w19_cat_doc_dialog_save_en,
+        Res.string.pos_w19_cat_doc_dialog_save_ar,
+    )
+} else {
+    posResolvedText(
+        language,
+        Res.string.pos_w19_cat_doc_dialog_open_en,
+        Res.string.pos_w19_cat_doc_dialog_open_ar,
+    )
 }

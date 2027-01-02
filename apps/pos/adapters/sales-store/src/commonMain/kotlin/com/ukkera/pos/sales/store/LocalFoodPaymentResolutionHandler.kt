@@ -1,6 +1,9 @@
 package com.ukkera.pos.sales.store
 
 import com.ukkera.pos.database.*
+import com.ukkera.pos.inventory.InventoryRejection
+import com.ukkera.pos.inventory.store.LocalStockHydrationCapacityUnavailable
+import com.ukkera.pos.inventory.store.LocalStockRejected
 import com.ukkera.pos.inventory.store.LocalStockRepository
 import com.ukkera.pos.recovery.RecoveryResourceKind
 import com.ukkera.pos.security.AuthorizationRequirement
@@ -16,15 +19,31 @@ internal suspend fun prepareFoodPaymentResolution(request: LocalFoodPaymentReque
         view.aggregate(foodPaymentSlotKey(request.target.recordingOperationId)) == null ||
         view.aggregate(foodPaymentRawKey(request.target.recordingOperationId)) == null)
         return foodPaymentUnavailablePreparation(context, DomainId(request.target.recordingOperationId.value))
-    val parent = readFoodPaymentRaw(view, request.target.recordingOperationId, stock)
+    val parent = try {
+        readFoodPaymentRaw(view, request.target.recordingOperationId, stock)
+    } catch (_: LocalSalesSourceUnavailable) {
+        return foodPaymentUnavailablePreparation(context, DomainId(request.target.recordingOperationId.value))
+    } catch (_: FoodCapacityExceeded) {
+        return foodPaymentUnavailablePreparation(context, DomainId(request.target.recordingOperationId.value))
+    } catch (_: LocalStockHydrationCapacityUnavailable) {
+        return foodPaymentUnavailablePreparation(context, DomainId(request.target.recordingOperationId.value))
+    } catch (rejected: LocalStockRejected) {
+        if (rejected.failure.isStorageCorruption()) throw rejected
+        return foodPaymentUnavailablePreparation(context, DomainId(request.target.recordingOperationId.value))
+    } catch (_: InventoryRejection) {
+        return foodPaymentUnavailablePreparation(context, DomainId(request.target.recordingOperationId.value))
+    }
     val slot = parent.slot.value
     if (slot.target != request.target) return foodPaymentUnavailablePreparation(context, parent.slot.stored.key.id)
     val requirement = slot.requirement()
-    check(request.originalBodyDigest == parent.raw.value.bodyDigest &&
-        LocalFoodCashJournalDomain.classifyOriginal(requirement, parent.raw.value.body()) == LocalPhysicalOriginalKind.UNKNOWN)
-    LocalFoodPaymentResolutionDescriptor.create(requirement, parent.raw.value.body(), context.originalActorId, normalized)
-    check(view.aggregate(foodPaymentResolutionKey(context.operationId)) == null &&
-        view.aggregate(foodPaymentApplicationKey(context.operationId)) == null)
+    if (request.originalBodyDigest != parent.raw.value.bodyDigest ||
+        runCatching { LocalFoodCashJournalDomain.classifyOriginal(requirement, parent.raw.value.body()) }.getOrNull() != LocalPhysicalOriginalKind.UNKNOWN ||
+        runCatching { LocalFoodPaymentResolutionDescriptor.create(requirement, parent.raw.value.body(), context.originalActorId, normalized) }.isFailure ||
+        view.aggregate(foodPaymentResolutionKey(context.operationId)) != null ||
+        view.aggregate(foodPaymentApplicationKey(context.operationId)) != null
+    ) {
+        return foodPaymentUnavailablePreparation(context, parent.slot.stored.key.id)
+    }
     val admission = foodPaymentAdmission(requirement, PhysicalRecordingAction.RETAIN_RESOLUTION)
     return FoodPaymentPrepared(context, SecurityAction.COLLECTION_RESOLVE, DomainId(slot.target.recordingOperationId.value),
         Revision(0), slot.originalActorId, "food.payment.retain_resolution", slot.domain.amount,
@@ -78,12 +97,26 @@ public class LocalFoodPaymentSupervisorHandler(private val stock: LocalStockRepo
                 val view = FoodReadView(commerceLoan(borrowed, stock))
                 if (view.aggregate(foodPaymentRawKey(request.originalRecordingOperationId)) == null)
                     return foodPaymentUnavailablePreparation(context, DomainId(request.originalRecordingOperationId.value))
-                val original = readFoodPaymentRaw(view, request.originalRecordingOperationId, stock)
+                val original: FoodPaymentRawCut
+                val resolution: FoodPaymentResolutionCut?
+                try {
+                    original = readFoodPaymentRaw(view, request.originalRecordingOperationId, stock)
+                    val slot = original.slot.value
+                    resolution = if (view.aggregate(foodPaymentResolutionKey(slot.target.resolutionOperationId)) == null) {
+                        check(view.aggregate(foodPaymentApplicationKey(slot.target.resolutionOperationId)) == null)
+                        null
+                    } else readFoodPaymentResolution(view, slot.target.resolutionOperationId, stock)
+                } catch (_: LocalSalesSourceUnavailable) {
+                    return foodPaymentUnavailablePreparation(context, DomainId(request.originalRecordingOperationId.value))
+                } catch (_: FoodCapacityExceeded) {
+                    return foodPaymentUnavailablePreparation(context, DomainId(request.originalRecordingOperationId.value))
+                } catch (_: LocalStockHydrationCapacityUnavailable) {
+                    return foodPaymentUnavailablePreparation(context, DomainId(request.originalRecordingOperationId.value))
+                } catch (rejected: LocalStockRejected) {
+                    if (rejected.failure.isStorageCorruption()) throw rejected
+                    return foodPaymentUnavailablePreparation(context, DomainId(request.originalRecordingOperationId.value))
+                }
                 val slot = original.slot.value
-                val resolution = if (view.aggregate(foodPaymentResolutionKey(slot.target.resolutionOperationId)) == null) {
-                    check(view.aggregate(foodPaymentApplicationKey(slot.target.resolutionOperationId)) == null)
-                    null
-                } else readFoodPaymentResolution(view, slot.target.resolutionOperationId, stock)
                 return FoodPaymentPrepared(context, SecurityAction.COLLECTION_RESOLVE, original.slot.stored.key.id,
                     Revision(0), slot.originalActorId, "food.payment.supervisor.review", slot.domain.amount,
                     slot.domain.financialResources.toSet() + foodPaymentAuthorityResources(slot.requirement()),

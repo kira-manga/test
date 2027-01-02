@@ -206,6 +206,7 @@ private suspend fun configureStoreSafeInline(
         is LocalOperationResult.Pending -> {
             if (submitted.operation.phase == LocalPendingPhase.RECORDED_UNACKNOWLEDGED) {
                 runCatching { workflows.acknowledgeRecorded(submitted.operation.operationId) }
+                    .onFailure { if (it is CancellationException) throw it }
             }
             return false
         }
@@ -557,6 +558,7 @@ internal fun OwnerOnboardingWizardOverlay(
 
     var selectedMode by remember { mutableStateOf(setupView.branchOperatingMode) }
     var currentStep by remember { mutableStateOf(OwnerOnboardingStep.MODE) }
+    var finishingOnboarding by remember { mutableStateOf(false) }
 
     // Step 2: Cash Setup state
     val defaultDrawerFallback = posText(Res.string.pos_w18_onb_drawer_default_name_en, Res.string.pos_w18_onb_drawer_default_name_ar)
@@ -658,6 +660,8 @@ internal fun OwnerOnboardingWizardOverlay(
     }
 
     fun finishOnboarding() {
+        if (finishingOnboarding || setupView.work != null) return
+        finishingOnboarding = true
         localSetupController.completeOwnerOnboarding(selectedMode)
         runtime.notifyBranchDataMutated()
         runtime.notifyPendingChanged()
@@ -877,7 +881,7 @@ internal fun OwnerOnboardingWizardOverlay(
                             modifier = Modifier.touchTarget(),
                         ) {
                             Text(
-                                text = if (presentation.language == AppLanguage.ENGLISH) "العربية" else "English",
+                                text = posText(Res.string.arabic_en, Res.string.english_en),
                                 style = MaterialTheme.typography.labelLarge,
                             )
                         }
@@ -982,7 +986,9 @@ internal fun OwnerOnboardingWizardOverlay(
                                     PosPrimaryButton(
                                         text = posText(Res.string.pos_w18_onb_continue_btn_en, Res.string.pos_w18_onb_continue_btn_ar),
                                         glyph = Glyph.ARROW_FORWARD,
+                                        enabled = setupView.work == null && !finishingOnboarding,
                                         onClick = {
+                                            if (setupView.work != null || currentStep != OwnerOnboardingStep.MODE) return@PosPrimaryButton
                                             localSetupController.setBranchOperatingMode(selectedMode)
                                             currentStep = OwnerOnboardingStep.CASH
                                         },
@@ -1557,6 +1563,7 @@ internal fun OwnerOnboardingWizardOverlay(
                                             posText(Res.string.pos_w18_onb_skip_open_cashier_btn_en, Res.string.pos_w18_onb_skip_open_cashier_btn_ar)
                                         },
                                         glyph = Glyph.CHECK_CIRCLE,
+                                        enabled = !finishingOnboarding && setupView.work == null,
                                         onClick = ::finishOnboarding,
                                         modifier = Modifier.testTag("onboarding-finish-btn"),
                                     )
@@ -1586,20 +1593,19 @@ internal fun OwnerOnboardingWizardOverlay(
             subtitle = posText(Res.string.pos_w17_adm_pair_sheet_sub_en, Res.string.pos_w17_adm_pair_sheet_sub_ar),
             maxDialogWidth = 760.dp,
         ) {
-            Box(Modifier.fillMaxWidth().height(540.dp)) {
-                GuidedPairing(
-                    controller = localSetupController,
-                    view = setupView,
-                    journey = pairingJourney,
-                    language = language,
-                    change = runtime::changeLanguage,
-                    modifier = Modifier.fillMaxSize(),
-                    back = dismissPairModal,
-                    permission = true,
-                    requestPermission = null,
-                    openRegister = null,
-                )
-            }
+            GuidedPairing(
+                controller = localSetupController,
+                view = setupView,
+                journey = pairingJourney,
+                language = language,
+                change = runtime::changeLanguage,
+                modifier = Modifier.fillMaxWidth(),
+                back = dismissPairModal,
+                permission = true,
+                requestPermission = null,
+                openRegister = null,
+                embeddedInSheet = true,
+            )
         }
     }
 }

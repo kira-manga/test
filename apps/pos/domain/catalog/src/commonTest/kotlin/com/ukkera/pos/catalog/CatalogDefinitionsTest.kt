@@ -150,13 +150,15 @@ internal class CatalogDefinitionsTest {
         CF.valid(CF.definition(skus = listOf(yogurt)))
     }
 
-    @Test fun serialQuantitiesMustBeWholeEvenAtANonzeroStoredPrecision() {
-        val serial = revisedSku(CF.sku(), scale = 3, capabilities = CF.retail.copy(tracking = StockTracking.SERIAL))
+    @Test fun serialQuantitiesMustBeWholeAndRejectFractionalPrecision() {
+        val fractionalSerial = revisedSku(CF.sku(), scale = 3, capabilities = CF.retail.copy(tracking = StockTracking.SERIAL))
+        assertTrue(CF.invalid(CF.definition(skus = listOf(fractionalSerial))).issues.any { it.code == CatalogIssueCode.INVALID_CAPABILITIES })
+        val serial = revisedSku(CF.sku(), scale = 0, capabilities = CF.retail.copy(tracking = StockTracking.SERIAL))
         val catalog = CF.valid(CF.definition(skus = listOf(serial)))
-        val whole = assertIs<CatalogQuantityResult.Resolved>(CatalogQuantities.resolveForSale(catalog, serial.id, Quantity.parse(CF.each.id, "2.000", 3)))
-        assertEquals(Quantity(CF.each.id, 2_000, 3), whole.snapshot.baseQuantity)
+        val whole = assertIs<CatalogQuantityResult.Resolved>(CatalogQuantities.resolveForSale(catalog, serial.id, Quantity.parse(CF.each.id, "2", 0)))
+        assertEquals(Quantity(CF.each.id, 2, 0), whole.snapshot.baseQuantity)
         val fraction = assertIs<CatalogQuantityResult.Rejected>(CatalogQuantities.resolveForSale(catalog, serial.id, Quantity.parse(CF.each.id, "0.500", 3)))
-        assertEquals(CatalogQuantityFailure.SERIAL_REQUIRES_WHOLE_BASE_UNITS, fraction.reason)
+        assertEquals(CatalogQuantityFailure.UNSUPPORTED_PRECISION, fraction.reason)
         val badDefinition = revisedSku(serial, capabilities = serial.capabilities.copy(measured = true))
         assertTrue(CF.invalid(CF.definition(skus = listOf(badDefinition))).issues.any { it.code == CatalogIssueCode.INVALID_CAPABILITIES })
     }

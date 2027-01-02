@@ -35,6 +35,6 @@ public object DesktopSelfOwnedMasterDiagnostics : SelfOwnedMasterDiagnostics {
             System.err.println("UkkeraNativeOwner F $message")
             System.err.flush()
         }
-        runCatching { com.ukkera.pos.diagnostics.PosDiag.fatal("native.database", "fatal", message = message) }
+        runCatching { com.ukkera.pos.diagnostics.PosDiag.fatal("native.database", "fatal", message = message, flushSync = true) }
     }
 }

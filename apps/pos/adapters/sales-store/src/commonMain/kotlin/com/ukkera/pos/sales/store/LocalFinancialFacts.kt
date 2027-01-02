@@ -9,6 +9,8 @@ import com.ukkera.pos.database.PreparedMutation
 import com.ukkera.pos.database.ProposedOutcome
 import com.ukkera.pos.database.StoredBytes
 import com.ukkera.pos.database.semanticDigest
+import com.ukkera.pos.inventory.store.LocalStockHydrationCapacityUnavailable
+import com.ukkera.pos.inventory.store.LocalStockRejected
 import com.ukkera.pos.security.SecurityAction
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.OperationId
@@ -18,7 +20,18 @@ internal suspend fun prepareRetailFact(target: LocalJournalTargetV3, phase: Loca
     normalized: StoredBytes, view: CommandReadView, context: CommandContext): PreparedMutation {
     if (context.operationId != target.factOperation(phase) || context.key != retailJournalCommandV3(target.kind) ||
         view.aggregate(retailJournalSlotKeyV3(target.recordingOperationId)) == null) return unavailableRetailFact(context)
-    val slot = readRetailSlot(view, target.recordingOperationId)
+    val slot = try {
+        readRetailSlot(view, target.recordingOperationId)
+    } catch (_: LocalSalesSourceUnavailable) {
+        return unavailableRetailFact(context)
+    } catch (_: NormalizedPaymentOriginCapacity) {
+        return unavailableRetailFact(context)
+    } catch (_: LocalStockHydrationCapacityUnavailable) {
+        return unavailableRetailFact(context)
+    } catch (rejected: LocalStockRejected) {
+        if (rejected.failure.isStorageCorruption()) throw rejected
+        return unavailableRetailFact(context)
+    }
     if (slot.value.target != target || phase == LocalJournalFactPhaseV3.ORIGINAL && slot.value.actorId != context.originalActorId) return unavailableRetailFact(context)
     val requirement = slot.value.requirement()
     val domain = retailJournalDomain(target.kind)
@@ -28,18 +41,37 @@ internal suspend fun prepareRetailFact(target: LocalJournalTargetV3, phase: Loca
         if (view.aggregate(retailJournalFactKeyV3(LocalJournalFactPhaseV3.ORIGINAL, target.recordingOperationId)) == null) {
             return unavailableRetailFact(context)
         }
-        readRetailFact(view, target.recordingOperationId, LocalJournalFactPhaseV3.ORIGINAL).also {
-            check(it.slot.stored.digest == slot.stored.digest && domain.classifyOriginal(requirement, it.fact.value.body()) == LocalPhysicalOriginalKind.UNKNOWN)
+        try {
+            readRetailFact(view, target.recordingOperationId, LocalJournalFactPhaseV3.ORIGINAL).also {
+                if (it.slot.stored.digest != slot.stored.digest ||
+                    domain.classifyOriginal(requirement, it.fact.value.body()) != LocalPhysicalOriginalKind.UNKNOWN
+                ) return unavailableRetailFact(context)
+            }
+        } catch (_: LocalSalesSourceUnavailable) {
+            return unavailableRetailFact(context)
+        } catch (_: NormalizedPaymentOriginCapacity) {
+            return unavailableRetailFact(context)
+        } catch (_: LocalStockHydrationCapacityUnavailable) {
+            return unavailableRetailFact(context)
+        } catch (rejected: LocalStockRejected) {
+            if (rejected.failure.isStorageCorruption()) throw rejected
+            return unavailableRetailFact(context)
         }
     } else null
-    if (parent == null) domain.classifyOriginal(requirement, normalized)
-    else {
-        requireRetailResolutionRecorder(context, target, parent, normalized)
-        domain.validateResolution(requirement, parent.fact.value.body(), context.originalActorId,
-            retailResolutionDescriptorV3(requirement, parent.fact.value.body(), context.originalActorId, normalized), normalized)
+    val validFact = if (parent == null) {
+        runCatching { domain.classifyOriginal(requirement, normalized) }.isSuccess
+    } else {
+        runCatching {
+            requireRetailResolutionRecorder(context, target, parent, normalized)
+            domain.validateResolution(requirement, parent.fact.value.body(), context.originalActorId,
+                retailResolutionDescriptorV3(requirement, parent.fact.value.body(), context.originalActorId, normalized), normalized)
+        }.isSuccess
     }
-    check(view.aggregate(retailJournalFactKeyV3(phase, context.operationId)) == null &&
-        view.aggregate(retailJournalApplicationKeyV3(context.operationId)) == null) { "sales.journal.partial_fact" }
+    if (!validFact || view.aggregate(retailJournalFactKeyV3(phase, context.operationId)) != null ||
+        view.aggregate(retailJournalApplicationKeyV3(context.operationId)) != null
+    ) {
+        return unavailableRetailFact(context)
+    }
     val admission = retailAdmission(requirement, if (phase == LocalJournalFactPhaseV3.ORIGINAL)
         PhysicalRecordingAction.RETAIN_ORIGINAL else PhysicalRecordingAction.RETAIN_RESOLUTION)
     return LocalJournalPrepared(context, retailFactAction(target.kind, phase), slot.value.id, Revision(0), slot.value.actorId,

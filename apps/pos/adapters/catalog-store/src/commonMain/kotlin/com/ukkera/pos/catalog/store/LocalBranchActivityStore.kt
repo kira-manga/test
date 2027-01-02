@@ -149,19 +149,32 @@ internal fun branchActivityAlreadyActivated(candidate: LocalBranchActivityRefere
         branchActivityEncode(LocalBranchActivityResultV1(LocalBranchActivityProfileV1.ALREADY_ACTIVATED, candidate, previous),
             LocalBranchActivityResultV1.serializer()))
 
-internal fun branchActivityChanges(scope: BranchScope, operation: OperationId, actor: DomainId,
+internal fun branchActivityCapacityRejected(): ProposedOutcome.Reject =
+    ProposedOutcome.Reject(
+        LocalBranchActivityProfileV1.CAPACITY_REQUIRED,
+        StoredBytes("""{"code":"${LocalBranchActivityProfileV1.CAPACITY_REQUIRED}"}""".encodeToByteArray()),
+    )
+
+internal fun boundedBranchActivityChanges(scope: BranchScope, operation: OperationId, actor: DomainId,
     digest: PayloadDigest, recordedAt: UtcInstant, policyRevision: Revision,
-    request: LocalActivateInitialBranchActivityV1, reference: LocalBranchActivityReferenceV1): List<AggregateChange> {
+    request: LocalActivateInitialBranchActivityV1, reference: LocalBranchActivityReferenceV1): List<AggregateChange>? {
     val producer = BranchActivityProducerV1(operation, actor, LocalBranchActivityProfileV1.ACTIVATE_INITIAL.name,
         LocalBranchActivityProfileV1.ACTIVATE_INITIAL.version, digest)
-    fun change(kind: String, id: DomainId, body: BranchActivityBodyV1): AggregateChange =
-        AggregateChange(branchActivityKey(kind, id), null, LocalBranchActivityProfileV1.schema(kind),
-            branchActivityEncode(BranchActivityRecordV1(scope, kind, id, Revision(1), producer, recordedAt,
-                policyRevision, body), BranchActivityRecordV1.serializer()))
-    return listOf(change(LocalBranchActivityProfileV1.ACTIVE, scope.branchId, BranchActivityBodyV1.Active(reference)),
-        change(LocalBranchActivityProfileV1.PUBLICATION, reference.publicationId, BranchActivityBodyV1.Publication(request)))
-        .sortedWith(compareBy<AggregateChange> { it.key.kind }.thenBy { it.key.id.value })
+    fun change(kind: String, id: DomainId, body: BranchActivityBodyV1): AggregateChange? {
+        val payload = boundedBranchActivityEncode(BranchActivityRecordV1(scope, kind, id, Revision(1), producer, recordedAt,
+            policyRevision, body), BranchActivityRecordV1.serializer()) ?: return null
+        return AggregateChange(branchActivityKey(kind, id), null, LocalBranchActivityProfileV1.schema(kind), payload)
+    }
+    val active = change(LocalBranchActivityProfileV1.ACTIVE, scope.branchId, BranchActivityBodyV1.Active(reference)) ?: return null
+    val pub = change(LocalBranchActivityProfileV1.PUBLICATION, reference.publicationId, BranchActivityBodyV1.Publication(request)) ?: return null
+    return listOf(active, pub).sortedWith(compareBy<AggregateChange> { it.key.kind }.thenBy { it.key.id.value })
 }
+
+internal fun branchActivityChanges(scope: BranchScope, operation: OperationId, actor: DomainId,
+    digest: PayloadDigest, recordedAt: UtcInstant, policyRevision: Revision,
+    request: LocalActivateInitialBranchActivityV1, reference: LocalBranchActivityReferenceV1): List<AggregateChange> =
+    boundedBranchActivityChanges(scope, operation, actor, digest, recordedAt, policyRevision, request, reference)
+        ?: throw IllegalArgumentException("Local branch activity capacity")
 
 /** Exact stored shape; partial, foreign or malformed rows are actual failures, not absence. */
 internal fun decodeBranchActivityRecord(scope: BranchScope, row: StoredAggregate): BranchActivityRecordV1 {
@@ -362,12 +375,23 @@ private class BranchActivityActivationHandler(private val signatures: CompanyPub
             override fun evaluate(authorization: AuthorizedAction, recordedAt: UtcInstant): ProposedOutcome {
                 check(authorization.principalKind == PrincipalKind.LOCAL_EMPLOYEE && authorization.approvalId == null &&
                     authorization.isBoundTo(required, context.originalActorId) && !sourceUnavailable)
-                selectedPrevious?.let { return branchActivityAlreadyActivated(reference, it.applied()) }
+                selectedPrevious?.let {
+                    val alreadyPayload = boundedBranchActivityEncode(
+                        LocalBranchActivityResultV1(LocalBranchActivityProfileV1.ALREADY_ACTIVATED, reference, it.applied()),
+                        LocalBranchActivityResultV1.serializer(),
+                    ) ?: return branchActivityCapacityRejected()
+                    return ProposedOutcome.Reject(LocalBranchActivityProfileV1.ALREADY_ACTIVATED, alreadyPayload)
+                }
                 val applied = branchActivityApplied(context.scope, reference, request, context.operationId,
                     context.originalActorId, authorization.policyRevision, recordedAt)
-                return ProposedOutcome.Apply(branchActivitySuccess(applied), branchActivityChanges(context.scope,
-                    context.operationId, context.originalActorId, context.semanticDigest, recordedAt,
-                    authorization.policyRevision, request, reference), branchActivityClaims(context.scope, reference))
+                val result = boundedBranchActivityEncode(
+                    LocalBranchActivityResultV1(LocalBranchActivityProfileV1.ACTIVATED, applied.reference, applied),
+                    LocalBranchActivityResultV1.serializer(),
+                ) ?: return branchActivityCapacityRejected()
+                val changes = boundedBranchActivityChanges(context.scope, context.operationId, context.originalActorId,
+                    context.semanticDigest, recordedAt, authorization.policyRevision, request, reference)
+                    ?: return branchActivityCapacityRejected()
+                return ProposedOutcome.Apply(result, changes, branchActivityClaims(context.scope, reference))
             }
         }
     }

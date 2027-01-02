@@ -218,7 +218,9 @@ public class IosEncryptedClientIntentJournal private constructor(
                     if (closed || storeClosed) return@withLock JournalRead.Unavailable
                     try {
                         namespace.assertContinuity()
-                    } catch (_: Throwable) {
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
                         clearCache()
                         return@withLock JournalRead.Unavailable
                     }
@@ -242,7 +244,9 @@ public class IosEncryptedClientIntentJournal private constructor(
                         cachedBatch = copyBatch(loaded)
                         hasCached = true
                         JournalRead.Value(loaded)
-                    } catch (_: Throwable) {
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
                         clearCache()
                         // Disposable read-view cache corruption: reset at most once while
                         // namespace continuity remains verified; durable intents are untouched.
@@ -258,7 +262,9 @@ public class IosEncryptedClientIntentJournal private constructor(
                             cachedBatch = null
                             hasCached = true
                             JournalRead.Value(null)
-                        } catch (_: Throwable) {
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
                             storeClosed = true
                             JournalRead.Unavailable
                         }
@@ -269,7 +275,9 @@ public class IosEncryptedClientIntentJournal private constructor(
         override suspend fun replace(batch: StoredClientReadViewBatchV1?): JournalWrite {
             val captured = try {
                 copyBatch(batch).also { it?.validate(owner) }
-            } catch (_: Throwable) {
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
                 return JournalWrite.UNAVAILABLE
             }
             return withContext(Dispatchers.IO) {
@@ -294,7 +302,9 @@ public class IosEncryptedClientIntentJournal private constructor(
                         cachedBatch = copyBatch(captured)
                         hasCached = true
                         JournalWrite.DURABLE
-                    } catch (_: Throwable) {
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
                         clearCache()
                         storeClosed = true
                         JournalWrite.UNAVAILABLE
@@ -649,7 +659,9 @@ public class IosEncryptedClientIntentJournal private constructor(
                     prunedOperationCount = prunedOpsCount,
                     reclaimedBytes = reclaimedBytes,
                 )
-            } catch (_: Throwable) {
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
                 verifiedCensus = null
                 com.ukkera.pos.app.gateway.setup.LocalClientArchivePruneOutcomeV1.Unavailable
             }
@@ -675,7 +687,9 @@ public class IosEncryptedClientIntentJournal private constructor(
         return try {
             namespace.assertContinuity()
             JournalRead.Value(block())
-        } catch (_: Throwable) {
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
             JournalRead.Unavailable
         }
     }
@@ -685,7 +699,9 @@ public class IosEncryptedClientIntentJournal private constructor(
         return try {
             namespace.assertContinuity()
             block()
-        } catch (_: Throwable) {
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
             JournalWrite.UNAVAILABLE
         }
     }
@@ -1648,7 +1664,7 @@ public class IosEncryptedClientCredentialJournal private constructor(
                         JournalRead.Value(readState().also { snapshot = it })
                     } catch (cancelled: CancellationException) {
                         throw cancelled
-                    } catch (failure: Throwable) {
+                    } catch (failure: Exception) {
                         com.ukkera.pos.diagnostics.PosDiag.warn(
                             component = "ios.client.credential_journal",
                             event = "read_failed",
@@ -1695,7 +1711,9 @@ public class IosEncryptedClientCredentialJournal private constructor(
                 } finally {
                     encoded.fill(0)
                 }
-            } catch (_: Throwable) {
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
                 JournalWrite.UNAVAILABLE
             }
         }

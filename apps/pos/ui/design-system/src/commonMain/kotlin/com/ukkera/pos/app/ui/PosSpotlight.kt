@@ -228,6 +228,13 @@ public class SpotlightAnchorRegistry {
 public val LocalSpotlightRegistry: ProvidableCompositionLocal<SpotlightAnchorRegistry> =
     staticCompositionLocalOf { SpotlightAnchorRegistry() }
 
+/**
+ * Optional callback provided by the app shell so interactive buttons tagged with a training
+ * spotlight anchor can notify the active guided tour and auto-advance sandbox steps.
+ */
+public val LocalOnTrainingAnchorInteracted: ProvidableCompositionLocal<((String) -> Unit)?> =
+    staticCompositionLocalOf { null }
+
 public fun Modifier.spotlightAnchor(
     id: String,
     cornerRadius: Dp = 12.dp,
@@ -797,6 +804,9 @@ private fun SpotlightScrimCanvas(
     val right by animateFloatAsState(targetValue = cutout.rect.right, animationSpec = animSpec, label = "spotlight-right")
     val bottom by animateFloatAsState(targetValue = cutout.rect.bottom, animationSpec = animSpec, label = "spotlight-bottom")
     val radius by animateFloatAsState(targetValue = cutout.cornerRadiusPx, animationSpec = animSpec, label = "spotlight-radius")
+    val outerPath = remember { Path() }
+    val holePath = remember { Path() }
+    val scrimPath = remember { Path() }
 
     Canvas(modifier = Modifier.fillMaxSize()) {
         val animatedRect = Rect(
@@ -810,35 +820,36 @@ private fun SpotlightScrimCanvas(
             return@Canvas
         }
 
-        val outerPath = Path().apply {
-            addRect(Rect(0f, 0f, size.width, size.height))
-        }
-        val holePath = Path().apply {
-            when (cutout.shape) {
-                SpotlightShape.ROUNDED_RECT -> {
-                    val clampedR = radius.coerceIn(0f, minOf(animatedRect.width, animatedRect.height) / 2f)
-                    addRoundRect(
-                        RoundRect(
-                            rect = animatedRect,
-                            cornerRadius = CornerRadius(clampedR, clampedR),
-                        ),
-                    )
-                }
-                SpotlightShape.CIRCLE -> {
-                    val circleR = maxOf(animatedRect.width, animatedRect.height) / 2f
-                    val center = animatedRect.center
-                    addOval(
-                        Rect(
-                            left = center.x - circleR,
-                            top = center.y - circleR,
-                            right = center.x + circleR,
-                            bottom = center.y + circleR,
-                        ),
-                    )
-                }
+        outerPath.reset()
+        outerPath.addRect(Rect(0f, 0f, size.width, size.height))
+
+        holePath.reset()
+        when (cutout.shape) {
+            SpotlightShape.ROUNDED_RECT -> {
+                val clampedR = radius.coerceIn(0f, minOf(animatedRect.width, animatedRect.height) / 2f)
+                holePath.addRoundRect(
+                    RoundRect(
+                        rect = animatedRect,
+                        cornerRadius = CornerRadius(clampedR, clampedR),
+                    ),
+                )
+            }
+            SpotlightShape.CIRCLE -> {
+                val circleR = maxOf(animatedRect.width, animatedRect.height) / 2f
+                val center = animatedRect.center
+                holePath.addOval(
+                    Rect(
+                        left = center.x - circleR,
+                        top = center.y - circleR,
+                        right = center.x + circleR,
+                        bottom = center.y + circleR,
+                    ),
+                )
             }
         }
-        val scrimPath = Path.combine(PathOperation.Difference, outerPath, holePath)
+
+        scrimPath.reset()
+        scrimPath.op(outerPath, holePath, PathOperation.Difference)
         drawPath(path = scrimPath, color = scrimColor)
 
         val glowStroke = Stroke(width = 6.dp.toPx())

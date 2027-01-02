@@ -20,6 +20,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import javax.crypto.Cipher
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.serialization.json.Json
@@ -251,7 +252,7 @@ internal suspend fun warmDesktopMasterRoomDaos() {
         // Warm StockRelationalDao + RetainedOriginalReader (withLiteralRevalidationBatch /
         // observeHistoricalPaymentProof) directly on this isolated :memory: DB to trigger C1/C2
         // JIT compilation of the exact read/revalidation hot path before the first fresh checkout.
-        runCatching {
+        try {
             val branchScope = BranchScope(
                 DomainId("019ad62c-d830-7000-8000-000000000901"),
                 DomainId("019ad62c-d830-7000-8000-000000000902"),
@@ -311,13 +312,21 @@ internal suspend fun warmDesktopMasterRoomDaos() {
                     }
                 }
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Throwable) {
         }
         // Warm pure in-memory JCE crypto (SHA-256, AES-256-GCM, ECDSA P-256), JSON codecs,
         // RuntimeHistoryCodecV2, and RuntimeStateTreeV1 + RoomRuntimeHistoryStateNodes on this
         // isolated :memory: DB so C1/C2 JIT compiles the Merkle/signing/codec hot paths before
         // the first fresh-process checkout executes.
         runCatching { warmDesktopCryptoAndCodecsInMemory(scope, aggId, blob, hashA, hashB) }
-        runCatching { warmDesktopStateTreeInMemory(db) }
+        try {
+            warmDesktopStateTreeInMemory(db)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Throwable) {
+        }
     } finally {
         db.close()
     }

@@ -1,6 +1,7 @@
 package com.ukkera.pos.sales.store
 
 import com.ukkera.pos.database.*
+import com.ukkera.pos.inventory.InventoryRejection
 import com.ukkera.pos.inventory.store.*
 import com.ukkera.pos.recovery.RecoveryResourceKey
 import com.ukkera.pos.recovery.RecoveryResourceKind
@@ -182,13 +183,42 @@ internal suspend fun prepareFoodRefundApplication(operationId: OperationId, phas
                     originalUnknownApplicationOperationId = if (phase == LocalFoodRefundFactPhase.RESOLUTION)
                         checkNotNull(fact.original.application.value.lastApplicationOperationId) else null)
             } catch (_: FoodCapacityExceeded) { foodRefundPending(slot.target, LocalFoodRefundPendingReason.STORAGE_CAPACITY_REQUIRED, phase) }
+              catch (_: LocalStockHydrationCapacityUnavailable) { foodRefundPending(slot.target, LocalFoodRefundPendingReason.STORAGE_CAPACITY_REQUIRED, phase) }
               catch (_: LocalSalesWireCapacityExceeded) { foodRefundPending(slot.target, LocalFoodRefundPendingReason.STORAGE_CAPACITY_REQUIRED, phase) }
               catch (_: LocalSalesCapacityExceeded) { foodRefundPending(slot.target, LocalFoodRefundPendingReason.STORAGE_CAPACITY_REQUIRED, phase) }
+              catch (_: LocalSalesSourceUnavailable) { foodRefundPending(slot.target, LocalFoodRefundPendingReason.SOURCE_UNAVAILABLE, phase) }
+              catch (_: SalesRuleViolation) { foodRefundPending(slot.target, LocalFoodRefundPendingReason.CURRENT_CUSTODY_REQUIRES_RECONCILIATION, phase) }
+              catch (_: InventoryRejection) { foodRefundPending(slot.target, LocalFoodRefundPendingReason.SOURCE_UNAVAILABLE, phase) }
+              catch (rejected: LocalStockRejected) {
+                  if (rejected.failure.isStorageCorruption()) throw rejected
+                  foodRefundPending(
+                      slot.target,
+                      if (rejected.failure == LocalStockFailure.BOUND_EXCEEDED) LocalFoodRefundPendingReason.STORAGE_CAPACITY_REQUIRED
+                      else LocalFoodRefundPendingReason.SOURCE_UNAVAILABLE,
+                      phase,
+                  )
+              }
+              catch (_: ArithmeticException) { foodRefundPending(slot.target, LocalFoodRefundPendingReason.STORAGE_CAPACITY_REQUIRED, phase) }
             // No stock-at-Apply revalidation, expiry renewal/reversal, release or physical action.
         }
     } catch (_: FoodCapacityExceeded) { return hold(LocalFoodRefundPendingReason.STORAGE_CAPACITY_REQUIRED) }
       catch (_: StockReadEvidenceCapacityExceeded) { return hold(LocalFoodRefundPendingReason.STORAGE_CAPACITY_REQUIRED) }
+      catch (_: LocalStockHydrationCapacityUnavailable) { return hold(LocalFoodRefundPendingReason.STORAGE_CAPACITY_REQUIRED) }
+      catch (_: LocalSalesWireCapacityExceeded) { return hold(LocalFoodRefundPendingReason.STORAGE_CAPACITY_REQUIRED) }
+      catch (_: LocalSalesCapacityExceeded) { return hold(LocalFoodRefundPendingReason.STORAGE_CAPACITY_REQUIRED) }
       catch (_: LocalSalesSourceUnavailable) { return hold(LocalFoodRefundPendingReason.SOURCE_UNAVAILABLE) }
+      catch (_: SalesRuleViolation) { return hold(LocalFoodRefundPendingReason.CURRENT_CUSTODY_REQUIRES_RECONCILIATION) }
+      catch (_: InventoryRejection) { return hold(LocalFoodRefundPendingReason.SOURCE_UNAVAILABLE) }
+      catch (rejected: LocalStockRejected) {
+          if (rejected.failure.isStorageCorruption()) throw rejected
+          return hold(
+              if (rejected.failure == LocalStockFailure.BOUND_EXCEEDED) LocalFoodRefundPendingReason.STORAGE_CAPACITY_REQUIRED
+              else LocalFoodRefundPendingReason.SOURCE_UNAVAILABLE,
+          )
+      }
+      finally {
+          if (!sealed) capture.discard()
+      }
 }
 
 internal val foodRefundApplicationBarriers: Set<RecoveryResourceKind> = setOf(RecoveryResourceKind.AUTHORIZATION,

@@ -60,12 +60,15 @@ private suspend fun preparePhysicalFactV2(payment: LocalCollectionRequestV2.Reco
     // Exact protected receipt reads are recording AUTHORITY dependencies, not
     // mutable financial sources. Missing/revoked custody cannot be ignored.
     requirePhysicalSourcesV2(view, value)
-    check(view.aggregate(LocalSalesStoreProfile.key(LocalSalesStoreProfile.PHYSICAL_FACT_KIND, id)) == null &&
-        view.aggregate(LocalSalesStoreProfile.key(LocalSalesStoreProfile.PHYSICAL_APPLICATION_KIND, id)) == null) {
-        "sales.physical.partial_fact"
+    if (view.aggregate(LocalSalesStoreProfile.key(LocalSalesStoreProfile.PHYSICAL_FACT_KIND, id)) != null ||
+        view.aggregate(LocalSalesStoreProfile.key(LocalSalesStoreProfile.PHYSICAL_APPLICATION_KIND, id)) != null
+    ) {
+        return unavailablePhysicalFactV2(context)
     }
     return LocalSalesPrepared(context, physicalFactActionV2(value), value.id, value.revision, value.actorId,
-        "financial.fact.retain", value.amount, value.authorityResources.toSet()) { _, now ->
+        "financial.fact.retain", value.amount, value.authorityResources.toSet(),
+        mapRule = { ProposedOutcome.Reject("sales.observation.unavailable", LocalObservationResultCodecV2.encode(LocalObservationResultV2.NotAvailable)) },
+        mapUnavailable = { ProposedOutcome.Reject("sales.observation.unavailable", LocalObservationResultCodecV2.encode(LocalObservationResultV2.NotAvailable)) }) { _, now ->
         val fact = LocalPhysicalFactV2(LocalSalesScope.from(context.scope), context.operationId, context.originalActorId,
             now, context.semanticDigest.value, slot.stored.digest.value, payment, refund)
         val pending = LocalPhysicalApplicationV2(fact.scope, fact.recordingOperationId, fact.actorId, Revision(0),
@@ -91,7 +94,9 @@ internal fun physicalFactActionV2(slot: LocalPhysicalRecordingSlotV2): SecurityA
 internal fun unavailablePhysicalFactV2(context: CommandContext): PreparedMutation =
     LocalSalesPrepared(context, SecurityAction.CASH_READ, DomainId(context.operationId.value), Revision(0), context.originalActorId,
         "financial.fact.unavailable", resources = setOf(recordingAuthority(context.originalActorId),
-            recordingAuthority(DomainId(context.operationId.value)))) { _, _ ->
+            recordingAuthority(DomainId(context.operationId.value))),
+        mapRule = { ProposedOutcome.Reject("sales.observation.unavailable", LocalObservationResultCodecV2.encode(LocalObservationResultV2.NotAvailable)) },
+        mapUnavailable = { ProposedOutcome.Reject("sales.observation.unavailable", LocalObservationResultCodecV2.encode(LocalObservationResultV2.NotAvailable)) }) { _, _ ->
         ProposedOutcome.Reject("sales.observation.unavailable", LocalObservationResultCodecV2.encode(LocalObservationResultV2.NotAvailable))
     }
 

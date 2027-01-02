@@ -290,8 +290,11 @@ internal fun renderUnpricedArrivalRecordedV2(entry: StoredClientIntentV1, reply:
         value.action != expected.action || value.arrivalId != expected.arrivalId || value.eventId != expected.eventId ||
         (value.failure == null) != reply.committed || value.financialStatus != LocalArrivalFinancialStatusV1.UNPRICED_UNRESOLVED ||
         reply.committed && (value.arrivalRevision != expected.before.next() || value.affectedCustodyUnitId != expected.affected)) unavailable()
-    value.failure?.let { return text("Recorded unpriced-arrival refusal: ${it.name}. No held-stock mutation or financial effect was applied; retained originals are not discarded.",
-        "رفض وصول غير مسعر مسجل: ${it.name}. لم يُطبق تغيير عهدة أو أثر مالي؛ لا تُحذف الأصول المحفوظة.") to null }
+    value.failure?.let {
+        val reasonText = localizedBackendCodeText(it.name)
+        return text("Recorded unpriced-arrival refusal: ${reasonText.english} No held-stock mutation or financial effect was applied; retained originals are not discarded.",
+            "رفض وصول غير مسعر مسجل: ${reasonText.arabic} لم يُطبق تغيير عهدة أو أثر مالي؛ لا تُحذف الأصول المحفوظة.") to null
+    }
     val message = if (value.action == LocalArrivalActionV1.DISPATCH) text(
         "Actual departure of rejected held stock recorded to the original supplier. Financial responsibility remains unresolved; no payment, credit or settlement was created.",
         "سُجلت المغادرة الفعلية للعهدة المرفوضة إلى المورد الأصلي. تبقى المسؤولية المالية غير محسومة؛ لم يُنشأ دفع أو إشعار دائن أو تسوية.") else text(
@@ -320,7 +323,7 @@ internal fun unpricedArrivalIntentSummaryV2(request: MutationRequest, originalSu
         addValue("Exact purchasing policy selection", "اختيار سياسة الشراء الدقيق",
             "Organization ${policy.scope.organizationId.value}; company ${policy.scope.companyId.value}; branch ${policy.scope.branchId.value}; policy ${policy.policyId.value}; " +
                 "publication ${policy.publicationId.value} / revision ${policy.publicationRevision.value}; " +
-                "valid ${policy.validFrom.canonicalString()} until ${policy.validUntil?.canonicalString() ?: "no supplied end"}\n" +
+                "valid ${formatInstantText(policy.validFrom).english} until ${policy.validUntil?.let { formatInstantText(it).english } ?: "no supplied end"}\n" +
                 "Active ${source(policy.activePointer)}\nPublication ${source(policy.publication)}")
         val catalog = value.catalog
         addValue("Exact complete catalog selection", "اختيار الكتالوج الكامل الدقيق",
@@ -353,7 +356,7 @@ internal fun unpricedArrivalIntentSummaryV2(request: MutationRequest, originalSu
                 "Line ${line.lineId.value}; source ${line.sourceId.value}; held-stock ${line.custodyUnitId.value}\n${item(selected)}\n" +
                     "Warehouse ${warehouse.warehouseId.value} / storage ${warehouse.storageRevision.value}; quantity ${quantityText(line.baseQuantity).english}\n" +
                     "Disposition ${line.disposition.name}; ownership ${line.ownership.name}; reference ${line.ownershipReference ?: "none"}\n" +
-                    "Lot ${line.lotId?.value ?: "unobserved"}; expiry ${line.expiresAt?.canonicalString() ?: "unobserved"}; " +
+                    "Lot ${line.lotId?.value ?: "unobserved"}; expiry ${line.expiresAt?.let { formatInstantText(it).english } ?: "unobserved"}; " +
                     "serial ${line.serialId?.value ?: "unresolved"}; exact code ${line.serialCode ?: "unobserved"}; registration ${line.serialRegistrationRevision?.value ?: "none"}")
         }
     } else {
@@ -379,7 +382,7 @@ internal fun unpricedArrivalIntentSummaryV2(request: MutationRequest, originalSu
                 evidence(it.evidence, it.expectedRequesterPolicyRevision)
                 physical(it.expectedSupplierRevision, it.item, it.warehouse, it.custodyUnitId, it.quantity, it.split, it.reasonCode)
                 addValue("Explicit new tracking / inspection observations", "ملاحظات التتبع والفحص الجديدة الصريحة",
-                    "Lot ${it.lotId?.value ?: "unobserved"}; expiry ${it.expiresAt?.canonicalString() ?: "unobserved"}; " +
+                    "Lot ${it.lotId?.value ?: "unobserved"}; expiry ${it.expiresAt?.let { exp -> formatInstantText(exp).english } ?: "unobserved"}; " +
                         "serial ${it.serialId?.value ?: "unresolved"}; exact code ${it.serialCode ?: "unobserved"}; " +
                         "registration ${it.serialRegistrationRevision?.value ?: "none"}; inspection passed ${it.inspectionPassed}")
             }

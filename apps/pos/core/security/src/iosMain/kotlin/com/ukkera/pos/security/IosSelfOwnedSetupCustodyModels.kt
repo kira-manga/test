@@ -134,6 +134,10 @@ internal data class IosProvisionerPersistedStateV1(
     val headCooldownMillis: Long = 0L,
     val headNextAllowedElapsedMillis: Long = 0L,
     val headThrottleBootUuid: String? = null,
+    val headAccountRevision: Long = 0L,
+    val headCredentialRevision: Long = 0L,
+    val headPolicyRevision: Long = 0L,
+    val headInstallationRevision: Long = 0L,
 )
 
 @Serializable

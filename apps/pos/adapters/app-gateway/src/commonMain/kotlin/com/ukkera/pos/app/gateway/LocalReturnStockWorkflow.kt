@@ -127,7 +127,7 @@ private fun returnStockAllocationRecord(row: LocalReturnStockAllocationViewV1): 
         recordValue(text("Originally issued quantity", "الكمية المصروفة أصلًا"), quantityText(row.originalQuantity)),
         recordValue(text("Already restored across original returns", "الكمية المعادة مسبقًا عبر المرتجعات الأصلية"), quantityText(row.restoredQuantity)),
         recordValue(text("Original allocation remaining ceiling", "حد الكمية المتبقية للتخصيص الأصلي"), quantityText(row.remainingQuantity)),
-        row.expiresAt?.let { recordValue(fieldLabel(LocalField.EXPIRY_AT), literal(it.canonicalString())) }), selectable = false)
+        row.expiresAt?.let { recordValue(fieldLabel(LocalField.EXPIRY_AT), formatInstantText(it)) }), selectable = false)
 
 private fun returnStockForm(access: GatewayAccess, value: LocalReturnStockReadResultV1.Original,
     after: DomainId?): LocalActionForm? {

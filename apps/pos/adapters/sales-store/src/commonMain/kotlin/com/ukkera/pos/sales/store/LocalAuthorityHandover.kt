@@ -342,17 +342,21 @@ internal fun proposeAuthorityHandover(
     currentRecord: LocalSalesRow<LocalBranchAuthorityViewV1>?,
     recordedAt: UtcInstant,
 ): ProposedOutcome {
-    fun applyView(expectedStorage: Revision?, view: LocalBranchAuthorityViewV1): ProposedOutcome.Apply {
+    fun applyView(expectedStorage: Revision?, view: LocalBranchAuthorityViewV1): ProposedOutcome = try {
         val bytes = localSalesEncode(
             AuthorityHandoverStoredRecordV1(LocalSalesScope.from(scope), view),
             AuthorityHandoverStoredRecordV1.serializer(),
             65_536,
         )
-        return ProposedOutcome.Apply(
+        ProposedOutcome.Apply(
             result = localSalesEncode(LocalAuthorityHandoverResultV1.Recorded(view), LocalAuthorityHandoverResultV1.serializer(), 65_536),
             changes = listOf(AggregateChange(AggregateKey(LocalAuthorityHandoverCodec.KIND, view.recordId), expectedStorage, LocalAuthorityHandoverCodec.SCHEMA, bytes)),
             claims = emptyList(),
         )
+    } catch (_: LocalSalesWireCapacityExceeded) {
+        authorityRefuse("capacity_required")
+    } catch (_: LocalSalesCapacityExceeded) {
+        authorityRefuse("capacity_required")
     }
 
     fun requireExisting(expectedRev: Revision): Pair<LocalSalesRow<LocalBranchAuthorityViewV1>, LocalBranchAuthorityViewV1>? {
@@ -628,9 +632,18 @@ public class LocalAuthorityHandoverHandler : MasterCommandHandler {
 
     override public suspend fun prepare(normalized: StoredBytes, view: CommandReadView, context: CommandContext): PreparedMutation {
         val request = LocalAuthorityHandoverCodec.decode(normalized)
-        val currentRecord = readAuthorityHandoverRecord(view, request.recordId)
         val req = authorityHandoverAuthorizationRequirement(context.scope, request, context.operationId, context.semanticDigest)
         val resources = authorityHandoverResources(request.recordId, context.originalActorId)
+        val currentRecord = try { readAuthorityHandoverRecord(view, request.recordId) }
+            catch (_: LocalSalesSourceUnavailable) {
+                return object : PreparedMutation() {
+                    override val requirement: AuthorizationRequirement = req
+                    override val affectedResources: Set<RecoveryResourceKey> = resources
+                    override val allowsActionApproval: Boolean = false
+                    override fun evaluate(authorization: AuthorizedAction, recordedAt: UtcInstant): ProposedOutcome =
+                        authorityRefuse("source_unavailable")
+                }
+            }
         return object : PreparedMutation() {
             override val requirement: AuthorizationRequirement = req
             override val affectedResources: Set<RecoveryResourceKey> = resources
@@ -638,7 +651,13 @@ public class LocalAuthorityHandoverHandler : MasterCommandHandler {
             override fun evaluate(authorization: AuthorizedAction, recordedAt: UtcInstant): ProposedOutcome {
                 check(authorization.principalKind == PrincipalKind.LOCAL_EMPLOYEE && authorization.approvalId == null &&
                     authorization.isBoundTo(req, context.originalActorId))
-                return proposeAuthorityHandover(context.scope, context.originalActorId, request, currentRecord, recordedAt)
+                return try {
+                    proposeAuthorityHandover(context.scope, context.originalActorId, request, currentRecord, recordedAt)
+                } catch (_: LocalSalesWireCapacityExceeded) {
+                    authorityRefuse("capacity_required")
+                } catch (_: LocalSalesCapacityExceeded) {
+                    authorityRefuse("capacity_required")
+                }
             }
         }
     }

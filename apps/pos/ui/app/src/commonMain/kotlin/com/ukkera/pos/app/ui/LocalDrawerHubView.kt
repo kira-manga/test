@@ -83,10 +83,12 @@ import com.ukkera.pos.app.LocalWorkspaceState
 import com.ukkera.pos.app.RuntimePresentation
 import com.ukkera.pos.app.UkkeraRuntime
 import com.ukkera.pos.app.classifyCashShiftReadiness
+import com.ukkera.pos.app.localizeDrawerName
 import com.ukkera.pos.app.navigation.NavigationToken
 import com.ukkera.pos.app.peripherals.LocalPeripheralHardwareGateway
 import com.ukkera.pos.app.peripherals.LocalReceiptDispatchStatus
 import com.ukkera.pos.app.peripherals.LocalSaleReceiptPrinter
+import com.ukkera.pos.app.resolveLocalBranchUtcOffsetMinutes
 import com.ukkera.pos.app.resources.*
 import com.ukkera.pos.app.sanitizeOpeningFloatInput
 import com.ukkera.pos.app.training.TrainingAnchorIds
@@ -102,6 +104,9 @@ import kotlin.math.abs
 import kotlin.time.Clock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -115,6 +120,51 @@ internal fun looksLikeRawUuid(raw: String?): Boolean {
 
 internal fun sanitizeDrawerDisplayLabel(raw: String?, fallback: String): String =
     sanitizeDisplayTitle(raw.orEmpty(), fallback)
+
+internal enum class CloseShiftSubmitRoute {
+    DELIVER_TO_SAFE,
+    SUBMIT_COUNTED,
+    ABORT_CLOSE_TO_SAFE_UNAVAILABLE,
+    ABORT_NO_SUBMIT_FORM,
+}
+
+/**
+ * Pure routing rule for closing a counted shift.
+ * When [dropToSafe] is requested (and transfer is not already received), NEVER silently fall
+ * through into plain [LocalAction.CASH_SUBMIT_COUNTED] if the delivery form or target safe is
+ * unavailable — abort with a clear error instead.
+ */
+internal fun resolveCloseShiftSubmitRoute(
+    dropToSafe: Boolean,
+    transferReceived: Boolean,
+    deliverForm: LocalActionForm?,
+    chosenSafe: LocalReferenceChoice?,
+    hasValidDeliverInputs: Boolean,
+    submitForm: LocalActionForm?,
+): CloseShiftSubmitRoute = when {
+    dropToSafe && !transferReceived -> {
+        if (deliverForm != null && chosenSafe != null && hasValidDeliverInputs) {
+            CloseShiftSubmitRoute.DELIVER_TO_SAFE
+        } else {
+            CloseShiftSubmitRoute.ABORT_CLOSE_TO_SAFE_UNAVAILABLE
+        }
+    }
+    submitForm != null -> CloseShiftSubmitRoute.SUBMIT_COUNTED
+    else -> CloseShiftSubmitRoute.ABORT_NO_SUBMIT_FORM
+}
+
+internal fun formatDrawerDateOrTimestamp(
+    raw: String,
+    language: AppLanguage,
+    utcOffsetMinutes: Int,
+): String {
+    val trimmed = raw.trim()
+    return if (trimmed.contains('T') || trimmed.contains('t') || trimmed.contains(':')) {
+        formatStoreDateTime(trimmed, language, utcOffsetMinutes)
+    } else {
+        formatStoreDate(trimmed, language, utcOffsetMinutes)
+    }
+}
 
 private enum class DrawerHubTab { MY_SHIFT, SHIFT_HISTORY, SAFES_SETUP }
 private enum class DrawerCashMoveMode { CASH_IN, CASH_OUT }
@@ -340,6 +390,7 @@ internal fun LocalDrawerHubView(
     val language = LocalAppLanguage.current
     val tokens = LocalUkkeraTokens.current
     val scope = rememberCoroutineScope()
+    val localOffsetMinutes = remember { resolveLocalBranchUtcOffsetMinutes() }
     val uiHints = runtimePresentation.display?.uiHints ?: com.ukkera.pos.app.LocalSessionUiHints.ALL
     val peripherals = runtime.dependencies.peripherals
 
@@ -385,34 +436,82 @@ internal fun LocalDrawerHubView(
     // Safes & Setup directory state loaded directly without disturbing My Shift
     var safesSnapshot by remember(controller) { mutableStateOf(SafesDirectorySnapshot()) }
     var safesRefreshNonce by remember(controller) { mutableIntStateOf(0) }
+    // Preserve discovered closed shifts so selecting one from the picker never empties the picker list.
+    var knownClosedShifts by remember(controller) { mutableStateOf<List<LocalRecord>>(emptyList()) }
 
     val page = state.page
     val forms = page?.forms.orEmpty()
     val allAvailableForms = remember(forms, safesSnapshot.extraForms) {
         (forms + safesSnapshot.extraForms).distinctBy { it.action }
     }
-    val nonSaleForm = forms.firstOrNull { it.action == LocalAction.CASH_NON_SALE }
-    val beginCloseForm = forms.firstOrNull { it.action == LocalAction.CASH_BEGIN_CLOSE }
-    val cancelCloseForm = forms.firstOrNull { it.action == LocalAction.CASH_CANCEL_CLOSE }
-    val recordCountForm = forms.firstOrNull { it.action == LocalAction.CASH_RECORD_COUNT }
-    val submitCountedForm = forms.firstOrNull { it.action == LocalAction.CASH_SUBMIT_COUNTED }
-    val deliverCountedForm = forms.firstOrNull { it.action == LocalAction.CASH_DELIVER_COUNTED }
-    val dropToSafeForm = allAvailableForms.firstOrNull { it.action == LocalAction.CASH_DROP_TO_SAFE }
-    val drawerConfigureForm = allAvailableForms.firstOrNull { it.action == LocalAction.DRAWER_CONFIGURE }
-    val safeConfigureForm = allAvailableForms.firstOrNull { it.action == LocalAction.SAFE_CONFIGURE }
-    val custodianConfigureForm = allAvailableForms.firstOrNull { it.action == LocalAction.CUSTODIAN_CONFIGURE }
-    val reviewCloseForm = forms.firstOrNull { it.action == LocalAction.CASH_REVIEW_CLOSE }
-    val addCloseNoteForm = forms.firstOrNull { it.action == LocalAction.CASH_ADD_CLOSE_NOTE }
+    val nonSaleForm = remember(forms) { forms.firstOrNull { it.action == LocalAction.CASH_NON_SALE } }
+    val beginCloseForm = remember(forms) { forms.firstOrNull { it.action == LocalAction.CASH_BEGIN_CLOSE } }
+    val cancelCloseForm = remember(forms) { forms.firstOrNull { it.action == LocalAction.CASH_CANCEL_CLOSE } }
+    val recordCountForm = remember(forms) { forms.firstOrNull { it.action == LocalAction.CASH_RECORD_COUNT } }
+    val submitCountedForm = remember(forms) { forms.firstOrNull { it.action == LocalAction.CASH_SUBMIT_COUNTED } }
+    val deliverCountedForm = remember(forms) { forms.firstOrNull { it.action == LocalAction.CASH_DELIVER_COUNTED } }
+    val dropToSafeForm = remember(allAvailableForms) { allAvailableForms.firstOrNull { it.action == LocalAction.CASH_DROP_TO_SAFE } }
+    val drawerConfigureForm = remember(allAvailableForms) { allAvailableForms.firstOrNull { it.action == LocalAction.DRAWER_CONFIGURE } }
+    val safeConfigureForm = remember(allAvailableForms) { allAvailableForms.firstOrNull { it.action == LocalAction.SAFE_CONFIGURE } }
+    val custodianConfigureForm = remember(allAvailableForms) { allAvailableForms.firstOrNull { it.action == LocalAction.CUSTODIAN_CONFIGURE } }
+    val reviewCloseForm = remember(forms) { forms.firstOrNull { it.action == LocalAction.CASH_REVIEW_CLOSE } }
+    val addCloseNoteForm = remember(forms) { forms.firstOrNull { it.action == LocalAction.CASH_ADD_CLOSE_NOTE } }
     val receiveFloatForms = remember(forms) { forms.filter { it.action == LocalAction.CASH_RECEIVE_SAFE_FLOAT } }
-    val depositCollectForm = forms.firstOrNull { it.action == LocalAction.DEPOSIT_COLLECT }
-    val depositReturnForm = forms.firstOrNull { it.action == LocalAction.DEPOSIT_RETURN }
+    val depositCollectForm = remember(forms) { forms.firstOrNull { it.action == LocalAction.DEPOSIT_COLLECT } }
+    val depositReturnForm = remember(forms) { forms.firstOrNull { it.action == LocalAction.DEPOSIT_RETURN } }
 
-    val activeSessionRecord = page?.records?.firstOrNull {
-        it.reference.kind == LocalRecordKind.CASH_SESSION &&
-            it.status?.english?.trim()?.uppercase() in setOf("OPEN", "CLOSING")
+    val activeSessionRecord = remember(page) {
+        page?.records?.firstOrNull {
+            it.reference.kind == LocalRecordKind.CASH_SESSION &&
+                it.status?.english?.trim()?.uppercase() in setOf("OPEN", "CLOSING")
+        }
+    }
+    val closedShifts = remember(page) {
+        page?.records.orEmpty().filter { rec ->
+            rec.reference.kind == LocalRecordKind.CASH_SESSION &&
+                rec.status?.english?.trim()?.uppercase() in setOf("SUBMITTED_CLOSED", "REVIEWED")
+        }
+    }
+    val countRecords = remember(page) {
+        page?.records.orEmpty().filter { rec -> rec.reference.kind == LocalRecordKind.CASH_COUNT }
+    }
+    val floatRecords = remember(page) {
+        page?.records.orEmpty().filter { it.reference.kind == LocalRecordKind.SAFE_FLOAT }
+    }
+    val pendingTransferRecords = remember(page) {
+        page?.records.orEmpty().filter { it.reference.kind == LocalRecordKind.TRANSFER }
+    }
+    val knownCashSessions = remember(page) {
+        page?.records.orEmpty().filter { it.reference.kind == LocalRecordKind.CASH_SESSION }
+    }
+    val allRecallForms = remember(safesSnapshot.safeDetails) {
+        safesSnapshot.safeDetails.values.flatMap { it.recallFloatForms }
+    }
+    val anyIssueFloatForm = remember(safesSnapshot.safeDetails) {
+        safesSnapshot.safeDetails.values.firstNotNullOfOrNull { it.issueFloatForm }
+    }
+    val awaitingFloatsAcrossSafes = remember(safesSnapshot.safeDetails) {
+        safesSnapshot.safeDetails.values.flatMap { detail ->
+            detail.awaitingFloats.map { rec -> rec to detail.recallFloatForms }
+        }
+    }
+
+    LaunchedEffect(closedShifts, state.reference, uiHints.canViewCashClosedReview) {
+        if (!uiHints.canViewCashClosedReview) {
+            knownClosedShifts = emptyList()
+        } else if (closedShifts.isNotEmpty()) {
+            val merged = LinkedHashMap<DomainId, LocalRecord>()
+            if (state.reference == null) {
+                closedShifts.forEach { merged[it.reference.id] = it }
+            } else {
+                knownClosedShifts.forEach { merged[it.reference.id] = it }
+                closedShifts.forEach { merged[it.reference.id] = it }
+            }
+            knownClosedShifts = merged.values.take(200)
+        }
     }
     val activeShift = remember(activeSessionRecord, page, branchCurrency, rememberedDrawerLabel, defaultDrawerLabel, language) {
-        if (activeSessionRecord != null) {
+        if (activeSessionRecord != null && page != null) {
             extractShiftSummary(
                 record = activeSessionRecord,
                 page = page,
@@ -448,8 +547,25 @@ internal fun LocalDrawerHubView(
         selectedTab
     }
 
-    // Load Drawers & Safes overview cleanly whenever Safes & Setup tab is opened or refreshed
-    LaunchedEffect(effectiveTab, safesRefreshNonce, page) {
+    // Ensure MY_SHIFT fetches closeToSafe safe choices whenever a shift is closing and safes are accessible.
+    LaunchedEffect(effectiveTab, activeShift?.statusCode, uiHints.canViewCashSafeAndTransfers, state.cashQuery.closeToSafe, state.working) {
+        if (effectiveTab == DrawerHubTab.MY_SHIFT &&
+            activeShift?.statusCode == "CLOSING" &&
+            uiHints.canViewCashSafeAndTransfers &&
+            !state.cashQuery.closeToSafe &&
+            !state.working
+        ) {
+            controller.selectCash(
+                LocalCashUiQuery(section = LocalCashSection.MY_CASH, closeToSafe = true, showCounts = false),
+                token,
+            )
+        }
+    }
+
+    // Load Drawers & Safes overview cleanly whenever Safes & Setup tab is opened or refreshed.
+    // Keyed strictly on tab + explicit refresh nonce (not every `page` update) and fetches safe
+    // balances concurrently to eliminate the sequential N+1 RPC waterfall.
+    LaunchedEffect(effectiveTab, safesRefreshNonce) {
         if (effectiveTab != DrawerHubTab.SAFES_SETUP) return@LaunchedEffect
         val session = runtime.localSessionFor(token) ?: return@LaunchedEffect
         safesSnapshot = safesSnapshot.copy(loading = true)
@@ -472,36 +588,45 @@ internal fun LocalDrawerHubView(
 
             val mergedForms = safesPage?.forms.orEmpty()
             val existingDetails = safesSnapshot.safeDetails.toMutableMap()
-            // Probe safe balance/float details for up to 4 safes automatically (non-owned safes safely return empty)
-            discoveredSafes.take(4).forEach { safeRec ->
-                val detailRead = runCatching {
-                    session.workflows.read(
-                        LocalWorkflowQuery(
-                            workflow = LocalWorkflow.CASH,
-                            reference = safeRec.reference,
-                            cash = LocalCashUiQuery(section = LocalCashSection.SAFE_BALANCE, showCounts = false),
-                        ),
-                    )
-                }.getOrNull()
-                val detailPage = (detailRead as? LocalReadResult.Available)?.page ?: return@forEach
-                val safeDetailRec = detailPage.records.firstOrNull { it.reference.kind == LocalRecordKind.SAFE }
-                    ?: return@forEach
-                val availableRaw = detailPage.records
-                    .filter { it.reference.kind == LocalRecordKind.SAFE }
-                    .firstNotNullOfOrNull { it.valueByEnglishLabel("Available in safe")?.english?.trim() }
-                val receivedRaw = detailPage.records
-                    .filter { it.reference.kind == LocalRecordKind.SAFE }
-                    .firstNotNullOfOrNull { it.valueByEnglishLabel("Recorded received")?.english?.trim() }
-                val awaiting = detailPage.records.filter { it.reference.kind == LocalRecordKind.SAFE_FLOAT }
-                existingDetails[safeRec.reference.id] = LoadedSafeDetail(
-                    safeRecord = safeDetailRec,
-                    availableRaw = availableRaw,
-                    receivedRaw = receivedRaw,
-                    awaitingFloats = awaiting,
-                    issueFloatForm = detailPage.forms.firstOrNull { it.action == LocalAction.CASH_ISSUE_SAFE_FLOAT },
-                    recallFloatForms = detailPage.forms.filter { it.action == LocalAction.CASH_RECALL_SAFE_FLOAT },
-                )
+            // Probe safe balance/float details concurrently for up to 4 safes without swallowing cancellation.
+            val fetchedDetails = coroutineScope {
+                discoveredSafes.take(4).map { safeRec ->
+                    async {
+                        val detailRead = try {
+                            session.workflows.read(
+                                LocalWorkflowQuery(
+                                    workflow = LocalWorkflow.CASH,
+                                    reference = safeRec.reference,
+                                    cash = LocalCashUiQuery(section = LocalCashSection.SAFE_BALANCE, showCounts = false),
+                                ),
+                            )
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Throwable) {
+                            null
+                        }
+                        val detailPage = (detailRead as? LocalReadResult.Available)?.page ?: return@async null
+                        val safeDetailRec = detailPage.records.firstOrNull { it.reference.kind == LocalRecordKind.SAFE }
+                            ?: return@async null
+                        val availableRaw = detailPage.records
+                            .filter { it.reference.kind == LocalRecordKind.SAFE }
+                            .firstNotNullOfOrNull { it.valueByEnglishLabel("Available in safe")?.english?.trim() }
+                        val receivedRaw = detailPage.records
+                            .filter { it.reference.kind == LocalRecordKind.SAFE }
+                            .firstNotNullOfOrNull { it.valueByEnglishLabel("Recorded received")?.english?.trim() }
+                        val awaiting = detailPage.records.filter { it.reference.kind == LocalRecordKind.SAFE_FLOAT }
+                        safeRec.reference.id to LoadedSafeDetail(
+                            safeRecord = safeDetailRec,
+                            availableRaw = availableRaw,
+                            receivedRaw = receivedRaw,
+                            awaitingFloats = awaiting,
+                            issueFloatForm = detailPage.forms.firstOrNull { it.action == LocalAction.CASH_ISSUE_SAFE_FLOAT },
+                            recallFloatForms = detailPage.forms.filter { it.action == LocalAction.CASH_RECALL_SAFE_FLOAT },
+                        )
+                    }
+                }.awaitAll().filterNotNull()
             }
+            fetchedDetails.forEach { (id, detail) -> existingDetails[id] = detail }
             safesSnapshot = SafesDirectorySnapshot(
                 loading = false,
                 drawers = discoveredDrawers,
@@ -563,6 +688,7 @@ internal fun LocalDrawerHubView(
     }
 
     fun openClosedShiftAction(record: LocalRecord, kind: ClosedShiftModalKind) {
+        if (actionBusy) return
         val targetAction = if (kind == ClosedShiftModalKind.APPROVE) {
             LocalAction.CASH_REVIEW_CLOSE
         } else {
@@ -608,6 +734,7 @@ internal fun LocalDrawerHubView(
     }
 
     fun inspectSafeByRef(safeRef: LocalRecordReference) {
+        if (actionBusy) return
         val session = runtime.localSessionFor(token) ?: return
         actionBusy = true
         inlineError = null
@@ -715,15 +842,21 @@ internal fun LocalDrawerHubView(
                                 inlineError = null
                                 when (next) {
                                     DrawerHubTab.MY_SHIFT -> {
+                                        val wantCloseToSafe = uiHints.canViewCashSafeAndTransfers
                                         if (state.cashQuery.section != LocalCashSection.MY_CASH ||
                                             state.cashQuery.showCounts ||
+                                            state.cashQuery.closeToSafe != wantCloseToSafe ||
                                             state.reference != null ||
                                             state.search.isNotEmpty()
                                         ) {
                                             if (state.search.isNotEmpty()) controller.changeSearch("", token)
                                             if (state.reference != null) controller.selectRecord(null, token)
                                             controller.selectCash(
-                                                LocalCashUiQuery(section = LocalCashSection.MY_CASH, showCounts = false),
+                                                LocalCashUiQuery(
+                                                    section = LocalCashSection.MY_CASH,
+                                                    closeToSafe = wantCloseToSafe,
+                                                    showCounts = false,
+                                                ),
                                                 token,
                                             )
                                         }
@@ -869,8 +1002,17 @@ internal fun LocalDrawerHubView(
                         if (activeShift == null) {
                             // State A: No open shift
                             item(key = "drawer-hub-state-a-open-shift") {
-                                val readiness = page?.let { classifyCashShiftReadiness(it, branchCurrency) }
-                                    ?: CashShiftReadiness.Unavailable
+                                val actorId = runtimePresentation.display?.actorId
+                                val readiness = remember(page, branchCurrency, actorId, language) {
+                                    page?.let {
+                                        classifyCashShiftReadiness(
+                                            page = it,
+                                            fallbackCurrency = branchCurrency,
+                                            actorId = actorId,
+                                            language = language,
+                                        )
+                                    } ?: CashShiftReadiness.Unavailable
+                                }
                                 Box(Modifier.fillMaxWidth().spotlightAnchor(TrainingAnchorIds.DRAWER_OPEN_SHIFT)) {
                                     LocalCashQuickOpenShiftCard(
                                         runtime = runtime,
@@ -881,6 +1023,7 @@ internal fun LocalDrawerHubView(
                                         onCompleted = { summary -> onRefreshAfterMutation(summary) },
                                         onPendingRecovery = { onMutationRecovery(null) },
                                         onDrawerLabelOpened = { label -> rememberedDrawerLabel = label },
+                                        onRefresh = { controller.refresh(token) },
                                     )
                                 }
                             }
@@ -897,7 +1040,7 @@ internal fun LocalDrawerHubView(
                                 item(key = "drawer-hub-pending-floats") {
                                     PendingFloatsToAcceptCard(
                                         receiveFloatForms = receiveFloatForms,
-                                        floatRecords = page?.records?.filter { it.reference.kind == LocalRecordKind.SAFE_FLOAT }.orEmpty(),
+                                        floatRecords = floatRecords,
                                         language = language,
                                         enabled = controlsEnabled,
                                         onAccept = { form -> receiveFloatModalForm = form },
@@ -915,6 +1058,7 @@ internal fun LocalDrawerHubView(
                                     onCashIn = { cashMoveMode = DrawerCashMoveMode.CASH_IN },
                                     onCashOut = { cashMoveMode = DrawerCashMoveMode.CASH_OUT },
                                     onCloseShift = {
+                                        if (actionBusy) return@OpenShiftActionGrid
                                         val form = beginCloseForm ?: return@OpenShiftActionGrid
                                         val session = runtime.localSessionFor(token) ?: return@OpenShiftActionGrid
                                         val sessionId = form.initialScalar(LocalField.SESSION_ID) ?: return@OpenShiftActionGrid
@@ -989,14 +1133,6 @@ internal fun LocalDrawerHubView(
                     }
 
                     DrawerHubTab.SHIFT_HISTORY -> {
-                        val closedShifts = page?.records.orEmpty().filter { rec ->
-                            rec.reference.kind == LocalRecordKind.CASH_SESSION &&
-                                rec.status?.english?.trim()?.uppercase() in setOf("SUBMITTED_CLOSED", "REVIEWED")
-                        }
-                        val countRecords = page?.records.orEmpty().filter { rec ->
-                            rec.reference.kind == LocalRecordKind.CASH_COUNT
-                        }
-
                         item(key = "drawer-history-header-bar") {
                             Box(Modifier.fillMaxWidth().spotlightAnchor(TrainingAnchorIds.DRAWER_HISTORY_REVIEWS)) {
                                 FlowRow(
@@ -1146,15 +1282,25 @@ internal fun LocalDrawerHubView(
                         // Human-friendly closed-shift picker + subtle trailing support lookup modal (zero inline raw ID fields)
                         if (uiHints.canViewCashClosedReview) {
                             item(key = "drawer-history-lookup") {
-                                val closedShiftOptions = remember(closedShifts, defaultDrawerLabel, language) {
-                                    closedShifts.map { rec ->
-                                        val drawerName = sanitizeDrawerDisplayLabel(language.text(rec.title), defaultDrawerLabel)
+                                val pickerSourceShifts = remember(knownClosedShifts, closedShifts) {
+                                    if (knownClosedShifts.isEmpty()) {
+                                        closedShifts
+                                    } else {
+                                        val merged = LinkedHashMap<DomainId, LocalRecord>()
+                                        knownClosedShifts.forEach { merged[it.reference.id] = it }
+                                        closedShifts.forEach { merged[it.reference.id] = it }
+                                        merged.values.toList()
+                                    }
+                                }
+                                val closedShiftOptions = remember(pickerSourceShifts, defaultDrawerLabel, language, localOffsetMinutes) {
+                                    pickerSourceShifts.map { rec ->
+                                        val drawerName = sanitizeDrawerDisplayLabel(localizeDrawerName(language.text(rec.title), language), defaultDrawerLabel)
                                         val dateStr = rec.valueByEnglishLabel("Branch business date", "Business date", "Date")?.english
-                                            ?.trim()?.take(10)?.takeUnless(::looksLikeRawUuid)
+                                            ?.trim()?.takeUnless { it.isEmpty() || looksLikeRawUuid(it) }
                                         val countedStr = rec.valueByEnglishLabel("Counted cash")?.english?.trim()
                                             ?.let { formatLocalizedMoneyText(it, language) }
                                         val subtitleParts = listOfNotNull(
-                                            dateStr?.let { language.digits(it) },
+                                            dateStr?.let { formatDrawerDateOrTimestamp(it, language, localOffsetMinutes) },
                                             countedStr,
                                         )
                                         val rawStatus = rec.status?.english?.trim()?.uppercase().orEmpty()
@@ -1257,9 +1403,6 @@ internal fun LocalDrawerHubView(
                     }
 
                     DrawerHubTab.SAFES_SETUP -> {
-                        val allRecallForms = safesSnapshot.safeDetails.values.flatMap { it.recallFloatForms }
-                        val anyIssueFloatForm = safesSnapshot.safeDetails.values.firstNotNullOfOrNull { it.issueFloatForm }
-
                         item(key = "drawer-safes-header") {
                             Box(Modifier.fillMaxWidth().spotlightAnchor(TrainingAnchorIds.DRAWER_SAFES_TAB)) {
                                 FlowRow(
@@ -1353,9 +1496,6 @@ internal fun LocalDrawerHubView(
                         }
 
                         // Unaccepted floats waiting on owned safes (1-tap Recall)
-                        val awaitingFloatsAcrossSafes = safesSnapshot.safeDetails.values.flatMap { detail ->
-                            detail.awaitingFloats.map { rec -> rec to detail.recallFloatForms }
-                        }
                         if (awaitingFloatsAcrossSafes.isNotEmpty()) {
                             item(key = "drawer-safes-unaccepted-floats") {
                                 PosCard(padding = PaddingValues(16.dp)) {
@@ -1385,8 +1525,8 @@ internal fun LocalDrawerHubView(
                                                 )
                                                 StatusPill(
                                                     text = posText(
-                                                        Res.string.pos_w17_drawer_status_needs_review_en,
-                                                        Res.string.pos_w17_drawer_status_needs_review_ar,
+                                                        Res.string.pos_w19_drawer_status_awaiting_receipt_en,
+                                                        Res.string.pos_w19_drawer_status_awaiting_receipt_ar,
                                                     ),
                                                     caution = true,
                                                 )
@@ -1690,7 +1830,6 @@ internal fun LocalDrawerHubView(
 
     // 1-screen modal: Receive Safe Transfer (CASH_RECEIVE_SAFE)
     if (receiveSafeModalOpen) {
-        val pendingTransferRecords = page?.records?.filter { it.reference.kind == LocalRecordKind.TRANSFER }.orEmpty()
         DrawerReceiveSafeTransferModal(
             runtime = runtime,
             token = token,
@@ -1715,7 +1854,6 @@ internal fun LocalDrawerHubView(
 
     // 1-screen modal: Issue Float from Safe (CASH_ISSUE_SAFE_FLOAT)
     if (issueFloatModalOpen) {
-        val knownCashSessions = page?.records?.filter { it.reference.kind == LocalRecordKind.CASH_SESSION }.orEmpty()
         DrawerIssueSafeFloatModal(
             runtime = runtime,
             token = token,
@@ -1962,6 +2100,7 @@ private fun OpenShiftHeroCard(
 ) {
     val tokens = LocalUkkeraTokens.current
     val language = LocalAppLanguage.current
+    val localOffsetMinutes = remember { resolveLocalBranchUtcOffsetMinutes() }
     PosCard(
         padding = PaddingValues(if (compact) 18.dp else 22.dp),
         modifier = modifier.testTag("drawer-open-shift-hero"),
@@ -1989,7 +2128,7 @@ private fun OpenShiftHeroCard(
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        text = shift.drawerLabel,
+                        text = localizeDrawerName(shift.drawerLabel, language),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         color = tokens.text.primary,
@@ -1998,7 +2137,7 @@ private fun OpenShiftHeroCard(
                     )
                     shift.businessDate?.let { date ->
                         Text(
-                            text = "\u2066${language.digits(date)}\u2069",
+                            text = formatDrawerDateOrTimestamp(date, language, localOffsetMinutes),
                             style = MaterialTheme.typography.bodySmall,
                             color = tokens.text.secondary,
                         )
@@ -2109,7 +2248,7 @@ private fun OpenShiftHeroCard(
                         posText(
                             Res.string.pos_w16_drawer_metric_date_en,
                             Res.string.pos_w16_drawer_metric_date_ar,
-                        ) to "\u2066${language.digits(it)}\u2069",
+                        ) to formatDrawerDateOrTimestamp(it, language, localOffsetMinutes),
                     )
                 }
             }
@@ -2836,7 +2975,8 @@ private fun ClosingShiftGuidedCard(
             ?.let { formatMoneyCanonical(it, currency) }
             ?: ""
     }
-    var countedInput by remember(shift.record.reference.revision) { mutableStateOf(initialCounted) }
+    // Key on shift ID (not revision) so background revision refreshes never wipe mid-typing input.
+    var countedInput by remember(shift.record.reference.id) { mutableStateOf(initialCounted) }
     var varianceNote by remember(shift.record.reference.id) { mutableStateOf("") }
     var dropToSafe by remember(shift.record.reference.id) { mutableStateOf(false) }
     var retainedInput by remember(shift.record.reference.id) { mutableStateOf(formatMoneyCanonical(0L, currency)) }
@@ -3118,6 +3258,7 @@ private fun ClosingShiftGuidedCard(
                 enabled = enabled && !busy && (recordCountForm != null || submitCountedForm != null),
                 modifier = Modifier.testTag("drawer-closing-confirm-cta"),
                 onClick = {
+                    if (busy) return@PosPrimaryButton
                     val session = runtime.localSessionFor(token) ?: return@PosPrimaryButton
                     val countedMinor = if (transferStatus == "RECEIVED") {
                         parseMoneyMinorFromRecordText(shift.countedRaw, currency) ?: 0L
@@ -3222,15 +3363,39 @@ private fun ClosingShiftGuidedCard(
 
                             val deliverForm = latestForms.firstOrNull { it.action == LocalAction.CASH_DELIVER_COUNTED }
                             val submitForm = latestForms.firstOrNull { it.action == LocalAction.CASH_SUBMIT_COUNTED }
+                            val deliverChoices = deliverForm?.referenceChoices(LocalField.RECEIVING_CUSTODY_ID).orEmpty()
+                            val chosenSafe = deliverChoices.firstOrNull { it.reference.id == selectedSafeId }
+                                ?: deliverChoices.firstOrNull()
+                            val deliverSessId = deliverForm?.initialScalar(LocalField.SESSION_ID)
+                            val deliverExpRev = deliverForm?.initialScalar(LocalField.EXPECTED_REVISION)
+                            val deliverCountId = deliverForm?.initialScalar(LocalField.CASH_COUNT_ID)
+                            val deliverCountedVal = deliverForm?.initialScalar(LocalField.COUNTED_CASH)
+                            val hasValidDeliverInputs = validatedRetainedMinor != null &&
+                                deliverSessId != null &&
+                                deliverExpRev != null &&
+                                deliverCountId != null &&
+                                deliverCountedVal != null
 
-                            if (dropToSafe && deliverForm != null && validatedRetainedMinor != null) {
-                                val choices = deliverForm.referenceChoices(LocalField.RECEIVING_CUSTODY_ID)
-                                val chosenSafe = choices.firstOrNull { it.reference.id == selectedSafeId } ?: choices.firstOrNull()
-                                val sessId = deliverForm.initialScalar(LocalField.SESSION_ID)
-                                val expRev = deliverForm.initialScalar(LocalField.EXPECTED_REVISION)
-                                val countId = deliverForm.initialScalar(LocalField.CASH_COUNT_ID)
-                                val countedVal = deliverForm.initialScalar(LocalField.COUNTED_CASH)
-                                if (chosenSafe != null && sessId != null && expRev != null && countId != null && countedVal != null) {
+                            when (
+                                resolveCloseShiftSubmitRoute(
+                                    dropToSafe = dropToSafe,
+                                    transferReceived = transferStatus == "RECEIVED",
+                                    deliverForm = deliverForm,
+                                    chosenSafe = chosenSafe,
+                                    hasValidDeliverInputs = hasValidDeliverInputs,
+                                    submitForm = submitForm,
+                                )
+                            ) {
+                                CloseShiftSubmitRoute.ABORT_CLOSE_TO_SAFE_UNAVAILABLE -> {
+                                    errorMessage = posLocalText(
+                                        Res.string.pos_w19_drawer_close_to_safe_unavailable_en,
+                                        Res.string.pos_w19_drawer_close_to_safe_unavailable_ar,
+                                    )
+                                    return@launch
+                                }
+                                CloseShiftSubmitRoute.DELIVER_TO_SAFE -> {
+                                    val safeForm = deliverForm!!
+                                    val safeChoice = chosenSafe!!
                                     val nowIso = UtcInstant(Clock.System.now()).canonicalString()
                                     when (
                                         val deliverOutcome = executeDrawerCommand(
@@ -3238,16 +3403,16 @@ private fun ClosingShiftGuidedCard(
                                             intent = LocalCommandIntent(
                                                 operationId = OperationId.random(),
                                                 action = LocalAction.CASH_DELIVER_COUNTED,
-                                                formVersion = deliverForm.version,
+                                                formVersion = safeForm.version,
                                                 reference = shift.record.reference,
                                                 values = listOf(
-                                                    LocalScalarInput(LocalField.SESSION_ID, sessId),
-                                                    LocalScalarInput(LocalField.EXPECTED_REVISION, expRev),
-                                                    LocalScalarInput(LocalField.CASH_COUNT_ID, countId),
-                                                    LocalScalarInput(LocalField.COUNTED_CASH, countedVal),
-                                                    LocalScalarInput(LocalField.RETAINED_FLOAT, LocalScalarValue.Decimal(formatMoneyCanonical(validatedRetainedMinor, currency))),
+                                                    LocalScalarInput(LocalField.SESSION_ID, deliverSessId!!),
+                                                    LocalScalarInput(LocalField.EXPECTED_REVISION, deliverExpRev!!),
+                                                    LocalScalarInput(LocalField.CASH_COUNT_ID, deliverCountId!!),
+                                                    LocalScalarInput(LocalField.COUNTED_CASH, deliverCountedVal!!),
+                                                    LocalScalarInput(LocalField.RETAINED_FLOAT, LocalScalarValue.Decimal(formatMoneyCanonical(validatedRetainedMinor!!, currency))),
                                                     LocalScalarInput(LocalField.TRANSFER_ID, LocalScalarValue.Identifier(DomainId.random())),
-                                                    LocalScalarInput(LocalField.RECEIVING_CUSTODY_ID, LocalScalarValue.Reference(chosenSafe.reference)),
+                                                    LocalScalarInput(LocalField.RECEIVING_CUSTODY_ID, LocalScalarValue.Reference(safeChoice.reference)),
                                                     LocalScalarInput(LocalField.DELIVERY_EVIDENCE_ID, LocalScalarValue.Identifier(DomainId.random())),
                                                     LocalScalarInput(LocalField.DELIVERY_OCCURRED_AT, LocalScalarValue.Text(nowIso)),
                                                 ),
@@ -3274,76 +3439,77 @@ private fun ClosingShiftGuidedCard(
                                     }
                                     return@launch
                                 }
-                            }
-
-                            if (submitForm != null) {
-                                val varianceRequired = submitForm.fields
-                                    .filterIsInstance<LocalFormField.Scalar>()
-                                    .firstOrNull { it.field == LocalField.VARIANCE_REASON }
-                                    ?.required == true
-                                if (varianceRequired && varianceNote.isBlank()) {
-                                    errorMessage = posLocalText(
-                                        Res.string.pos_w16_drawer_variance_note_required_en,
-                                        Res.string.pos_w16_drawer_variance_note_required_ar,
-                                    )
-                                    return@launch
-                                }
-                                val sessId = submitForm.initialScalar(LocalField.SESSION_ID)
-                                val expRev = submitForm.initialScalar(LocalField.EXPECTED_REVISION)
-                                val countId = submitForm.initialScalar(LocalField.CASH_COUNT_ID)
-                                val countedVal = submitForm.initialScalar(LocalField.COUNTED_CASH)
-                                val retainedVal = submitForm.initialScalar(LocalField.RETAINED_FLOAT)
-                                if (sessId == null || expRev == null || countId == null || countedVal == null || retainedVal == null) {
-                                    errorMessage = localizedProblemText(LocalServiceProblem.INVALID_INPUT)
-                                    return@launch
-                                }
-                                val transferRev = submitForm.initialScalar(LocalField.EXPECTED_TRANSFER_REVISION)
-                                val submitValues = buildList {
-                                    add(LocalScalarInput(LocalField.SESSION_ID, sessId))
-                                    add(LocalScalarInput(LocalField.EXPECTED_REVISION, expRev))
-                                    add(LocalScalarInput(LocalField.CASH_COUNT_ID, countId))
-                                    add(LocalScalarInput(LocalField.COUNTED_CASH, countedVal))
-                                    add(LocalScalarInput(LocalField.RETAINED_FLOAT, retainedVal))
-                                    if (transferRev != null) add(LocalScalarInput(LocalField.EXPECTED_TRANSFER_REVISION, transferRev))
-                                    if (varianceNote.isNotBlank()) {
-                                        add(LocalScalarInput(LocalField.VARIANCE_REASON, LocalScalarValue.Text(varianceNote.trim())))
+                                CloseShiftSubmitRoute.SUBMIT_COUNTED -> {
+                                    val safeSubmitForm = submitForm!!
+                                    val varianceRequired = safeSubmitForm.fields
+                                        .filterIsInstance<LocalFormField.Scalar>()
+                                        .firstOrNull { it.field == LocalField.VARIANCE_REASON }
+                                        ?.required == true
+                                    if (varianceRequired && varianceNote.isBlank()) {
+                                        errorMessage = posLocalText(
+                                            Res.string.pos_w16_drawer_variance_note_required_en,
+                                            Res.string.pos_w16_drawer_variance_note_required_ar,
+                                        )
+                                        return@launch
                                     }
-                                }
-                                when (
-                                    val submitOutcome = executeDrawerCommand(
-                                        workflows = session.workflows,
-                                        intent = LocalCommandIntent(
-                                            operationId = OperationId.random(),
-                                            action = LocalAction.CASH_SUBMIT_COUNTED,
-                                            formVersion = submitForm.version,
-                                            reference = shift.record.reference,
-                                            values = submitValues,
-                                        ),
-                                    )
-                                ) {
-                                    is DrawerCommandOutcome.Applied -> {
-                                        completed = true
-                                        onCompleted(
-                                            posLocalText(
-                                                Res.string.pos_w16_drawer_shift_closed_success_en,
-                                                Res.string.pos_w16_drawer_shift_closed_success_ar,
+                                    val sessId = safeSubmitForm.initialScalar(LocalField.SESSION_ID)
+                                    val expRev = safeSubmitForm.initialScalar(LocalField.EXPECTED_REVISION)
+                                    val countId = safeSubmitForm.initialScalar(LocalField.CASH_COUNT_ID)
+                                    val countedVal = safeSubmitForm.initialScalar(LocalField.COUNTED_CASH)
+                                    val retainedVal = safeSubmitForm.initialScalar(LocalField.RETAINED_FLOAT)
+                                    if (sessId == null || expRev == null || countId == null || countedVal == null || retainedVal == null) {
+                                        errorMessage = localizedProblemText(LocalServiceProblem.INVALID_INPUT)
+                                        return@launch
+                                    }
+                                    val transferRev = safeSubmitForm.initialScalar(LocalField.EXPECTED_TRANSFER_REVISION)
+                                    val submitValues = buildList {
+                                        add(LocalScalarInput(LocalField.SESSION_ID, sessId))
+                                        add(LocalScalarInput(LocalField.EXPECTED_REVISION, expRev))
+                                        add(LocalScalarInput(LocalField.CASH_COUNT_ID, countId))
+                                        add(LocalScalarInput(LocalField.COUNTED_CASH, countedVal))
+                                        add(LocalScalarInput(LocalField.RETAINED_FLOAT, retainedVal))
+                                        if (transferRev != null) add(LocalScalarInput(LocalField.EXPECTED_TRANSFER_REVISION, transferRev))
+                                        if (varianceNote.isNotBlank()) {
+                                            add(LocalScalarInput(LocalField.VARIANCE_REASON, LocalScalarValue.Text(varianceNote.trim())))
+                                        }
+                                    }
+                                    when (
+                                        val submitOutcome = executeDrawerCommand(
+                                            workflows = session.workflows,
+                                            intent = LocalCommandIntent(
+                                                operationId = OperationId.random(),
+                                                action = LocalAction.CASH_SUBMIT_COUNTED,
+                                                formVersion = safeSubmitForm.version,
+                                                reference = shift.record.reference,
+                                                values = submitValues,
                                             ),
                                         )
-                                    }
-                                    is DrawerCommandOutcome.Rejected -> {
-                                        errorMessage = submitOutcome.message
-                                        runtime.notifyPendingChanged()
-                                    }
-                                    is DrawerCommandOutcome.NeedsRecovery -> onPendingRecovery(submitOutcome.problem)
-                                    is DrawerCommandOutcome.Unavailable -> {
-                                        errorMessage = localizedProblemText(submitOutcome.problem)
+                                    ) {
+                                        is DrawerCommandOutcome.Applied -> {
+                                            completed = true
+                                            onCompleted(
+                                                posLocalText(
+                                                    Res.string.pos_w16_drawer_shift_closed_success_en,
+                                                    Res.string.pos_w16_drawer_shift_closed_success_ar,
+                                                ),
+                                            )
+                                        }
+                                        is DrawerCommandOutcome.Rejected -> {
+                                            errorMessage = submitOutcome.message
+                                            runtime.notifyPendingChanged()
+                                        }
+                                        is DrawerCommandOutcome.NeedsRecovery -> onPendingRecovery(submitOutcome.problem)
+                                        is DrawerCommandOutcome.Unavailable -> {
+                                            errorMessage = localizedProblemText(submitOutcome.problem)
+                                        }
                                     }
                                 }
-                            } else {
-                                errorMessage = posLocalText(
-                                    Res.string.pos_w16_drawer_begin_close_failed_en,
-                                    Res.string.pos_w16_drawer_begin_close_failed_ar,
-                                )
+                                CloseShiftSubmitRoute.ABORT_NO_SUBMIT_FORM -> {
+                                    errorMessage = posLocalText(
+                                        Res.string.pos_w16_drawer_begin_close_failed_en,
+                                        Res.string.pos_w16_drawer_begin_close_failed_ar,
+                                    )
+                                }
                             }
                         } catch (cancelled: CancellationException) {
                             throw cancelled
@@ -3366,6 +3532,7 @@ private fun ClosingShiftGuidedCard(
                     enabled = enabled && !busy,
                     modifier = Modifier.testTag("drawer-closing-cancel-cta"),
                     onClick = {
+                        if (busy) return@PosSecondaryButton
                         val session = runtime.localSessionFor(token) ?: return@PosSecondaryButton
                         val sessId = cancelCloseForm.initialScalar(LocalField.SESSION_ID) ?: return@PosSecondaryButton
                         val expRev = cancelCloseForm.initialScalar(LocalField.EXPECTED_REVISION) ?: return@PosSecondaryButton
@@ -3491,6 +3658,7 @@ private fun DrawerCashMovementModal(
                 enabled = enabled && !busy,
                 modifier = Modifier.testTag("drawer-cash-move-save-cta"),
                 onClick = {
+                    if (busy) return@PosPrimaryButton
                     val session = runtime.localSessionFor(token) ?: return@PosPrimaryButton
                     val minor = parseMoneyMinor(amountInput, currency)
                     if (minor == null || minor <= 0L) {
@@ -3686,6 +3854,7 @@ private fun DrawerDropToSafeModal(
                 glyph = Glyph.UPLOAD,
                 enabled = enabled && !busy && safeChoices.isNotEmpty(),
                 onClick = {
+                    if (busy) return@PosPrimaryButton
                     val session = runtime.localSessionFor(token) ?: return@PosPrimaryButton
                     val minor = parseMoneyMinor(amountInput, currency)
                     if (minor == null || minor <= 0L) {
@@ -3820,6 +3989,7 @@ private fun DrawerReceiveFloatModal(
                 glyph = Glyph.CHECK_CIRCLE,
                 enabled = enabled && !busy,
                 onClick = {
+                    if (busy) return@PosPrimaryButton
                     val session = runtime.localSessionFor(token) ?: return@PosPrimaryButton
                     val minor = parseMoneyMinor(countedInput, currency)
                     if (minor == null || minor <= 0L) {
@@ -4004,6 +4174,7 @@ private fun DrawerReceiveSafeTransferModal(
     val language = LocalAppLanguage.current
     val tokens = LocalUkkeraTokens.current
     val scope = rememberCoroutineScope()
+    val localOffsetMinutes = remember { resolveLocalBranchUtcOffsetMinutes() }
 
     var loadedTransferRecord by remember { mutableStateOf<LocalRecord?>(null) }
     var loadedReceiveForm by remember { mutableStateOf<LocalActionForm?>(null) }
@@ -4014,6 +4185,7 @@ private fun DrawerReceiveSafeTransferModal(
     var errorMessage by remember { mutableStateOf<LocalText?>(null) }
 
     fun loadTransfer(ref: LocalRecordReference) {
+        if (busy) return
         val session = runtime.localSessionFor(token) ?: return
         selectedTransferRef = ref
         busy = true
@@ -4062,21 +4234,21 @@ private fun DrawerReceiveSafeTransferModal(
         Res.string.pos_w18_drawer_transfer_item_title_en,
         Res.string.pos_w18_drawer_transfer_item_title_ar,
     )
-    val transferOptions = remember(pendingTransfers, loadedTransferRecord, language, defaultTransferTitle) {
+    val transferOptions = remember(pendingTransfers, loadedTransferRecord, language, defaultTransferTitle, localOffsetMinutes) {
         val merged = LinkedHashMap<DomainId, LocalRecord>()
         pendingTransfers.forEach { merged[it.reference.id] = it }
         loadedTransferRecord?.let { merged[it.reference.id] = it }
         merged.values.map { rec ->
             val amount = rec.valueByEnglishLabel("Amount")?.english?.trim()
                 ?.let { formatLocalizedMoneyText(it, language) }
-            val sentDate = rec.valueByEnglishLabel("Sent at")?.english?.trim()?.take(10)
-                ?.takeUnless(::looksLikeRawUuid)
+            val sentDate = rec.valueByEnglishLabel("Sent at")?.english?.trim()
+                ?.takeUnless { it.isEmpty() || looksLikeRawUuid(it) }
             val title = amount ?: sanitizeDrawerDisplayLabel(language.text(rec.title), defaultTransferTitle)
             PosPickerOption(
                 id = rec.reference.id.value,
                 value = rec.reference,
                 title = title,
-                subtitle = sentDate?.let { language.digits(it) },
+                subtitle = sentDate?.let { formatDrawerDateOrTimestamp(it, language, localOffsetMinutes) },
                 badge = rec.status?.let { humanizeRecordStatus(language.text(it), language).label },
             )
         }
@@ -4110,6 +4282,7 @@ private fun DrawerReceiveSafeTransferModal(
                 glyph = Glyph.CHECK_CIRCLE,
                 enabled = enabled && !busy && loadedReceiveForm != null,
                 onClick = {
+                    if (busy) return@PosPrimaryButton
                     val session = runtime.localSessionFor(token) ?: return@PosPrimaryButton
                     val form = loadedReceiveForm ?: return@PosPrimaryButton
                     val transferId = form.initialScalar(LocalField.TRANSFER_ID) ?: return@PosPrimaryButton
@@ -4213,8 +4386,8 @@ private fun DrawerReceiveSafeTransferModal(
                 val rec = loadedTransferRecord!!
                 val amount = rec.valueByEnglishLabel("Amount")?.english?.trim()
                     ?.let { formatLocalizedMoneyText(it, language) }
-                val sentDate = rec.valueByEnglishLabel("Sent at")?.english?.trim()?.take(10)
-                    ?.takeUnless(::looksLikeRawUuid)
+                val sentDate = rec.valueByEnglishLabel("Sent at")?.english?.trim()
+                    ?.takeUnless { it.isEmpty() || looksLikeRawUuid(it) }
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     color = tokens.surface.sunken,
@@ -4276,7 +4449,7 @@ private fun DrawerReceiveSafeTransferModal(
                         }
                         sentDate?.let { date ->
                             Text(
-                                text = "\u2066${language.digits(date)}\u2069",
+                                text = formatDrawerDateOrTimestamp(date, language, localOffsetMinutes),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = tokens.text.secondary,
                             )
@@ -4326,6 +4499,7 @@ private fun DrawerIssueSafeFloatModal(
     val language = LocalAppLanguage.current
     val tokens = LocalUkkeraTokens.current
     val scope = rememberCoroutineScope()
+    val localOffsetMinutes = remember { resolveLocalBranchUtcOffsetMinutes() }
     val fallbackSafeName = defaultLabelForSafe()
 
     val defaultSafeId = remember(safes, safeDetails) {
@@ -4346,14 +4520,18 @@ private fun DrawerIssueSafeFloatModal(
 
     LaunchedEffect(runtime, token) {
         val session = runtime.localSessionFor(token) ?: return@LaunchedEffect
-        val cashRead = runCatching {
+        val cashRead = try {
             session.workflows.read(
                 LocalWorkflowQuery(
                     workflow = LocalWorkflow.CASH,
                     cash = LocalCashUiQuery(section = LocalCashSection.MY_CASH, showCounts = false),
                 ),
             )
-        }.getOrNull()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Throwable) {
+            null
+        }
         val records = (cashRead as? LocalReadResult.Available)?.page?.records
             ?.filter {
                 it.reference.kind == LocalRecordKind.CASH_SESSION &&
@@ -4363,18 +4541,18 @@ private fun DrawerIssueSafeFloatModal(
         discoveredOpenShifts = records
     }
 
-    val openShiftOptions = remember(activeShift, knownCashSessions, discoveredOpenShifts, issueForm, defaultDrawerLabel, language) {
+    val openShiftOptions = remember(activeShift, knownCashSessions, discoveredOpenShifts, issueForm, defaultDrawerLabel, language, localOffsetMinutes) {
         val openLabel = posResolvedText(language, Res.string.pos_w16_drawer_status_open_en, Res.string.pos_w16_drawer_status_open_ar)
         val merged = LinkedHashMap<DomainId, PosPickerOption<DomainId>>()
         if (activeShift != null && activeShift.statusCode == "OPEN") {
             val sub = listOfNotNull(
-                activeShift.businessDate?.let { language.digits(it) },
+                activeShift.businessDate?.let { formatDrawerDateOrTimestamp(it, language, localOffsetMinutes) },
                 activeShift.expectedRaw,
             ).joinToString(" · ").takeIf { it.isNotBlank() }
             merged[activeShift.record.reference.id] = PosPickerOption(
                 id = activeShift.record.reference.id.value,
                 value = activeShift.record.reference.id,
-                title = sanitizeDrawerDisplayLabel(activeShift.drawerLabel, defaultDrawerLabel),
+                title = sanitizeDrawerDisplayLabel(localizeDrawerName(activeShift.drawerLabel, language), defaultDrawerLabel),
                 subtitle = sub,
                 badge = openLabel,
             )
@@ -4384,15 +4562,17 @@ private fun DrawerIssueSafeFloatModal(
             .forEach { rec ->
                 if (rec.reference.id !in merged) {
                     val date = rec.valueByEnglishLabel("Branch business date", "Business date", "Date")?.english
-                        ?.trim()?.take(10)?.takeUnless(::looksLikeRawUuid)
+                        ?.trim()?.takeUnless { it.isEmpty() || looksLikeRawUuid(it) }
                     val exp = rec.valueByEnglishLabel("Expected cash")?.english?.trim()
                         ?.let { formatLocalizedMoneyText(it, language) }
                     merged[rec.reference.id] = PosPickerOption(
                         id = rec.reference.id.value,
                         value = rec.reference.id,
-                        title = sanitizeDrawerDisplayLabel(language.text(rec.title), defaultDrawerLabel),
-                        subtitle = listOfNotNull(date?.let { language.digits(it) }, exp)
-                            .joinToString(" · ").takeIf { it.isNotBlank() },
+                        title = sanitizeDrawerDisplayLabel(localizeDrawerName(language.text(rec.title), language), defaultDrawerLabel),
+                        subtitle = listOfNotNull(
+                            date?.let { formatDrawerDateOrTimestamp(it, language, localOffsetMinutes) },
+                            exp,
+                        ).joinToString(" · ").takeIf { it.isNotBlank() },
                         badge = openLabel,
                     )
                 }
@@ -4439,6 +4619,7 @@ private fun DrawerIssueSafeFloatModal(
                 glyph = Glyph.WALLET,
                 enabled = enabled && !busy && issueForm != null && selectedTargetSessionId != null,
                 onClick = {
+                    if (busy) return@PosPrimaryButton
                     val session = runtime.localSessionFor(token) ?: return@PosPrimaryButton
                     val form = issueForm ?: return@PosPrimaryButton
                     val targetSessionId = selectedTargetSessionId
@@ -4692,11 +4873,15 @@ private fun DrawerAssignCashHandlerModal(
                 }
             }
             if (session.administration.configured) {
-                val accountsRead = runCatching {
+                val accountsRead = try {
                     session.administration.read(
                         LocalAdministrationQuery(directory = LocalAdministrationDirectory.ACCOUNTS, pageSize = 32),
                     )
-                }.getOrNull()
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Throwable) {
+                    null
+                }
                 val accounts = (accountsRead as? LocalAdministrationReadResult.Available)?.view?.accounts.orEmpty()
                 accounts.filter { it.enabled }.forEach { acct ->
                     if (acct.actorId !in merged) {
@@ -4741,6 +4926,7 @@ private fun DrawerAssignCashHandlerModal(
                 glyph = Glyph.CHECK,
                 enabled = enabled && !busy && (useOwnAccount || selectedEmployeeId != null),
                 onClick = {
+                    if (busy) return@PosPrimaryButton
                     val session = runtime.localSessionFor(token) ?: return@PosPrimaryButton
                     val targetId = if (useOwnAccount) {
                         currentActorId ?: session.display.actorId
@@ -4909,6 +5095,7 @@ private fun DrawerContainerDepositModal(
                 glyph = Glyph.CHECK,
                 enabled = enabled && !busy,
                 onClick = {
+                    if (busy) return@PosPrimaryButton
                     val session = runtime.localSessionFor(token) ?: return@PosPrimaryButton
                     val count = normalizeAsciiDigits(containersInput.trim()).toLongOrNull()
                     if (count == null || count <= 0L) {
@@ -5039,6 +5226,7 @@ private fun DrawerSimpleNameModal(
                 glyph = Glyph.CHECK,
                 enabled = enabled && !busy,
                 onClick = {
+                    if (busy) return@PosPrimaryButton
                     val trimmed = input.trim()
                     if (trimmed.isEmpty()) {
                         errorMessage = posLocalText(
@@ -5138,9 +5326,10 @@ private fun ClosedShiftReviewCard(
     modifier: Modifier = Modifier,
 ) {
     val tokens = LocalUkkeraTokens.current
-    val drawerLabel = sanitizeDrawerDisplayLabel(language.text(record.title), defaultDrawerLabel)
+    val localOffsetMinutes = remember { resolveLocalBranchUtcOffsetMinutes() }
+    val drawerLabel = sanitizeDrawerDisplayLabel(localizeDrawerName(language.text(record.title), language), defaultDrawerLabel)
     val businessDate = record.valueByEnglishLabel("Branch business date", "Business date", "Date")?.english
-        ?.trim()?.take(10)?.takeUnless(::looksLikeRawUuid)
+        ?.trim()?.takeUnless { it.isEmpty() || looksLikeRawUuid(it) }
     val expectedText = record.valueByEnglishLabel(
         "Expected cash",
         "Expected cash at the original cut",
@@ -5199,7 +5388,7 @@ private fun ClosedShiftReviewCard(
                 )
                 businessDate?.let {
                     Text(
-                        text = "\u2066${language.digits(it)}\u2069",
+                        text = formatDrawerDateOrTimestamp(it, language, localOffsetMinutes),
                         style = MaterialTheme.typography.bodySmall,
                         color = tokens.text.secondary,
                     )
@@ -5354,9 +5543,10 @@ private fun ShiftHistoryRecordCard(
     language: AppLanguage,
 ) {
     val tokens = LocalUkkeraTokens.current
+    val localOffsetMinutes = remember { resolveLocalBranchUtcOffsetMinutes() }
     val isCount = record.reference.kind == LocalRecordKind.CASH_COUNT
     val businessDate = record.valueByEnglishLabel("Branch business date", "Business date", "Evidence time")?.english
-        ?.trim()?.take(10)?.takeUnless(::looksLikeRawUuid)
+        ?.trim()?.takeUnless { it.isEmpty() || looksLikeRawUuid(it) }
     val expectedRaw = record.valueByEnglishLabel(
         "Expected cash",
         "Expected cash at the original cut",
@@ -5393,7 +5583,7 @@ private fun ShiftHistoryRecordCard(
                 )
                 businessDate?.let {
                     Text(
-                        text = "\u2066${language.digits(it)}\u2069",
+                        text = formatDrawerDateOrTimestamp(it, language, localOffsetMinutes),
                         style = MaterialTheme.typography.bodySmall,
                         color = tokens.text.secondary,
                     )

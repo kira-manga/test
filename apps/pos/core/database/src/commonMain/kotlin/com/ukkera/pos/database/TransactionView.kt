@@ -57,6 +57,8 @@ internal class TransactionView private constructor(
     private var phase = Phase.BODY
     private var failure: Failure? = null
     private var cancellation: CancellationException? = null
+    internal var diagnosticCause: Throwable? = null
+        private set
     internal var serialRegistrationClock: SerialRegistrationClockOwner? = null
         private set
     internal var nativeBusinessPublicationTrust: NativeCompanyPublicationTrust? = null
@@ -410,7 +412,8 @@ internal class TransactionView private constructor(
                 } catch (cancelled: CancellationException) {
                     recordCancellation(cancelled)
                     throw cancelled
-                } catch (_: Exception) {
+                } catch (failure: Exception) {
+                    recordDiagnosticCause(failure)
                     unavailable()
                 }
             }
@@ -429,7 +432,8 @@ internal class TransactionView private constructor(
                 } catch (cancelled: CancellationException) {
                     recordCancellation(cancelled)
                     throw cancelled
-                } catch (_: Exception) {
+                } catch (failure: Exception) {
+                    recordDiagnosticCause(failure)
                     unavailable()
                 }
             }
@@ -720,8 +724,17 @@ internal class TransactionView private constructor(
     } catch (cancelled: CancellationException) {
         recordCancellation(cancelled)
         throw cancelled
+    } catch (denied: MasterReadAuthorizationDenied) {
+        throw denied
+    } catch (invalid: MasterReadInvalidSelection) {
+        throw invalid
+    } catch (_: MasterLocalDisplayDeliveryUnavailable) {
+        localDisplay.deny()
     } catch (_: RoomCurrentLocalAuthorizationDenied) { deny() }
-    catch (_: Exception) { unavailable() }
+    catch (failure: Exception) {
+        recordDiagnosticCause(failure)
+        unavailable()
+    }
 
     internal fun attachPhysicalAuthorization(
         registry: PhysicalInstructionPublicationRegistry,
@@ -761,7 +774,8 @@ internal class TransactionView private constructor(
         throw cancelled
     } catch (_: RoomCurrentLocalAuthorizationDenied) {
         deny()
-    } catch (_: Exception) {
+    } catch (failure: Exception) {
+        recordDiagnosticCause(failure)
         unavailable()
     }
 
@@ -780,7 +794,8 @@ internal class TransactionView private constructor(
         throw cancelled
     } catch (_: RoomCurrentLocalAuthorizationDenied) {
         deny()
-    } catch (_: Exception) {
+    } catch (failure: Exception) {
+        recordDiagnosticCause(failure)
         unavailable()
     }
 
@@ -822,7 +837,8 @@ internal class TransactionView private constructor(
         throw cancelled
     } catch (_: RoomCurrentLocalAuthorizationDenied) {
         deny()
-    } catch (_: Exception) {
+    } catch (failure: Exception) {
+        recordDiagnosticCause(failure)
         unavailable()
     }
 
@@ -841,7 +857,8 @@ internal class TransactionView private constructor(
         throw cancelled
     } catch (_: RoomCurrentLocalAuthorizationDenied) {
         deny()
-    } catch (_: Exception) {
+    } catch (failure: Exception) {
+        recordDiagnosticCause(failure)
         unavailable()
     }
 
@@ -884,7 +901,8 @@ internal class TransactionView private constructor(
             localDisplay.deny()
         } catch (_: RoomCurrentLocalAuthorizationDenied) {
             deny()
-        } catch (_: Exception) {
+        } catch (failure: Exception) {
+            recordDiagnosticCause(failure)
             unavailable()
         }
     }
@@ -922,7 +940,8 @@ internal class TransactionView private constructor(
             localDisplay.deny()
         } catch (_: RoomCurrentLocalAuthorizationDenied) {
             deny()
-        } catch (_: Exception) {
+        } catch (failure: Exception) {
+            recordDiagnosticCause(failure)
             unavailable()
         }
     }
@@ -933,7 +952,8 @@ internal class TransactionView private constructor(
             read()
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (_: Exception) {
+        } catch (failure: Exception) {
+            recordDiagnosticCause(failure)
             retainedCommandUnavailable(RetainedCommandIssue.INVALID_STORAGE)
         }
         ensureBody()
@@ -949,6 +969,10 @@ internal class TransactionView private constructor(
 
     internal fun recordCancellation(cancelled: CancellationException) {
         if (cancellation == null) cancellation = cancelled
+    }
+
+    internal fun recordDiagnosticCause(cause: Throwable) {
+        if (diagnosticCause == null) diagnosticCause = cause
     }
 
     internal fun deny(): Nothing {
@@ -992,13 +1016,20 @@ internal class TransactionView private constructor(
         physicalTrace?.fail()
         physicalAuthorization = null
         localDisplay.clearOnClose()
-        try { stockLoan?.abortBeforeReturn() }
-        finally {
-            try { actionApproval?.close() }
-            finally {
-                try { localAuthorization?.close() }
-                finally { stockAccess?.originals?.reportReadProfile() }
-            }
+        var primaryFailure: Throwable? = null
+        fun recordCleanupFailure(failure: Throwable) {
+            val existing = primaryFailure
+            if (existing == null) primaryFailure = failure
+            else if (existing !== failure) existing.addSuppressed(failure)
         }
+        try { stockLoan?.abortBeforeReturn() }
+        catch (failure: Throwable) { recordCleanupFailure(failure) }
+        try { actionApproval?.close() }
+        catch (failure: Throwable) { recordCleanupFailure(failure) }
+        try { localAuthorization?.close() }
+        catch (failure: Throwable) { recordCleanupFailure(failure) }
+        try { stockAccess?.originals?.reportReadProfile() }
+        catch (failure: Throwable) { recordCleanupFailure(failure) }
+        primaryFailure?.let { throw it }
     }
 }

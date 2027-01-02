@@ -136,6 +136,7 @@ internal class RoomLocalBranchInitializer(
             currentCoroutineContext().ensureActive()
             result
         } catch (cancelled: CancellationException) { throw cancelled }
+        catch (_: RoomLocalAccessVerificationBusy) { currentCoroutineContext().ensureActive(); LocalBranchInstallationResult.Busy }
         catch (_: RoomLocalStorageUncertain) { currentCoroutineContext().ensureActive(); LocalBranchInstallationResult.StorageUncertain }
         catch (_: RoomCurrentLocalAuthorizationDenied) { currentCoroutineContext().ensureActive(); LocalBranchInstallationResult.Denied }
         catch (_: Exception) { currentCoroutineContext().ensureActive(); LocalBranchInstallationResult.Unavailable }

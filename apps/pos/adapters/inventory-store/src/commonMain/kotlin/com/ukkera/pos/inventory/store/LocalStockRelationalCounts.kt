@@ -118,7 +118,8 @@ internal suspend fun countPlan(request: LocalStockRelationalCommand, read: Stock
     localStockCheck(read.claim(LocalStockStoreProfile.itemClaim(positionKey.pool.skuId)) == positionKey.pool.skuId)
     val position = (read.normal(LocalStockRelationalProfileV2.positionKey(positionKey))?.body as? StockRelationalBody.Position)?.value
         ?: inconsistentStock()
-    localStockCheck(position.onHand == before.capturedQuantity && input.serialId == positionKey.serialId)
+    localStockCheck(position.onHand == before.capturedQuantity, LocalStockFailure.COUNT_REQUIRES_RECOUNT)
+    localStockCheck(input.serialId == positionKey.serialId, LocalStockFailure.INVALID_SERIAL)
     localStockCheck(input.counted.unitId == position.onHand.unitId && input.counted.scale == position.onHand.scale && input.counted.scaled >= 0,
         LocalStockFailure.INVALID_UNIT)
     if (input.serialId != null) localStockCheck((input.counted.scaled == 0L || input.counted == stockSerialUnit(input.counted)) &&

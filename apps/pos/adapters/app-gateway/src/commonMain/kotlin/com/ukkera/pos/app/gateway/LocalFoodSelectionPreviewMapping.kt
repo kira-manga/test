@@ -18,7 +18,7 @@ internal suspend fun previewLocalFoodSelection(access: GatewayAccess, input: Loc
     if (!access.installed.has(command) || !access.installed.has(LocalFoodSelectionPreviewCodecV1.QUERY))
         throw GatewayFailure(LocalServiceProblem.NOT_IMPLEMENTED)
     val request = try {
-        val values = InputValues(input.values)
+        val values = InputValues(input.values, access.branchCurrency)
         val orderId = values.id(LocalField.ORDER_ID)
         val selected = parseFoodSelection(access, input.action, orderId, values, LocalField.LINES, input.lines,
             preserveInputOrder = input.formVersion == 3)
@@ -48,7 +48,7 @@ internal suspend fun previewLocalFoodSelection(access: GatewayAccess, input: Loc
     }
     val quote = quoted.quote
     if (quoted.requestDigest != sha256(request.payload.copyBytes()) || quote.snapshotId != orderId ||
-        quote.revision != Revision(0) || quote.currency != Currency.EGP) unavailable()
+        quote.revision != Revision(0) || quote.currency != access.branchCurrency) unavailable()
     val byPortion = quote.lines.associateBy { it.portionId }
     if (quote.lines.size != portions.size || byPortion.size != portions.size ||
         byPortion.keys != portions.map { it.portionId }.toSet() || portions.any { portion ->

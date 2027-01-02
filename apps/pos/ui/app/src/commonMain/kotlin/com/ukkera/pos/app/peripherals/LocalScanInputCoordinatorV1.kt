@@ -1,8 +1,14 @@
 package com.ukkera.pos.app.peripherals
 
+import com.ukkera.pos.app.LocalText
+import com.ukkera.pos.app.resources.*
+import com.ukkera.pos.app.ui.AppLanguage
+import com.ukkera.pos.app.ui.BilingualRtlFormatting
+import com.ukkera.pos.app.ui.posLocalText
 import com.ukkera.pos.catalog.CatalogWeightedBarcodes
 import com.ukkera.pos.catalog.HidKeyboardWedgeDecoderV1
 import com.ukkera.pos.catalog.ScaleProtocolV1
+import com.ukkera.pos.catalog.ScannerDecodeFailureV1
 import com.ukkera.pos.catalog.ScannerDecodeResultV1
 import com.ukkera.pos.catalog.ScannerFramingConfigV1
 import com.ukkera.pos.catalog.ScannerKeystrokeEventV1
@@ -47,8 +53,14 @@ sealed interface LocalDecodedScanV1 {
         val priceMinor: Long,
     ) : LocalDecodedScanV1
 
-    /** Fail-closed decode rejection with diagnostic reason. */
-    data class Rejected(val code: String, val detail: String) : LocalDecodedScanV1
+    /** Fail-closed decode rejection with diagnostic code and localized user-facing detail. */
+    data class Rejected(
+        val code: String,
+        val detail: String,
+        val localizedDetail: LocalText = localizedScanFailureMessage(code),
+    ) : LocalDecodedScanV1 {
+        fun localizedMessage(language: AppLanguage): String = language.text(localizedDetail)
+    }
 }
 
 /**
@@ -91,7 +103,11 @@ class LocalScanInputCoordinatorV1(
         val normalized = normalizeArabicIndicDigits(rawInput)
         val trimmed = normalized.trimEnd('\r', '\n', '\t')
         if (trimmed.isEmpty()) {
-            return LocalDecodedScanV1.Rejected("EMPTY_FRAME", "Scan input is empty.")
+            val localized = posLocalText(
+                Res.string.pos_w19_shared_scan_empty_en,
+                Res.string.pos_w19_shared_scan_empty_ar,
+            )
+            return LocalDecodedScanV1.Rejected("EMPTY_FRAME", localized.english, localized)
         }
         val framing = stationConfig.toScannerFramingConfig().copy(
             protocol = ScannerProtocolV1.HID_KEYBOARD_WEDGE,
@@ -121,7 +137,10 @@ class LocalScanInputCoordinatorV1(
 
     /** Interprets a completed [ScannerDecodeResultV1] (HID wedge or Serial ASCII) into a barcode or scale label. */
     fun interpretScannerResult(result: ScannerDecodeResultV1): LocalDecodedScanV1 = when (result) {
-        is ScannerDecodeResultV1.Rejected -> LocalDecodedScanV1.Rejected(result.reason.name, result.detail)
+        is ScannerDecodeResultV1.Rejected -> {
+            val localized = localizedScannerDecodeFailure(result.reason)
+            LocalDecodedScanV1.Rejected(result.reason.name, localized.english, localized)
+        }
         is ScannerDecodeResultV1.Decoded -> interpretBarcode(result.barcode)
     }
 
@@ -143,10 +162,17 @@ class LocalScanInputCoordinatorV1(
             stationConfig.scaleLabelPrefix in StandardEan13ScaleLabelRulesV1.STANDARD_PREFIXES &&
             text.startsWith(stationConfig.scaleLabelPrefix)
         ) {
+            val isolatedBarcode = BilingualRtlFormatting.isolateCode(barcode.original)
             if (!isValidEan13CheckDigit(text)) {
+                val localized = posLocalText(
+                    Res.string.pos_w19_shared_scan_invalid_ean13_en,
+                    Res.string.pos_w19_shared_scan_invalid_ean13_ar,
+                    isolatedBarcode,
+                )
                 return LocalDecodedScanV1.Rejected(
                     "INVALID_EAN13_CHECK_DIGIT",
-                    "Scale label '${barcode.original}' failed EAN-13 check digit validation.",
+                    localized.english,
+                    localized,
                 )
             }
             val itemCode = text.substring(2, 7)
@@ -157,17 +183,29 @@ class LocalScanInputCoordinatorV1(
                 val expectedInternal = CatalogWeightedBarcodes.computeInternalCheckDigit(payloadDigits)
                 val actualInternal = text[7] - '0'
                 if (actualInternal != expectedInternal) {
+                    val localized = posLocalText(
+                        Res.string.pos_w19_shared_scan_invalid_internal_check_en,
+                        Res.string.pos_w19_shared_scan_invalid_internal_check_ar,
+                        isolatedBarcode,
+                    )
                     return LocalDecodedScanV1.Rejected(
                         "INVALID_INTERNAL_CHECK_DIGIT",
-                        "Scale label '${barcode.original}' failed internal payload check digit validation.",
+                        localized.english,
+                        localized,
                     )
                 }
             }
             val payloadLong = payloadDigits.toLongOrNull() ?: 0L
             if (payloadLong <= 0L) {
+                val localized = posLocalText(
+                    Res.string.pos_w19_shared_scan_zero_scale_payload_en,
+                    Res.string.pos_w19_shared_scan_zero_scale_payload_ar,
+                    isolatedBarcode,
+                )
                 return LocalDecodedScanV1.Rejected(
                     "ZERO_SCALE_PAYLOAD",
-                    "Scale label '${barcode.original}' has a zero weight/price payload.",
+                    localized.english,
+                    localized,
                 )
             }
             return when (protocol) {
@@ -240,4 +278,48 @@ class LocalScanInputCoordinatorV1(
             else -> ch
         }
     }
+}
+
+private fun localizedScannerDecodeFailure(reason: ScannerDecodeFailureV1): LocalText = when (reason) {
+    ScannerDecodeFailureV1.EMPTY_FRAME -> posLocalText(
+        Res.string.pos_w19_shared_scan_empty_en,
+        Res.string.pos_w19_shared_scan_empty_ar,
+    )
+    ScannerDecodeFailureV1.FRAME_TOO_LONG -> posLocalText(
+        Res.string.pos_w19_shared_scan_frame_too_long_en,
+        Res.string.pos_w19_shared_scan_frame_too_long_ar,
+    )
+    ScannerDecodeFailureV1.MISSING_PREFIX -> posLocalText(
+        Res.string.pos_w19_shared_scan_missing_prefix_en,
+        Res.string.pos_w19_shared_scan_missing_prefix_ar,
+    )
+    ScannerDecodeFailureV1.MISSING_SUFFIX -> posLocalText(
+        Res.string.pos_w19_shared_scan_missing_suffix_en,
+        Res.string.pos_w19_shared_scan_missing_suffix_ar,
+    )
+    ScannerDecodeFailureV1.INVALID_CHARACTER -> posLocalText(
+        Res.string.pos_w19_shared_scan_invalid_char_en,
+        Res.string.pos_w19_shared_scan_invalid_char_ar,
+    )
+    ScannerDecodeFailureV1.INVALID_UTF8 -> posLocalText(
+        Res.string.pos_w19_shared_scan_invalid_utf8_en,
+        Res.string.pos_w19_shared_scan_invalid_utf8_ar,
+    )
+    ScannerDecodeFailureV1.BURST_TIMING_TOO_SLOW -> posLocalText(
+        Res.string.pos_w19_shared_scan_burst_too_slow_en,
+        Res.string.pos_w19_shared_scan_burst_too_slow_ar,
+    )
+    ScannerDecodeFailureV1.BUFFER_OVERFLOW -> posLocalText(
+        Res.string.pos_w19_shared_scan_buffer_overflow_en,
+        Res.string.pos_w19_shared_scan_buffer_overflow_ar,
+    )
+}
+
+internal fun localizedScanFailureMessage(code: String): LocalText {
+    val reason = ScannerDecodeFailureV1.entries.firstOrNull { it.name == code }
+    if (reason != null) return localizedScannerDecodeFailure(reason)
+    return posLocalText(
+        Res.string.pos_w19_shared_scan_generic_rejected_en,
+        Res.string.pos_w19_shared_scan_generic_rejected_ar,
+    )
 }

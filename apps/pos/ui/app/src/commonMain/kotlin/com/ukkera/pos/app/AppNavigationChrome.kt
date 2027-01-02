@@ -32,6 +32,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -116,12 +118,13 @@ internal fun Header(
     hasSideNav: Boolean,
     exit: () -> Unit,
     trainingSurface: Boolean,
-    pendingState: GlobalPendingState = GlobalPendingState(),
     onOpenPendingDrawer: (() -> Unit)? = null,
     onOpenStationHardware: (() -> Unit)? = null,
     onOpenTrainingHub: (() -> Unit)? = null,
     onBack: () -> Unit,
 ) {
+    val pendingState by runtime.globalPending.collectAsState()
+    val topBarOverride = LocalTopBarOverrideRegistry.current?.activeOverride
     val branchLabel = if (presentation.training) {
         copy(if (state.root == SecurityRoot.COMPANY_WORKSPACE) Copy.TRAINING_COMPANY_NAME else Copy.TRAINING_BRANCH_NAME)
     } else {
@@ -131,33 +134,49 @@ internal fun Header(
     val currentScreenTitle = routeTitle(activeRoute)
     val parentAreaTitle = areaTitle(RouteRegistry.area(activeRoute))
     val isSubRoute = state.activeStack.size > 1 && activeRoute != AppRoute.QuotePreview
-    val barTitle = when {
+    val defaultBarTitle = when {
         !state.isWorkspace -> copy(Copy.BRAND)
         isSubRoute -> currentScreenTitle
         hasSideNav && activeRoute != AppRoute.SessionAccess -> {
-            val contextSuffix = presentation.display?.companyName?.takeIf { it != branchLabel } ?: branchLabel
+            val contextSuffix = if (presentation.training) {
+                branchLabel
+            } else {
+                presentation.display?.companyName?.takeIf { it != branchLabel } ?: branchLabel
+            }
             "$parentAreaTitle · $contextSuffix"
         }
         else -> branchLabel
     }
-    val barSubtitle = when {
+    val defaultBarSubtitle = when {
         state.isWorkspace && isSubRoute && parentAreaTitle != currentScreenTitle -> parentAreaTitle
         state.isWorkspace && !hasSideNav && isSubRoute -> branchLabel
         !state.isWorkspace && !trainingSurface -> copy(Copy.LOCAL_BUILD)
         else -> null
     }
-    val showBack = state.root != SecurityRoot.BOOTSTRAP && (!state.isWorkspace || state.activeStack.size > 1)
+    val hasOverride = topBarOverride != null
+    val barTitle = topBarOverride?.title?.takeIf { it.isNotBlank() } ?: defaultBarTitle
+    val barSubtitle = when {
+        topBarOverride != null -> topBarOverride.subtitle ?: topBarOverride.parentTitle ?: defaultBarSubtitle
+        else -> defaultBarSubtitle
+    }
+    val showBack = hasOverride ||
+        (state.root != SecurityRoot.BOOTSTRAP && (!state.isWorkspace || state.activeStack.size > 1))
+    val effectiveOnBack: () -> Unit = if (topBarOverride != null) {
+        topBarOverride.onNavigateUp
+    } else {
+        onBack
+    }
     val showBranchActions = !presentation.training &&
         runtime.dependencies.compositionMode != LocalSetupCompositionMode.TRAINING &&
         state.root == SecurityRoot.BRANCH_WORKSPACE
     val compactPendingCrowded = !hasSideNav && showBranchActions && pendingState.hasPending && onOpenPendingDrawer != null
-    val effectiveBarTitle = if (compactPendingCrowded && !isSubRoute) "" else barTitle
-    val effectiveBarSubtitle = if (compactPendingCrowded && !isSubRoute) null else barSubtitle
+    val effectiveBarTitle = if (compactPendingCrowded && !isSubRoute && !hasOverride) "" else barTitle
+    val effectiveBarSubtitle = if (compactPendingCrowded && !isSubRoute && !hasOverride) null else barSubtitle
 
     PosTopAppBar(
         title = effectiveBarTitle,
         subtitle = effectiveBarSubtitle,
-        showBrandMark = !hasSideNav,
+        showBrandMark = !hasSideNav && !showBack,
         compact = !hasSideNav,
         statusPill = if (trainingSurface) {
             { StatusPill(copy(Copy.TRAINING), caution = true) }
@@ -167,7 +186,7 @@ internal fun Header(
                 PosTopBarIconButton(
                     glyph = Glyph.BACK,
                     contentDescription = copy(Copy.BACK),
-                    onClick = onBack,
+                    onClick = effectiveOnBack,
                     modifier = Modifier.testTag("header-back"),
                 )
             }
@@ -670,10 +689,10 @@ internal fun CompactMoreWorkspacesDialog(
     onDismiss: () -> Unit,
     onSelect: (AppArea) -> Unit,
     onOpenStationHardware: (() -> Unit)? = null,
-    pendingState: GlobalPendingState = GlobalPendingState(),
     onOpenPendingDrawer: (() -> Unit)? = null,
     onOpenTrainingHub: (() -> Unit)? = null,
 ) {
+    val pendingState by runtime.globalPending.collectAsState()
     val visibleAreas = remember(state.stacks.keys.toList()) { visibleChromeAreas(state.stacks.keys) }
     val (_, overflow) = remember(visibleAreas) { partitionCompactAreas(visibleAreas) }
     val grouped = remember(overflow) {

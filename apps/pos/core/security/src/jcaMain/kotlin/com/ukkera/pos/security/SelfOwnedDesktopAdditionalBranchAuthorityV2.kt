@@ -55,8 +55,29 @@ internal class SelfOwnedDesktopAdditionalBranchAuthorityV2(
                 complete.definitionDigest,
             )
             requireAdditionalBranchSnapshot(complete, refreshed)
+            val bootstrap = requireBootstrap()
+            val headKeyRevision = bootstrap.key(LocalCompanyHeadKeyRoleV1.INSTALLATION).keyRevision
+            val expectedHeadStateDigest = protectedHeadDigest(refreshed, bootstrap)
+            val expectedFoundingDigest = complete.definition.human.foundingBodyDigest
+            val deadlineWindow = facts.deadlineElapsedMillis - facts.observedElapsedMillis
+            if (facts.attemptSequence !in 1L..LocalCompanyAuthorityStateV1.MAX_INSTALLATION_CLAIMS.toLong() ||
+                facts.issuedAttemptId in SelfOwnedDesktopCompanyPolicyPublicationV2.reservedIds(bootstrap, refreshed) ||
+                facts.headAccountRevision != approval.accountRevision ||
+                facts.headAccountRevision != refreshed.head.accountRevision ||
+                facts.headCredentialRevision != approval.credentialRevision ||
+                facts.headCredentialRevision != refreshed.head.credentialRevision ||
+                facts.installationPurposeRevision != approval.purposeRevision ||
+                facts.installationPurposeRevision != refreshed.head.installationRevision ||
+                facts.installationKeyRevision != approval.keyRevision ||
+                facts.installationKeyRevision != headKeyRevision ||
+                (facts.protectedHeadStateDigest != expectedHeadStateDigest &&
+                    facts.protectedHeadStateDigest != expectedFoundingDigest) ||
+                deadlineWindow !in 1L..SelfOwnedInstallationProfileV1.PENDING_ACTION_MILLIS
+            ) {
+                selfOwnedFail(SelfOwnedInstallationFailureV1.CONFLICT)
+            }
             val frame = LocalBranchInstallationWireV2.humanApprovalFrame(complete, facts)
-            if (frame.signerKeyId != requireBootstrap().key(LocalCompanyHeadKeyRoleV1.INSTALLATION).keyId) {
+            if (frame.signerKeyId != bootstrap.key(LocalCompanyHeadKeyRoleV1.INSTALLATION).keyId) {
                 selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
             }
             val signature = keys.signInstallationApproval(frame)
@@ -281,6 +302,14 @@ internal class SelfOwnedDesktopAdditionalBranchAuthorityV2(
             human.fill(0); originalHuman.fill(0)
         }
         return complete
+    }
+
+    private fun protectedHeadDigest(
+        state: LocalCompanyAuthorityStateV2,
+        bootstrap: LocalCompanyAuthorityBootstrapV2,
+    ): PayloadDigest {
+        val bytes = SelfOwnedNativeProvisionerWireV2.headStateCommitment(state, bootstrap)
+        return try { PayloadDigest(AndroidP256Primitives.hashHex(bytes)) } finally { bytes.fill(0) }
     }
 
     private fun requireBootstrap(): LocalCompanyAuthorityBootstrapV2 =

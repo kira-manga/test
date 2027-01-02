@@ -112,6 +112,13 @@ public object LocalSerialRegistrationCodecV1 {
 internal val serialRegistrationJson: Json = Json {
     encodeDefaults = true; ignoreUnknownKeys = false; isLenient = false; coerceInputValues = false
 }
+internal fun <T> boundedSerialRegistrationEncode(value: T, serializer: KSerializer<T>,
+    maximum: Int = LocalSerialRegistrationProfileV1.MAX_RECORD_BYTES): StoredBytes? {
+    val text = serialRegistrationJson.encodeToString(serializer, value)
+    if (text.length !in 1..maximum) return null
+    val bytes = text.encodeToByteArray(throwOnInvalidSequence = true)
+    return try { if (bytes.size in 1..maximum) StoredBytes(bytes) else null } finally { bytes.fill(0) }
+}
 internal fun <T> serialRegistrationEncode(value: T, serializer: KSerializer<T>,
     maximum: Int = LocalSerialRegistrationProfileV1.MAX_RECORD_BYTES): StoredBytes {
     val text = serialRegistrationJson.encodeToString(serializer, value)

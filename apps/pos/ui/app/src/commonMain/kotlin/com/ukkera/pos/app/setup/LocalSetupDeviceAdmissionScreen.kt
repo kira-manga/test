@@ -66,6 +66,8 @@ import com.ukkera.pos.app.ui.sanitizeDisplayTitle
 import com.ukkera.pos.security.BranchScope
 import com.ukkera.pos.security.LocalDeviceAdmission
 import com.ukkera.pos.security.LocalDevicePairingPhase
+import com.ukkera.pos.security.LocalDeviceReadmissionModeV1
+import com.ukkera.pos.security.LocalProvisioningAction
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.app.resources.*
 import com.ukkera.pos.app.ui.posText
@@ -73,8 +75,66 @@ import com.ukkera.pos.app.ui.posText
 /** Original DATA review and separate explicit decisions. The actual native Master owns effects. */
 @OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
-internal fun LocalSetupDeviceAdmissionScreen(controller: LocalSetupController, view: LocalSetupView,
-    language: AppLanguage, onLanguageChange: (AppLanguage) -> Unit, modifier: Modifier, onBack: (() -> Unit)?) {
+internal fun LocalSetupDeviceAdmissionScreen(
+    controller: LocalSetupController,
+    view: LocalSetupView,
+    language: AppLanguage,
+    onLanguageChange: (AppLanguage) -> Unit,
+    modifier: Modifier,
+    onBack: (() -> Unit)?,
+    embeddedInSheet: Boolean = false,
+) {
+    if (embeddedInSheet) {
+        LocalSetupDeviceAdmissionContent(
+            controller = controller,
+            view = view,
+            language = language,
+            modifier = modifier,
+            embeddedInSheet = true,
+        )
+        return
+    }
+    val selected = view.deviceAdmission
+    val blockedId = view.deviceAdmissions?.unresolvedActionId
+    val enabled = view.work == null && view.localClientConnected
+    val canReturn = blockedId == null && (selected == null || !selected.headAttempted && !selected.admissionAttempted ||
+        selected.stage == LocalSetupDeviceAdmissionStage.APPROVED && !selected.admissionAttempted ||
+        selected.stage in setOf(LocalSetupDeviceAdmissionStage.APPLIED, LocalSetupDeviceAdmissionStage.KNOWN_NO_EFFECT))
+    CompositionLocalProvider(LocalAppLanguage provides language, LocalLayoutDirection provides language.direction) {
+        PosTheme {
+            Surface(modifier.fillMaxSize(), color = CanvasBg) {
+                Column(Modifier.fillMaxSize()) {
+                    val backToSetup = canReturn && enabled
+                    SetupToolbar(
+                        controller = controller,
+                        language = language,
+                        change = onLanguageChange,
+                        back = if (backToSetup) controller::closeDeviceAdmissions else onBack,
+                        title = posText(Res.string.pos_setup_manage_devices_en, Res.string.pos_setup_manage_devices_ar),
+                        lockOnBack = !backToSetup,
+                    )
+                    LocalSetupDeviceAdmissionContent(
+                        controller = controller,
+                        view = view,
+                        language = language,
+                        modifier = Modifier.weight(1f).fillMaxWidth().navigationBarsPadding().imePadding(),
+                        embeddedInSheet = false,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
+@Composable
+internal fun LocalSetupDeviceAdmissionContent(
+    controller: LocalSetupController,
+    view: LocalSetupView,
+    language: AppLanguage,
+    modifier: Modifier = Modifier,
+    embeddedInSheet: Boolean = true,
+) {
     val selected = view.deviceAdmission
     val originals = view.deviceAdmissions?.originals.orEmpty()
     val blockedId = view.deviceAdmissions?.unresolvedActionId
@@ -93,21 +153,15 @@ internal fun LocalSetupDeviceAdmissionScreen(controller: LocalSetupController, v
         }
     }
     CompositionLocalProvider(LocalAppLanguage provides language, LocalLayoutDirection provides language.direction) {
-        PosTheme {
-            Surface(modifier.fillMaxSize(), color = CanvasBg) {
-                Column(Modifier.fillMaxSize()) {
-                    val backToSetup = canReturn && enabled
-                    SetupToolbar(
-                        controller = controller,
-                        language = language,
-                        change = onLanguageChange,
-                        back = if (backToSetup) controller::closeDeviceAdmissions else onBack,
-                        title = posText(Res.string.pos_setup_manage_devices_en, Res.string.pos_setup_manage_devices_ar),
-                        lockOnBack = !backToSetup,
-                    )
-                    Box(Modifier.weight(1f).fillMaxWidth().navigationBarsPadding().imePadding(), contentAlignment = Alignment.TopCenter) {
-            LazyColumn(Modifier.widthIn(max = 860.dp).fillMaxSize().padding(20.dp), state = listState,
-                verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Box(modifier, contentAlignment = Alignment.TopCenter) {
+            LazyColumn(
+                Modifier
+                    .widthIn(max = 860.dp)
+                    .let { base -> if (embeddedInSheet) base.fillMaxWidth() else base.fillMaxSize() }
+                    .padding(if (embeddedInSheet) 4.dp else 20.dp),
+                state = listState,
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
                 if (showStatus) {
                     stickyHeader(key = "admission-status") {
                         Surface(Modifier.fillMaxWidth(), color = SurfaceWhite, shape = RoundedCornerShape(14.dp)) {
@@ -382,7 +436,13 @@ internal fun LocalSetupDeviceAdmissionScreen(controller: LocalSetupController, v
                                             SectionHeading(posText(Res.string.pos_setup_complete_requested_definition_en, Res.string.pos_setup_complete_requested_definition_ar))
                                             ReviewField(posText(Res.string.pos_setup_exact_pairing_purpose_en, Res.string.pos_setup_exact_pairing_purpose_ar), requested.purpose)
                                             ScopeDetails(requested.request.scope)
-                                            ReviewField(posText(Res.string.pos_setup_protected_request_action_en, Res.string.pos_setup_protected_request_action_ar), requested.request.action.name)
+                                            val actionLabel = when (requested.request.action) {
+                                                LocalProvisioningAction.PROVISION_ACCOUNT -> posText(Res.string.pos_w19_stp_prov_account_en, Res.string.pos_w19_stp_prov_account_ar)
+                                                LocalProvisioningAction.ADMIT_DEVICE -> posText(Res.string.pos_w19_stp_prov_admit_device_en, Res.string.pos_w19_stp_prov_admit_device_ar)
+                                                LocalProvisioningAction.ACTIVATE_POLICY -> posText(Res.string.pos_w19_stp_prov_activate_policy_en, Res.string.pos_w19_stp_prov_activate_policy_ar)
+                                                LocalProvisioningAction.REACTIVATE_ACCOUNT -> posText(Res.string.pos_w19_stp_prov_reactivate_account_en, Res.string.pos_w19_stp_prov_reactivate_account_ar)
+                                            }
+                                            ReviewField(posText(Res.string.pos_setup_protected_request_action_en, Res.string.pos_setup_protected_request_action_ar), actionLabel, code = false)
                                             ReviewField(posText(Res.string.pos_setup_protected_request_target_en, Res.string.pos_setup_protected_request_target_ar), requested.request.targetId.value)
                                             ReviewField(posText(Res.string.pos_setup_complete_definition_digest_en, Res.string.pos_setup_complete_definition_digest_ar), requested.definitionDigest.value)
                                             ReviewField(posText(Res.string.pos_setup_exact_protected_admission_request_di_en, Res.string.pos_setup_exact_protected_admission_request_di_ar), requested.request.contentDigest.value)
@@ -395,7 +455,11 @@ internal fun LocalSetupDeviceAdmissionScreen(controller: LocalSetupController, v
                                                 },
                                             )
                                             requested.readmission?.let { input ->
-                                                ReviewField(posText(Res.string.pos_setup_explicit_readmission_mode_en, Res.string.pos_setup_explicit_readmission_mode_ar), input.mode.name)
+                                                val modeLabel = when (input.mode) {
+                                                    LocalDeviceReadmissionModeV1.REINSTATE_ORIGINAL -> posText(Res.string.pos_w19_stp_readmission_reinstate_en, Res.string.pos_w19_stp_readmission_reinstate_ar)
+                                                    LocalDeviceReadmissionModeV1.REPLACE_ORIGINAL -> posText(Res.string.pos_w19_stp_readmission_replace_en, Res.string.pos_w19_stp_readmission_replace_ar)
+                                                }
+                                                ReviewField(posText(Res.string.pos_setup_explicit_readmission_mode_en, Res.string.pos_setup_explicit_readmission_mode_ar), modeLabel, code = false)
                                                 DeviceAdmissionData(input.retiredAdmission, posText(Res.string.pos_setup_retained_withdrawn_original_en, Res.string.pos_setup_retained_withdrawn_original_ar))
                                                 Notice(posText(Res.string.pos_setup_fresh_target_possession_and_named_he_en, Res.string.pos_setup_fresh_target_possession_and_named_he_ar))
                                             }
@@ -414,10 +478,10 @@ internal fun LocalSetupDeviceAdmissionScreen(controller: LocalSetupController, v
                                                 ReviewField(posText(Res.string.pos_setup_original_sdk_pairing_qr_text_data_en, Res.string.pos_setup_original_sdk_pairing_qr_text_data_ar), sdk.pairingQr)
                                             }
                                             SectionHeading(posText(Res.string.pos_setup_complete_retained_admission_census_en, Res.string.pos_setup_complete_retained_admission_census_ar))
-                                            ReviewField(posText(Res.string.pos_setup_original_census_count_en, Res.string.pos_setup_original_census_count_ar), requested.retainedAdmissions.size.toString())
+                                            ReviewField(posText(Res.string.pos_setup_original_census_count_en, Res.string.pos_setup_original_census_count_ar), language.digits(requested.retainedAdmissions.size.toString()), code = false)
                                             Notice(posText(Res.string.pos_setup_every_admission_below_is_part_of_thi_en, Res.string.pos_setup_every_admission_below_is_part_of_thi_ar))
                                             requested.retainedAdmissions.forEachIndexed { index, admission ->
-                                                DeviceAdmissionData(admission, posText(Res.string.pos_setup_retained_admission_en, Res.string.pos_setup_retained_admission_ar) + (index + 1))
+                                                DeviceAdmissionData(admission, posText(Res.string.pos_setup_retained_admission_en, Res.string.pos_setup_retained_admission_ar) + language.digits((index + 1).toString()))
                                             }
                                         }
                                     },
@@ -507,17 +571,9 @@ internal fun LocalSetupDeviceAdmissionScreen(controller: LocalSetupController, v
                         }
                     }
                 }
-                item {
-                    PosSecondaryButton(
-                        text = posText(Res.string.pos_setup_retain_original_history_and_return_t_en, Res.string.pos_setup_retain_original_history_and_return_t_ar),
-                        onClick = controller::closeDeviceAdmissions,
-                        enabled = enabled && canReturn,
-                        glyph = Glyph.BACK,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    if (!canReturn) Notice(posText(Res.string.pos_setup_uncertain_work_stays_on_its_original_en, Res.string.pos_setup_uncertain_work_stays_on_its_original_ar), info = true)
-                }
-            }
+                if (!canReturn) {
+                    item {
+                        Notice(posText(Res.string.pos_setup_uncertain_work_stays_on_its_original_en, Res.string.pos_setup_uncertain_work_stays_on_its_original_ar), info = true)
                     }
                 }
             }

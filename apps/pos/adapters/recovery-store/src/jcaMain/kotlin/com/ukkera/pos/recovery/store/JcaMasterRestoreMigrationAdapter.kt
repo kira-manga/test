@@ -1,8 +1,6 @@
 package com.ukkera.pos.recovery.store
 
 import androidx.sqlite.SQLiteConnection
-import androidx.sqlite.driver.bundled.BundledSQLiteDriver
-import androidx.sqlite.driver.bundled.SQLITE_OPEN_READWRITE
 import com.ukkera.pos.types.DomainId
 import java.io.File
 import java.io.FileOutputStream
@@ -148,7 +146,7 @@ public class JcaSqliteHeldCandidateMigrationRunner private constructor(
             override fun candidateFilePath(name: String): String = File(candidateDir, name).absolutePath
 
             override fun openVerifyCommitted(name: String): SQLiteConnection =
-                BundledSQLiteDriver().open(File(candidateDir, name).absolutePath, SQLITE_OPEN_READWRITE)
+                openSqliteImmutableReadOnly(File(candidateDir, name).absolutePath)
 
             override fun beforeReceiptPublish() = this@JcaSqliteHeldCandidateMigrationRunner.beforeReceiptPublish()
             override fun beforeCommitCleanup() = this@JcaSqliteHeldCandidateMigrationRunner.beforeCommitCleanup()

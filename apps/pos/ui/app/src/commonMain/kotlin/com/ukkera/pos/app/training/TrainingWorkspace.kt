@@ -3,6 +3,7 @@ package com.ukkera.pos.app.training
 import com.ukkera.pos.app.SessionDisplayContext
 import com.ukkera.pos.app.navigation.RouteRegistry
 import com.ukkera.pos.app.navigation.SecurityRoot
+import com.ukkera.pos.app.ui.AppLanguage
 import com.ukkera.pos.app.ui.LocalizedText
 import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.DomainId
@@ -12,6 +13,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import com.ukkera.pos.app.resources.*
 import com.ukkera.pos.app.ui.posBilingualText
+import com.ukkera.pos.app.ui.posResolvedText
 
 data class BilingualText(val en: String, val ar: String) : LocalizedText {
     override val english: String get() = en
@@ -52,15 +54,20 @@ data class TrainingBasket(val lines: List<TrainingLine> = emptyList()) {
  * snapshot, reservation, receipt, collection or durable operation result.
  */
 class TrainingWorkspace(private val onDraftChanged: (Boolean) -> Unit = {}) {
+    val sandbox: TrainingSandboxEngine = TrainingSandboxEngine()
     private val mutableBasket = MutableStateFlow(TrainingBasket())
     val basket: StateFlow<TrainingBasket> = mutableBasket.asStateFlow()
     var closed: Boolean = false
         private set
 
+    init {
+        activeSessionWorkspace = this
+    }
+
     fun search(query: String, category: TrainingCategory?): List<TrainingProduct> {
         if (closed) return emptyList()
         val bounded = normalizeSearch(query.take(80))
-        return products.filter { product ->
+        return sandbox.state.value.products.filter { product ->
             (category == null || product.category == category) &&
                 (bounded.isBlank() || normalizeSearch(product.name.en + " " + product.name.ar + " " + product.barcode).contains(bounded))
         }
@@ -68,7 +75,7 @@ class TrainingWorkspace(private val onDraftChanged: (Boolean) -> Unit = {}) {
 
     fun add(productId: DomainId): Boolean {
         if (closed) return false
-        val product = products.firstOrNull { it.id == productId } ?: return false
+        val product = sandbox.state.value.products.firstOrNull { it.id == productId } ?: return false
         val current = mutableBasket.value
         val line = current.lines.firstOrNull { it.product.id == productId }
         val quantity = (line?.quantity ?: 0) + 1
@@ -77,6 +84,18 @@ class TrainingWorkspace(private val onDraftChanged: (Boolean) -> Unit = {}) {
             else current.lines.map { if (it.product.id == productId) it.copy(quantity = quantity) else it })
         onDraftChanged(true)
         return true
+    }
+
+    fun restoreLines(lines: List<TrainingLine>) {
+        if (closed) return
+        val liveById = sandbox.state.value.products.associateBy { it.id }
+        val restored = lines.mapNotNull { line ->
+            val currentProduct = liveById[line.product.id] ?: line.product
+            val clampedQty = line.quantity.coerceAtMost(minOf(99, currentProduct.available))
+            if (clampedQty > 0) TrainingLine(currentProduct, clampedQty) else null
+        }
+        mutableBasket.value = TrainingBasket(restored)
+        onDraftChanged(restored.isNotEmpty())
     }
 
     fun removeOne(productId: DomainId) {
@@ -93,19 +112,58 @@ class TrainingWorkspace(private val onDraftChanged: (Boolean) -> Unit = {}) {
         onDraftChanged(false)
     }
 
+    fun resetDemoData() {
+        if (closed) return
+        clear()
+        sandbox.resetDemoData(keepIntroDismissed = true)
+    }
+
     fun close() {
         if (closed) return
         closed = true
         mutableBasket.value = TrainingBasket()
         onDraftChanged(false)
+        if (activeSessionWorkspace === this) {
+            activeSessionWorkspace = null
+        }
     }
 
     companion object {
+        private var activeSessionWorkspace: TrainingWorkspace? = null
+        private val fallbackSandbox: TrainingSandboxEngine by lazy { TrainingSandboxEngine() }
+        private var preferredDisplayLanguage: AppLanguage = AppLanguage.ENGLISH
+
+        public fun setDisplayLanguage(language: AppLanguage) {
+            preferredDisplayLanguage = language
+        }
+
+        public fun currentSandbox(): TrainingSandboxEngine =
+            activeSessionWorkspace?.takeUnless { it.closed }?.sandbox ?: fallbackSandbox
+
+        public fun currentWorkspace(): TrainingWorkspace? =
+            activeSessionWorkspace?.takeUnless { it.closed }
+
         private fun id(number: Int) = DomainId("00000000-0000-4000-8000-${number.toString().padStart(12, '0')}")
 
-        fun display(company: Boolean): SessionDisplayContext = SessionDisplayContext(
-            actorId = id(900), companyId = id(901), branchId = if (company) null else id(902),
-            actorName = "Training", companyName = "Ukkera training", branchName = if (company) null else "Garden branch · sample",
+        fun display(company: Boolean, language: AppLanguage = preferredDisplayLanguage): SessionDisplayContext = SessionDisplayContext(
+            actorId = id(900),
+            companyId = id(901),
+            branchId = if (company) null else id(902),
+            actorName = posResolvedText(
+                language,
+                Res.string.pos_w19_trns_actor_name_en,
+                Res.string.pos_w19_trns_actor_name_ar,
+            ),
+            companyName = posResolvedText(
+                language,
+                Res.string.pos_w19_trns_company_name_en,
+                Res.string.pos_w19_trns_company_name_ar,
+            ),
+            branchName = if (company) null else posResolvedText(
+                language,
+                Res.string.pos_w19_trns_branch_name_en,
+                Res.string.pos_w19_trns_branch_name_ar,
+            ),
             allowedAreas = RouteRegistry.areas(if (company) SecurityRoot.COMPANY_WORKSPACE else SecurityRoot.BRANCH_WORKSPACE).toSet(),
         )
 

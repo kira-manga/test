@@ -132,7 +132,7 @@ internal suspend fun exceptionsWorkflow(access: GatewayAccess, query: LocalWorkf
                             title = text("Cash session exception", "استثناء جلسة نقدية"),
                             status = reportStatus(LocalBranchReportSectionV1.CASH_SESSIONS, row.status, null),
                             values = buildList {
-                                row.businessDate?.let { add(recordValue(text("Business date", "تاريخ العمل"), literal(it.canonicalString()))) }
+                                row.businessDate?.let { add(recordValue(text("Business date", "تاريخ العمل"), formatBusinessDateText(it))) }
                                 row.metricAmount(LocalBranchReportMetricV1.CLOSING_EXPECTED)?.let {
                                     add(recordValue(text("Expected cash", "النقدية المتوقعة"), moneyText(it)))
                                 }

@@ -7,6 +7,8 @@ import com.ukkera.pos.database.MasterCommandHandler
 import com.ukkera.pos.database.PreparedMutation
 import com.ukkera.pos.database.StoredBytes
 import com.ukkera.pos.database.semanticDigest
+import com.ukkera.pos.inventory.store.LocalStockHydrationCapacityUnavailable
+import com.ukkera.pos.inventory.store.LocalStockRejected
 import com.ukkera.pos.inventory.store.LocalStockRepository
 import com.ukkera.pos.security.PayloadDigest
 
@@ -32,17 +34,26 @@ public class LocalHistoricalCollectionHandler(
     override public suspend fun prepare(normalized: StoredBytes, view: CommandReadView, context: CommandContext): PreparedMutation {
         check(context.scope == view.scope && context.key == key &&
             semanticDigest(context.scope, context.originalActorId, key, normalized) == context.semanticDigest) { "sales.context.invalid" }
-        return when (val request = LocalCollectionCommandCodecV2.decode(normalized)) {
-            is LocalCollectionRequestV2.StartAttempt -> intents.startV2(request, view, context, physicalCapacity)
-            is LocalCollectionRequestV2.ReserveRecording -> intents.reserveV2(request, view, context, physicalCapacity)
-            is LocalCollectionRequestV2.RecordOutcome -> {
-                requireHistoricalPhysicalLineageV2(view, context.operationId)
-                preparePaymentFactV2(request, view, context)
+        return try {
+            when (val request = LocalCollectionCommandCodecV2.decode(normalized)) {
+                is LocalCollectionRequestV2.StartAttempt -> intents.startV2(request, view, context, physicalCapacity)
+                is LocalCollectionRequestV2.ReserveRecording -> intents.reserveV2(request, view, context, physicalCapacity)
+                is LocalCollectionRequestV2.RecordOutcome -> {
+                    requireHistoricalPhysicalLineageV2(view, context.operationId)
+                    preparePaymentFactV2(request, view, context)
+                }
+                is LocalCollectionRequestV2.ApplyObservation -> {
+                    requireHistoricalPhysicalLineageV2(view, request.recordingOperationId)
+                    preparePhysicalApplicationV2(SalesRecordingKind.PAYMENT_ATTESTATION, request.recordingOperationId, view, context)
+                }
             }
-            is LocalCollectionRequestV2.ApplyObservation -> {
-                requireHistoricalPhysicalLineageV2(view, request.recordingOperationId)
-                preparePhysicalApplicationV2(SalesRecordingKind.PAYMENT_ATTESTATION, request.recordingOperationId, view, context)
-            }
+        } catch (_: LocalSalesSourceUnavailable) {
+            unavailablePhysicalFactV2(context)
+        } catch (_: LocalStockHydrationCapacityUnavailable) {
+            unavailablePhysicalFactV2(context)
+        } catch (rejected: LocalStockRejected) {
+            if (rejected.failure.isStorageCorruption()) throw rejected
+            unavailablePhysicalFactV2(context)
         }
     }
 }
@@ -65,17 +76,26 @@ public class LocalHistoricalReturnHandler(
     override public suspend fun prepare(normalized: StoredBytes, view: CommandReadView, context: CommandContext): PreparedMutation {
         check(context.scope == view.scope && context.key == key &&
             semanticDigest(context.scope, context.originalActorId, key, normalized) == context.semanticDigest) { "sales.context.invalid" }
-        return when (val request = LocalReturnCommandCodecV2.decode(normalized)) {
-            is LocalReturnRequestV2.StartRefund -> intents.startV2(request, view, context, physicalCapacity)
-            is LocalReturnRequestV2.ReserveRefundRecording -> intents.reserveV2(request, view, context, physicalCapacity)
-            is LocalReturnRequestV2.RecordRefundOutcome -> {
-                requireHistoricalPhysicalLineageV2(view, context.operationId)
-                prepareRefundFactV2(request, view, context)
+        return try {
+            when (val request = LocalReturnCommandCodecV2.decode(normalized)) {
+                is LocalReturnRequestV2.StartRefund -> intents.startV2(request, view, context, physicalCapacity)
+                is LocalReturnRequestV2.ReserveRefundRecording -> intents.reserveV2(request, view, context, physicalCapacity)
+                is LocalReturnRequestV2.RecordRefundOutcome -> {
+                    requireHistoricalPhysicalLineageV2(view, context.operationId)
+                    prepareRefundFactV2(request, view, context)
+                }
+                is LocalReturnRequestV2.ApplyObservation -> {
+                    requireHistoricalPhysicalLineageV2(view, request.recordingOperationId)
+                    preparePhysicalApplicationV2(SalesRecordingKind.REFUND_ATTESTATION, request.recordingOperationId, view, context)
+                }
             }
-            is LocalReturnRequestV2.ApplyObservation -> {
-                requireHistoricalPhysicalLineageV2(view, request.recordingOperationId)
-                preparePhysicalApplicationV2(SalesRecordingKind.REFUND_ATTESTATION, request.recordingOperationId, view, context)
-            }
+        } catch (_: LocalSalesSourceUnavailable) {
+            unavailablePhysicalFactV2(context)
+        } catch (_: LocalStockHydrationCapacityUnavailable) {
+            unavailablePhysicalFactV2(context)
+        } catch (rejected: LocalStockRejected) {
+            if (rejected.failure.isStorageCorruption()) throw rejected
+            unavailablePhysicalFactV2(context)
         }
     }
 }

@@ -1,9 +1,13 @@
 package com.ukkera.pos.sales.store
 
 import com.ukkera.pos.database.*
+import com.ukkera.pos.inventory.InventoryRejection
+import com.ukkera.pos.inventory.store.LocalStockHydrationCapacityUnavailable
+import com.ukkera.pos.inventory.store.LocalStockRejected
 import com.ukkera.pos.inventory.store.LocalStockRepository
 import com.ukkera.pos.recovery.RecoveryResourceKey
 import com.ukkera.pos.recovery.RecoveryResourceKind
+import com.ukkera.pos.sales.SalesRuleViolation
 import com.ukkera.pos.security.*
 import com.ukkera.pos.types.*
 
@@ -74,6 +78,15 @@ public class LocalFoodTableAssignmentHandler(private val stock: LocalStockReposi
         } catch (_: FoodCapacityExceeded) {
             // Partial source/history work cannot supply a canonical recorded refusal or absence.
             FoodTableAssignmentUnavailablePrepared(identity, request, owner)
+        } catch (_: LocalStockHydrationCapacityUnavailable) {
+            FoodTableAssignmentUnavailablePrepared(identity, request, owner)
+        } catch (_: LocalSalesSourceUnavailable) {
+            FoodTableAssignmentUnavailablePrepared(identity, request, owner)
+        } catch (_: LocalSalesWireCapacityExceeded) {
+            FoodTableAssignmentUnavailablePrepared(identity, request, owner)
+        } catch (rejected: LocalStockRejected) {
+            if (rejected.failure.isStorageCorruption()) throw rejected
+            FoodTableAssignmentUnavailablePrepared(identity, request, owner)
         }
     }
 }
@@ -88,8 +101,27 @@ private class FoodTableAssignmentPrepared(private val identity: FoodTableAssignm
 
     override fun evaluate(authorization: AuthorizedAction, recordedAt: UtcInstant): ProposedOutcome {
         requireFoodTableAssignmentAuthorization(authorization, requirement, identity.actorId)
-        return production.propose(recordedAt, FoodTableAssignmentAuthorizationV1(authorization.actorId,
-            authorization.authenticationId, authorization.generation, authorization.policyRevision))
+        return try {
+            production.propose(recordedAt, FoodTableAssignmentAuthorizationV1(authorization.actorId,
+                authorization.authenticationId, authorization.generation, authorization.policyRevision))
+        } catch (_: FoodCapacityExceeded) {
+            foodTableAssignmentReject("food.table.assignment.capacity_required")
+        } catch (_: LocalSalesWireCapacityExceeded) {
+            foodTableAssignmentReject("food.table.assignment.capacity_required")
+        } catch (_: LocalStockHydrationCapacityUnavailable) {
+            foodTableAssignmentReject("food.table.assignment.capacity_required")
+        } catch (_: LocalSalesSourceUnavailable) {
+            foodTableAssignmentReject("food.table.assignment.order_unavailable")
+        } catch (_: SalesRuleViolation) {
+            foodTableAssignmentReject("food.table.assignment.order_unavailable")
+        } catch (_: InventoryRejection) {
+            foodTableAssignmentReject("food.table.assignment.order_unavailable")
+        } catch (rejected: LocalStockRejected) {
+            if (rejected.failure.isStorageCorruption()) throw rejected
+            foodTableAssignmentReject("food.table.assignment.capacity_required")
+        } catch (_: ArithmeticException) {
+            foodTableAssignmentReject("food.table.assignment.capacity_required")
+        }
     }
 }
 

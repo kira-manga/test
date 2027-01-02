@@ -83,12 +83,12 @@ internal suspend fun purchasingInvoiceWorkflow(access: GatewayAccess, query: Loc
             "The original UNMATCHED_UNAPPROVED capture creates no stock, approval, payable or payment. Current exact matching and incremental recognition, when present, are shown separately without rewriting that original. " +
             "Dedicated matching authority and qualified original/PO/accepted receipt are required. Discrepancy approval and captured-claim settlement are not offered here; legacy financial forms remain separate. " +
             "An evidence reference alone does not qualify an attachment. ${readCut(cut.reply).english}" +
-            (editorProblem?.let { " The read is retained, but its optional editor is unavailable: ${it.name}." } ?: ""),
+            (editorProblem?.let { " The read is retained, but its optional editor is unavailable: ${serviceProblemText(it).english}" } ?: ""),
         "صفحة الفواتير الحالية المصرح بها. تفصل المطالبات المحفوظة بضاعة المورد ومبالغه ومراجعه النصية الفعلية عن سياق أمر الشراء الأصلي المختار. " +
             "لا ينشئ الحفظ الأصلي غير المطابق وغير المعتمد مخزونًا أو اعتمادًا أو مستحقًا أو دفعًا. تُعرض المطابقة الدقيقة الحالية وإثبات المستحق التدريجي منفصلين عند وجودهما دون تغيير الأصل. " +
             "تلزم صلاحية مطابقة مستقلة وأصل مؤهل وأمر شراء واستلام مقبول. لا تتاح هنا موافقة الفروق أو تسوية المطالبات المحفوظة؛ وتبقى النماذج المالية القديمة منفصلة. " +
             "مرجع الإثبات وحده لا يؤهل المرفق. ${readCut(cut.reply).arabic}" +
-            (editorProblem?.let { " حُفظ العرض، لكن محرره الاختياري غير متاح: ${it.name}." } ?: "")),
+            (editorProblem?.let { " حُفظ العرض، لكن محرره الاختياري غير متاح: ${serviceProblemText(it).arabic}" } ?: "")),
         cursor("purchasing-INVOICE", cut.page.nextAfter))
 }
 
@@ -172,12 +172,12 @@ private fun capturedInvoiceDocument(value: LocalPurchasingInvoiceCaptureViewV2,
             add(recordValue(fieldLabel(LocalField.EXPECTED_ORDER_REVISION), literal(it.revision.value.toString())))
         }
         value.supplierOrderReference?.let { add(recordValue(fieldLabel(LocalField.SUPPLIER_ORDER_REFERENCE), literal(it))) }
-        add(recordValue(fieldLabel(LocalField.BUSINESS_DATE), literal(value.date.canonicalString())))
-        add(recordValue(fieldLabel(LocalField.DUE_DATE), literal(value.dueDate.canonicalString())))
+        add(recordValue(fieldLabel(LocalField.BUSINESS_DATE), formatBusinessDateText(value.date)))
+        add(recordValue(fieldLabel(LocalField.DUE_DATE), formatBusinessDateText(value.dueDate)))
         add(recordValue(fieldLabel(LocalField.EVIDENCE_ID), literal(value.sourceEvidenceId.value)))
         add(recordValue(text("Original capture operation", "عملية الحفظ الأصلية"), literal(value.operationId.value)))
         add(recordValue(text("Original employee", "الموظف الأصلي"), literal(value.originalActorId.value)))
-        add(recordValue(text("Recorded at", "وقت التسجيل"), literal(value.recordedAt.canonicalString())))
+        add(recordValue(text("Recorded at", "وقت التسجيل"), formatInstantText(value.recordedAt)))
         value.supplierClaim?.let { add(recordValue(text("Original supplier claim — not an approval", "مطالبة المورد الأصلية — ليست اعتمادًا"), moneyText(it))) }
         recognition?.let { add(recordValue(text("Current matching / recognition — separate from original capture",
             "المطابقة / إثبات المستحق الحاليان — منفصلان عن الحفظ الأصلي"), literal(it.status))) }

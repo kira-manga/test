@@ -27,6 +27,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -213,6 +214,7 @@ internal class AndroidPeripheralByteTransport(
             val deadlineNanos = System.nanoTime() + boundedTimeoutMs * 1_000_000L
             var offset = 0
             while (offset < payload.size) {
+                currentCoroutineContext().ensureActive()
                 val remainingMs = ((deadlineNanos - System.nanoTime()) / 1_000_000L).toInt()
                 if (remainingMs <= 0) {
                     return@withContext if (offset == 0) {
@@ -384,6 +386,7 @@ internal class AndroidPeripheralByteTransport(
             val collected = ByteArrayOutputStream(128)
             val deadlineNanos = System.nanoTime() + boundedTimeoutMs * 1_000_000L
             while (collected.size() < MAX_SERIAL_LINE_BYTES) {
+                currentCoroutineContext().ensureActive()
                 val remainingMs = ((deadlineNanos - System.nanoTime()) / 1_000_000L).toInt()
                 if (remainingMs <= 0) break
                 val chunkTimeoutMs = remainingMs.coerceAtMost(250)

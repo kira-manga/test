@@ -3,6 +3,7 @@ package com.ukkera.pos.app.gateway
 import com.ukkera.pos.security.SelfOwnedKeyProtectionV1
 import com.ukkera.pos.types.DomainId
 import java.security.MessageDigest
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -165,7 +166,9 @@ internal class ProtectedClientReadViews(private val parent: ClientJournalFileCor
     override suspend fun load(): JournalRead<StoredClientReadViewBatchV1?> = gate.withLock {
         val retained = opened() ?: return@withLock JournalRead.Unavailable
         if (hasCachedBatch && cachedManifestStamp != null && retained.readViewParentCurrent() && parent.readViewParentCurrent()) {
-            val currentStamp = try { retained.currentManifestFastStamp() } catch (_: Throwable) { null }
+            val currentStamp = try { retained.currentManifestFastStamp() }
+            catch (cancelled: CancellationException) { throw cancelled }
+            catch (_: Exception) { null }
             if (currentStamp != null && currentStamp == cachedManifestStamp && retained.readViewParentCurrent() && parent.readViewParentCurrent()) {
                 return@withLock JournalRead.Value(cachedBatch?.copy(pages = cachedBatch!!.pages.toList()))
             }
@@ -176,7 +179,9 @@ internal class ProtectedClientReadViews(private val parent: ClientJournalFileCor
         when (val result = retained.owned {
             task {
                 val loaded = retained.readBatch()
-                val stamp = try { retained.currentManifestFastStamp() } catch (_: Throwable) { null }
+                val stamp = try { retained.currentManifestFastStamp() }
+                catch (cancelled: CancellationException) { throw cancelled }
+                catch (_: Exception) { null }
                 loaded to stamp
             }
         }) {
@@ -195,7 +200,9 @@ internal class ProtectedClientReadViews(private val parent: ClientJournalFileCor
                 when (val next = recovered.owned {
                     task {
                         val loaded = recovered.readBatch()
-                        val stamp = try { recovered.currentManifestFastStamp() } catch (_: Throwable) { null }
+                        val stamp = try { recovered.currentManifestFastStamp() }
+                        catch (cancelled: CancellationException) { throw cancelled }
+                        catch (_: Exception) { null }
                         loaded to stamp
                     }
                 }) {
@@ -222,7 +229,9 @@ internal class ProtectedClientReadViews(private val parent: ClientJournalFileCor
             retained.owned {
                 task {
                     retained.writeBatch(captured)
-                    try { retained.currentManifestFastStamp() } catch (_: Throwable) { null }
+                    try { retained.currentManifestFastStamp() }
+                    catch (cancelled: CancellationException) { throw cancelled }
+                    catch (_: Exception) { null }
                 }
             }
         } catch (failure: Throwable) {
@@ -254,11 +263,16 @@ internal class ProtectedClientReadViews(private val parent: ClientJournalFileCor
         file?.let { return it }
         val purpose = try { parent.readViewPurpose() } catch (_: Exception) { return null }
         val lease = ClientJournalProcessLease.acquire(purpose.journalId) ?: return null
-        val work = try { purpose.newWork(lease) } catch (_: Throwable) { lease.releaseUnused(); return null }
+        val work = try { purpose.newWork(lease) }
+        catch (cancelled: CancellationException) { lease.releaseUnused(); throw cancelled }
+        catch (_: Exception) { lease.releaseUnused(); return null }
         pendingWork = work
         nativeResourcesClosed = false // Before any possible partial native acquisition.
         val retained = try { ClientReadViewFile(purpose, work, purpose.newNative(work)) }
-        catch (_: Throwable) {
+        catch (cancelled: CancellationException) {
+            if (!closeChild()) closed = true
+            throw cancelled
+        } catch (_: Exception) {
             if (!closeChild()) closed = true
             return null
         }
@@ -284,7 +298,8 @@ internal class ProtectedClientReadViews(private val parent: ClientJournalFileCor
                 if (retained != null) retained.closeOwner() else checkNotNull(pendingWork).requestClose {}.await()
                 true
             } == true
-        } } catch (_: Throwable) { false }
+        } } catch (cancelled: CancellationException) { throw cancelled }
+        catch (_: Exception) { false }
         if (confirmed) {
             nativeResourcesClosed = true
             file = null

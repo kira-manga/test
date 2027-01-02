@@ -6,6 +6,7 @@ import com.ukkera.pos.app.setup.MasterDiagnosticCategory
 import com.ukkera.pos.app.setup.MasterDiagnosticCheck
 import com.ukkera.pos.app.setup.MasterDiagnosticFixKind
 import com.ukkera.pos.app.setup.MasterDiagnosticSeverity
+import com.ukkera.pos.app.ui.AppLanguage
 import java.io.File
 import java.util.Base64
 
@@ -138,7 +139,7 @@ internal object DesktopMasterDiagnostics {
         Platform.isMac() -> probeMac()
         Platform.isLinux() -> probeLinux()
         else -> LocalMasterStartupDiagnostics(
-            platformName = "Desktop",
+            platformName = if (defaultDesktopLanguage() == AppLanguage.ARABIC) "سطح المكتب" else "Desktop",
             checks = listOf(MasterDiagnosticCheck(MasterDiagnosticCategory.SOCKET_UNREACHABLE, MasterDiagnosticSeverity.BLOCKING)),
         )
     }
@@ -233,7 +234,7 @@ internal object DesktopMasterDiagnostics {
         val encodedLauncher = encodePowerShellUtf16LeBase64(launcherScript)
         val (code, output) = DesktopProcessRunner.runBoundedProcess(
             listOf(psExe, "-NoProfile", "-NonInteractive", "-EncodedCommand", encodedLauncher),
-            timeoutMillis = 30_000L,
+            timeoutMillis = 75_000L,
             maxOutputChars = 512,
         )
         check(code == 0) { output.ifBlank { "Administrator approval was declined or service start failed ($code)" } }

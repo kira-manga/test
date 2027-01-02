@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Wave 19D: Catalog, Quick Add, Quick Stock In & Purchasing Documents -->
+
+    <!-- Quick Add & Quick Stock In: Lot / Expiry / Serial & Default Supplier -->
+    <string name="pos_w19_cat_default_supplier_en">General Local Supplier</string>
+    <string name="pos_w19_cat_default_supplier_ar">مورد محلي عام</string>
+    <string name="pos_w19_cat_expiry_future_required_en">Choose an expiry date that has not already passed.</string>
+    <string name="pos_w19_cat_expiry_future_required_ar">اختر تاريخ صلاحية لم يمضِ بعد.</string>
+    <string name="pos_w19_cat_stock_serial_unsupported_en">This product is tracked by serial number. Receive or count each serial number in the Receiving or Opening Stock workflow.</string>
+    <string name="pos_w19_cat_stock_serial_unsupported_ar">هذا المنتج يُتتبّع بالرقم التسلسلي. استلم أو عدّ كل رقم تسلسلي من شاشة الاستلام أو المخزون الافتتاحي.</string>
+    <string name="pos_w19_cat_stock_not_purchasable_en">This product is not enabled for purchasing or restocking. Enable purchasing in Catalog or use an authorized adjustment.</string>
+    <string name="pos_w19_cat_stock_not_purchasable_ar">هذا المنتج غير مفعّل للشراء أو إعادة التخزين. فعّل الشراء من الكتالوج أو استخدم تسوية معتمدة.</string>
+    <string name="pos_w19_cat_stock_lot_section_required_en">Batch &amp; Expiry (required for this product)</string>
+    <string name="pos_w19_cat_stock_lot_section_required_ar">رقم التشغيلة وتاريخ الصلاحية (مطلوب لهذا المنتج)</string>
+    <string name="pos_w19_cat_stock_lot_only_required_en">Batch details (required for this product)</string>
+    <string name="pos_w19_cat_stock_lot_only_required_ar">بيانات التشغيلة (مطلوبة لهذا المنتج)</string>
+    <string name="pos_w19_cat_quick_add_lot_section_en">Opening batch details</string>
+    <string name="pos_w19_cat_quick_add_lot_section_ar">بيانات تشغيلة المخزون الافتتاحي</string>
+
+    <!-- Publication Cards: Branch Currency & Media Preview -->
+    <string name="pos_w19_cat_deposit_per_container_en">Deposit per container (%1$s)</string>
+    <string name="pos_w19_cat_deposit_per_container_ar">مبلغ التأمين لكل عبوة (%1$s)</string>
+    <string name="pos_w19_cat_code_currency_per_base_unit_en">Code: %1$s. %2$s %3$s per base unit. Purchasable: %4$s.</string>
+    <string name="pos_w19_cat_code_currency_per_base_unit_ar">الرمز: %1$s. %3$s %2$s لكل وحدة أساسية. قابل للشراء: %4$s.</string>
+    <string name="pos_w19_cat_verified_media_size_en">Verified media: %1$s · %2$s</string>
+    <string name="pos_w19_cat_verified_media_size_ar">الوسائط المتحققة: %1$s · %2$s</string>
+
+    <!-- Desktop Purchasing Document Native FileDialog Titles -->
+    <string name="pos_w19_cat_doc_dialog_save_en">Save original document</string>
+    <string name="pos_w19_cat_doc_dialog_save_ar">حفظ المستند الأصلي</string>
+    <string name="pos_w19_cat_doc_dialog_open_en">Open original document</string>
+    <string name="pos_w19_cat_doc_dialog_open_ar">فتح المستند الأصلي</string>
+</resources>

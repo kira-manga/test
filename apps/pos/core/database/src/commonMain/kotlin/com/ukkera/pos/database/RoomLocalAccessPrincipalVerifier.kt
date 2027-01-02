@@ -318,6 +318,9 @@ internal class RoomLocalAccessPrincipalVerifier(
         } catch (cancelled: CancellationException) {
             diagnosticFailure = cancelled
             throw cancelled
+        } catch (busy: RoomLocalAccessVerificationBusy) {
+            diagnosticFailure = busy
+            throw busy
         } catch (failure: RoomCurrentLocalAuthorizationDenied) {
             diagnosticFailure = failure
             caller.ensureActive()

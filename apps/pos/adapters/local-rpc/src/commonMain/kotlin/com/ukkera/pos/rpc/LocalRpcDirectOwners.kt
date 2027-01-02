@@ -102,7 +102,24 @@ internal class LocalRpcDirectHostOwner(
         check(!closed) { "$ownerLabel owner is closed" }
         val active = ensureHostLocked()
         if (!started) {
-            active.start()
+            try {
+                active.start()
+            } catch (failure: Throwable) {
+                val ingressToClose = sessionIngress
+                sessionIngress = null
+                val fallbackToClose = fallbackSelfRegIngress
+                fallbackSelfRegIngress = null
+                if (host === active) host = null
+                withContext(NonCancellable) {
+                    runCatching { ingressToClose?.closeOwned() }
+                        .onFailure { PosDiag.warn(diagComponent, "host_start_rollback_ingress_failed", error = it) }
+                    runCatching { fallbackToClose?.closeOwned() }
+                        .onFailure { PosDiag.warn(diagComponent, "host_start_rollback_fallback_failed", error = it) }
+                    runCatching { active.close() }
+                        .onFailure { PosDiag.warn(diagComponent, "host_start_rollback_close_failed", error = it) }
+                }
+                throw failure
+            }
             started = true
             startTrustRefreshLocked(active)
         }
@@ -312,6 +329,7 @@ internal class LocalRpcDirectHostOwner(
                 deviceIdForFingerprint = deviceIdForFingerprint,
                 handler = regHandler,
                 isRetired = { closed },
+                isRemoteSignInAllowed = isRemoteSignInAllowed,
             )
         }
         val created = try {
@@ -366,12 +384,30 @@ internal class LocalRpcDirectClientOwner(
 ) {
     private val gate = Mutex()
     private val connectGate = Mutex()
-    private val clientJob = SupervisorJob(scope.coroutineContext[Job])
+    private val clientJob = SupervisorJob()
     private val clientScope = CoroutineScope(scope.coroutineContext.minusKey(Job) + clientJob)
+    private val retired = CompletableDeferred<Unit>()
+    private var closing: CompletableDeferred<Unit>? = null
     private var client: RpcClient? = null
 
     @Volatile
     private var closed = false
+
+    init {
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            try {
+                retired.await()
+            } finally {
+                withContext(NonCancellable) {
+                    try {
+                        close()
+                    } catch (failure: Throwable) {
+                        PosDiag.warn("ios.rpc.client", "client_owner_close_uncertain", error = failure)
+                    }
+                }
+            }
+        }
+    }
 
     fun transportConnectedNow(): Boolean = !closed && client?.state?.value == RpcConnectionState.Ready
 
@@ -439,16 +475,53 @@ internal class LocalRpcDirectClientOwner(
     }
 
     suspend fun close(): Unit = withContext(NonCancellable) {
+        val existingClose: CompletableDeferred<Unit>?
+        val ownedClose: CompletableDeferred<Unit>?
+        val clientToClose: RpcClient?
         gate.withLock {
-            if (closed) return@withLock
-            closed = true
-            val existing = client
-            client = null
-            try {
-                existing?.close()
-            } finally {
-                clientJob.cancelAndJoin()
+            val inFlight = closing
+            if (inFlight != null) {
+                existingClose = inFlight
+                ownedClose = null
+                clientToClose = null
+            } else {
+                val deferred = CompletableDeferred<Unit>()
+                closing = deferred
+                closed = true
+                existingClose = null
+                ownedClose = deferred
+                clientToClose = client
+                client = null
             }
+        }
+        if (existingClose != null) {
+            existingClose.await()
+            return@withContext
+        }
+        val deferred = checkNotNull(ownedClose)
+        var firstFailure: Throwable? = null
+        try {
+            try {
+                clientToClose?.close()
+            } catch (failure: Throwable) {
+                firstFailure = failure
+            }
+            try {
+                clientJob.cancelAndJoin()
+            } catch (failure: Throwable) {
+                if (firstFailure == null) firstFailure = failure
+            }
+            retired.complete(Unit)
+            val failure = firstFailure
+            if (failure != null) {
+                deferred.completeExceptionally(failure)
+                throw failure
+            }
+            deferred.complete(Unit)
+        } catch (failure: Throwable) {
+            retired.complete(Unit)
+            if (!deferred.isCompleted) deferred.completeExceptionally(failure)
+            throw failure
         }
     }
 

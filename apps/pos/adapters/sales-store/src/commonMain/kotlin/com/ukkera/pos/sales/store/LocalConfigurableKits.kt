@@ -562,11 +562,26 @@ public class LocalConfigurableKitHandler : MasterCommandHandler {
         check(view.scope == context.scope && context.key == key &&
             semanticDigest(context.scope, context.originalActorId, key, normalized) == context.semanticDigest)
         val request = LocalConfigurableKitCodec.decode(normalized)
-        val current = readConfigurableKitRecord(view, request.recordId)
         val defId = (request as? LocalConfigurableKitRequestV1.AllocateKitOrder)?.kitDefinitionId
-        val definitionRow = defId?.let { readConfigurableKitRecord(view, it) }
         val req = configurableKitAuthorizationRequirement(context.scope, request, context.operationId, context.semanticDigest)
         val resources = configurableKitResources(request.recordId, defId, context.originalActorId)
+        fun refuseOutcome(reason: LocalConfigurableKitRefusalV1): ProposedOutcome.Reject =
+            ProposedOutcome.Reject("sales.configurable-kit.refused",
+                LocalConfigurableKitCodec.result(LocalConfigurableKitResultV1.Refused(reason)))
+        val current: LocalSalesRow<ConfigurableKitStoredBodyV1>?
+        val definitionRow: LocalSalesRow<ConfigurableKitStoredBodyV1>?
+        try {
+            current = readConfigurableKitRecord(view, request.recordId)
+            definitionRow = defId?.let { readConfigurableKitRecord(view, it) }
+        } catch (_: LocalSalesSourceUnavailable) {
+            return object : PreparedMutation() {
+                override val requirement: AuthorizationRequirement = req
+                override val affectedResources: Set<RecoveryResourceKey> = resources
+                override val allowsActionApproval: Boolean = false
+                override fun evaluate(authorization: AuthorizedAction, recordedAt: UtcInstant): ProposedOutcome =
+                    refuseOutcome(LocalConfigurableKitRefusalV1.RECORD_NOT_FOUND)
+            }
+        }
         return object : PreparedMutation() {
             override val requirement: AuthorizationRequirement = req
             override val affectedResources: Set<RecoveryResourceKey> = resources
@@ -574,7 +589,15 @@ public class LocalConfigurableKitHandler : MasterCommandHandler {
             override fun evaluate(authorization: AuthorizedAction, recordedAt: UtcInstant): ProposedOutcome {
                 check(authorization.principalKind == PrincipalKind.LOCAL_EMPLOYEE && authorization.approvalId == null &&
                     authorization.isBoundTo(req, context.originalActorId))
-                return proposeConfigurableKit(context.scope, request, current, definitionRow, recordedAt)
+                return try {
+                    proposeConfigurableKit(context.scope, request, current, definitionRow, recordedAt)
+                } catch (_: LocalSalesWireCapacityExceeded) {
+                    refuseOutcome(LocalConfigurableKitRefusalV1.INVALID_CHILD_STAGE_TRANSITION)
+                } catch (_: LocalSalesCapacityExceeded) {
+                    refuseOutcome(LocalConfigurableKitRefusalV1.INVALID_CHILD_STAGE_TRANSITION)
+                } catch (_: ArithmeticException) {
+                    refuseOutcome(LocalConfigurableKitRefusalV1.PAYMENT_AMOUNT_MISMATCH)
+                }
             }
         }
     }

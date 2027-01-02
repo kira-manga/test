@@ -110,6 +110,10 @@ internal suspend fun boundedPurchasingPreparation(
     preparedPurchasing(context, id, revision, amount, reason, refusalResources) { _, _ ->
         ProposedOutcome.Reject("purchasing.capacity_unavailable", purchasingResult("purchasing.capacity_unavailable", id))
     }
+} catch (_: LocalStockHydrationCapacityUnavailable) {
+    preparedPurchasing(context, id, revision, amount, reason, refusalResources) { _, _ ->
+        ProposedOutcome.Reject("purchasing.capacity_unavailable", purchasingResult("purchasing.capacity_unavailable", id))
+    }
 }
 
 /**

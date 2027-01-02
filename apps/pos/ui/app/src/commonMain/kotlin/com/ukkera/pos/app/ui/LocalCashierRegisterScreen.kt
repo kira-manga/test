@@ -415,7 +415,8 @@ internal fun LocalCashierRegisterScreen(
             registerController.setCompactTicketOpen(false)
         }
 
-        val hasPendingRecovery = state.pending.isNotEmpty() || state.pendingProblem != null || state.recoveryRequired
+        val hasActionablePending = state.pending.isNotEmpty() || state.pendingProblem != null
+        val showPendingBanner = hasActionablePending || (state.recoveryRequired && !state.working && state.page != null)
 
         Column(
             Modifier.fillMaxSize().padding(if (split && availableWidth >= 800.dp) 20.dp else 12.dp),
@@ -427,7 +428,7 @@ internal fun LocalCashierRegisterScreen(
                 onRefresh = { controller.refresh(token) },
                 onOpenAdvanced = { registerController.openAdvancedWithRecovery(token, null, onOpenAdvanced) },
                 saleCompleted = phase is RegisterPhase.Completed,
-                hasPendingRecovery = hasPendingRecovery,
+                hasPendingRecovery = hasActionablePending,
                 readProblem = state.readProblem,
                 sessionProblem = runtimePresentation.sessionProblem,
                 parkedCount = registerState.parkedTickets.size,
@@ -437,9 +438,9 @@ internal fun LocalCashierRegisterScreen(
 
             PosFixedProgressSlot(visible = busy)
 
-            // Pending recovery alert banner
-            if (hasPendingRecovery) {
-                val routineCheckOnly = state.pending.isEmpty() && state.pendingProblem == null
+            // Pending recovery alert banner (suppress routine-check banner/telemetry during initial sign-in loading)
+            if (showPendingBanner) {
+                val routineCheckOnly = !hasActionablePending
                 val bannerCode = when {
                     state.pending.isNotEmpty() -> PosUiNoticeCodes.CSH_PENDING_BANNER
                     state.pendingProblem != null -> PosUiNoticeCodes.codeFor(state.pendingProblem)

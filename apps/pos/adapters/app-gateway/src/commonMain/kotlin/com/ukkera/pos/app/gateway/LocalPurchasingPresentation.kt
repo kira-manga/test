@@ -17,15 +17,15 @@ internal fun purchasingIntentSummary(request: MutationRequest): List<LocalRecord
             add(summaryGroup(text("Purchase agreement", "اتفاق الشراء"), listOf(
                 summaryField(LocalField.PURCHASE_ID, order.id.value), summaryField(LocalField.SUPPLIER_ID, order.supplierId.value),
                 summaryField(LocalField.EXPECTED_SUPPLIER_STORAGE_REVISION, input.expectedSupplierRevision.value.toString()),
-                summaryField(LocalField.EXTERNAL_REFERENCE, order.reference), summaryField(LocalField.BUSINESS_DATE, order.orderDate.canonicalString()),
-                summaryField(LocalField.EXPECTED_DELIVERY, order.expectedDelivery?.canonicalString()),
-                summaryField(LocalField.PAYMENT_TERMS, order.paymentTerms), summaryField(LocalField.VALID_FROM, order.validFrom.canonicalString()),
-                summaryField(LocalField.VALID_UNTIL, order.validUntil?.canonicalString()), summaryField(LocalField.REASON, input.reasonCode),
-                summaryField(LocalField.AMOUNT, moneyText(order.total()).english))))
+                summaryField(LocalField.EXTERNAL_REFERENCE, order.reference), summaryField(LocalField.BUSINESS_DATE, formatBusinessDateText(order.orderDate)),
+                summaryField(LocalField.EXPECTED_DELIVERY, order.expectedDelivery?.let(::formatBusinessDateText) ?: absentText()),
+                summaryField(LocalField.PAYMENT_TERMS, order.paymentTerms), summaryField(LocalField.VALID_FROM, formatInstantText(order.validFrom)),
+                summaryField(LocalField.VALID_UNTIL, order.validUntil?.let(::formatInstantText) ?: absentText()), summaryField(LocalField.REASON, input.reasonCode),
+                summaryField(LocalField.AMOUNT, moneyText(order.total())))))
             order.lines.forEachIndexed { index, line -> add(summaryGroup(text("Goods ${index + 1}", "بضاعة ${index + 1}"),
                 listOf(summaryField(LocalField.ALLOCATION_ID, line.allocationId.value), summaryField(LocalField.WAREHOUSE_ID, line.warehouseId.value),
-                    summaryField(LocalField.RECEIPT_COST_BASIS, line.receiptCostBasis.name), summaryField(LocalField.INSPECTION_REQUIRED, line.inspectionRequired.toString()),
-                    summaryField(LocalField.REQUESTED_DELIVERY, line.requestedDelivery?.canonicalString())) + goodsSummary(line.goods))) }
+                    summaryField(LocalField.RECEIPT_COST_BASIS, line.receiptCostBasis.name), summaryField(LocalField.INSPECTION_REQUIRED, yesNoText(line.inspectionRequired)),
+                    summaryField(LocalField.REQUESTED_DELIVERY, line.requestedDelivery?.let(::formatBusinessDateText) ?: absentText())) + goodsSummary(line.goods))) }
             order.charges.forEach { add(chargeSummary(it)) }
         }
         LocalPurchasingProfile.RECORD_INVOICE -> {
@@ -36,9 +36,9 @@ internal fun purchasingIntentSummary(request: MutationRequest): List<LocalRecord
                 summaryField(LocalField.SUPPLIER_ID, invoice.supplierId.value),
                 summaryField(LocalField.EXPECTED_ORDER_REVISION, input.expectedOrderRevision.value.toString()),
                 summaryField(LocalField.EXPECTED_SUPPLIER_STORAGE_REVISION, input.expectedSupplierRevision.value.toString()),
-                summaryField(LocalField.EXTERNAL_REFERENCE, invoice.reference), summaryField(LocalField.BUSINESS_DATE, invoice.invoiceDate.canonicalString()),
-                summaryField(LocalField.DUE_DATE, invoice.dueDate.canonicalString()), summaryField(LocalField.EVIDENCE_ID, invoice.sourceEvidenceId.value),
-                summaryField(LocalField.REASON, input.reasonCode), summaryField(LocalField.AMOUNT, moneyText(invoice.total()).english))))
+                summaryField(LocalField.EXTERNAL_REFERENCE, invoice.reference), summaryField(LocalField.BUSINESS_DATE, formatBusinessDateText(invoice.invoiceDate)),
+                summaryField(LocalField.DUE_DATE, formatBusinessDateText(invoice.dueDate)), summaryField(LocalField.EVIDENCE_ID, invoice.sourceEvidenceId.value),
+                summaryField(LocalField.REASON, input.reasonCode), summaryField(LocalField.AMOUNT, moneyText(invoice.total())))))
             invoice.lines.forEachIndexed { index, line -> add(summaryGroup(text("Billed goods ${index + 1}", "البضاعة المفوترة ${index + 1}"),
                 listOf(summaryField(LocalField.INVOICE_LINE_ID, line.lineId.value), summaryField(LocalField.ALLOCATION_ID, line.allocationId.value)) +
                     goodsSummary(line.goods))) }
@@ -53,9 +53,9 @@ internal fun purchasingIntentSummary(request: MutationRequest): List<LocalRecord
                 summaryField(LocalField.PURCHASE_ID, invoice.internalOrderLink?.orderId?.value),
                 summaryField(LocalField.EXPECTED_ORDER_REVISION, invoice.internalOrderLink?.revision?.value?.toString()),
                 summaryField(LocalField.SUPPLIER_ORDER_REFERENCE, invoice.supplierOrderReference),
-                summaryField(LocalField.EXTERNAL_REFERENCE, invoice.reference), summaryField(LocalField.BUSINESS_DATE, invoice.invoiceDate.canonicalString()),
-                summaryField(LocalField.DUE_DATE, invoice.dueDate.canonicalString()), summaryField(LocalField.EVIDENCE_ID, invoice.sourceEvidenceId.value),
-                summaryField(LocalField.REASON, input.reasonCode), summaryField(LocalField.AMOUNT, moneyText(invoice.total()).english))))
+                summaryField(LocalField.EXTERNAL_REFERENCE, invoice.reference), summaryField(LocalField.BUSINESS_DATE, formatBusinessDateText(invoice.invoiceDate)),
+                summaryField(LocalField.DUE_DATE, formatBusinessDateText(invoice.dueDate)), summaryField(LocalField.EVIDENCE_ID, invoice.sourceEvidenceId.value),
+                summaryField(LocalField.REASON, input.reasonCode), summaryField(LocalField.AMOUNT, moneyText(invoice.total())))))
             invoice.lines.forEachIndexed { index, line -> add(summaryGroup(text("Actual billed goods ${index + 1}", "البضاعة المفوترة الفعلية ${index + 1}"),
                 listOf(summaryField(LocalField.INVOICE_LINE_ID, line.lineId.value), summaryField(LocalField.MODE, line.provenance.name),
                     summaryField(LocalField.ALLOCATION_ID, line.internalAllocationId?.value),
@@ -71,7 +71,7 @@ internal fun purchasingIntentSummary(request: MutationRequest): List<LocalRecord
                 else text("Original PO recognition only — higher claim stays disputed", "الاعتراف بمبلغ الأمر الأصلي فقط — تبقى المطالبة الأعلى محل نزاع"), listOf(
                 summaryField(LocalField.MATCH_ID, input.matchId.value), summaryField(LocalField.INVOICE_ID, input.invoiceId.value),
                 summaryField(LocalField.INVOICE_LINE_ID, input.invoiceLineId.value), summaryField(LocalField.RECEIPT_ID, input.receiptId.value),
-                summaryField(LocalField.RECEIPT_LINE_ID, input.receiptLineId.value), summaryField(LocalField.QUANTITY, quantityText(input.quantity).english),
+                summaryField(LocalField.RECEIPT_LINE_ID, input.receiptLineId.value), summaryField(LocalField.QUANTITY, quantityText(input.quantity)),
                 summaryField(LocalField.QUANTITY_SCALE, input.quantity.scale.toString()), summaryField(LocalField.REASON, input.reasonCode))))
             add(summaryGroup(text("Exact selected storage revisions (absent is not zero)", "مراجعات التخزين المختارة الدقيقة (الغائب ليس صفرًا)"), listOf(
                 summaryField(LocalField.EXPECTED_STORAGE_REVISION, input.expectedInvoiceRevision.value.toString()),
@@ -109,11 +109,14 @@ internal fun purchasingRecorded(entry: StoredClientIntentV1, reply: MutationRepl
     if (request.command == LocalPurchasingProfile.MATCH_CAPTURED_INVOICE) return capturedInvoiceMatchRecordedUi(entry, reply)
     if (request.command == LocalPurchasingProfile.CAPTURE_INVOICE) {
         val value = supplierInvoiceCaptureRecorded(entry, reply)
-        if (!reply.committed) return text("Invoice capture rejected: ${value.code}. No claim, stock, payable or payment was created.",
-            "رُفض حفظ مطالبة الفاتورة بشكل دائم: ${value.code}. لم تُنشأ مطالبة أو مخزون أو مستحق أو دفعة.") to null
+        if (!reply.committed) {
+            val codeText = localizedBackendCodeText(value.code)
+            return text("Invoice capture rejected: ${codeText.english} No claim, stock, payable or payment was created.",
+                "رُفض حفظ مطالبة الفاتورة بشكل دائم: ${codeText.arabic} لم تُنشأ مطالبة أو مخزون أو مستحق أو دفعة.") to null
+        }
         return text("Supplier claim captured, unmatched and unapproved. No goods receipt, stock, recognized payable or payment was created.",
             "حُفظت مطالبة المورد غير مطابقة وغير معتمدة. لم يُنشأ استلام بضاعة أو مخزون أو مستحق معترف به أو دفعة.") to LocalRecord(
-            LocalRecordReference(LocalRecordKind.PURCHASE_INVOICE, value.id), entry.label.ui(), literal("UNMATCHED_UNAPPROVED"),
+            LocalRecordReference(LocalRecordKind.PURCHASE_INVOICE, value.id), entry.label.ui(), text("Unmatched · unapproved", "غير مطابقة · غير معتمدة"),
             listOf(recordValue(fieldLabel(LocalField.EXPECTED_STORAGE_REVISION), literal(requireNotNull(value.revision).value.toString()))),
             invoiceEntryKind = LocalInvoiceEntryKind.CAPTURE_ONLY_V2)
     }
@@ -139,8 +142,11 @@ internal fun purchasingRecorded(entry: StoredClientIntentV1, reply: MutationRepl
         reply.committed && (value.code != expectedCode || value.revision == null)) unavailable()
     if (reply.committed && credit && (value.revision != Revision(1) || value.progressRevision != null || value.creditRevision !=
         (LocalPurchasingCodec.decodeCredit(request.payload).expectedCreditRevision ?: Revision(0)).next())) unavailable()
-    if (!reply.committed) return text("Purchasing operation rejected: ${value.code}. No purchase, stock or payment was applied by this operation.",
-        "رُفضت عملية الشراء بشكل دائم: ${value.code}. لم تطبق هذه العملية شراءً أو مخزونًا أو دفعًا.") to null
+    if (!reply.committed) {
+        val codeText = localizedBackendCodeText(value.code)
+        return text("Purchasing operation rejected: ${codeText.english} No purchase, stock or payment was applied by this operation.",
+            "رُفضت عملية الشراء بشكل دائم: ${codeText.arabic} لم تطبق هذه العملية شراءً أو مخزونًا أو دفعًا.") to null
+    }
     val kind = when (request.command) {
         LocalPurchasingProfile.APPROVE_ORDER -> LocalRecordKind.PURCHASE
         LocalPurchasingProfile.RECORD_INVOICE -> LocalRecordKind.PURCHASE_INVOICE
@@ -160,7 +166,7 @@ internal fun purchasingRecorded(entry: StoredClientIntentV1, reply: MutationRepl
         else -> text("Accepted goods matched once. The matched amount is payable, not paid; charges are not automatically allocated.",
             "طُوبقت البضاعة المقبولة مرة واحدة. المبلغ المطابق مستحق وليس مدفوعًا؛ ولا توزع المصروفات تلقائيًا.")
     }
-    return message to LocalRecord(LocalRecordReference(kind, committedId), entry.label.ui(), literal(value.code), buildList {
+    return message to LocalRecord(LocalRecordReference(kind, committedId), entry.label.ui(), localizedBackendCodeText(value.code), buildList {
         add(recordValue(fieldLabel(LocalField.EXPECTED_STORAGE_REVISION), literal(requireNotNull(value.revision).value.toString())))
         value.progressRevision?.let { add(recordValue(fieldLabel(LocalField.EXPECTED_PROGRESS_REVISION), literal(it.value.toString()))) }
         value.creditRevision?.let { add(recordValue(fieldLabel(LocalField.EXPECTED_CREDIT_REVISION), literal(it.value.toString()))) }
@@ -222,25 +228,28 @@ private fun goodsSummary(goods: PurchaseGoodsV1): List<Pair<LocalText, LocalText
     summaryField(LocalField.PRODUCT_ID, goods.units.productId.value), summaryField(LocalField.UNIT, goods.units.purchaseUnitId.value),
     text("Base unit / precision", "الوحدة الأساسية / الدقة") to literal("${goods.units.baseUnitId.value} / ${goods.units.baseScale}"),
     summaryField(LocalField.CONVERSION_ID, goods.units.conversionId?.value),
-    text("Conversion revision / ratio", "مراجعة التحويل / النسبة") to literal(
-        "${goods.units.conversionRevision?.value ?: "ABSENT"} / ${goods.units.rate.numerator}:${goods.units.rate.denominator}"),
+    text("Conversion revision / ratio", "مراجعة التحويل / النسبة") to text(
+        "${goods.units.conversionRevision?.value?.toString() ?: absentText().english} / ${goods.units.rate.numerator}:${goods.units.rate.denominator}",
+        "${goods.units.conversionRevision?.value?.toString() ?: absentText().arabic} / ${goods.units.rate.numerator}:${goods.units.rate.denominator}",
+    ),
     text("Dimensional evidence", "إثبات البعد") to optionalSummary(goods.units.dimensionalEvidenceId?.value),
-    summaryField(LocalField.QUANTITY, quantityText(goods.quantity).english), summaryField(LocalField.QUANTITY_SCALE, goods.quantity.scale.toString()),
+    summaryField(LocalField.QUANTITY, quantityText(goods.quantity)), summaryField(LocalField.QUANTITY_SCALE, goods.quantity.scale.toString()),
     text("Converted base quantity", "الكمية الأساسية المحولة") to quantityText(goods.baseQuantity()),
     summaryField(LocalField.UNIT_PRICE, "${goods.unitPrice.amount.canonicalString()} ${goods.unitPrice.currency.name}"),
     summaryField(LocalField.DISCOUNT_PERCENT, goods.discount.percent.canonicalString()), summaryField(LocalField.TAX_SOURCE_ID, goods.tax.sourceId.value),
     summaryField(LocalField.TAX_REVISION, goods.tax.revision.value.toString()), summaryField(LocalField.TAX_CATEGORY, goods.tax.categoryCode),
-    summaryField(LocalField.TAX_RATE, goods.tax.rate.percent.canonicalString()), summaryField(LocalField.NET_AMOUNT, moneyText(goods.net).english),
-    summaryField(LocalField.TAX_AMOUNT, moneyText(goods.taxAmount).english),
+    summaryField(LocalField.TAX_RATE, goods.tax.rate.percent.canonicalString()), summaryField(LocalField.NET_AMOUNT, moneyText(goods.net)),
+    summaryField(LocalField.TAX_AMOUNT, moneyText(goods.taxAmount)),
 )
 
 private fun chargeSummary(charge: PurchaseChargeV1): LocalRecordValue = summaryGroup(text("Separate original charge", "مصروف أصلي منفصل"), listOf(
     summaryField(LocalField.LINE_ID, charge.id.value), summaryField(LocalField.CHARGE_CODE, charge.code),
     summaryField(LocalField.EVIDENCE_ID, charge.sourceEvidenceId.value), summaryField(LocalField.COST_TREATMENT, charge.treatment.name),
-    summaryField(LocalField.NET_AMOUNT, moneyText(charge.net).english), summaryField(LocalField.TAX_AMOUNT, moneyText(charge.taxAmount).english)))
+    summaryField(LocalField.NET_AMOUNT, moneyText(charge.net)), summaryField(LocalField.TAX_AMOUNT, moneyText(charge.taxAmount))))
 
+internal fun summaryField(field: LocalField, value: LocalText): Pair<LocalText, LocalText> = fieldLabel(field) to value
 internal fun summaryField(field: LocalField, value: String?): Pair<LocalText, LocalText> = fieldLabel(field) to optionalSummary(value)
-internal fun optionalSummary(value: String?): LocalText = value?.let(::literal) ?: text("ABSENT", "غير موجود")
+internal fun optionalSummary(value: String?): LocalText = value?.let(::literal) ?: absentText()
 internal fun summaryGroup(label: LocalText, values: List<Pair<LocalText, LocalText>>): LocalRecordValue = recordValue(label,
     text(values.joinToString("\n") { "${it.first.english}: ${it.second.english}" },
         values.joinToString("\n") { "${it.first.arabic}: ${it.second.arabic}" }))

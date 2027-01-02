@@ -16,7 +16,7 @@ internal suspend fun openingSupplierObligationWorkflow(access: GatewayAccess, qu
             reference.revision != null || query.cursor != null)) invalid()
     val forms = if (reference == null && access.installed.has(LocalOpeningSupplierObligationProfile.COMMAND) &&
         access.installed.has(LocalConfigurationProfile.QUERY) && access.allow(LocalAction.SUPPLIER_OPENING_RECORD))
-        listOf(openingSupplierObligationForm()) else emptyList()
+        listOf(openingSupplierObligationForm(access.branchCurrency)) else emptyList()
     if (!controls.includeCosts) return LocalWorkflowPage(LocalWorkflow.PURCHASING, emptyList(), forms, text(
         "Existing opening supplier debt requires an explicit current financial read. No balance was read or inferred as zero. New migrated debt, when authorized, is recorded separately from stock, purchases and cash.",
         "تتطلب ديون الموردين الافتتاحية الحالية قراءة مالية صريحة وسارية. لم يُقرأ رصيد أو يُفترض أنه صفر. يُسجل الدين المرحّل الجديد عند السماح به بشكل منفصل عن المخزون والمشتريات والنقدية."))
@@ -43,7 +43,7 @@ internal suspend fun openingSupplierObligationWorkflow(access: GatewayAccess, qu
         cursor("opening-supplier-obligations", nextAfter)) // Preserve the actual cursor even after an empty display filter.
 }
 
-private fun openingSupplierObligationForm(): LocalActionForm = form(LocalAction.SUPPLIER_OPENING_RECORD, listOf(
+private fun openingSupplierObligationForm(currency: com.ukkera.pos.types.Currency = com.ukkera.pos.types.Currency.EGP): LocalActionForm = form(LocalAction.SUPPLIER_OPENING_RECORD, listOf(
     newIdField(LocalField.OPENING_OBLIGATION_ID), pagedReferenceField(LocalField.SUPPLIER_ID, LocalRecordKind.SUPPLIER),
     idField(LocalField.EVIDENCE_ID).copy(help = text(
         "Identity for the actual documentary text captured below. An identifier alone is not evidence; do not invent a purchase or reuse another obligation's evidence.",
@@ -53,7 +53,7 @@ private fun openingSupplierObligationForm(): LocalActionForm = form(LocalAction.
         "Preserve the original plain-text statement verbatim (up to 4,096 UTF-8 bytes). It is retained locally with this locked debt. PDF/image intake is not connected; do not substitute a file path or an invented summary.",
         "احفظ نص البيان الأصلي كما هو (حتى 4096 بايت بصيغة UTF-8). يُحفظ محليًا مع هذا الدين الثابت. لم يُربط إدخال PDF أو الصور؛ ولا تستبدل النص بمسار ملف أو ملخص مختلق.")),
     scalar(LocalField.EXTERNAL_REFERENCE, LocalInputKind.TEXT, maximum = 96),
-    scalar(LocalField.BUSINESS_DATE, LocalInputKind.DATE), moneyField(LocalField.AMOUNT),
+    scalar(LocalField.BUSINESS_DATE, LocalInputKind.DATE), moneyField(LocalField.AMOUNT, currency = currency),
     scalar(LocalField.PAYMENT_TERMS, LocalInputKind.TEXT, maximum = 256, required = false).copy(help = text(
         "Preserve the original debt terms. Leave blank only when the documentary source explicitly has no terms.",
         "احتفظ بشروط الدين الأصلية. اتركها فارغة فقط عندما ينص المصدر المستندي صراحةً على عدم وجود شروط.")),
@@ -72,7 +72,7 @@ internal suspend fun prepareOpeningSupplierObligation(access: GatewayAccess, int
     val request = LocalRecordOpeningSupplierObligationV1(
         obligationId = id, supplierId = supplier.id, expectedSupplierRevision = supplier.storageRevision,
         sourceEvidenceId = input.id(LocalField.EVIDENCE_ID), sourceReference = input.text(LocalField.EXTERNAL_REFERENCE),
-        openingDate = input.date(LocalField.BUSINESS_DATE), amount = input.money(LocalField.AMOUNT),
+        openingDate = input.date(LocalField.BUSINESS_DATE), amount = input.money(LocalField.AMOUNT, access.branchCurrency),
         paymentTerms = input.optionalText(LocalField.PAYMENT_TERMS) ?: "", reasonCode = input.text(LocalField.REASON),
         sourceDocument = LocalOpeningSupplierDocumentaryEvidenceV1(input.text(LocalField.SOURCE_DOCUMENT_IDENTITY),
             input.text(LocalField.SOURCE_DOCUMENT_TEXT)))
@@ -89,7 +89,7 @@ internal fun openingSupplierObligationSummary(request: MutationRequest): List<Lo
         recordValue(fieldLabel(LocalField.EVIDENCE_ID), literal(value.sourceEvidenceId.value)),
         recordValue(fieldLabel(LocalField.SOURCE_DOCUMENT_IDENTITY), literal(value.sourceDocument.sourceIdentity)),
         recordValue(fieldLabel(LocalField.EXTERNAL_REFERENCE), literal(value.sourceReference)),
-        recordValue(fieldLabel(LocalField.BUSINESS_DATE), literal(value.openingDate.canonicalString())),
+        recordValue(fieldLabel(LocalField.BUSINESS_DATE), formatBusinessDateText(value.openingDate)),
         recordValue(fieldLabel(LocalField.AMOUNT), moneyText(value.amount)),
         recordValue(fieldLabel(LocalField.PAYMENT_TERMS), literal(value.paymentTerms)),
         recordValue(fieldLabel(LocalField.REASON), literal(value.reasonCode))) + openingDocumentaryText(value.sourceDocument.text)
@@ -101,7 +101,7 @@ private fun openingSupplierObligationRecord(value: LocalOpeningSupplierObligatio
         recordValue(fieldLabel(LocalField.OPENING_OBLIGATION_ID), literal(value.id.value)),
         recordValue(fieldLabel(LocalField.SUPPLIER_ID), literal(value.supplierId.value)),
         recordValue(fieldLabel(LocalField.AMOUNT), moneyText(value.amount)),
-        recordValue(fieldLabel(LocalField.BUSINESS_DATE), literal(value.openingDate.canonicalString())),
+        recordValue(fieldLabel(LocalField.BUSINESS_DATE), formatBusinessDateText(value.openingDate)),
         recordValue(fieldLabel(LocalField.PAYMENT_TERMS), literal(value.paymentTerms)),
         recordValue(fieldLabel(LocalField.EVIDENCE_ID), literal(value.sourceEvidenceId.value)),
         recordValue(fieldLabel(LocalField.SOURCE_DOCUMENT_IDENTITY), literal(value.sourceDocument.sourceIdentity)),
@@ -109,7 +109,7 @@ private fun openingSupplierObligationRecord(value: LocalOpeningSupplierObligatio
         recordValue(fieldLabel(LocalField.REASON), literal(value.reasonCode)),
         recordValue(text("Original operation", "العملية الأصلية"), literal(value.operationId.value)),
         recordValue(text("Original recording employee", "الموظف الذي سجل الالتزام الأصلي"), literal(value.actorId.value)),
-        recordValue(text("Recorded at", "وقت التسجيل"), literal(value.recordedAt.canonicalString())),
+        recordValue(text("Recorded at", "وقت التسجيل"), formatInstantText(value.recordedAt)),
         recordValue(fieldLabel(LocalField.EXPECTED_SUPPLIER_STORAGE_REVISION), literal(value.supplierRevision.value.toString()))) +
         openingDocumentaryText(value.sourceDocument.text))
 

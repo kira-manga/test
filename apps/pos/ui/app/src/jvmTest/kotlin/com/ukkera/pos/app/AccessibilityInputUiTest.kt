@@ -255,8 +255,8 @@ class AccessibilityInputUiTest {
                 "The rendered header ordering must reverse, not only its translated labels")
             verticalList().performScrollToNode(hasText(if (arabic) "الإجمالي" else "Total"))
             assertMoneyVisible(if (arabic) "\u2066٤٢٫٥٠\u2069 ج.م" else "\u206642.50\u2069 EGP")
-            compose.onNodeWithText(if (arabic) "الدفع الفعلي غير متاح" else "Live checkout unavailable")
-                .assertIsNotEnabled()
+            compose.onNodeWithText(if (arabic) "إتمام بيع نقدي تجريبي" else "Complete Simulated Cash Sale")
+                .assertIsEnabled()
             compose.runOnIdle {
                 assertEquals(language, app.presentation.value.language)
                 assertSame(rootScope, app.rootScope)

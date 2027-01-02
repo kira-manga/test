@@ -117,8 +117,8 @@ private fun openingBasisRecord(approval: LocalReceivingApprovalV1, row: LocalCon
     text("Approved ceilings; posted stock not inferred", "حدود معتمدة؛ لا يُستنتج مخزون مرحل"), buildList {
         add(recordValue(fieldLabel(LocalField.BASIS_ID), literal(approval.id.value)))
         add(recordValue(fieldLabel(LocalField.EXPECTED_BASIS_REVISION), literal(row.revision.value.toString())))
-        add(recordValue(fieldLabel(LocalField.VALID_FROM), literal(approval.validFrom.canonicalString())))
-        approval.validUntil?.let { add(recordValue(fieldLabel(LocalField.VALID_UNTIL), literal(it.canonicalString()))) }
+        add(recordValue(fieldLabel(LocalField.VALID_FROM), formatInstantText(approval.validFrom)))
+        approval.validUntil?.let { add(recordValue(fieldLabel(LocalField.VALID_UNTIL), formatInstantText(it))) }
         add(recordValue(text("Approved allocation rows", "سطور التخصيص المعتمدة"), literal(approval.lines.size.toString())))
         add(recordValue(text("Total approved value ceiling — not balance", "إجمالي حد القيمة المعتمد — ليس رصيدًا"),
             moneyText(openingValueTotal(approval.lines.map { it.maximumOwnedValue }, branchCurrency))))
@@ -164,7 +164,7 @@ private suspend fun openingSkuWorkflow(access: GatewayAccess, query: LocalWorkfl
             recordValue(text("Current catalog SKU revision", "مراجعة صنف الكتالوج الحالية"), literal(detail.skuRevision.value.toString())),
             recordValue(fieldLabel(LocalField.UNIT), literal(detail.baseUnitId.value)),
             recordValue(fieldLabel(LocalField.QUANTITY_SCALE), literal(detail.quantityScale.toString())),
-            recordValue(fieldLabel(LocalField.TRACKING), literal(detail.tracking.name)),
+            recordValue(fieldLabel(LocalField.TRACKING), trackingLabel(detail.tracking)),
             recordValue(text("Expiry required by catalog", "تاريخ الصلاحية مطلوب بالكتالوج"), if (detail.requiresExpiry) text("Yes", "نعم") else text("No", "لا")),
             recordValue(fieldLabel(LocalField.EXPECTED_ITEM_STORAGE_REVISION), itemRevision?.let { literal(it.value.toString()) }
                 ?: text("No stock item at this successful read; not a zero balance or permission", "لا سجل مخزون في هذه القراءة الناجحة؛ ليس رصيدًا صفريًا أو إذنًا"))))
@@ -231,7 +231,7 @@ private suspend fun openingReceiptWorkflow(access: GatewayAccess, query: LocalWo
             recordValue(fieldLabel(LocalField.EXPECTED_RECEIPT_REVISION), literal(receipt.storageRevision.value.toString())),
             recordValue(fieldLabel(LocalField.BASIS_ID), literal(receipt.basisId.value)),
             recordValue(fieldLabel(LocalField.EXPECTED_BASIS_REVISION), literal(receipt.basisRevision.value.toString())),
-            recordValue(text("Original posting time at master", "وقت الترحيل الأصلي لدى الجهاز الرئيسي"), literal(receipt.receivedAt.canonicalString())),
+            recordValue(text("Original posting time at master", "وقت الترحيل الأصلي لدى الجهاز الرئيسي"), formatInstantText(receipt.receivedAt)),
             recordValue(text("Recorded by", "سُجل بواسطة"), literal(receipt.recordedBy.value)),
             recordValue(fieldLabel(LocalField.REASON), literal(receipt.reasonCode)),
             recordValue(text("Total original posted opening value — not current carrying value", "إجمالي القيمة الافتتاحية الأصلية المسجلة — ليس القيمة الدفترية الحالية"),

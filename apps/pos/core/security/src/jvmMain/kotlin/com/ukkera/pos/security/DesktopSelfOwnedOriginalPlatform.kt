@@ -210,13 +210,29 @@ internal class DesktopSelfOwnedProcess(private val os: DesktopOriginalOs) : Self
         }
     }
     override fun recordExclusionBeforeTerminate(message: String): Boolean {
-        return try {
+        var recorded = false
+        try {
             os.fatalSync(message)
-            try { System.err.flush() } catch (_: Throwable) {}
-            true
+            recorded = true
         } catch (_: Throwable) {
-            false
+            /* Best-effort OS fatal sink before halt(70). */
         }
+        try {
+            com.ukkera.pos.diagnostics.PosDiag.flushFatalBeforeHalt(
+                message = message,
+                component = "native.owner",
+                event = "process_exclusion",
+            )
+            recorded = true
+        } catch (_: Throwable) {
+            /* Best-effort PosDiag fatal flush before halt(70). */
+        }
+        try {
+            System.err.flush()
+        } catch (_: Throwable) {
+            /* Best-effort stderr flush before halt(70). */
+        }
+        return recorded
     }
 }
 

@@ -38,6 +38,33 @@ import com.ukkera.pos.app.ui.*
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
+/**
+ * Single authoritative back-navigation dispatcher shared by [UkkeraApp] and [NavigationHost]
+ * so `BranchSignIn` exit back to station options behaves identically across header taps,
+ * Escape key, and platform back gestures.
+ */
+internal fun handleAppBackNavigation(
+    runtime: UkkeraRuntime,
+    state: NavigationState,
+    token: NavigationToken,
+    hasLocalSetup: Boolean,
+    onExitRequest: () -> Unit,
+) {
+    if (!state.attached || runtime.closed) return
+    val isSingleEntryBranchSignIn = hasLocalSetup &&
+        state.root == SecurityRoot.BRANCH_SIGN_IN &&
+        state.activeStack.size == 1 &&
+        state.activeEntry.route == AppRoute.BranchSignIn
+    if (isSingleEntryBranchSignIn) {
+        if (runtime.navigator.isCurrent(token)) {
+            runtime.navigate(NavigationAction.Back, token)
+            onExitRequest()
+        }
+    } else {
+        runtime.navigate(NavigationAction.Back, token, onExitRequest)
+    }
+}
+
 @Composable
 internal fun NavigationHost(
     runtime: UkkeraRuntime,
@@ -100,19 +127,24 @@ internal fun NavigationHost(
             )
         }
     }
-    val preview = BackCoordinator.allowsPredictivePreview(state)
+    val topBarOverrideRegistry = LocalTopBarOverrideRegistry.current
+    val preview = BackCoordinator.allowsPredictivePreview(state) && topBarOverrideRegistry?.activeOverride == null
     val sceneStrategies = remember(preview) { listOf(DynamicBackPreviewStrategy(preview)) }
     // Keep one Scene type and one NavDisplay across preview-eligibility changes so the active
     // SaveableStateProvider key is never mounted twice during a leave-confirmation transition,
     // while still stripping Scene.previousEntries whenever predictive back preview is disallowed.
     val handleBack: () -> Unit = {
-        if (onLocalSetupRequest != null && state.activeEntry.route == AppRoute.BranchSignIn) {
-            if (!runtime.closed && runtime.navigator.isCurrent(token)) {
-                runtime.navigate(NavigationAction.Back, token)
-                exit()
-            }
+        val activeOverride = topBarOverrideRegistry?.activeOverride
+        if (activeOverride != null) {
+            activeOverride.onNavigateUp()
         } else {
-            runtime.navigate(NavigationAction.Back, token, exit)
+            handleAppBackNavigation(
+                runtime = runtime,
+                state = state,
+                token = token,
+                hasLocalSetup = onLocalSetupRequest != null,
+                onExitRequest = exit,
+            )
         }
     }
     // Registered before the destinations: what a screen has open closes before the screen itself.

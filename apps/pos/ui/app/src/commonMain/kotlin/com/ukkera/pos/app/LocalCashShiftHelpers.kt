@@ -1,9 +1,16 @@
 package com.ukkera.pos.app
 
 import com.ukkera.pos.app.peripherals.LocalScanInputCoordinatorV1
+import com.ukkera.pos.app.resources.Res
+import com.ukkera.pos.app.resources.pos_w19_drawer_counter_numbered_ar
+import com.ukkera.pos.app.resources.pos_w19_drawer_counter_numbered_en
+import com.ukkera.pos.app.resources.pos_w19_drawer_main_counter_ar
+import com.ukkera.pos.app.resources.pos_w19_drawer_main_counter_en
+import com.ukkera.pos.app.ui.AppLanguage
 import com.ukkera.pos.app.ui.extractCurrencyFromLocalText
 import com.ukkera.pos.app.ui.formatMoneyCanonical
 import com.ukkera.pos.app.ui.hasExplicitCurrencyToken
+import com.ukkera.pos.app.ui.posResolvedText
 import com.ukkera.pos.app.ui.sanitizeDisplayTitle
 import com.ukkera.pos.diagnostics.PosDiag
 import com.ukkera.pos.security.PermissionGrant
@@ -15,6 +22,8 @@ import com.ukkera.pos.types.UtcInstant
 import kotlin.time.Clock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.offsetAt
 
 internal enum class UiCashCustodianStatus {
     CONFIGURED,
@@ -110,7 +119,53 @@ internal fun sanitizeOpeningFloatInput(raw: String): String {
     }
 }
 
-internal fun nextRegisterDrawerLabel(existingDrawers: List<LocalRecord>): String {
+internal fun defaultRegisterDrawerLabel(language: AppLanguage = AppLanguage.ENGLISH): String =
+    posResolvedText(
+        language,
+        Res.string.pos_w19_drawer_main_counter_en,
+        Res.string.pos_w19_drawer_main_counter_ar,
+    )
+
+internal fun localizedCounterDrawerLabel(counterNumber: Int, language: AppLanguage = AppLanguage.ENGLISH): String =
+    posResolvedText(
+        language,
+        Res.string.pos_w19_drawer_counter_numbered_en,
+        Res.string.pos_w19_drawer_counter_numbered_ar,
+        language.digits(counterNumber.toString()),
+    )
+
+internal fun localizeDrawerName(raw: String, language: AppLanguage): String {
+    val trimmed = raw.trim()
+    if (trimmed.equals("Main Counter", ignoreCase = true) || trimmed == "الكاشير الرئيسي") {
+        return defaultRegisterDrawerLabel(language)
+    }
+    val counterMatch = Regex("^(?:Counter|كاشير)\\s+([0-9٠-٩۰-۹]+)$", RegexOption.IGNORE_CASE).matchEntire(trimmed)
+    if (counterMatch != null) {
+        val number = com.ukkera.pos.app.ui.normalizeAsciiDigits(counterMatch.groupValues[1]).toIntOrNull()
+        if (number != null) return localizedCounterDrawerLabel(number, language)
+    }
+    return trimmed
+}
+
+internal fun resolveLocalBranchUtcOffsetMinutes(
+    instant: UtcInstant = UtcInstant(Clock.System.now()),
+    timeZone: TimeZone = TimeZone.currentSystemDefault(),
+): Int = timeZone.offsetAt(instant.value).totalSeconds / 60
+
+internal fun resolveLocalBusinessDateIso(
+    instant: UtcInstant,
+    utcOffsetMinutes: Int = resolveLocalBranchUtcOffsetMinutes(instant),
+    cutoffMinute: Int = 0,
+): String = OperationalBusinessDay.resolveBusinessDate(
+    instant = instant,
+    utcOffsetMinutes = utcOffsetMinutes,
+    cutoffMinute = cutoffMinute,
+).toString()
+
+internal fun nextRegisterDrawerLabel(
+    existingDrawers: List<LocalRecord>,
+    language: AppLanguage = AppLanguage.ENGLISH,
+): String {
     val existingTitles = existingDrawers.flatMap { record ->
         listOf(
             record.title.english.trim(),
@@ -122,24 +177,31 @@ internal fun nextRegisterDrawerLabel(existingDrawers: List<LocalRecord>): String
 
     var counterNumber = 2
     while (counterNumber <= 999) {
-        val candidate = "Counter $counterNumber"
-        val lower = candidate.lowercase()
+        val candidates = listOf(
+            "counter $counterNumber",
+            "كاشير $counterNumber",
+            "كاشير ${AppLanguage.ARABIC.digits(counterNumber.toString())}",
+        )
         val collides = existingTitles.any { title ->
-            title == lower ||
-                title.startsWith("$lower ") ||
-                title.startsWith("$lower·") ||
-                title.startsWith("$lower(") ||
-                title.startsWith("$lower-")
+            candidates.any { lower ->
+                title == lower ||
+                    title.startsWith("$lower ") ||
+                    title.startsWith("$lower·") ||
+                    title.startsWith("$lower(") ||
+                    title.startsWith("$lower-")
+            }
         }
-        if (!collides) return candidate
+        if (!collides) return localizedCounterDrawerLabel(counterNumber, language)
         counterNumber++
     }
-    return "Counter ${existingDrawers.size + 1}"
+    return localizedCounterDrawerLabel(existingDrawers.size + 1, language)
 }
 
 internal fun classifyCashShiftReadiness(
     page: LocalWorkflowPage,
     fallbackCurrency: Currency,
+    actorId: DomainId? = null,
+    language: AppLanguage = AppLanguage.ENGLISH,
 ): CashShiftReadiness {
     val openSession = page.records.firstOrNull { it.reference.kind == LocalRecordKind.CASH_SESSION }
     if (openSession != null) {
@@ -169,7 +231,13 @@ internal fun classifyCashShiftReadiness(
 
     val canConfigureCustodian = page.forms.any { it.action == LocalAction.CUSTODIAN_CONFIGURE }
     val canConfigureDrawer = page.forms.any { it.action == LocalAction.DRAWER_CONFIGURE }
-    val custodianRecord = page.records.firstOrNull { it.reference.kind == LocalRecordKind.CUSTODIAN }
+    val custodianRecord = if (actorId != null) {
+        page.records.firstOrNull {
+            it.reference.kind == LocalRecordKind.CUSTODIAN && it.reference.id == actorId
+        }
+    } else {
+        page.records.firstOrNull { it.reference.kind == LocalRecordKind.CUSTODIAN }
+    }
 
     if (custodianRecord != null && custodianRecord.reference.revision == null) {
         return CashShiftReadiness.NeedsCustodianSetup(canConfigure = canConfigureCustodian)
@@ -183,7 +251,7 @@ internal fun classifyCashShiftReadiness(
         return CashShiftReadiness.AllDrawersInUse(
             canConfigure = canConfigureDrawer,
             existingDrawerCount = drawerRecords.size,
-            suggestedDrawerLabel = nextRegisterDrawerLabel(drawerRecords),
+            suggestedDrawerLabel = nextRegisterDrawerLabel(drawerRecords, language),
         )
     }
 
@@ -197,6 +265,8 @@ internal fun classifyCashShiftReadiness(
 internal suspend fun probeCashShiftReadiness(
     workflows: LocalWorkflowGateway,
     fallbackCurrency: Currency,
+    actorId: DomainId? = null,
+    language: AppLanguage = AppLanguage.ENGLISH,
 ): CashShiftReadiness {
     if (workflows === UnavailableLocalWorkflows) return CashShiftReadiness.Unavailable
     val read = try {
@@ -207,7 +277,7 @@ internal suspend fun probeCashShiftReadiness(
         return CashShiftReadiness.Unavailable
     }
     return when (read) {
-        is LocalReadResult.Available -> classifyCashShiftReadiness(read.page, fallbackCurrency)
+        is LocalReadResult.Available -> classifyCashShiftReadiness(read.page, fallbackCurrency, actorId, language)
         is LocalReadResult.Unavailable -> CashShiftReadiness.Unavailable
     }
 }
@@ -295,16 +365,18 @@ private suspend fun stageSubmitAckClean(
     }
 }
 
-private fun isDuplicateAllocation(recorded: LocalOperationResult.Recorded): Boolean =
+internal fun isDuplicateAllocation(recorded: LocalOperationResult.Recorded): Boolean =
     recorded.decision == LocalRecordedDecision.REJECTED &&
-        recorded.message.english.contains("DUPLICATE_SOURCE_ALLOCATION", ignoreCase = true)
+        (recorded.rejectionCode == "DUPLICATE_SOURCE_ALLOCATION" ||
+            recorded.message.english.contains("DUPLICATE_SOURCE_ALLOCATION", ignoreCase = true))
 
 internal suspend fun ensureCashCustodianConfiguredUi(
     workflows: LocalWorkflowGateway,
     actorId: DomainId,
     ensureDefaultDrawer: Boolean = false,
-    defaultDrawerLabel: String = "Main Counter",
+    defaultDrawerLabel: String = "",
     forceCreateDrawer: Boolean = false,
+    language: AppLanguage = AppLanguage.ENGLISH,
 ): UiCashCustodianOutcome {
     if (workflows === UnavailableLocalWorkflows) {
         return UiCashCustodianOutcome(UiCashCustodianStatus.SKIPPED, UiCashCustodianStatus.SKIPPED)
@@ -426,7 +498,10 @@ internal suspend fun ensureCashCustodianConfiguredUi(
                         reference = null,
                         values = listOf(
                             LocalScalarInput(LocalField.DRAWER_ID, LocalScalarValue.Identifier(DomainId.random())),
-                            LocalScalarInput(LocalField.LABEL, LocalScalarValue.Text(defaultDrawerLabel.trim().ifEmpty { "Main Counter" })),
+                            LocalScalarInput(
+                                LocalField.LABEL,
+                                LocalScalarValue.Text(defaultDrawerLabel.trim().ifEmpty { defaultRegisterDrawerLabel(language) }),
+                            ),
                         ),
                     ),
                 )
@@ -455,6 +530,9 @@ internal suspend fun executeQuickOpenCashShift(
     openingFloatMinor: Long,
     currency: Currency,
     clock: Clock = Clock.System,
+    timeZone: TimeZone = TimeZone.currentSystemDefault(),
+    utcOffsetMinutes: Int? = null,
+    cutoffMinute: Int = 0,
 ): QuickOpenCashShiftResult {
     if (openingFloatMinor < 0L) {
         return QuickOpenCashShiftResult.Unavailable(LocalServiceProblem.INVALID_INPUT)
@@ -468,7 +546,12 @@ internal suspend fun executeQuickOpenCashShift(
     val sessionId = DomainId.random()
     val nowInstant = UtcInstant(clock.now())
     val nowIso = nowInstant.canonicalString()
-    val businessDate = nowIso.substring(0, 10)
+    val effectiveOffsetMinutes = utcOffsetMinutes ?: resolveLocalBranchUtcOffsetMinutes(nowInstant, timeZone)
+    val businessDate = resolveLocalBusinessDateIso(
+        instant = nowInstant,
+        utcOffsetMinutes = effectiveOffsetMinutes,
+        cutoffMinute = cutoffMinute,
+    )
     val openingFloatCanonical = formatMoneyCanonical(openingFloatMinor, currency)
     val intent = LocalCommandIntent(
         operationId = OperationId.random(),

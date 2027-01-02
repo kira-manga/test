@@ -253,14 +253,20 @@ internal fun retailObservationSummary(value: LocalRetailObservation): List<Local
         else -> Unit
     }
     add(recordValue(text("Evidence ID", "معرف الدليل"), literal(value.evidence.evidenceId.value)))
-    add(recordValue(text("Cashier-confirmed occurrence (UTC)", "وقت الحدث بإفادة الموظف — UTC"), literal(value.evidence.occurredAt.canonicalString())))
+    add(recordValue(text("Cashier-confirmed occurrence", "وقت الحدث بإفادة الموظف"), formatInstantText(value.evidence.occurredAt)))
 }
 
 private fun retailReviewValues(review: LocalRetailSupervisorReviewV1): List<LocalRecordValue> = buildList {
     fun append(summary: LocalJournalFactSummaryV3, payment: LocalPaymentOutcomeV3?, refund: LocalRefundOutcomeV3?) {
-        add(recordValue(text("Historical phase", "المرحلة التاريخية"), literal(summary.phase.name)))
-        add(recordValue(text("Branch-record posting state", "حالة تطبيق الإفادة في سجلات الفرع"), literal(summary.applicationState.name)))
-        summary.pendingReason?.let { add(recordValue(text("Pending reason", "سبب التعليق"), literal(it.name))) }
+        add(recordValue(text("Historical phase", "المرحلة التاريخية"), when (summary.phase) {
+            LocalJournalFactPhaseV3.ORIGINAL -> text("Original", "أصلي")
+            LocalJournalFactPhaseV3.RESOLUTION -> text("Resolution", "تسوية")
+        }))
+        add(recordValue(text("Branch-record posting state", "حالة تطبيق الإفادة في سجلات الفرع"), when (summary.applicationState) {
+            LocalJournalApplicationStateV3.APPLIED -> text("Applied", "مطبقة")
+            LocalJournalApplicationStateV3.PENDING_RECONCILIATION -> text("Pending reconciliation", "بانتظار التسوية")
+        }))
+        summary.pendingReason?.let { add(recordValue(text("Pending reason", "سبب التعليق"), localizedBackendCodeText(it.name))) }
         addAll(retailObservationSummary(payment?.uiObservation() ?: refund?.uiObservation() ?: unavailable()))
     }
     append(review.original, review.payment, review.refund)
@@ -289,8 +295,12 @@ internal fun retailFactProgress(summary: LocalJournalFactSummaryV3, id: Operatio
                 "طُبقت إفادة عدم الدفع المسجلة. لم تسجل هذه المعالجة حركة مالية.")
         applied -> text("The recorded confirmation was posted once. This is not bank verification or sale finalization.",
             "طُبقت الإفادة المسجلة ماليًا مرة واحدة. هذا ليس تحققًا مصرفيًا أو تثبيتًا للبيع.")
-        else -> text("Saved branch-record note kept; financial application/reconciliation is pending: ${summary.pendingReason?.name ?: "PENDING"}. Do not repeat the physical action.",
-            "حُفظت الإفادة الثابتة في سجلات الفرع؛ التطبيق المالي أو التسوية معلق: ${summary.pendingReason?.name ?: "PENDING"}. لا تكرر الحركة الفعلية.")
+        else -> {
+            val reasonText = summary.pendingReason?.let { localizedBackendCodeText(it.name) }
+                ?: text("Pending reconciliation.", "التسوية معلقة.")
+            text("Saved branch-record note kept; financial application/reconciliation is pending: ${reasonText.english} Do not repeat the physical action.",
+                "حُفظت الإفادة الثابتة في سجلات الفرع؛ التطبيق المالي أو التسوية معلق: ${reasonText.arabic} لا تكرر الحركة الفعلية.")
+        }
     }
     return LocalRetailPhysicalProgress(id, state, message, summary.recordingOperationId, target.resolutionOperationId,
         summary.phase.retailUiFactPhase(), unknown && summary.phase == LocalJournalFactPhaseV3.ORIGINAL,
@@ -393,10 +403,11 @@ internal fun retailRecordedProgress(entry: StoredClientIntentV1, reply: Mutation
             if (application == null) require(reply.committed && value.phase == LocalJournalFactPhaseV3.RESOLUTION &&
                 value.reason == LocalJournalPendingReasonV3.AWAITING_FINANCIAL_APPLICATION)
             else require(reply.committed || reply.code == "sales.journal.pending") // exhausted revision can refuse a pending-row update
+            val reasonText = localizedBackendCodeText(value.reason.name)
             LocalRetailPhysicalProgress(id,
             if (value.phase == LocalJournalFactPhaseV3.ORIGINAL) LocalRetailDurableState.SQL_ORIGINAL_PENDING else LocalRetailDurableState.SQL_RESOLUTION_PENDING,
-            text("Branch-record note/posting remains pending: ${value.reason.name}. No permission to repeat the physical action.",
-                "ما زال تسجيل الإفادة أو تطبيقها معلقًا: ${value.reason.name}. لا يجيز ذلك تكرار الحركة الفعلية."),
+            text("Branch-record note/posting remains pending: ${reasonText.english} No permission to repeat the physical action.",
+                "ما زال تسجيل الإفادة أو تطبيقها معلقًا: ${reasonText.arabic} لا يجيز ذلك تكرار الحركة الفعلية."),
             retailFactOperation(value.target, value.phase), value.target.resolutionOperationId, value.phase.retailUiFactPhase(),
             collectionId = value.target.documentId.takeIf { value.target.kind == SalesRecordingKind.PAYMENT_ATTESTATION },
             resolutionRecorded = value.phase == LocalJournalFactPhaseV3.RESOLUTION,

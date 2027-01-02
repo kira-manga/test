@@ -162,13 +162,16 @@ public class LocalCashReadHandler : MasterReadHandler {
                     "cash.read.session", LocalCashReadResultV1.Session(cashView(cut.session.value)), LocalCashReadResultV1.serializer())
             }
             is LocalCashQueryV1.Drawers -> {
-                if (!localCustodianSourcePresent(view, actor)) return cashReadUnavailable(context, actor)
-                val custodian = LocalSalesStorage.custodian(view, actor)
+                val revision = if (localCustodianSourcePresent(view, actor)) {
+                    LocalSalesStorage.custodian(view, actor).value.revision
+                } else {
+                    Revision(0)
+                }
                 val page = view.aggregateKeys(LocalSalesStoreProfile.DRAWER_KIND, request.after, request.limit)
                 val drawers = page.keys.map { item -> LocalSalesStorage.drawer(view, item.id).value }.map { item ->
                     LocalDrawerChoiceV1(item.id, item.label, item.currency, item.revision, item.activeSessionId != null, item.closingTransferId != null)
                 }
-                localSalesRead(context, SecurityAction.CASH_READ, actor, custodian.value.revision, actor, "cash.read.drawers",
+                localSalesRead(context, SecurityAction.CASH_READ, actor, revision, actor, "cash.read.drawers",
                     LocalCashReadResultV1.Drawers(drawers, page.nextAfter), LocalCashReadResultV1.serializer())
             }
             is LocalCashQueryV1.Safe -> {

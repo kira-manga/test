@@ -39,6 +39,7 @@ import com.ukkera.pos.app.QuickOpenCashShiftResult
 import com.ukkera.pos.app.UkkeraRuntime
 import com.ukkera.pos.app.ensureCashCustodianConfiguredUi
 import com.ukkera.pos.app.executeQuickOpenCashShift
+import com.ukkera.pos.app.localizeDrawerName
 import com.ukkera.pos.app.navigation.NavigationToken
 import com.ukkera.pos.app.probeCashShiftReadiness
 import com.ukkera.pos.app.resources.*
@@ -94,28 +95,35 @@ internal fun LocalCashQuickOpenShiftCard(
     }
 
     val refreshWaitingState: () -> Unit = {
-        onRefresh?.invoke()
-        val session = runtime.localSessionFor(token)
-        if (session != null && !busy) {
-            busy = true
-            errorMessage = null
-            scope.launch {
-                try {
-                    val probed = probeCashShiftReadiness(session.workflows, effectiveCurrency)
-                    if (probed is CashShiftReadiness.OpenSession) {
-                        onCompleted(
-                            posLocalText(
-                                Res.string.pos_w15_cash_quick_opened_success_en,
-                                Res.string.pos_w15_cash_quick_opened_success_ar,
-                            ),
+        if (!busy) {
+            onRefresh?.invoke()
+            val session = runtime.localSessionFor(token)
+            if (session != null) {
+                busy = true
+                errorMessage = null
+                scope.launch {
+                    try {
+                        val probed = probeCashShiftReadiness(
+                            workflows = session.workflows,
+                            fallbackCurrency = effectiveCurrency,
+                            actorId = session.display.actorId,
+                            language = language,
                         )
-                    } else {
-                        localReadinessOverride = probed
+                        if (probed is CashShiftReadiness.OpenSession) {
+                            onCompleted(
+                                posLocalText(
+                                    Res.string.pos_w15_cash_quick_opened_success_en,
+                                    Res.string.pos_w15_cash_quick_opened_success_ar,
+                                ),
+                            )
+                        } else {
+                            localReadinessOverride = probed
+                        }
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } finally {
+                        busy = false
                     }
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } finally {
-                    busy = false
                 }
             }
         }
@@ -219,7 +227,7 @@ internal fun LocalCashQuickOpenShiftCard(
                         is CashShiftReadiness.AllDrawersInUse -> posText(
                             Res.string.pos_w18_cash_all_drawers_manager_sub_en,
                             Res.string.pos_w18_cash_all_drawers_manager_sub_ar,
-                            effectiveReadiness.suggestedDrawerLabel,
+                            localizeDrawerName(effectiveReadiness.suggestedDrawerLabel, language),
                         )
                         else -> posText(
                             Res.string.pos_w15_cash_quick_setup_sub_en,
@@ -308,6 +316,7 @@ internal fun LocalCashQuickOpenShiftCard(
                     enabled = enabled && !busy,
                     modifier = Modifier.fillMaxWidth().testTag("cash-quick-open-shift-cta"),
                     onClick = {
+                        if (busy) return@PosPrimaryButton
                         val session = runtime.localSessionFor(token) ?: return@PosPrimaryButton
                         val minor = parseMoneyMinor(openingFloatInput, effectiveCurrency)
                         if (minor == null || minor < 0L) {
@@ -320,7 +329,7 @@ internal fun LocalCashQuickOpenShiftCard(
                         val chosenDrawer = effectiveReadiness.drawers.firstOrNull { it.reference.id == selectedDrawerId }
                             ?: effectiveReadiness.defaultDrawer
                         val cleanLabel = sanitizeDrawerDisplayLabel(
-                            raw = language.text(chosenDrawer.label),
+                            raw = localizeDrawerName(language.text(chosenDrawer.label), language),
                             fallback = defaultDrawerName,
                         )
                         busy = true
@@ -382,6 +391,7 @@ internal fun LocalCashQuickOpenShiftCard(
                     enabled = enabled && !busy,
                     modifier = Modifier.fillMaxWidth().testTag("cash-quick-add-drawer-and-open-cta"),
                     onClick = {
+                        if (busy) return@PosPrimaryButton
                         val session = runtime.localSessionFor(token) ?: return@PosPrimaryButton
                         val minor = parseMoneyMinor(openingFloatInput, effectiveCurrency)
                         if (minor == null || minor < 0L) {
@@ -391,7 +401,7 @@ internal fun LocalCashQuickOpenShiftCard(
                             )
                             return@PosPrimaryButton
                         }
-                        val targetLabel = effectiveReadiness.suggestedDrawerLabel
+                        val targetLabel = localizeDrawerName(effectiveReadiness.suggestedDrawerLabel, language)
                         busy = true
                         errorMessage = null
                         scope.launch {
@@ -402,6 +412,7 @@ internal fun LocalCashQuickOpenShiftCard(
                                     ensureDefaultDrawer = true,
                                     defaultDrawerLabel = targetLabel,
                                     forceCreateDrawer = true,
+                                    language = language,
                                 )
                                 if (!setup.custodianReady || !setup.drawerReady) {
                                     errorMessage = posLocalText(
@@ -411,7 +422,14 @@ internal fun LocalCashQuickOpenShiftCard(
                                     onPendingRecovery()
                                     return@launch
                                 }
-                                when (val probed = probeCashShiftReadiness(session.workflows, effectiveCurrency)) {
+                                when (
+                                    val probed = probeCashShiftReadiness(
+                                        workflows = session.workflows,
+                                        fallbackCurrency = effectiveCurrency,
+                                        actorId = session.display.actorId,
+                                        language = language,
+                                    )
+                                ) {
                                     is CashShiftReadiness.ReadyToOpen -> {
                                         val probedMinor = parseMoneyMinor(openingFloatInput, probed.currency)
                                         if (probedMinor == null || probedMinor < 0L) {
@@ -422,10 +440,11 @@ internal fun LocalCashQuickOpenShiftCard(
                                             return@launch
                                         }
                                         val newDrawer = probed.drawers.firstOrNull { choice ->
-                                            choice.label.english.contains(targetLabel, ignoreCase = true)
+                                            choice.label.english.contains(targetLabel, ignoreCase = true) ||
+                                                language.text(choice.label).contains(targetLabel, ignoreCase = true)
                                         } ?: probed.defaultDrawer
                                         val cleanLabel = sanitizeDrawerDisplayLabel(
-                                            raw = language.text(newDrawer.label),
+                                            raw = localizeDrawerName(language.text(newDrawer.label), language),
                                             fallback = targetLabel,
                                         )
                                         when (
@@ -501,6 +520,7 @@ internal fun LocalCashQuickOpenShiftCard(
                     enabled = enabled && !busy,
                     modifier = Modifier.fillMaxWidth().testTag("cash-quick-setup-and-open-cta"),
                     onClick = {
+                        if (busy) return@PosPrimaryButton
                         val session = runtime.localSessionFor(token) ?: return@PosPrimaryButton
                         val minor = parseMoneyMinor(openingFloatInput, effectiveCurrency)
                         if (minor == null || minor < 0L) {
@@ -518,6 +538,8 @@ internal fun LocalCashQuickOpenShiftCard(
                                     workflows = session.workflows,
                                     actorId = session.display.actorId,
                                     ensureDefaultDrawer = true,
+                                    defaultDrawerLabel = defaultDrawerName,
+                                    language = language,
                                 )
                                 if (!setup.custodianReady || !setup.drawerReady) {
                                     errorMessage = posLocalText(
@@ -527,7 +549,14 @@ internal fun LocalCashQuickOpenShiftCard(
                                     onPendingRecovery()
                                     return@launch
                                 }
-                                when (val probed = probeCashShiftReadiness(session.workflows, effectiveCurrency)) {
+                                when (
+                                    val probed = probeCashShiftReadiness(
+                                        workflows = session.workflows,
+                                        fallbackCurrency = effectiveCurrency,
+                                        actorId = session.display.actorId,
+                                        language = language,
+                                    )
+                                ) {
                                     is CashShiftReadiness.ReadyToOpen -> {
                                         val probedMinor = parseMoneyMinor(openingFloatInput, probed.currency)
                                         if (probedMinor == null || probedMinor < 0L) {
@@ -538,7 +567,7 @@ internal fun LocalCashQuickOpenShiftCard(
                                             return@launch
                                         }
                                         val cleanLabel = sanitizeDrawerDisplayLabel(
-                                            raw = language.text(probed.defaultDrawer.label),
+                                            raw = localizeDrawerName(language.text(probed.defaultDrawer.label), language),
                                             fallback = defaultDrawerName,
                                         )
                                         when (

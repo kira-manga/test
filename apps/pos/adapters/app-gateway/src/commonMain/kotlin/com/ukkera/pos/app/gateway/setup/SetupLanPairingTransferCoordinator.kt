@@ -277,10 +277,13 @@ internal class SetupLanPairingTransferCoordinator(private val host: SetupCoordin
                             host.freshDeviceTarget.presentFreshTarget(original, host.freshDeviceTarget.freshTargetStage(original))
                         }
                         LanPairingClientResult.Pending, is LanPairingClientResult.Failed -> {
-                            val detail = (res as? LanPairingClientResult.Failed)?.reason ?: "Pending"
+                            val detail = localizedLanPairingFailure(res)
                             withSetupLock(host.gate) {
                                 host.lanPairing.setPairingStatusAndPublishLocked(
-                                    LocalText("Could not send identity over LAN: $detail", "تعذر إرسال الهوية عبر الشبكة: $detail"),
+                                    LocalText(
+                                        "Could not send identity over LAN: ${detail.english}",
+                                        "تعذر إرسال الهوية عبر الشبكة: ${detail.arabic}",
+                                    ),
                                     caution = true,
                                 )
                             }
@@ -346,11 +349,17 @@ internal class SetupLanPairingTransferCoordinator(private val host: SetupCoordin
                             ),
                         )
                     }
-                    is LanPairingClientResult.Failed -> withSetupLock(host.gate) {
-                        host.lanPairing.setPairingStatusAndPublishLocked(
-                            LocalText("Could not fetch challenge over LAN: ${res.reason}", "تعذر جلب التحدي عبر الشبكة: ${res.reason}"),
-                            caution = true,
-                        )
+                    is LanPairingClientResult.Failed -> {
+                        val detail = localizedLanPairingFailure(res)
+                        withSetupLock(host.gate) {
+                            host.lanPairing.setPairingStatusAndPublishLocked(
+                                LocalText(
+                                    "Could not fetch challenge over LAN: ${detail.english}",
+                                    "تعذر جلب التحدي عبر الشبكة: ${detail.arabic}",
+                                ),
+                                caution = true,
+                            )
+                        }
                     }
                 }
             }
@@ -399,10 +408,13 @@ internal class SetupLanPairingTransferCoordinator(private val host: SetupCoordin
                             host.freshDeviceTarget.presentFreshTarget(original, host.freshDeviceTarget.freshTargetStage(original))
                         }
                         LanPairingClientResult.Pending, is LanPairingClientResult.Failed -> {
-                            val detail = (res as? LanPairingClientResult.Failed)?.reason ?: "Pending"
+                            val detail = localizedLanPairingFailure(res)
                             withSetupLock(host.gate) {
                                 host.lanPairing.setPairingStatusAndPublishLocked(
-                                    LocalText("Could not send proof over LAN: $detail", "تعذر إرسال الإثبات عبر الشبكة: $detail"),
+                                    LocalText(
+                                        "Could not send proof over LAN: ${detail.english}",
+                                        "تعذر إرسال الإثبات عبر الشبكة: ${detail.arabic}",
+                                    ),
                                     caution = true,
                                 )
                             }
@@ -472,14 +484,45 @@ internal class SetupLanPairingTransferCoordinator(private val host: SetupCoordin
                             ),
                         )
                     }
-                    is LanPairingClientResult.Failed -> withSetupLock(host.gate) {
-                        host.lanPairing.setPairingStatusAndPublishLocked(
-                            LocalText("Could not fetch Master approval over LAN: ${res.reason}", "تعذر جلب اعتماد الرئيسي عبر الشبكة: ${res.reason}"),
-                            caution = true,
-                        )
+                    is LanPairingClientResult.Failed -> {
+                        val detail = localizedLanPairingFailure(res)
+                        withSetupLock(host.gate) {
+                            host.lanPairing.setPairingStatusAndPublishLocked(
+                                LocalText(
+                                    "Could not fetch Master approval over LAN: ${detail.english}",
+                                    "تعذر جلب اعتماد الرئيسي عبر الشبكة: ${detail.arabic}",
+                                ),
+                                caution = true,
+                            )
+                        }
                     }
                 }
             }
         }
+    }
+
+    private fun localizedLanPairingFailure(result: LanPairingClientResult): LocalText = when (result) {
+        LanPairingClientResult.Pending -> LocalText("Pending", "قيد الانتظار")
+        is LanPairingClientResult.Failed -> {
+            val raw = result.reason.trim()
+            when {
+                raw.contains("timeout", ignoreCase = true) || raw.contains("timed out", ignoreCase = true) ->
+                    LocalText("Connection timed out", "انتهت مهلة الاتصال")
+                raw.contains("refused", ignoreCase = true) ->
+                    LocalText("Master refused connection", "رفض الجهاز الرئيسي الاتصال")
+                raw.contains("unreachable", ignoreCase = true) || raw.contains("no route", ignoreCase = true) ->
+                    LocalText("Master is unreachable on this network", "تعذر الوصول إلى الجهاز الرئيسي على هذه الشبكة")
+                raw.contains("expired", ignoreCase = true) ->
+                    LocalText("Pairing code expired", "انتهت صلاحية رمز الاقتران")
+                raw.contains("unauthorized", ignoreCase = true) || raw.contains("forbidden", ignoreCase = true) ||
+                    raw.contains("invalid token", ignoreCase = true) || raw.contains("code", ignoreCase = true) ->
+                    LocalText("Pairing code was rejected by Master", "رفض الجهاز الرئيسي رمز الاقتران")
+                raw.isEmpty() ->
+                    LocalText("Network error", "خطأ في الشبكة")
+                else ->
+                    LocalText(raw, "خطأ في الاتصال عبر الشبكة ($raw)")
+            }
+        }
+        is LanPairingClientResult.Ok -> LocalText("Completed", "مكتمل")
     }
 }

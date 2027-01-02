@@ -564,8 +564,30 @@ public class LocalEndpointCompanyCatalogGateway(
             })
     }
 
+    private fun companyTaxInclusionLabel(inclusion: LocalCompanyPriceTaxInclusion): LocalText = when (inclusion) {
+        LocalCompanyPriceTaxInclusion.INCLUDED -> text("Tax inclusive", "شامل الضريبة")
+        LocalCompanyPriceTaxInclusion.EXCLUDED -> text("Tax exclusive", "غير شامل الضريبة")
+    }
+
+    private fun skuFulfillmentLabel(fulfillment: LocalCompanySkuFulfillment): LocalText = when (fulfillment) {
+        LocalCompanySkuFulfillment.RETAIL -> text("Retail", "تجزئة")
+        LocalCompanySkuFulfillment.MADE_TO_ORDER -> text("Made to order", "محضّر عند الطلب")
+    }
+
+    private fun unitDimensionLabel(dimension: UnitDimension): LocalText = when (dimension) {
+        UnitDimension.COUNT -> text("Count", "عدد")
+        UnitDimension.MASS -> text("Mass", "وزن")
+        UnitDimension.VOLUME -> text("Volume", "حجم")
+        UnitDimension.LENGTH -> text("Length", "طول")
+        UnitDimension.AREA -> text("Area", "مساحة")
+        UnitDimension.DURATION -> text("Duration", "مدة")
+    }
+
     private fun activationSummary(output: CompanyBusinessPublicationOutput): List<LocalRecordValue> {
         val value = completedView(output).preview
+        val inclusionText = companyTaxInclusionLabel(value.taxInclusion)
+        val fulfillmentText = skuFulfillmentLabel(value.fulfillment)
+        val sellableText = if (value.canSell) text("Yes", "نعم") else text("No", "لا")
         val summary = listOf(recordValue(text("SKU", "الصنف"), literal(value.skuId.value)),
             recordValue(text("Code", "الرمز"), literal(value.code)),
             recordValue(text("Company publication", "إصدار الشركة"), literal(value.publicationId.value)),
@@ -576,12 +598,21 @@ public class LocalEndpointCompanyCatalogGateway(
                 literal(value.unitPriceEgp),
             ),
             recordValue(text("Tax category / rate / inclusion", "الفئة الضريبية / النسبة / التضمين"),
-                literal("${value.taxCategory} / ${value.taxPercent}% / ${value.taxInclusion.name}")),
+                text(
+                    "${value.taxCategory} / ${value.taxPercent}% / ${inclusionText.english}",
+                    "${value.taxCategory} / ${value.taxPercent}% / ${inclusionText.arabic}",
+                )),
             recordValue(text("Authority separation", "فصل الصلاحيات"),
                 text("Company signing completed; this employee request activates at this branch only. It creates no stock or sale.",
                     "اكتمل توقيع الشركة؛ يفعّل طلب الموظف الصنف في هذا الفرع فقط. لا ينشئ مخزونًا أو بيعًا."))) +
             (if (value.fulfillment == LocalCompanySkuFulfillment.RETAIL && value.canSell) emptyList() else listOf(
-                recordValue(text("Signed capability", "القدرة الموقعة"), literal("${value.fulfillment.name} / canSell=${value.canSell} / skuRevision=${value.skuRevision.value}")))) + value.returnPromise?.let { promise -> listOf(
+                recordValue(
+                    text("Signed capability", "القدرة الموقعة"),
+                    text(
+                        "${fulfillmentText.english} / Sellable: ${sellableText.english} / Revision ${value.skuRevision.value}",
+                        "${fulfillmentText.arabic} / قابل للبيع: ${sellableText.arabic} / المراجعة ${value.skuRevision.value}",
+                    ),
+                ))) + value.returnPromise?.let { promise -> listOf(
                 recordValue(text("Exact company commercial return promise", "وعد الإرجاع التجاري الدقيق للشركة"),
                     literal("${promise.policyId.value} / ${promise.policyRevision.value} / ${promise.categoryCode}")),
                 recordValue(text("Promise scope", "نطاق الوعد"),
@@ -593,8 +624,14 @@ public class LocalEndpointCompanyCatalogGateway(
             text("Signed product / independent revision / selected axes", "المنتج الموقع / مراجعته المستقلة / المحاور المختارة"),
             literal("${value.productId.value} / ${product.revision.value} / ${value.variantValues.orEmpty().size}"))) }.orEmpty()
         val units = value.unitDefinitions.orEmpty().map { unit ->
-                recordValue(text("Signed unit identity / code / dimension / precision", "معرف الوحدة الموقع أو الرمز أو البُعد أو الدقة"),
-                    literal("${unit.id.value} / ${unit.code.original} / ${unit.dimension.name} / ${unit.maximumScale}"))
+                val dimText = unitDimensionLabel(unit.dimension)
+                recordValue(
+                    text("Signed unit identity / code / dimension / precision", "معرف الوحدة الموقع أو الرمز أو البُعد أو الدقة"),
+                    text(
+                        "${unit.id.value} / ${unit.code.original} / ${dimText.english} / ${unit.maximumScale}",
+                        "${unit.id.value} / ${unit.code.original} / ${dimText.arabic} / ${unit.maximumScale}",
+                    ),
+                )
             }
         val conversions = value.conversions.map { conversion ->
                 recordValue(text("Signed conversion / revision / source → base / exact rate", "التحويل الموقع أو المراجعة أو المصدر إلى الأساس أو النسبة الدقيقة"),
@@ -604,7 +641,10 @@ public class LocalEndpointCompanyCatalogGateway(
         // Preserve existing small/legacy summary bytes. Larger valid publications group
         // four exact values per row: at most 30 rows, each below LocalText's 2048 limit.
         fun grouped(rows: List<LocalRecordValue>): List<LocalRecordValue> = rows.chunked(4).map { chunk ->
-            recordValue(chunk.first().label, literal(chunk.joinToString("\n") { it.value.english }))
+            recordValue(
+                chunk.first().label,
+                text(chunk.joinToString("\n") { it.value.english }, chunk.joinToString("\n") { it.value.arabic }),
+            )
         }
         return summary + productRows + grouped(units) + grouped(conversions)
     }

@@ -131,7 +131,12 @@ internal class LocalRpcMasterSessionIngress(
         startOwnCleanupJob = false,
     )
     private val selfRegistrationIngress = selfRegistrationHandler?.let {
-        LocalRpcMasterSelfRegistrationIngress(registration, it, ::isRetired)
+        LocalRpcMasterSelfRegistrationIngress(
+            registration = registration,
+            handler = it,
+            isRetired = ::isRetired,
+            isRemoteSignInAllowed = isRemoteSignInAllowed,
+        )
     }
     private val businessRequestCustody = LocalRpcBusinessRequestCustody(::isRetired)
     private val currentIdentityRequestCustody = LocalRpcBusinessRequestCustody(::isRetired)
@@ -1080,6 +1085,21 @@ internal class LocalRpcMasterSessionIngress(
             } finally {
                 credentials.bearer.destroy()
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            currentCoroutineContext().ensureActive()
+            PosDiag.warn(
+                component = "rpc.master.ingress",
+                event = "authorize_changes_failed",
+                fields = mapOf(
+                    "procedure" to context.procedureName,
+                    "operation" to context.operation.name,
+                    "stage" to stage.name,
+                ),
+                error = failure,
+            )
+            false
         } finally {
             trace.finish()
             val authzMs = authzMark.elapsedNow().inWholeMilliseconds
@@ -1265,6 +1285,21 @@ internal class LocalRpcMasterSessionIngress(
             } finally {
                 credentials.bearer.destroy()
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            currentCoroutineContext().ensureActive()
+            PosDiag.warn(
+                component = "rpc.master.ingress",
+                event = "authorize_business_failed",
+                fields = mapOf(
+                    "procedure" to context.procedureName,
+                    "operation" to context.operation.name,
+                    "stage" to stage.name,
+                ),
+                error = failure,
+            )
+            false
         } finally {
             trace.finish()
             val authzMs = authzMark.elapsedNow().inWholeMilliseconds
@@ -1904,7 +1939,7 @@ internal class LocalRpcMasterSessionIngress(
     private suspend fun authorize(context: RpcAuthorizationContext): Boolean =
         withCallback({ false }) { authorizeOwned(context) }
 
-    private suspend fun authorizeOwned(context: RpcAuthorizationContext): Boolean {
+    private suspend fun authorizeOwned(context: RpcAuthorizationContext): Boolean = try {
         if (isRetired() || context.procedureName != currentIdentityProcedure.name ||
             context.procedureVersion != currentIdentityProcedure.version || context.scope.resource != RESOURCE
         ) return false
@@ -1912,7 +1947,18 @@ internal class LocalRpcMasterSessionIngress(
         if (!entry.peer.isCurrent()) return false
         val principal = entry.binding.currentOriginalPrincipal(context)
         currentCoroutineContext().ensureActive()
-        return principal != null && !isRetired() && entry.peer.isCurrent()
+        principal != null && !isRetired() && entry.peer.isCurrent()
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (failure: Exception) {
+        currentCoroutineContext().ensureActive()
+        PosDiag.warn(
+            component = "rpc.master.ingress",
+            event = "authorize_identity_failed",
+            fields = mapOf("operation" to context.operation.name),
+            error = failure,
+        )
+        false
     }
 
     private suspend fun currentIdentity(
@@ -1929,22 +1975,33 @@ internal class LocalRpcMasterSessionIngress(
 
     private suspend fun currentIdentityOwned(
         context: RpcCallContext,
-    ): RpcReply<LocalRpcCurrentIdentityResponse, LocalRpcSessionError> {
+    ): RpcReply<LocalRpcCurrentIdentityResponse, LocalRpcSessionError> = try {
         val entry = sessionRegistry.findFirst(requireActive = true) {
             it.scope.session === context.authorizationScope?.session
         } ?: return RpcReply.ApplicationError(LocalRpcSessionError.UNAVAILABLE)
         val principal = entry.binding.currentOriginalPrincipal(context)
         currentCoroutineContext().ensureActive()
         if (principal == null || isRetired() || !entry.peer.isCurrent()) {
-            return RpcReply.ApplicationError(LocalRpcSessionError.UNAVAILABLE)
+            RpcReply.ApplicationError(LocalRpcSessionError.UNAVAILABLE)
+        } else {
+            RpcReply.Success(
+                LocalRpcCurrentIdentityResponse(
+                    principal.scope.organizationId.value, principal.scope.companyId.value, principal.scope.branchId.value,
+                    principal.actorId.value, principal.deviceId.value, principal.sessionId.value,
+                    principal.sessionGeneration.value, principal.admissionRevision.value,
+                ),
+            )
         }
-        return RpcReply.Success(
-            LocalRpcCurrentIdentityResponse(
-                principal.scope.organizationId.value, principal.scope.companyId.value, principal.scope.branchId.value,
-                principal.actorId.value, principal.deviceId.value, principal.sessionId.value,
-                principal.sessionGeneration.value, principal.admissionRevision.value,
-            ),
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (failure: Exception) {
+        currentCoroutineContext().ensureActive()
+        PosDiag.warn(
+            component = "rpc.master.ingress",
+            event = "current_identity_failed",
+            error = failure,
         )
+        RpcReply.ApplicationError(LocalRpcSessionError.UNAVAILABLE)
     }
 
     companion object {

@@ -47,7 +47,7 @@
     <string name="pos_w17_trn_hub_modes_guide_title_en">Single-Device vs. Multi-Device Store</string>
     <string name="pos_w17_trn_hub_modes_guide_title_ar">متجر بجهاز واحد مقابل متجر بعدة أجهزة</string>
     <string name="pos_w17_trn_hub_modes_guide_subtitle_en">See how Ukkera runs on one counter or connects multiple registers over store Wi-Fi.</string>
-    <string name="pos_w17_trn_hub_modes_guide_subtitle_ar">تعرّف على تشغيل أوكيرا على جهاز واحد أو ربط عدة كاشيرات عبر شبكة المتجر المحلية.</string>
+    <string name="pos_w17_trn_hub_modes_guide_subtitle_ar">تعرّف على تشغيل عُكّرة على جهاز واحد أو ربط عدة كاشيرات عبر شبكة المتجر المحلية.</string>
     <string name="pos_w17_trn_hub_modules_heading_en">All Training Modules</string>
     <string name="pos_w17_trn_hub_modules_heading_ar">جميع وحدات التدريب</string>
     <string name="pos_w17_trn_hub_step_count_en">%1$s steps</string>
@@ -102,7 +102,7 @@
     <string name="pos_w17_trn_vis_pair_step3_sub_en">Owner admits the device and staff can sign in immediately.</string>
     <string name="pos_w17_trn_vis_pair_step3_sub_ar">يعتمد المالك الجهاز ويمكن للموظفين تسجيل الدخول فورًا.</string>
     <string name="pos_w17_trn_vis_pair_footer_en">Runs 100% on local store Wi-Fi/LAN — zero cloud account required.</string>
-    <string name="pos_w17_trn_vis_pair_footer_ar">يعمل بالكامل على شبكة المتجر المحلية Wi-Fi/LAN — دون الحاجة لحساب سحابي.</string>
+    <string name="pos_w17_trn_vis_pair_footer_ar">يعمل بالكامل على شبكة المتجر المحلية (واي فاي / الشبكة المحلية) — دون الحاجة لحساب سحابي.</string>
 
     <!-- Visual Diagram 3: Role Access Matrix -->
     <string name="pos_w17_trn_vis_role_owner_desc_en">Full store setup, device admission, staff roles, reports, purchasing, and sales.</string>
@@ -125,7 +125,7 @@
     <string name="pos_w17_trn_m01_s01_title_en">Solo Mode vs. Team / Multi-Device Mode</string>
     <string name="pos_w17_trn_m01_s01_title_ar">الوضع الفردي مقابل وضع الفريق / عدة أجهزة</string>
     <string name="pos_w17_trn_m01_s01_what_en">Every Ukkera store starts with one Master device that safely stores your branch records and settings.</string>
-    <string name="pos_w17_trn_m01_s01_what_ar">يبدأ كل متجر على أوكيرا بجهاز رئيسي واحد يحفظ سجلات الفرع وإعداداته بأمان.</string>
+    <string name="pos_w17_trn_m01_s01_what_ar">يبدأ كل متجر على عُكّرة بجهاز رئيسي واحد يحفظ سجلات الفرع وإعداداته بأمان.</string>
     <string name="pos_w17_trn_m01_s01_action_en">Compare Solo Mode and Team Mode below: start on one device today and switch anytime in Settings → Store Mode whenever your team grows.</string>
     <string name="pos_w17_trn_m01_s01_action_ar">قارن بين الوضع الفردي ووضع الفريق أدناه: ابدأ على جهاز واحد اليوم وبدّل في أي وقت من الإعدادات ← وضع المتجر متى كبر فريقك.</string>
     <string name="pos_w17_trn_m01_s01_why_en">Choosing the right starting layout keeps checkout fast and offline-ready from day one.</string>
@@ -217,7 +217,7 @@
     <string name="pos_w17_trn_m03_s01_title_en">Who Sees What by Role</string>
     <string name="pos_w17_trn_m03_s01_title_ar">ما يراه كل دور وظيفي</string>
     <string name="pos_w17_trn_m03_s01_what_en">Ukkera automatically shows only the tabs each staff member is permitted to use.</string>
-    <string name="pos_w17_trn_m03_s01_what_ar">يعرض أوكيرا تلقائيًا التبويبات المسموح بها لكل موظف حسب دوره الوظيفي فقط.</string>
+    <string name="pos_w17_trn_m03_s01_what_ar">يعرض عُكّرة تلقائيًا التبويبات المسموح بها لكل موظف حسب دوره الوظيفي فقط.</string>
     <string name="pos_w17_trn_m03_s01_action_en">Review the Owner, Manager, and Cashier access summary below.</string>
     <string name="pos_w17_trn_m03_s01_action_ar">راجع ملخص صلاحيات المالك والمدير والكاشير أدناه.</string>
     <string name="pos_w17_trn_m03_s01_why_en">Role-based menus keep the counter clean for cashiers while protecting store settings and reports.</string>
@@ -399,7 +399,7 @@
     <string name="pos_w17_trn_m07_s01_why_ar">يمتلك كل بيع مكتمل سجلًا واضحًا يسهّل خدمة العميل والرد على أي استفسار بسرعة.</string>
 
     <string name="pos_w17_trn_m07_s02_title_en">Bump Kitchen (KDS) Tickets</string>
-    <string name="pos_w17_trn_m07_s02_title_ar">إدارة تذاكر المطبخ (KDS)</string>
+    <string name="pos_w17_trn_m07_s02_title_ar">إدارة تذاكر المطبخ</string>
     <string name="pos_w17_trn_m07_s02_what_en">The Kitchen board displays incoming food and drink tickets sorted by preparation stage: Queued, Preparing, and Ready.</string>
     <string name="pos_w17_trn_m07_s02_what_ar">تعرض لوحة المطبخ طلبات الطعام والمشروبات مرتبة حسب مراحل التحضير: في الانتظار، قيد التحضير، وجاهز.</string>
     <string name="pos_w17_trn_m07_s02_action_en">Tap the stage button on a ticket as kitchen staff start cooking and again when the order is ready for handoff.</string>
@@ -534,5 +534,5 @@
     <string name="pos_w17_trn_m10_s04_action_en">Tap the Pending badge whenever a count appears to inspect and clear saved operations safely.</string>
     <string name="pos_w17_trn_m10_s04_action_ar">اضغط على شارة المعلقات عند ظهور رقم لمراجعة العمليات المحفوظة وإنهائها بأمان.</string>
     <string name="pos_w17_trn_m10_s04_why_en">You never lose a sale or duplicate a payment if Wi-Fi blinks — Ukkera tracks it until confirmed.</string>
-    <string name="pos_w17_trn_m10_s04_why_ar">لن تفقد أي عملية بيع ولن يتكرر الدفع عند انقطاع الشبكة — يتتبعها أوكيرا حتى يتم تأكيدها.</string>
+    <string name="pos_w17_trn_m10_s04_why_ar">لن تفقد أي عملية بيع ولن يتكرر الدفع عند انقطاع الشبكة — يتتبعها عُكّرة حتى يتم تأكيدها.</string>
 </resources>

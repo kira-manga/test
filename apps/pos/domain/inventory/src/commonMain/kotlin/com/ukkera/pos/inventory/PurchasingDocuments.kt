@@ -53,8 +53,9 @@ public data class PurchaseGoodsV1(
     init {
         purchaseText(supplierItemReference, 96, allowEmpty = true)
         units.base(quantity)
-        require(unitPrice.currency == Currency.EGP && unitPrice.amount >= ExactDecimal.parse("0"))
+        require(unitPrice.amount >= ExactDecimal.parse("0"))
         discount.requireAtMost(ExactDecimal.parse("100"))
+        require(net.currency == unitPrice.currency && taxAmount.currency == unitPrice.currency)
         purchaseMoney(net); purchaseMoney(taxAmount)
         net + taxAmount
         // Reject unsupported input arithmetic before any command reaches a writer transaction.
@@ -62,8 +63,9 @@ public data class PurchaseGoodsV1(
     }
     public fun baseQuantity(): Quantity = units.base(quantity)
     public fun calculatedNet(): Money = (unitPrice.toFraction() * quantity.toFraction() *
-        (ExactRational.ratio(1, 1) - discount.toFraction())).toMoney(Currency.EGP)
-    public fun calculatedTax(): Money = (ExactRational.ratio(net.minor, 100) * tax.rate.toFraction()).toMoney(Currency.EGP)
+        (ExactRational.ratio(1, 1) - discount.toFraction())).toMoney(unitPrice.currency)
+    public fun calculatedTax(): Money =
+        Money(net.currency, calculatedPurchaseTaxMinor(net.minor, net.currency.fractionDigits, tax.rate))
     public fun total(): Money = net + taxAmount
     public fun amountsAgree(): Boolean = net == calculatedNet() && taxAmount == calculatedTax()
 }
@@ -107,7 +109,8 @@ public data class PurchaseOrderV1(
         require(charges.size <= 8 && charges.map { it.id }.distinct().size == charges.size)
         total()
     }
-    public fun total(): Money = (lines.map { it.goods.total() } + charges.map { it.total() }).fold(purchaseZero(), Money::plus)
+    public fun total(): Money = (lines.map { it.goods.total() } + charges.map { it.total() })
+        .fold(purchaseZero(lines.first().goods.net.currency), Money::plus)
 }
 
 @Serializable
@@ -128,7 +131,8 @@ public data class PurchaseInvoiceV1(
         require(charges.size <= 8 && charges.map { it.id }.distinct().size == charges.size)
         total()
     }
-    public fun total(): Money = (lines.map { it.goods.total() } + charges.map { it.total() }).fold(purchaseZero(), Money::plus)
+    public fun total(): Money = (lines.map { it.goods.total() } + charges.map { it.total() })
+        .fold(purchaseZero(lines.first().goods.net.currency), Money::plus)
 }
 
 @Serializable
@@ -182,6 +186,7 @@ public data class PurchaseUncontestedAmountsV1(
 ) {
     init {
         listOf(net, tax, claimedNet, claimedTax).forEach(::purchaseMoney)
+        require(net.currency == tax.currency && net.currency == claimedNet.currency && net.currency == claimedTax.currency)
         require(net.minor <= claimedNet.minor && tax.minor <= claimedTax.minor)
         net + tax; claimedNet + claimedTax
     }
@@ -229,9 +234,12 @@ public fun normalizedPurchaseReference(reference: String): String {
     return reference.filter { it.isLetterOrDigit() }.map { if (it in 'a'..'z') it.uppercaseChar() else it }.joinToString("")
 }
 
-public fun purchaseZero(): Money = Money(Currency.EGP, 0)
+public fun purchaseZero(currency: Currency = Currency.EGP): Money = Money(currency, 0)
 
-private fun purchaseMoney(value: Money) { require(value.currency == Currency.EGP && value.minor >= 0) }
+internal fun calculatedPurchaseTaxMinor(netMinor: Long, fractionDigits: Int, rate: PercentageRate): Long =
+    (ExactRational.ratio(netMinor, pow10(fractionDigits)) * rate.toFraction()).roundHalfUp(fractionDigits)
+
+private fun purchaseMoney(value: Money) { require(value.minor >= 0) }
 private fun purchaseReference(value: String) {
     require(value.length in 1..96 && value.any { it.isLetterOrDigit() } && value.all { it.isLetterOrDigit() || it in " -_./" })
 }

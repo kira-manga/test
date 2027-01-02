@@ -34,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.EntryViewModel
 import com.ukkera.pos.app.LocalRecordKind
@@ -817,11 +818,11 @@ private fun OriginalCard(result: LocalSetupResultView) {
                         PosTechnicalDetailEntry(posText(Res.string.pos_setup_installation_en, Res.string.pos_setup_installation_ar), original.installationId.value),
                         PosTechnicalDetailEntry(posText(Res.string.pos_admin_original_request_en, Res.string.pos_admin_original_request_ar), original.originalRequestId.value),
                         PosTechnicalDetailEntry(posText(Res.string.pos_setup_issued_attempt_en, Res.string.pos_setup_issued_attempt_ar), original.issuedAttemptId.value),
-                        PosTechnicalDetailEntry(posText(Res.string.pos_setup_attempt_sequence_en, Res.string.pos_setup_attempt_sequence_ar), original.attemptSequence.toString()),
+                        PosTechnicalDetailEntry(posText(Res.string.pos_setup_attempt_sequence_en, Res.string.pos_setup_attempt_sequence_ar), LocalAppLanguage.current.digits(original.attemptSequence.toString()), monospace = false),
                         PosTechnicalDetailEntry(posText(Res.string.pos_setup_definition_digest_en, Res.string.pos_setup_definition_digest_ar), original.definitionDigest),
                         PosTechnicalDetailEntry(posText(Res.string.pos_setup_genesis_digest_en, Res.string.pos_setup_genesis_digest_ar), original.genesisDigest),
                         PosTechnicalDetailEntry(posText(Res.string.pos_setup_receipt_digest_en, Res.string.pos_setup_receipt_digest_ar), original.receiptDigest),
-                        PosTechnicalDetailEntry(posText(Res.string.pos_setup_current_authority_epoch_en, Res.string.pos_setup_current_authority_epoch_ar), original.currentAuthorityEpoch.value.toString()),
+                        PosTechnicalDetailEntry(posText(Res.string.pos_setup_current_authority_epoch_en, Res.string.pos_setup_current_authority_epoch_ar), LocalAppLanguage.current.digits(original.currentAuthorityEpoch.value.toString()), monospace = false),
                     ),
                 )
             }
@@ -864,9 +865,9 @@ private fun PendingSection(state: LocalSetupClosureState, controller: LocalSetup
                 )
                 val pendingEntries = buildList {
                     add(PosTechnicalDetailEntry(posText(Res.string.pos_setup_original_operation_en, Res.string.pos_setup_original_operation_ar), entry.operationId.value))
-                    add(PosTechnicalDetailEntry(posText(Res.string.pos_setup_phase_en, Res.string.pos_setup_phase_ar), entry.phase))
+                    add(PosTechnicalDetailEntry(posText(Res.string.pos_setup_phase_en, Res.string.pos_setup_phase_ar), humanClosurePhase(entry.phase), monospace = false))
                     if (entry.recorded) {
-                        add(PosTechnicalDetailEntry(posText(Res.string.pos_setup_retained_result_en, Res.string.pos_setup_retained_result_ar), entry.recordedCode.orEmpty()))
+                        add(PosTechnicalDetailEntry(posText(Res.string.pos_setup_retained_result_en, Res.string.pos_setup_retained_result_ar), humanClosureCode(entry.recordedCode.orEmpty()), monospace = false))
                     }
                 }
                 SetupInfoDetailsButton(
@@ -923,9 +924,9 @@ private fun ConfigurationSection(
                 SetupInfoDetailsButton(
                     title = posText(Res.string.pos_w18_stp_config_details_title_en, Res.string.pos_w18_stp_config_details_title_ar),
                     entries = listOf(
-                        PosTechnicalDetailEntry(posText(Res.string.pos_setup_revision_en, Res.string.pos_setup_revision_ar), configuration.revision.value.toString()),
+                        PosTechnicalDetailEntry(posText(Res.string.pos_setup_revision_en, Res.string.pos_setup_revision_ar), language.digits(configuration.revision.value.toString()), monospace = false),
                         PosTechnicalDetailEntry(posText(Res.string.pos_setup_recorded_by_en, Res.string.pos_setup_recorded_by_ar), configuration.actorId.value),
-                        PosTechnicalDetailEntry(posText(Res.string.pos_setup_recorded_at_utc_en, Res.string.pos_setup_recorded_at_utc_ar), configuration.recordedAt.toString()),
+                        PosTechnicalDetailEntry(posText(Res.string.pos_setup_recorded_at_utc_en, Res.string.pos_setup_recorded_at_utc_ar), formatStoreDateTime(configuration.recordedAt, language), monospace = false),
                         PosTechnicalDetailEntry(posText(Res.string.pos_setup_operation_en, Res.string.pos_setup_operation_ar), configuration.operationId.value),
                     ),
                 )
@@ -1361,7 +1362,8 @@ private fun OpeningSection(
                         ),
                         PosTechnicalDetailEntry(
                             posText(Res.string.pos_setup_recorded_at_utc_en, Res.string.pos_setup_recorded_at_utc_ar),
-                            completed.recordedAt.toString(),
+                            formatStoreDateTime(completed.recordedAt, language),
+                            monospace = false,
                         ),
                     ),
                 )
@@ -1610,9 +1612,26 @@ private fun ReferenceRow(sourceId: DomainId, first: String, second: String, enab
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(posText(Res.string.pos_setup_source_en, Res.string.pos_setup_source_ar, sourceId.value), style = MaterialTheme.typography.bodyMedium)
-                Text(first, style = MaterialTheme.typography.bodySmall, color = Muted)
-                Text(second, style = MaterialTheme.typography.bodySmall, color = Muted)
+                Text(
+                    posText(Res.string.pos_setup_source_en, Res.string.pos_setup_source_ar, BilingualRtlFormatting.isolateCode(sourceId.value)),
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    BilingualRtlFormatting.isolateCode(first),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Muted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    BilingualRtlFormatting.isolateCode(second),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Muted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
             PosSecondaryButton(
                 text = posText(Res.string.pos_setup_remove_en, Res.string.pos_setup_remove_ar),
@@ -1625,6 +1644,7 @@ private fun ReferenceRow(sourceId: DomainId, first: String, second: String, enab
 
 @Composable
 private fun RecordedNotice(result: LocalSetupMutationResult.Recorded) {
+    val language = LocalAppLanguage.current
     Surface(shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, Outline)) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(
@@ -1646,9 +1666,29 @@ private fun RecordedNotice(result: LocalSetupMutationResult.Recorded) {
                     entries = recordedEntries,
                 )
             }
-            ReviewField(posText(Res.string.pos_setup_code_en, Res.string.pos_setup_code_ar), result.code)
-            if (result.rowCount > 0) ReviewField(posText(Res.string.pos_setup_rows_en, Res.string.pos_setup_rows_ar), result.rowCount.toString())
+            ReviewField(posText(Res.string.pos_setup_code_en, Res.string.pos_setup_code_ar), humanClosureCode(result.code), code = false)
+            if (result.rowCount > 0) ReviewField(posText(Res.string.pos_setup_rows_en, Res.string.pos_setup_rows_ar), language.digits(result.rowCount.toString()), code = false)
         }
+    }
+}
+
+@Composable
+private fun humanClosurePhase(rawPhase: String): String = when (rawPhase.trim().uppercase()) {
+    "STAGED", "PREPARED" -> posText(Res.string.pos_w19_stp_closure_phase_staged_en, Res.string.pos_w19_stp_closure_phase_staged_ar)
+    "SUBMITTED", "IN_FLIGHT", "DISPATCHED" -> posText(Res.string.pos_w19_stp_closure_phase_submitted_en, Res.string.pos_w19_stp_closure_phase_submitted_ar)
+    "RECORDED", "RECORDED_UNACKNOWLEDGED", "ACKNOWLEDGED", "APPLIED" -> posText(Res.string.pos_w19_stp_closure_phase_recorded_en, Res.string.pos_w19_stp_closure_phase_recorded_ar)
+    else -> posText(Res.string.pos_w19_stp_closure_phase_unresolved_en, Res.string.pos_w19_stp_closure_phase_unresolved_ar)
+}
+
+@Composable
+private fun humanClosureCode(rawCode: String): String {
+    val upper = rawCode.trim().uppercase()
+    return when {
+        upper.isEmpty() -> posText(Res.string.pos_w19_stp_closure_code_pending_en, Res.string.pos_w19_stp_closure_code_pending_ar)
+        "ALREADY" in upper || "DUPLICATE" in upper -> posText(Res.string.pos_w19_stp_closure_code_already_en, Res.string.pos_w19_stp_closure_code_already_ar)
+        "APPLIED" in upper || "RECORDED" in upper || "COMMITTED" in upper || "OK" == upper -> posText(Res.string.pos_w19_stp_closure_code_applied_en, Res.string.pos_w19_stp_closure_code_applied_ar)
+        "REJECT" in upper || "DENIED" in upper || "INVALID" in upper || "CONFLICT" in upper -> posText(Res.string.pos_w19_stp_closure_code_rejected_en, Res.string.pos_w19_stp_closure_code_rejected_ar)
+        else -> posText(Res.string.pos_w19_stp_closure_code_pending_en, Res.string.pos_w19_stp_closure_code_pending_ar)
     }
 }
 

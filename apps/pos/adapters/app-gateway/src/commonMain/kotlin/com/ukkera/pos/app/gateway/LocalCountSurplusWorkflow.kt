@@ -52,9 +52,9 @@ internal suspend fun countSurplusWorkflow(access: GatewayAccess, query: LocalWor
             recordValue(fieldLabel(LocalField.COUNTED_QUANTITY), quantityText(approval.countedQuantity)),
             recordValue(fieldLabel(LocalField.SURPLUS_VALUE), moneyText(approval.surplusValue)),
             recordValue(text("Direct approving actor", "الموظف المعتمد مباشرةً"), literal(approval.approvedBy.value)),
-            recordValue(text("Recorded at", "وقت التسجيل"), literal(approval.recordedAt.canonicalString())),
-            recordValue(fieldLabel(LocalField.VALID_FROM), literal(approval.validFrom.canonicalString())),
-            recordValue(fieldLabel(LocalField.VALID_UNTIL), approval.validUntil?.let { literal(it.canonicalString()) }
+            recordValue(text("Recorded at", "وقت التسجيل"), formatInstantText(approval.recordedAt)),
+            recordValue(fieldLabel(LocalField.VALID_FROM), formatInstantText(approval.validFrom)),
+            recordValue(fieldLabel(LocalField.VALID_UNTIL), approval.validUntil?.let { formatInstantText(it) }
                 ?: text("No end recorded", "لا توجد نهاية مسجلة"))))
     val countReply = access.read(LocalStockCommands.count(approval.countId))
     val count = LocalStockQueries.decodeCount(countReply.payload)

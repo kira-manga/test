@@ -4,6 +4,7 @@ import com.ukkera.pos.database.*
 import com.ukkera.pos.inventory.PurchaseOrderLineV1
 import com.ukkera.pos.inventory.PurchaseOrderV1
 import com.ukkera.pos.inventory.StockCustody
+import com.ukkera.pos.inventory.store.LocalStockHydrationCapacityUnavailable
 import com.ukkera.pos.inventory.store.LocalStockPlanningPositionSnapshotV1
 import com.ukkera.pos.inventory.store.LocalStockRepository
 import com.ukkera.pos.inventory.store.LocalStockStoreProfile
@@ -792,7 +793,11 @@ private fun evaluateSubmitOutcome(
             }
             val inputs = sources.planningInputs[basis.ruleId]
                 ?: return refuse(LocalPurchaseRequisitionRefusalV1.PLANNING_BASIS_MISMATCH)
-            val computed = computeReorderSuggestion(inputs, recordedAt)
+            val computed = try {
+                computeReorderSuggestion(inputs, recordedAt)
+            } catch (_: IllegalArgumentException) {
+                return refuse(LocalPurchaseRequisitionRefusalV1.CAPACITY_UNAVAILABLE)
+            }
             if (!computed.belowMinimum || computed.suggestedQuantity != line.quantity ||
                 computed.toBasisSnapshot() != basis
             ) {
@@ -1477,6 +1482,9 @@ public class LocalPurchaseRequisitionCommandHandler internal constructor(
             } catch (_: PurchasingHydrationCapacityUnavailable) {
                 capacityUnavailable = true
                 null
+            } catch (_: LocalStockHydrationCapacityUnavailable) {
+                capacityUnavailable = true
+                null
             }
         } else null
         val reviewExisting = if (request is LocalPurchaseRequisitionRequestV1.Review) {
@@ -1591,6 +1599,8 @@ public class LocalPurchaseRequisitionReadHandler(
                     ruleInputsById.putAll(loadRulePlanningInputsFromView(context.scope, view, stock, activeRules))
                 } catch (_: PurchasingHydrationCapacityUnavailable) {
                     unavailableCode = "purchasing.capacity_unavailable"
+                } catch (_: LocalStockHydrationCapacityUnavailable) {
+                    unavailableCode = "purchasing.capacity_unavailable"
                 }
             }
         }
@@ -1649,7 +1659,15 @@ public class LocalPurchaseRequisitionReadHandler(
                     authorizations.zip(requiredAuths).all { (auth, expected) ->
                         auth.principalKind == PrincipalKind.LOCAL_EMPLOYEE && auth.isBoundTo(expected, context.actorId)
                     })
-                val computedByRuleId = ruleInputsById.mapValues { (_, input) -> computeReorderSuggestion(input, observedAt) }
+                val computedByRuleId = LinkedHashMap<DomainId, LocalReorderProposalSuggestionV1>(ruleInputsById.size)
+                var readUnavailableCode = unavailableCode
+                for ((ruleId, input) in ruleInputsById) {
+                    try {
+                        computedByRuleId[ruleId] = computeReorderSuggestion(input, observedAt)
+                    } catch (_: IllegalArgumentException) {
+                        readUnavailableCode = "purchasing.capacity_unavailable"
+                    }
+                }
                 // Bound the COMPLETE encoded page (including items, planningRules, and reorderSuggestions)
                 // within MAX_OUTPUT_BYTES, advancing nextAfter and nextPlanningRuleAfter deterministically.
                 val reserveForRules = if (rawPlanningRules.isNotEmpty()) LocalPurchaseRequisitionCodec.MAX_OUTPUT_BYTES / 2 else 0
@@ -1689,7 +1707,7 @@ public class LocalPurchaseRequisitionReadHandler(
                     if (suggestion != null) finalSuggestions += suggestion
                 }
                 return LocalPurchaseRequisitionCodec.encodePage(
-                    LocalPurchaseRequisitionPageV1(query, finalItems, finalNextAfter, finalRules, finalSuggestions, finalNextRuleAfter, unavailableCode),
+                    LocalPurchaseRequisitionPageV1(query, finalItems, finalNextAfter, finalRules, finalSuggestions, finalNextRuleAfter, readUnavailableCode),
                 )
             }
         }
@@ -1727,6 +1745,8 @@ public class LocalPurchaseRequisitionHistoryProducer(
                         { rules -> loadRulePlanningInputsFromHistory(command.scope, command, stock, rules) },
                     )
                 } catch (_: PurchasingHydrationCapacityUnavailable) {
+                    null
+                } catch (_: LocalStockHydrationCapacityUnavailable) {
                     null
                 }
                 if (sources == null) {

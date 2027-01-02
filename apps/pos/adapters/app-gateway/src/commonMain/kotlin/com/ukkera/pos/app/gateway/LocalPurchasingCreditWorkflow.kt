@@ -146,9 +146,9 @@ internal fun purchasingCreditSummary(input: LocalRecordSupplierCreditV1): List<L
     summaryGroup(text("Original agreed supplier correction", "تعديل المورد الأصلي المتفق عليه"), listOf(
         fieldLabel(LocalField.CREDIT_ID) to literal(input.creditId.value), fieldLabel(LocalField.INVOICE_ID) to literal(input.invoiceId.value),
         fieldLabel(LocalField.SUPPLIER_ID) to literal(input.supplierId.value), fieldLabel(LocalField.EXTERNAL_REFERENCE) to literal(input.reference),
-        text("Supplier credit date", "تاريخ إشعار خصم المورد") to literal(input.creditDate.canonicalString()),
+        text("Supplier credit date", "تاريخ إشعار خصم المورد") to formatBusinessDateText(input.creditDate),
         fieldLabel(LocalField.EVIDENCE_ID) to literal(input.sourceEvidenceId.value), fieldLabel(LocalField.MODE) to literal(input.kind.name),
-        fieldLabel(LocalField.AMOUNT) to moneyText(input.amount), fieldLabel(LocalField.CREDIT_AGREED) to literal(input.agreed.toString()),
+        fieldLabel(LocalField.AMOUNT) to moneyText(input.amount), fieldLabel(LocalField.CREDIT_AGREED) to yesNoText(input.agreed),
         fieldLabel(LocalField.REASON) to literal(input.reasonCode))),
     summaryGroup(text("Exact observed invoice allocation", "تخصيص الفاتورة المرصود الدقيق"), listOf(
         fieldLabel(LocalField.EXPECTED_STORAGE_REVISION) to literal(input.expectedInvoiceRevision.value.toString()),
@@ -167,7 +167,7 @@ internal fun purchasingCredit(value: LocalPurchasingCreditViewV1): LocalRecord =
     text("Agreed credit allocated", "خُصص إشعار الخصم المتفق عليه"), buildList {
         add(recordValue(fieldLabel(LocalField.INVOICE_ID), literal(value.invoiceId.value)))
         add(recordValue(fieldLabel(LocalField.EVIDENCE_ID), literal(value.sourceEvidenceId.value)))
-        add(recordValue(text("Supplier credit date", "تاريخ إشعار خصم المورد"), literal(value.creditDate.canonicalString())))
+        add(recordValue(text("Supplier credit date", "تاريخ إشعار خصم المورد"), formatBusinessDateText(value.creditDate)))
         add(recordValue(text("Credit allocated to invoice", "الخصم المخصص للفاتورة"), moneyText(value.amount)))
         add(recordValue(text("Gross recognition at posting", "الاعتراف الإجمالي عند الترحيل"), moneyText(value.recognizedBefore)))
         add(recordValue(text("Earlier allocated credits", "الخصومات المخصصة السابقة"), moneyText(value.appliedBefore)))

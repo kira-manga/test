@@ -281,7 +281,17 @@ internal suspend fun configurationWorkflow(access: GatewayAccess, query: LocalWo
     val rightsNavigation = if (!access.installed.isRestricted && reference == null && query.search.isEmpty() && query.cursor == null &&
         query.workflow in setOf(LocalWorkflow.CATALOG, LocalWorkflow.SETUP)) returnRightsNavigation(access) else emptyList()
     return LocalWorkflowPage(query.workflow, records + pricingSku?.let { priceNavigation(access, it) }.orEmpty() + rightsNavigation, forms, notice, next,
-        priceControls = pricingSku?.let { LocalPriceReadControls(it.skuId, it.baseUnitId, it.quantityScale) })
+        priceControls = pricingSku?.let {
+            LocalPriceReadControls(
+                skuId = it.skuId,
+                unitId = it.baseUnitId,
+                quantityScale = it.quantityScale,
+                trackingCode = it.tracking.name,
+                requiresExpiry = it.requiresExpiry,
+                canPurchase = it.canPurchase,
+                activePriceRuleId = it.prices.firstOrNull()?.ruleId,
+            )
+        })
 }
 
 internal fun receivingApprovalForm(access: GatewayAccess, openingOnly: Boolean = false): LocalActionForm? {
@@ -452,35 +462,102 @@ private fun kindLabel(kind: String): LocalText = when (kind) {
     LocalConfigurationProfile.SALES_ROUTE -> text("Sales stock routes", "مسارات مخزون المبيعات")
     else -> unavailable()
 }
+private fun configYesNoText(value: Boolean): LocalText = if (value) text("Yes", "نعم") else text("No", "لا")
+
+private fun configTrackingLabel(tracking: LocalTrackingV1): LocalText = when (tracking) {
+    LocalTrackingV1.NONE -> text("Not tracked", "غير متتبع")
+    LocalTrackingV1.QUANTITY -> text("Quantity", "بالكمية")
+    LocalTrackingV1.LOT -> text("Lot / batch", "تشغيلة / دفعة")
+    LocalTrackingV1.SERIAL -> text("Serial", "تسلسلي")
+}
+
+private fun configFulfillmentLabel(fulfillment: LocalFulfillmentV1): LocalText = when (fulfillment) {
+    LocalFulfillmentV1.RETAIL -> text("Retail", "تجزئة")
+    LocalFulfillmentV1.MADE_TO_ORDER -> text("Made to order", "محضّر عند الطلب")
+    LocalFulfillmentV1.PREPARED_BATCH -> text("Prepared batch", "دفعة محضّرة")
+    LocalFulfillmentV1.VIRTUAL_KIT -> text("Virtual kit", "حزمة افتراضية")
+    LocalFulfillmentV1.ASSEMBLED_KIT -> text("Assembled kit", "حزمة مجمّعة")
+    LocalFulfillmentV1.SERVICE -> text("Service", "خدمة")
+}
+
+private fun configBasisKindLabel(kind: LocalBasisKindV1): LocalText = when (kind) {
+    LocalBasisKindV1.OPENING -> text("Protected opening", "افتتاحي معتمد")
+    LocalBasisKindV1.LOCAL_PURCHASE -> text("Local purchase allowance", "سماح شراء محلي")
+    LocalBasisKindV1.PURCHASE_ORDER_ALLOCATION -> text("Purchase order allocation", "تخصيص أمر شراء")
+}
+
+private fun configActivityLabel(activity: LocalSalesActivity): LocalText = when (activity) {
+    LocalSalesActivity.RESTAURANT -> text("Restaurant", "مطعم")
+    LocalSalesActivity.CAFE -> text("Café", "مقهى")
+    LocalSalesActivity.CLOTHING -> text("Clothing", "ملابس")
+    LocalSalesActivity.SUPERMARKET -> text("Supermarket", "سوبر ماركت")
+}
+
+private fun configChannelLabel(channel: LocalSalesChannel): LocalText = when (channel) {
+    LocalSalesChannel.COUNTER -> text("Counter", "كاشير")
+    LocalSalesChannel.DINE_IN -> text("Dine in", "داخل المكان")
+    LocalSalesChannel.TAKEAWAY -> text("Takeaway", "سفري")
+    LocalSalesChannel.DELIVERY -> text("Delivery", "توصيل")
+}
+
+private fun formattedUtcDisplay(instant: com.ukkera.pos.types.UtcInstant): LocalText {
+    val iso = instant.canonicalString()
+    val clean = if (iso.length >= 16) "${iso.substring(0, 10)} ${iso.substring(11, 16)} UTC" else iso
+    return literal(clean)
+}
+
+private fun chunkMetadataText(value: String): List<String> {
+    if (value.isEmpty()) return listOf("")
+    val parts = mutableListOf<String>()
+    var offset = 0
+    while (offset < value.length) {
+        var end = minOf(offset + 2048, value.length)
+        if (end < value.length && value[end - 1].isHighSurrogate() && value[end].isLowSurrogate()) end--
+        parts += value.substring(offset, end)
+        offset = end
+    }
+    return parts
+}
+
 private fun configurationRecord(kind: String, row: LocalConfigurationListItemV1, detail: LocalConfigurationDetailV1?): LocalRecord =
     LocalRecord(LocalRecordReference(configurationRecordKind(kind), row.id, row.revision), names(row.names, row.id),
         row.active?.let { if (it) text("Active", "نشط") else text("Inactive", "غير نشط") }, buildList {
             row.code?.let { add(recordValue(text("Code", "الرمز"), literal(it))) }
             when (detail) {
                 is LocalConfigurationDetailV1.Sku -> {
+                    val trackingText = configTrackingLabel(detail.tracking)
+                    val fulfillmentText = configFulfillmentLabel(detail.fulfillment)
+                    val canPurchaseText = configYesNoText(detail.canPurchase)
+                    val canSellText = configYesNoText(detail.canSell)
                     add(recordValue(fieldLabel(LocalField.UNIT), literal(detail.baseUnitId.value)))
                     add(recordValue(text("Quantity precision", "دقة الكمية"), literal(detail.quantityScale.toString())))
-                    add(recordValue(text("Tracking / fulfillment", "التتبع / التنفيذ"), literal("${detail.tracking.name} / ${detail.fulfillment.name}")))
-                    add(recordValue(text("Purchasable / sellable", "قابل للشراء / البيع"), literal("${detail.canPurchase} / ${detail.canSell}")))
+                    add(recordValue(
+                        text("Tracking / fulfillment", "التتبع / التنفيذ"),
+                        text("${trackingText.english} / ${fulfillmentText.english}", "${trackingText.arabic} / ${fulfillmentText.arabic}"),
+                    ))
+                    add(recordValue(
+                        text("Purchasable / sellable", "قابل للشراء / البيع"),
+                        text("${canPurchaseText.english} / ${canSellText.english}", "${canPurchaseText.arabic} / ${canSellText.arabic}"),
+                    ))
                     add(recordValue(text("Published conversions / price rows", "التحويلات / صفوف الأسعار المنشورة"), literal("${detail.conversions.size} / ${detail.prices.size}")))
                     addAll(productDetailValues(detail))
                 }
                 is LocalConfigurationDetailV1.ReceivingBasis -> {
-                    add(recordValue(fieldLabel(LocalField.MODE), literal(detail.value.kind.name)))
+                    add(recordValue(fieldLabel(LocalField.MODE), configBasisKindLabel(detail.value.kind)))
                     detail.value.supplierId?.let { add(recordValue(fieldLabel(LocalField.SUPPLIER_ID), literal(it.value))) }
-                    add(recordValue(fieldLabel(LocalField.VALID_FROM), literal(detail.value.validFrom.canonicalString())))
-                    detail.value.validUntil?.let { add(recordValue(fieldLabel(LocalField.VALID_UNTIL), literal(it.canonicalString()))) }
+                    add(recordValue(fieldLabel(LocalField.VALID_FROM), formattedUtcDisplay(detail.value.validFrom)))
+                    detail.value.validUntil?.let { add(recordValue(fieldLabel(LocalField.VALID_UNTIL), formattedUtcDisplay(it))) }
                     add(recordValue(text("Approved lines (not received quantities)", "السطور المعتمدة (وليست الكميات المستلمة)"), literal(detail.value.lines.size.toString())))
                 }
                 is LocalConfigurationDetailV1.SalesRoute -> {
-                    add(recordValue(fieldLabel(LocalField.ACTIVITY), literal(detail.value.activity.name)))
-                    add(recordValue(fieldLabel(LocalField.CHANNEL), literal(detail.value.channel.name)))
+                    add(recordValue(fieldLabel(LocalField.ACTIVITY), configActivityLabel(detail.value.activity)))
+                    add(recordValue(fieldLabel(LocalField.CHANNEL), configChannelLabel(detail.value.channel)))
                     add(recordValue(fieldLabel(LocalField.WAREHOUSE_ID), literal(detail.value.warehouseId.value)))
                 }
                 is LocalConfigurationDetailV1.ExternalTender -> {
                     add(recordValue(fieldLabel(LocalField.MODE), tenderKind(detail.value.kind)))
-                    add(recordValue(fieldLabel(LocalField.REQUIRES_TERMINAL), literal(detail.value.requiresTerminal.toString())))
-                    add(recordValue(fieldLabel(LocalField.REQUIRES_REFERENCE), literal(detail.value.requiresReference.toString())))
+                    add(recordValue(fieldLabel(LocalField.REQUIRES_TERMINAL), configYesNoText(detail.value.requiresTerminal)))
+                    add(recordValue(fieldLabel(LocalField.REQUIRES_REFERENCE), configYesNoText(detail.value.requiresReference)))
                 }
                 else -> Unit
             }
@@ -493,23 +570,23 @@ internal fun productDetailValues(detail: LocalConfigurationDetailV1.Sku): List<L
         text("Authenticated product definition unavailable", "تعريف المنتج الموثق غير متاح")))
     val selections = detail.variantValues ?: unavailable()
     if (product.id != detail.productId) unavailable()
-    val metadata = buildString {
+    val englishMetadata = buildString {
         if (product.categoryIds.isNotEmpty()) {
-            append("Categories / الفئات\n")
+            append("Categories\n")
             product.categoryIds.forEach { append(it.value).append('\n') }
         }
         if (product.variantAxes.isNotEmpty()) {
-            append("Declared axes and values / المحاور والقيم المعلنة\n")
+            append("Declared axes and values\n")
             product.variantAxes.forEach { axis ->
                 append(axis.id.value).append(" / ").append(axis.code.original).append(": ")
                 append(axis.values.joinToString(", ") { it.original }).append('\n')
             }
         }
         product.allowedVariantCombinations?.let { rows ->
-            append("Allowed combinations / المجموعات المسموح بها\n")
+            append("Allowed combinations\n")
             rows.forEachIndexed { index, row ->
                 append(index + 1).append(": ")
-                if (row.isEmpty()) append("Simple product / منتج بسيط")
+                if (row.isEmpty()) append("Simple product")
                 else row.forEachIndexed { valueIndex, choice ->
                     if (valueIndex > 0) append("; ")
                     append(choice.axisId.value).append(" / ").append(choice.value.original)
@@ -517,17 +594,57 @@ internal fun productDetailValues(detail: LocalConfigurationDetailV1.Sku): List<L
                 append('\n')
             }
         }
-        append("Selected values / القيم المختارة\n")
-        if (selections.isEmpty()) append("Simple product — no variant axes / منتج بسيط — بلا محاور متغيرات\n")
+        append("Selected values\n")
+        if (selections.isEmpty()) append("Simple product — no variant axes\n")
         else selections.forEach { append(it.axisId.value).append(" / ").append(it.value.original).append('\n') }
         if (product.attributes.isNotEmpty()) {
-            append("Descriptive attributes, not business rules / سمات وصفية وليست قواعد أعمال\n")
+            append("Descriptive attributes (not business rules)\n")
             product.attributes.forEach { attribute ->
                 append(attribute.key.original).append(": ")
                 when (val body = attribute.value) {
-                    is LocalProductAttributeValueV1.Text -> append("TEXT / ").append(body.value.original)
-                    is LocalProductAttributeValueV1.Decimal -> append("DECIMAL / ").append(body.value.canonicalString())
-                    is LocalProductAttributeValueV1.Flag -> append("FLAG / ").append(body.value)
+                    is LocalProductAttributeValueV1.Text -> append(body.value.original)
+                    is LocalProductAttributeValueV1.Decimal -> append(body.value.canonicalString())
+                    is LocalProductAttributeValueV1.Flag -> append(configYesNoText(body.value).english)
+                }
+                append('\n')
+            }
+        }
+    }
+    val arabicMetadata = buildString {
+        if (product.categoryIds.isNotEmpty()) {
+            append("الفئات\n")
+            product.categoryIds.forEach { append(it.value).append('\n') }
+        }
+        if (product.variantAxes.isNotEmpty()) {
+            append("المحاور والقيم المعلنة\n")
+            product.variantAxes.forEach { axis ->
+                append(axis.id.value).append(" / ").append(axis.code.original).append(": ")
+                append(axis.values.joinToString("، ") { it.original }).append('\n')
+            }
+        }
+        product.allowedVariantCombinations?.let { rows ->
+            append("المجموعات المسموح بها\n")
+            rows.forEachIndexed { index, row ->
+                append(index + 1).append(": ")
+                if (row.isEmpty()) append("منتج بسيط")
+                else row.forEachIndexed { valueIndex, choice ->
+                    if (valueIndex > 0) append("؛ ")
+                    append(choice.axisId.value).append(" / ").append(choice.value.original)
+                }
+                append('\n')
+            }
+        }
+        append("القيم المختارة\n")
+        if (selections.isEmpty()) append("منتج بسيط — بلا محاور متغيرات\n")
+        else selections.forEach { append(it.axisId.value).append(" / ").append(it.value.original).append('\n') }
+        if (product.attributes.isNotEmpty()) {
+            append("سمات وصفية (وليست قواعد أعمال)\n")
+            product.attributes.forEach { attribute ->
+                append(attribute.key.original).append(": ")
+                when (val body = attribute.value) {
+                    is LocalProductAttributeValueV1.Text -> append(body.value.original)
+                    is LocalProductAttributeValueV1.Decimal -> append(body.value.canonicalString())
+                    is LocalProductAttributeValueV1.Flag -> append(configYesNoText(body.value).arabic)
                 }
                 append('\n')
             }
@@ -542,15 +659,15 @@ internal fun productDetailValues(detail: LocalConfigurationDetailV1.Sku): List<L
             text("Active", "نشط") else text("Archived", "مؤرشف")))
         // One contiguous metadata stream keeps the complete signed ordering and fits the
         // record's 32-row bound even for maximum-size product bodies and selected values.
-        var offset = 0
-        var part = 1
-        while (offset < metadata.length) {
-            var end = minOf(offset + 2048, metadata.length)
-            if (end < metadata.length && metadata[end - 1].isHighSurrogate() && metadata[end].isLowSurrogate()) end--
-            add(recordValue(text("Product metadata — part $part", "بيانات المنتج — الجزء $part"),
-                literal(metadata.substring(offset, end))))
-            offset = end
-            part++
+        val enParts = chunkMetadataText(englishMetadata)
+        val arParts = chunkMetadataText(arabicMetadata)
+        val partCount = maxOf(enParts.size, arParts.size)
+        for (idx in 0 until partCount) {
+            val part = idx + 1
+            add(recordValue(
+                text("Product metadata — part $part", "بيانات المنتج — الجزء $part"),
+                text(enParts.getOrElse(idx) { "" }, arParts.getOrElse(idx) { "" }),
+            ))
         }
     }
 }

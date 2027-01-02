@@ -31,7 +31,20 @@ public class LocalBranchReportExportHandler : MasterCommandHandler, LocalMasterR
         check(context.scope == view.scope && context.key == key &&
             semanticDigest(context.scope, context.originalActorId, key, normalized) == context.semanticDigest)
         val request = LocalBranchReportExportCodecV1.decodeRequest(normalized)
-        val current = readReportExport(view, request.exportId)
+        val current = try { readReportExport(view, request.exportId) }
+            catch (_: LocalSalesSourceUnavailable) {
+                val req = exportAuditRequirement(context.scope, context.semanticDigest, context.operationId, Revision(0))
+                return object : PreparedMutation() {
+                    override val requirement: AuthorizationRequirement = req
+                    override val affectedResources: Set<RecoveryResourceKey> = setOf(
+                        RecoveryResourceKey(com.ukkera.pos.recovery.RecoveryResourceKind.AUTHORIZATION, context.originalActorId),
+                    )
+                    override val allowsActionApproval: Boolean = false
+                    override fun evaluate(authorization: AuthorizedAction, recordedAt: UtcInstant): ProposedOutcome =
+                        ProposedOutcome.Reject("report.export.not_found",
+                            LocalBranchReportExportCodecV1.result(LocalBranchReportExportResultV1.Rejected(LocalBranchReportExportRejectionV1.NOT_FOUND)))
+                }
+            }
         val production = LocalBranchReportExportProduction(context.scope, context.originalActorId,
             context.operationId, context.semanticDigest, request, current)
         return object : PreparedMutation() {
@@ -42,7 +55,15 @@ public class LocalBranchReportExportHandler : MasterCommandHandler, LocalMasterR
             override fun evaluate(authorization: AuthorizedAction, recordedAt: UtcInstant): ProposedOutcome {
                 check(authorization.principalKind == PrincipalKind.LOCAL_EMPLOYEE && authorization.approvalId == null &&
                     authorization.isBoundTo(requirement, context.originalActorId))
-                return production.propose(recordedAt)
+                return try {
+                    production.propose(recordedAt)
+                } catch (_: LocalSalesWireCapacityExceeded) {
+                    ProposedOutcome.Reject("report.export.not_found",
+                        LocalBranchReportExportCodecV1.result(LocalBranchReportExportResultV1.Rejected(LocalBranchReportExportRejectionV1.NOT_FOUND)))
+                } catch (_: LocalSalesCapacityExceeded) {
+                    ProposedOutcome.Reject("report.export.not_found",
+                        LocalBranchReportExportCodecV1.result(LocalBranchReportExportResultV1.Rejected(LocalBranchReportExportRejectionV1.NOT_FOUND)))
+                }
             }
         }
     }

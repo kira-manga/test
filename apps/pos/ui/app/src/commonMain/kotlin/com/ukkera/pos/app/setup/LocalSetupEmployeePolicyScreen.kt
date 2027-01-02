@@ -85,28 +85,14 @@ internal fun LocalSetupEmployeePolicyScreen(controller: LocalSetupController, vi
                     { if (action === onBack) controller.lockPresentation(); action() }
                 })
                 val listState = rememberLazyListState()
-                val showPinnedToolbar by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
                 Column(modifier = Modifier.fillMaxSize().navigationBarsPadding().imePadding()) {
-                    if (showPinnedToolbar) {
-                        Surface(Modifier.fillMaxWidth(), color = CanvasBg) {
-                            SetupToolbar(
-                                controller = controller,
-                                language = language,
-                                change = onLanguageChange,
-                                back = policyBack,
-                                title = posText(Res.string.pos_setup_staff_permissions_en, Res.string.pos_setup_staff_permissions_ar),
-                                lockOnBack = policyBack === onBack,
-                                registerBackHandler = false,
-                            )
-                        }
-                    }
                     LazyColumn(
                         state = listState,
                         modifier = Modifier.weight(1f).fillMaxWidth(),
-                        contentPadding = PaddingValues(bottom = 12.dp),
+                        contentPadding = PaddingValues(top = 8.dp, bottom = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                    item(key = "policy-toolbar", contentType = "toolbar") {
+                    item(key = "policy-toolbar") {
                         Surface(Modifier.fillMaxWidth(), color = CanvasBg) {
                             SetupToolbar(
                                 controller = controller,
@@ -322,11 +308,6 @@ internal fun LocalSetupEmployeePolicyScreen(controller: LocalSetupController, vi
                                     targetChoices = knownTargets,
                                     initialHumanFriendlyUnits = view.quickOwnerCustodyAvailable,
                                 )
-                                PosSecondaryButton(
-                                    text = posText(Res.string.pos_setup_cancel_this_unsubmitted_editor_en, Res.string.pos_setup_cancel_this_unsubmitted_editor_ar),
-                                    onClick = { controller.finishEmployeePolicy(selected.reviewId) },
-                                    enabled = enabled,
-                                )
                             }
                         }
                         if (policy != null) {
@@ -521,14 +502,6 @@ internal fun LocalSetupEmployeePolicyScreen(controller: LocalSetupController, vi
                                 PosCard {
                                     EmployeePolicyActivation(selected, enabled, controller::activateApprovedEmployeePolicy)
                                 }
-                            LocalSetupEmployeePolicyStage.APPLIED, LocalSetupEmployeePolicyStage.NOT_RECORDED ->
-                                PosSecondaryButton(
-                                    text = posText(Res.string.pos_setup_keep_this_original_history_and_retur_en, Res.string.pos_setup_keep_this_original_history_and_retur_ar),
-                                    onClick = { controller.finishEmployeePolicy(selected.reviewId) },
-                                    enabled = enabled,
-                                    glyph = Glyph.BACK,
-                                    modifier = Modifier.fillMaxWidth(),
-                                )
                             else -> Unit
                         }
                         if (selected.stage != LocalSetupEmployeePolicyStage.DEFINITION) PosSecondaryButton(

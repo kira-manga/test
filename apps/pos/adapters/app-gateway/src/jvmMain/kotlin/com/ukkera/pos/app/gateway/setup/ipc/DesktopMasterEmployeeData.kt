@@ -204,7 +204,13 @@ internal object DesktopMasterEmployeeData {
             is com.ukkera.pos.app.LocalPricePolicyPublicationStatusResult.Available -> node(206, v.status)
             is com.ukkera.pos.app.LocalPricePolicyPublicationStatusResult.Unavailable -> node(207, v.problem, v.nativeReason)
             is com.ukkera.pos.app.LocalPricePreviewQuery -> node(208, v.skuId, v.channel, v.quantity)
-            is com.ukkera.pos.app.LocalPriceReadControls -> node(209, v.skuId, v.unitId, v.quantityScale)
+            is com.ukkera.pos.app.LocalPriceReadControls -> if (
+                v.trackingCode == null && !v.requiresExpiry && v.canPurchase && v.activePriceRuleId == null
+            ) {
+                node(209, v.skuId, v.unitId, v.quantityScale)
+            } else {
+                node(209, v.skuId, v.unitId, v.quantityScale, v.trackingCode, v.requiresExpiry, v.canPurchase, v.activePriceRuleId)
+            }
             is com.ukkera.pos.app.LocalReadResult.Available -> node(210, v.page)
             is com.ukkera.pos.app.LocalReadResult.Unavailable -> node(211, v.problem)
             is com.ukkera.pos.app.LocalRecord -> node(212, v.reference, v.title, v.status, v.values, v.selectable, v.supplierId, v.invoiceEntryKind)
@@ -655,7 +661,12 @@ internal object DesktopMasterEmployeeData {
                 if (v === JsonNull) return null
                 val a = v.jsonArray
                 require(a.isNotEmpty() && a.size <= MAX_COLLECTION * 2 + 1 && !a[0].jsonPrimitive.isString)
-                return when (a[0].jsonPrimitive.int) {
+                val tag = a[0].jsonPrimitive.int
+                return if (tag < 250) readTagLow(tag, a) else readTagHigh(tag, a)
+            } finally { depth-- }
+        }
+
+        private fun readTagLow(tag: Int, a: JsonArray): Any? = when (tag) {
                     1 -> { require(a.size == 2 && a[1].jsonPrimitive.isString); a[1].jsonPrimitive.content.also { require(it.length <= MAX_STRING) } }
                     2 -> { require(a.size == 2 && !a[1].jsonPrimitive.isString); a[1].jsonPrimitive.boolean }
                     3 -> { require(a.size == 2 && !a[1].jsonPrimitive.isString); a[1].jsonPrimitive.int }
@@ -899,7 +910,18 @@ internal object DesktopMasterEmployeeData {
                 206 -> { require(a.size == 2); com.ukkera.pos.app.LocalPricePolicyPublicationStatusResult.Available(status = read(a[1]) as com.ukkera.pos.app.LocalPricePolicyPublicationStatus) }
                 207 -> { require(a.size == 3); com.ukkera.pos.app.LocalPricePolicyPublicationStatusResult.Unavailable(problem = read(a[1]) as com.ukkera.pos.app.LocalServiceProblem, nativeReason = read(a[2]) as com.ukkera.pos.security.SelfOwnedInstallationFailureV1?) }
                 208 -> { require(a.size == 4); com.ukkera.pos.app.LocalPricePreviewQuery(skuId = read(a[1]) as com.ukkera.pos.types.DomainId, channel = read(a[2]) as String, quantity = read(a[3]) as com.ukkera.pos.app.LocalScalarValue.Decimal) }
-                209 -> { require(a.size == 4); com.ukkera.pos.app.LocalPriceReadControls(skuId = read(a[1]) as com.ukkera.pos.types.DomainId, unitId = read(a[2]) as com.ukkera.pos.types.DomainId, quantityScale = read(a[3]) as Int) }
+                209 -> {
+                    require(a.size == 4 || a.size == 8)
+                    com.ukkera.pos.app.LocalPriceReadControls(
+                        skuId = read(a[1]) as com.ukkera.pos.types.DomainId,
+                        unitId = read(a[2]) as com.ukkera.pos.types.DomainId,
+                        quantityScale = read(a[3]) as Int,
+                        trackingCode = if (a.size == 8) read(a[4]) as String? else null,
+                        requiresExpiry = if (a.size == 8) read(a[5]) as Boolean else false,
+                        canPurchase = if (a.size == 8) read(a[6]) as Boolean else true,
+                        activePriceRuleId = if (a.size == 8) read(a[7]) as com.ukkera.pos.types.DomainId? else null,
+                    )
+                }
                 210 -> { require(a.size == 2); com.ukkera.pos.app.LocalReadResult.Available(page = read(a[1]) as com.ukkera.pos.app.LocalWorkflowPage) }
                 211 -> { require(a.size == 2); com.ukkera.pos.app.LocalReadResult.Unavailable(problem = read(a[1]) as com.ukkera.pos.app.LocalServiceProblem) }
                 212 -> { require(a.size == 8); com.ukkera.pos.app.LocalRecord(reference = read(a[1]) as com.ukkera.pos.app.LocalRecordReference, title = read(a[2]) as com.ukkera.pos.app.LocalText, status = read(a[3]) as com.ukkera.pos.app.LocalText?, values = read(a[4]) as List<com.ukkera.pos.app.LocalRecordValue>, selectable = read(a[5]) as Boolean, supplierId = read(a[6]) as com.ukkera.pos.types.DomainId?, invoiceEntryKind = read(a[7]) as com.ukkera.pos.app.LocalInvoiceEntryKind?) }
@@ -940,6 +962,10 @@ internal object DesktopMasterEmployeeData {
                 247 -> { require(a.size == 2); com.ukkera.pos.app.LocalScalarValue.Reference(value = read(a[1]) as com.ukkera.pos.app.LocalRecordReference) }
                 248 -> { require(a.size == 2); com.ukkera.pos.app.LocalScalarValue.References(values = read(a[1]) as List<com.ukkera.pos.app.LocalRecordReference>) }
                 249 -> { require(a.size == 2); com.ukkera.pos.app.LocalScalarValue.Text(value = read(a[1]) as String) }
+                else -> error("Unknown desktop employee DATA tag")
+        }
+
+        private fun readTagHigh(tag: Int, a: JsonArray): Any? = when (tag) {
                 250 -> { require(a.size == 3); com.ukkera.pos.app.LocalSerialPublicationCompleted(originalActionId = read(a[1]) as com.ukkera.pos.types.DomainId, preview = read(a[2]) as com.ukkera.pos.app.LocalSerialPublicationPreview) }
                 251 -> { require(a.size == 2); com.ukkera.pos.app.LocalSerialPublicationPreview.Authority(definition = read(a[1]) as com.ukkera.pos.security.LocalPublishedSerialAuthorityV1) }
                 252 -> { require(a.size == 2); com.ukkera.pos.app.LocalSerialPublicationPreview.Registration(definition = read(a[1]) as com.ukkera.pos.security.LocalPublishedSerialRegistrationV1) }
@@ -1377,8 +1403,6 @@ internal object DesktopMasterEmployeeData {
                 635 -> { require(a.size == 2); LocalRetailPhysicalReply.FoodRefundOriginal(read(a[1]) as LocalFoodRefundOriginalSelection) }
                 636 -> { require(a.size == 3); LocalRetailPhysicalReply.Unavailable(read(a[1]) as LocalServiceProblem, read(a[2]) as OperationId?) }
                     else -> error("Unknown desktop employee DATA tag")
-                }
-            } finally { depth-- }
         }
     }
 }

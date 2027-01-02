@@ -3,9 +3,11 @@ package com.ukkera.pos.database
 import androidx.room3.Transactor
 import androidx.room3.useReaderConnection
 import androidx.room3.useWriterConnection
+import com.ukkera.pos.diagnostics.PosDiag
 import com.ukkera.pos.recovery.AuthorityIdentity
 import com.ukkera.pos.security.*
 import com.ukkera.pos.types.DomainId
+import kotlin.concurrent.Volatile
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
@@ -15,6 +17,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
@@ -42,10 +45,15 @@ internal class RoomRuntimeHistoryOwner private constructor(
 ) : LocalMasterRpcRuntimeOwner {
     internal enum class Mode { INSTALLING, OPERATIONAL, POLICY_HELD, UNKNOWN, CLOSED }
     private val loans = Mutex()
-    private var durabilityVerifiedOnWriter = false
+    @Volatile private var durabilityVerifiedOnWriter = false
     private val accessVerificationWaiters = Semaphore(256)
     private val accessVerificationSlot = Mutex()
     private val admissionGeneration = MutableStateFlow(0L)
+    // Seqlock for Tier 2A RAM session cache & RPC fast paths (matching iOS MasterRoomDatabase):
+    // while any write loan is active, readers observe -1L and fall back to fresh Room checks,
+    // eliminating the revocation TOCTOU window between SQLite commit and snapshot publication.
+    private val inFlightWriteLoans = MutableStateFlow(0)
+    private val writeLoanSeqlock = MutableStateFlow(0L)
     /** Memory-only notifications, including an initial replay for startup races.
      * Collecting Room invalidationTracker.createFlow would register SQL triggers
      * outside a watched native loan. This hint grants no membership or authority. */
@@ -57,18 +65,28 @@ internal class RoomRuntimeHistoryOwner private constructor(
     private var mode: Mode
         get() = modeState.value
         set(value) {
-            modeState.value = value
+            while (true) {
+                val current = modeState.value
+                // Never allow POLICY_HELD (e.g. concurrent denyBusiness()) to overwrite terminal UNKNOWN/CLOSED.
+                if (value == Mode.POLICY_HELD && current in setOf(Mode.UNKNOWN, Mode.CLOSED)) return
+                if (modeState.compareAndSet(current, value)) break
+            }
             if (value in setOf(Mode.POLICY_HELD, Mode.UNKNOWN, Mode.CLOSED)) {
                 store?.retainedOriginalFrames?.close()
             }
         }
+    private fun transitionOperationalToPolicyHeld() {
+        if (modeState.compareAndSet(Mode.OPERATIONAL, Mode.POLICY_HELD)) {
+            store?.retainedOriginalFrames?.close()
+        }
+    }
     // The Android cohost enrollment boundary samples the last actually settled native head
     // from another worker. Publish it atomically; a stale C1 must not look pristine after auth.
     private val originalState = MutableStateFlow(original)
     private var original: OriginalNativeHistorySnapshot
         get() = originalState.value
         set(value) { originalState.value = value }
-    private var active: RoomRuntimeHistoryFrame? = null
+    @Volatile private var active: RoomRuntimeHistoryFrame? = null
     private var store: AtomicMasterStore? = null
     private var stockProjection: StockRelationalProjection? = null
     private val receiptClassifierAtAdmission = membershipAuthority?.classifier
@@ -76,9 +94,9 @@ internal class RoomRuntimeHistoryOwner private constructor(
     private val receiptMembershipUseDenied = MutableStateFlow(mode in setOf(Mode.POLICY_HELD, Mode.UNKNOWN, Mode.CLOSED))
     // Keep the resource even if its active cut is denied. Terminal native cleanup owns its
     // artifacts; bounded common root/accounting is released only after that actual cleanup.
-    private var receiptMembershipResource: RuntimeRetailCustomerReceiptMembershipIndex? =
+    @Volatile private var receiptMembershipResource: RuntimeRetailCustomerReceiptMembershipIndex? =
         (membershipAuthority as? RuntimeRetailCustomerReceiptMembershipAuthority.AuditedScratch)?.seed?.index
-    private var receiptMembership: ReceiptMembershipCut? = when (membershipAuthority) {
+    @Volatile private var receiptMembership: ReceiptMembershipCut? = when (membershipAuthority) {
         is RuntimeRetailCustomerReceiptMembershipAuthority.AuditedScratch -> {
             val seed = membershipAuthority.seed
             check(seed.scope == original.record.allocation.coordinates.scope && seed.recordDigest == original.recordDigest &&
@@ -107,7 +125,15 @@ internal class RoomRuntimeHistoryOwner private constructor(
     internal val originalCustody: SelfOwnedNativeHistoryCustody get() = custody
     override val operational: Boolean get() = mode == Mode.OPERATIONAL
     override val currentAdmissionGeneration: Long get() = admissionGeneration.value
-    override val currentHistoryGeneration: Long get() = original.record.generation
+    override val currentHistoryGeneration: Long get() = currentStableHistoryGeneration()
+    internal fun currentStableHistoryGeneration(): Long {
+        if (!operational) return -1L
+        val s1 = writeLoanSeqlock.value
+        val w = inFlightWriteLoans.value
+        val gen = originalState.value.record.generation
+        val s2 = writeLoanSeqlock.value
+        return if (w > 0 || s1 != s2 || !operational) -1L else gen
+    }
     internal fun isWriterDurabilityVerified(): Boolean = durabilityVerifiedOnWriter && mode !in setOf(Mode.UNKNOWN, Mode.CLOSED)
     internal fun isCleanlyRetiredReadOnlyFailure(failure: Throwable): Boolean =
         isNativeRetiredFailure(failure) && mode != Mode.UNKNOWN
@@ -464,6 +490,7 @@ internal class RoomRuntimeHistoryOwner private constructor(
                         invalidateReceiptMembership(); return
                     }
                     receiptMembership = ReceiptMembershipCut.CheckpointRoot(settlement.original, receiptClassifier, installedRoot)
+                    if (receiptMembershipUseDenied.value) receiptMembership = null
                 } else when (selected) {
                     is ReceiptMembershipCut.Scratch -> {
                         val delta = committed.delta
@@ -515,6 +542,21 @@ internal class RoomRuntimeHistoryOwner private constructor(
             before.record.firstChild != after.record.firstChild) invalidateReceiptMembership()
         else selected.original = after
     }
+    private fun advanceReceiptMembershipAfterUnmutatedRollback(
+        before: OriginalNativeHistorySnapshot,
+        after: OriginalNativeHistorySnapshot,
+    ) {
+        val selected = receiptMembership ?: return
+        if (receiptMembershipUseDenied.value || !sameReceiptCut(selected.original, before) ||
+            !sameReceiptOrigin(before, after) || after.record.pending != null ||
+            after.record.parent != before.record.parent
+        ) {
+            invalidateReceiptMembership()
+        } else {
+            selected.original = after
+            if (receiptMembershipUseDenied.value) receiptMembership = null
+        }
+    }
     private fun sameReceiptOrigin(left: OriginalNativeHistorySnapshot, right: OriginalNativeHistorySnapshot): Boolean =
         left.lifetimeId == right.lifetimeId && left.record.allocation.digest == right.record.allocation.digest &&
             left.record.allocation.coordinates.scope == right.record.allocation.coordinates.scope
@@ -522,7 +564,7 @@ internal class RoomRuntimeHistoryOwner private constructor(
         sameReceiptOrigin(left, right) && left.recordDigest == right.recordDigest && left.record.parent == right.record.parent &&
             left.record.pending == null && right.record.pending == null
 
-    private sealed class ReceiptMembershipCut(var original: OriginalNativeHistorySnapshot) {
+    private sealed class ReceiptMembershipCut(@Volatile var original: OriginalNativeHistorySnapshot) {
         class Scratch(
             original: OriginalNativeHistorySnapshot,
             val index: RuntimeRetailCustomerReceiptMembershipIndex,
@@ -530,8 +572,8 @@ internal class RoomRuntimeHistoryOwner private constructor(
 
         class CheckpointRoot(
             original: OriginalNativeHistorySnapshot,
-            var classifier: RuntimeRetailCustomerReceiptEventClassifier?,
-            var expectedRoot: RuntimeStateTreeRootV1,
+            @Volatile var classifier: RuntimeRetailCustomerReceiptEventClassifier?,
+            @Volatile var expectedRoot: RuntimeStateTreeRootV1,
         ) : ReceiptMembershipCut(original)
     }
     private fun invalidateReceiptMembership() {
@@ -795,149 +837,179 @@ internal class RoomRuntimeHistoryOwner private constructor(
             try {
                 return custody.runRoomWork(block = {
                     entered = true
-                    val native = when {
-                approvedOperationId != null -> custody.beginApprovedCommandRoomFrame(DomainId(approvedOperationId.value))
-                readOnly -> custody.beginReadOnlyRoomFrame()
-                else -> custody.beginRoomFrame()
-            }
-            var frame: RoomRuntimeHistoryFrame? = null
-            var returnedSettlement: SelfOwnedNativeRoomSettlement? = null
-            var loanFailure: Throwable? = null
-            fun denyFailedLoan(failure: Throwable) {
-                durabilityVerifiedOnWriter = false
-                mode = Mode.UNKNOWN
-                invalidateReceiptMembership()
-                try {
-                    val settled = returnedSettlement
-                    if (settled == null) custody.retainUnknownRoomFrame(native)
-                    else {
-                        // Runtime/DATA failure after an actual native return does not
-                        // make the already consumed frame's financial settlement unknown.
-                        original = settled.original
-                        custody.denyDataUse()
+                    if (!readOnly) {
+                        inFlightWriteLoans.update { it + 1 }
+                        writeLoanSeqlock.update { if (it == Long.MAX_VALUE) 0L else it + 1L }
                     }
-                } catch (denialFailure: Throwable) {
-                    if (denialFailure !== failure) failure.addSuppressed(denialFailure)
-                }
-            }
-            try {
-                // The real OUTER connection return is mandatory. Room3 schedules separate
-                // TEMP-only invalidation work; it is NOT the financial transaction's fate.
-                // Native settlement below awaits that actual work and its dispatch/restore tails.
-                val result = database.useWriterConnection { connection ->
-                    if (!readOnly || !durabilityVerifiedOnWriter) {
-                        requireDurableWriter(connection)
-                        durabilityVerifiedOnWriter = true
-                    } else {
-                        check(!connection.inTransaction()) { "Success must not escape an enclosing transaction" }
-                    }
-                    val owned = RoomRuntimeHistoryFrame(this,connection,native)
-                    active = owned; frame = owned
-                    block(connection)
-                }
-                checkNotNull(frame)
-                val settlement = custody.settleRoomFrameAfterOuter(native)
-                returnedSettlement = settlement // Only the actual native return establishes this boundary.
-                check(settlement.disposition != SelfOwnedNativeSqlDisposition.UNKNOWN)
-                if (readOnly) {
-                    check(
-                        settlement.original.record.pending == null &&
-                            settlement.original.record.parent == original.record.parent,
-                    )
-                }
-                onActualSettlement(settlement)
-                if(settlement.disposition==SelfOwnedNativeSqlDisposition.COMMITTED) checkNotNull(frame).requireNormalOuterBody()
-                creationReceipt(result)?.let { checkNotNull(frame).requireEmployeeCreationSettlement(settlement, it) }
-                creationCancellationReceipt(result)?.let {
-                    checkNotNull(frame).requireEmployeeCreationCancellationSettlement(settlement, it)
-                }
-                settleReceiptMembership(checkNotNull(frame), settlement)
-                if (settlement.disposition == SelfOwnedNativeSqlDisposition.COMMITTED) {
-                    val previous = original.record.parent
-                    val child = checkNotNull(settlement.original.record.parent)
-                    if (previous != null && child.commandSequence == previous.commandSequence + 1 &&
-                        child.commandEpoch == previous.commandEpoch) {
-                        check(child.historySequence == previous.historySequence + 1 &&
-                            child.installationGenesisDigest == previous.installationGenesisDigest)
-                        sourceAnchors.remember(child)
-                    }
-                }
-                original = settlement.original
-                if (original.record.attempt?.phase == NativeHistoryAttemptPhaseV2.RETIRING) {
-                    invalidateReceiptMembership(); mode = Mode.POLICY_HELD
-                }
-                if (mode == Mode.OPERATIONAL) onSettled(checkNotNull(frame), settlement, result)
-                if (settlement.disposition == SelfOwnedNativeSqlDisposition.COMMITTED &&
-                    checkNotNull(frame).containsAdmissionImage) {
-                    // Serialized by this owner's real writer loan, after outer SQL and
-                    // native settlement. Conflation is safe: each wake reads the whole
-                    // current census, and the generation is never a durable cursor.
-                    val prior = admissionGeneration.value
-                    admissionGeneration.value = if (prior == Long.MAX_VALUE) 0L else prior + 1L
-                }
-                // Native settlement does not replay committed effects or reauthorize the caller.
-                result
-            } catch (failure: Throwable) {
-                loanFailure = failure
-                if (returnedSettlement == null && native.isCleanUnmutated) {
-                    if (readOnly) {
-                        // Any failure on a provably clean, unmutated read-only loan must fail closed
-                        // for THAT read after settling the native frame, rather than permanently
-                        // bricking the live Master into Mode.UNKNOWN (#882).
-                        val settled = try {
-                            custody.settleRoomFrameAfterOuter(native)
-                        } catch (_: Throwable) { null }
-                        if (settled != null &&
-                            settled.disposition != SelfOwnedNativeSqlDisposition.UNKNOWN &&
-                            settled.original.record.pending == null &&
-                            settled.original.record.parent == original.record.parent
-                        ) {
-                            returnedSettlement = settled
-                            original = settled.original
-                            if (isNativeRetiredFailure(failure) || mode == Mode.POLICY_HELD) {
-                                invalidateReceiptMembership()
-                                if (mode == Mode.OPERATIONAL) mode = Mode.POLICY_HELD
-                                custody.denyDataUse()
+                    try {
+                        val native = when {
+                            approvedOperationId != null -> custody.beginApprovedCommandRoomFrame(DomainId(approvedOperationId.value))
+                            readOnly -> custody.beginReadOnlyRoomFrame()
+                            else -> custody.beginRoomFrame()
+                        }
+                        var frame: RoomRuntimeHistoryFrame? = null
+                        var frameClosed = false
+                        var returnedSettlement: SelfOwnedNativeRoomSettlement? = null
+                        var loanFailure: Throwable? = null
+                        fun closeFrameSafely(primaryFailure: Throwable?): Throwable? {
+                            if (frameClosed) return null
+                            frameClosed = true
+                            return try {
+                                frame?.close()
+                                null
+                            } catch (cleanup: Throwable) {
+                                if (primaryFailure != null && cleanup !== primaryFailure) {
+                                    primaryFailure.addSuppressed(cleanup)
+                                }
+                                cleanup
+                            } finally {
+                                active = null
                             }
-                            throw failure
                         }
-                    } else if (isNativeRetiredFailure(failure)) {
-                        val settled = try {
-                            custody.settleRoomFrameAfterOuter(native)
-                        } catch (_: Throwable) { null }
-                        if (settled != null &&
-                            settled.disposition != SelfOwnedNativeSqlDisposition.UNKNOWN &&
-                            settled.original.record.pending == null &&
-                            settled.original.record.parent == original.record.parent
-                        ) {
-                            returnedSettlement = settled
-                            original = settled.original
+                        fun denyFailedLoan(failure: Throwable) {
+                            durabilityVerifiedOnWriter = false
+                            mode = Mode.UNKNOWN
                             invalidateReceiptMembership()
-                            if (mode == Mode.OPERATIONAL) mode = Mode.POLICY_HELD
-                            custody.denyDataUse()
+                            try {
+                                val settled = returnedSettlement
+                                if (settled == null) custody.retainUnknownRoomFrame(native)
+                                else {
+                                    // Runtime/DATA failure after an actual native return does not
+                                    // make the already consumed frame's financial settlement unknown.
+                                    original = settled.original
+                                    custody.denyDataUse()
+                                }
+                            } catch (denialFailure: Throwable) {
+                                if (denialFailure !== failure) failure.addSuppressed(denialFailure)
+                            }
+                        }
+                        try {
+                            // The real OUTER connection return is mandatory. Room3 schedules separate
+                            // TEMP-only invalidation work; it is NOT the financial transaction's fate.
+                            // Native settlement below awaits that actual work and its dispatch/restore tails.
+                            val result = database.useWriterConnection { connection ->
+                                if (!readOnly || !durabilityVerifiedOnWriter) {
+                                    requireDurableWriter(connection)
+                                    durabilityVerifiedOnWriter = true
+                                } else {
+                                    check(!connection.inTransaction()) { "Success must not escape an enclosing transaction" }
+                                }
+                                val owned = RoomRuntimeHistoryFrame(this, connection, native)
+                                active = owned; frame = owned
+                                block(connection)
+                            }
+                            checkNotNull(frame)
+                            val settlement = custody.settleRoomFrameAfterOuter(native)
+                            returnedSettlement = settlement // Only the actual native return establishes this boundary.
+                            check(settlement.disposition != SelfOwnedNativeSqlDisposition.UNKNOWN)
+                            if (readOnly) {
+                                check(
+                                    settlement.original.record.pending == null &&
+                                        settlement.original.record.parent == original.record.parent,
+                                )
+                            }
+                            onActualSettlement(settlement)
+                            if (settlement.disposition == SelfOwnedNativeSqlDisposition.COMMITTED) checkNotNull(frame).requireNormalOuterBody()
+                            creationReceipt(result)?.let { checkNotNull(frame).requireEmployeeCreationSettlement(settlement, it) }
+                            creationCancellationReceipt(result)?.let {
+                                checkNotNull(frame).requireEmployeeCreationCancellationSettlement(settlement, it)
+                            }
+                            settleReceiptMembership(checkNotNull(frame), settlement)
+                            if (settlement.disposition == SelfOwnedNativeSqlDisposition.COMMITTED) {
+                                val previous = original.record.parent
+                                val child = checkNotNull(settlement.original.record.parent)
+                                if (previous != null && child.commandSequence == previous.commandSequence + 1 &&
+                                    child.commandEpoch == previous.commandEpoch) {
+                                    check(child.historySequence == previous.historySequence + 1 &&
+                                        child.installationGenesisDigest == previous.installationGenesisDigest)
+                                    sourceAnchors.remember(child)
+                                }
+                            }
+                            original = settlement.original
+                            if (original.record.attempt?.phase == NativeHistoryAttemptPhaseV2.RETIRING) {
+                                invalidateReceiptMembership(); transitionOperationalToPolicyHeld()
+                            }
+                            if (mode == Mode.OPERATIONAL) onSettled(checkNotNull(frame), settlement, result)
+                            if (settlement.disposition == SelfOwnedNativeSqlDisposition.COMMITTED &&
+                                checkNotNull(frame).containsAdmissionImage) {
+                                // Serialized by this owner's real writer loan, after outer SQL and
+                                // native settlement. Conflation is safe: each wake reads the whole
+                                // current census, and the generation is never a durable cursor.
+                                val prior = admissionGeneration.value
+                                admissionGeneration.value = if (prior == Long.MAX_VALUE) 0L else prior + 1L
+                            }
+                            // Native settlement does not replay committed effects or reauthorize the caller.
+                            result
+                        } catch (failure: Throwable) {
+                            loanFailure = failure
+                            // Layer 2 Never-Halt-On-Business-Error Boundary (W18-LT-01):
+                            // Whenever SQLite rolled back cleanly before prepareNativeChild was ever called
+                            // (isCleanUnmutated == true), cleanly settle BOTH read-only AND write loans so
+                            // business/validation/cancellation errors never brick a healthy Master into
+                            // Mode.UNKNOWN or trigger retainUnknownRoomFrame -> halt(70).
+                            if (returnedSettlement == null && native.isCleanUnmutated) {
+                                // Call settleRoomFrameAfterOuter directly on runRoomWork's owned root Job
+                                // (never wrap in withContext(NonCancellable), which would replace the
+                                // current Job and fail AndroidOwnedRoomCoroutines.drainBeforeNative's
+                                // current.actor.root identity check).
+                                val settled = try {
+                                    custody.settleRoomFrameAfterOuter(native)
+                                } catch (_: Throwable) { null }
+                                if (settled != null &&
+                                    (settled.disposition == SelfOwnedNativeSqlDisposition.NOT_SUBMITTED ||
+                                        settled.disposition == SelfOwnedNativeSqlDisposition.ROLLED_BACK) &&
+                                    settled.original.record.pending == null &&
+                                    settled.original.record.parent == original.record.parent
+                                ) {
+                                    returnedSettlement = settled
+                                    if (isNativeRetiredFailure(failure) || mode == Mode.POLICY_HELD) {
+                                        original = settled.original
+                                        invalidateReceiptMembership()
+                                        transitionOperationalToPolicyHeld()
+                                        custody.denyDataUse()
+                                    } else if (settled.original.record.attempt?.phase == NativeHistoryAttemptPhaseV2.RETIRING) {
+                                        original = settled.original
+                                        invalidateReceiptMembership()
+                                        transitionOperationalToPolicyHeld()
+                                    } else {
+                                        advanceReceiptMembershipAfterUnmutatedRollback(native.original, settled.original)
+                                        original = settled.original
+                                    }
+                                    throw failure
+                                }
+                            }
+                            // Close frame cleanly BEFORE terminal denyFailedLoan (which may retainUnknownRoomFrame -> halt(70)).
+                            closeFrameSafely(failure)
+                            // The mandatory unknown-frame exclusion below may terminate this process
+                            // before the original caller can observe its failure. Capture static source
+                            // locations only, outside native gates and under the unchanged work deadline.
+                            try { reportRuntimeHistoryLoanFailure(failure) }
+                            catch (_: Throwable) { /* Observation never changes mandatory denial. */ }
+                            denyFailedLoan(failure)
                             throw failure
+                        } finally {
+                            val cleanupError = closeFrameSafely(loanFailure)
+                            active = null
+                            if (cleanupError != null && loanFailure == null) {
+                                // SQLite COMMIT + native settlement already succeeded; log non-fatal
+                                // cleanup error without transitioning a healthy Master to Mode.UNKNOWN.
+                                runCatching {
+                                    PosDiag.error(
+                                        component = "native.database",
+                                        event = "frame_close_cleanup_after_settlement",
+                                        message = "Non-fatal frame cleanup error after settled Room loan",
+                                        error = cleanupError,
+                                    )
+                                }
+                            }
+                        }
+                    } finally {
+                        if (!readOnly) {
+                            writeLoanSeqlock.update { if (it == Long.MAX_VALUE) 0L else it + 1L }
+                            inFlightWriteLoans.update { it - 1 }
                         }
                     }
-                }
-                // The mandatory unknown-frame exclusion below may terminate this process
-                // before the original caller can observe its failure. Capture static source
-                // locations only, outside native gates and under the unchanged work deadline.
-                try { reportRuntimeHistoryLoanFailure(failure) }
-                catch (_: Throwable) { /* Observation never changes mandatory denial. */ }
-                denyFailedLoan(failure)
-                throw failure
-            } finally {
-                try { frame?.close() }
-                catch (cleanup: Throwable) {
-                    val failure = loanFailure
-                    if (failure == null) {
-                        denyFailedLoan(cleanup)
-                        throw cleanup
-                    }
-                    if (cleanup !== failure) failure.addSuppressed(cleanup)
-                } finally { active = null }
-            }
-        }, discard = { value ->
+                }, discard = { value ->
             // Actual native/SQL work has already completed independently. Only private output
             // is disposed here; cancellation never undoes or resubmits its committed effects.
             when (value) { is LocalAuthenticationResult.Authenticated -> value.tokens.destroy(); else -> Unit }
@@ -1086,7 +1158,7 @@ internal class RoomRuntimeHistoryOwner private constructor(
     }
     internal fun denyBusiness() {
         invalidateReceiptMembership()
-        if (mode == Mode.OPERATIONAL) mode=Mode.POLICY_HELD
+        transitionOperationalToPolicyHeld()
     }
     /** Private undelivered output only, inside the same actual watched open invocation.
      * Do not await terminal custody close here: it drains this invocation before Room close. */

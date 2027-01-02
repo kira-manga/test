@@ -246,7 +246,7 @@ private fun EntryLayout(
                         showBrandMark = true,
                         actions = {
                             PosTopBarPillButton(
-                                text = if (language == AppLanguage.ENGLISH) "العربية" else "English",
+                                text = posText(Res.string.arabic_en, Res.string.english_en),
                                 onClick = { onLanguageChange(language.toggle()) },
                             )
                         },

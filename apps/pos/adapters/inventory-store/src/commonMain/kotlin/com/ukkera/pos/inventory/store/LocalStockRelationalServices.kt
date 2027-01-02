@@ -76,7 +76,8 @@ public class LocalStockRelationalTransaction internal constructor(
 
     /** The original256-line quote scope is retained, not a sixteen-SKU checkout masquerading as v2. */
     public suspend fun reserveRetail(demand: LocalStockReservationDemand): LocalStockStreamResult {
-        localStockCheck(context.key == LocalStockRelationalProfileV2.COLLECTION_COMMAND && demand.lines.size in 1..256)
+        localStockCheck(context.key == LocalStockRelationalProfileV2.COLLECTION_COMMAND && demand.lines.size in 1..256,
+            LocalStockFailure.BOUND_EXCEEDED)
         return reserveAll(listOf(demand))
     }
 
@@ -278,7 +279,7 @@ public class LocalStockRelationalTransaction internal constructor(
         val issue = issueHeader(issueId)
         localStockCheck(issue.revision == expected, LocalStockFailure.STALE_REVISION)
         localStockCheck(issue.purpose == ValueIssuePurpose.DIRECT_RECIPE && issue.disposition == KitchenDisposition.ACTIVE &&
-            stationId in issue.requiredStationIds && stationId !in issue.startedStationIds)
+            stationId in issue.requiredStationIds && stationId !in issue.startedStationIds, LocalStockFailure.INVALID_STATE)
         work.intent(StockIntentV2Wire.KitchenStart(issueId, expected, stationId))
         work.put(StockRelationalBody.Issue(copyIssueHeader(issue, issue.revision.next(), issue.startedStationIds + stationId, issue.disposition)))
     }
@@ -288,7 +289,8 @@ public class LocalStockRelationalTransaction internal constructor(
         kitchenChanges = stockCheckedAdd(kitchenChanges, 1)
         val issue = issueHeader(issueId)
         localStockCheck(issue.revision == expected, LocalStockFailure.STALE_REVISION)
-        localStockCheck(issue.purpose == ValueIssuePurpose.DIRECT_RECIPE && issue.disposition == KitchenDisposition.ACTIVE && issue.startedStationIds.isNotEmpty())
+        localStockCheck(issue.purpose == ValueIssuePurpose.DIRECT_RECIPE && issue.disposition == KitchenDisposition.ACTIVE &&
+            issue.startedStationIds.isNotEmpty(), LocalStockFailure.INVALID_STATE)
         work.intent(StockIntentV2Wire.Waste(issueId, expected, reasonId))
         work.put(StockRelationalBody.Issue(copyIssueHeader(issue, issue.revision.next(), issue.startedStationIds, KitchenDisposition.WASTE_AFTER_START)))
         // Cost classification only: never restore prepared ingredients or create a second consumption.
@@ -644,12 +646,8 @@ private class StockAdminHandler(private val repository: LocalStockRepository, pr
                         else -> inconsistentStock()
                     }
                     transaction.finish(stockEncode(StockAdminResultV2Wire(2, id, action), StockAdminResultV2Wire.serializer()))
-                } catch (rejected: LocalStockRejected) {
-                    if (rejected.failure in stockUncertainFailures) throw rejected
-                    val mapped = rejectStock(id, rejected.failure)
-                    StreamedMutationDecision.Reject(mapped.code, mapped.result)
-                } catch (rejected: InventoryRejection) {
-                    val failure = mapInventoryRejection(rejected) ?: throw rejected
+                } catch (rejected: Throwable) {
+                    val failure = mapStockBusinessFailure(rejected) ?: throw rejected
                     val mapped = rejectStock(id, failure)
                     StreamedMutationDecision.Reject(mapped.code, mapped.result)
                 }

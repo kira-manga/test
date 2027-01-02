@@ -241,6 +241,9 @@ class AndroidLocalPurchasingDocumentFiles(context: Context) : LocalNativePurchas
                     if (nativeCleanup.hasUnconfirmed) purchasingDocumentFailure(LocalPurchasingDocumentFileProblem.CLEANUP_FAILED)
                     requireCurrent(captured, isCurrent); requireDocumentUri(choice.uri)
                     LocalPurchasingDocumentFileDestinationSelection.Chosen(destination)
+                } catch (cancelled: CancellationException) {
+                    withContext(NonCancellable) { destination.abort() }
+                    throw cancelled
                 } catch (failure: Exception) {
                     val aborted = destination.abort()
                     LocalPurchasingDocumentFileDestinationSelection.Unavailable(
@@ -417,7 +420,12 @@ private class AndroidPurchasingDocumentDestination(
         requireCurrent()
         val descriptor = context.contentResolver.openFileDescriptor(uri, "rwt")
             ?: purchasingDocumentFailure(LocalPurchasingDocumentFileProblem.IO_FAILED)
-        output = ParcelFileDescriptor.AutoCloseOutputStream(descriptor)
+        output = try {
+            ParcelFileDescriptor.AutoCloseOutputStream(descriptor)
+        } catch (failure: Exception) {
+            try { descriptor.close() } catch (_: Exception) { onCleanupFailure(descriptor) }
+            throw failure
+        }
         var offset = 0
         while (offset < original.size) {
             currentCoroutineContext().ensureActive()

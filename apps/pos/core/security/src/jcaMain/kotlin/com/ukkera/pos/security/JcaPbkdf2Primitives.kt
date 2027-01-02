@@ -83,6 +83,25 @@ internal fun jcaDerivePbkdf2Sha256Key(
 }
 
 /**
+ * Derives a 32-byte PBKDF2-HMAC-SHA256 key, passes it to [use], and unconditionally zeroes the
+ * derived buffer in `finally`. Shared by desktop company head and provisioner verifiers.
+ */
+internal inline fun <R> jcaWithDerivedPbkdf2Sha256Key(
+    factory: SecretKeyFactory,
+    secret: CharArray,
+    salt: ByteArray,
+    iterations: Int = SelfOwnedInstallationProfileV1.PASSWORD_ITERATIONS,
+    use: (ByteArray) -> R,
+): R {
+    val derived = jcaDerivePbkdf2Sha256Key(factory, secret, salt, iterations)
+    return try {
+        use(derived)
+    } finally {
+        derived.fill(0)
+    }
+}
+
+/**
  * Runs the two independent 600k-iteration PBKDF2-HMAC-SHA256 founding derivations (installer and
  * company head) in parallel across two CPU cores while keeping all native key-custody HMAC tags
  * and single-owner thread assertions strictly on the calling worker thread.

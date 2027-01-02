@@ -19,6 +19,7 @@ import com.ukkera.pos.inventory.ReservationSafetyResult
 import com.ukkera.pos.inventory.ReservationStatus
 import com.ukkera.pos.inventory.store.LocalStockContribution
 import com.ukkera.pos.inventory.store.LocalStockFailure
+import com.ukkera.pos.inventory.store.LocalStockHydrationCapacityUnavailable
 import com.ukkera.pos.inventory.store.LocalStockRejected
 import com.ukkera.pos.inventory.store.LocalStockRepository
 import com.ukkera.pos.recovery.RecoveryResourceKey
@@ -172,9 +173,13 @@ private suspend fun prepareNormalizedRetailPaymentStart(request: LocalCollection
     val initialResources = setOf(orderResource(original.id), orderResource(original.orderId), orderResource(original.collectorId),
         cashResource(original.cashSessionId)) + priceSourcesResources(original.priceSourceReference)
     val capture = view.requireStockRelational().beginReadEvidence(context)
+    var sealed = false
     fun capacityRefusal(): PreparedMutation = refusedRetailStart(context, SecurityAction.COLLECTION_ATTEST, original.id,
         request.expectedCollectionRevision, original.collectorId, request.amount, initialResources,
         retailUnavailable(LocalJournalUnavailableV3.CAPACITY_REQUIRED), true)
+    fun sourceRefusal(): PreparedMutation = refusedRetailStart(context, SecurityAction.COLLECTION_ATTEST, original.id,
+        request.expectedCollectionRevision, original.collectorId, request.amount, initialResources,
+        retailUnavailable(LocalJournalUnavailableV3.SOURCE_REQUIRED), true)
     try {
         suspend fun readSources(sources: CommandReadView): NormalizedPaymentStartRead {
             // Keep the current document and availability proof on one owning loan.
@@ -257,7 +262,7 @@ private suspend fun prepareNormalizedRetailPaymentStart(request: LocalCollection
         }
         val before = collectionBefore(context, listOf("order" to cut.order.order.stored, "collection" to cut.collection.stored,
             "cash" to cut.cash.session.stored) + priceSourcesBefore(cut.order) + returnPolicyCaptureBefore(cut.order))
-        val evidence = capture.finish()
+        val evidence = capture.finish(); sealed = true
         reportLocalPaymentPreparation(LocalPaymentPreparationStage.EVIDENCE_SEALED)
         fun draft(command: SalesCommand, now: UtcInstant): RetailStartDraft = retailStartDraft {
             collectionAttemptAdmission(cut, context, request.expectedCollectionRevision, request.expectedSessionRevision)?.let {
@@ -302,25 +307,36 @@ private suspend fun prepareNormalizedRetailPaymentStart(request: LocalCollection
             collection.collectorId, "collection.attempt.start", request.amount, resources, requirement, null,
             setOf(RecoveryResourceKind.STOCK), ::draft)
     } catch (_: StockReadEvidenceCapacityExceeded) {
-        capture.discard()
         return capacityRefusal()
     } catch (_: NormalizedPaymentOriginCapacity) {
-        capture.discard()
         return capacityRefusal()
+    } catch (_: LocalStockHydrationCapacityUnavailable) {
+        return capacityRefusal()
+    } catch (_: LocalSalesSourceUnavailable) {
+        return sourceRefusal()
     } catch (rejected: LocalStockRejected) {
-        if (rejected.failure != LocalStockFailure.BOUND_EXCEEDED) throw rejected
-        capture.discard()
-        return capacityRefusal()
+        if (rejected.failure.isStorageCorruption()) throw rejected
+        return if (rejected.failure == LocalStockFailure.BOUND_EXCEEDED) capacityRefusal()
+            else refusedRetailStart(context, SecurityAction.COLLECTION_ATTEST, original.id,
+                request.expectedCollectionRevision, original.collectorId, request.amount, initialResources,
+                when (rejected.failure) {
+                    LocalStockFailure.SOURCE_ALREADY_USED -> retailRejected(SalesRule.DUPLICATE_SOURCE_ALLOCATION)
+                    LocalStockFailure.STALE_REVISION -> retailRejected(SalesRule.REVISION_CONFLICT)
+                    else -> retailUnavailable(LocalJournalUnavailableV3.SOURCE_REQUIRED)
+                }, true)
+    } catch (_: InventoryRejection) {
+        return refusedRetailStart(context, SecurityAction.COLLECTION_ATTEST, original.id,
+            request.expectedCollectionRevision, original.collectorId, request.amount, initialResources,
+            retailRejected(SalesRule.STOCK_PROOF_MISMATCH), true)
     } catch (_: LocalSalesCapacityExceeded) {
-        capture.discard()
         return capacityRefusal()
     } catch (_: LocalSalesWireCapacityExceeded) {
-        capture.discard()
         return capacityRefusal()
     } catch (rejected: SalesSnapshotRejectedException) {
         if (rejected.failure != SalesSnapshotFailure.TOO_LARGE) throw rejected
-        capture.discard()
         return capacityRefusal()
+    } finally {
+        if (!sealed) capture.discard()
     }
 }
 
@@ -460,11 +476,23 @@ private inline fun retailStartDraft(block: () -> RetailStartDraft): RetailStartD
 } catch (_: InventoryRejection) {
     refusedDraft(SalesRule.STOCK_PROOF_MISMATCH)
 } catch (rejected: LocalStockRejected) {
-    if (rejected.failure == LocalStockFailure.BOUND_EXCEEDED) unavailableDraft(LocalJournalUnavailableV3.CAPACITY_REQUIRED) else throw rejected
+    when (rejected.failure) {
+        LocalStockFailure.STORAGE_INCONSISTENT -> throw rejected
+        LocalStockFailure.BOUND_EXCEEDED -> unavailableDraft(LocalJournalUnavailableV3.CAPACITY_REQUIRED)
+        LocalStockFailure.SOURCE_ALREADY_USED -> refusedDraft(SalesRule.DUPLICATE_SOURCE_ALLOCATION)
+        LocalStockFailure.STALE_REVISION -> refusedDraft(SalesRule.REVISION_CONFLICT)
+        else -> unavailableDraft(LocalJournalUnavailableV3.SOURCE_REQUIRED)
+    }
+} catch (_: LocalStockHydrationCapacityUnavailable) {
+    unavailableDraft(LocalJournalUnavailableV3.CAPACITY_REQUIRED)
+} catch (_: LocalSalesSourceUnavailable) {
+    unavailableDraft(LocalJournalUnavailableV3.SOURCE_REQUIRED)
 } catch (_: LocalSalesCapacityExceeded) {
     unavailableDraft(LocalJournalUnavailableV3.CAPACITY_REQUIRED)
 } catch (_: LocalSalesWireCapacityExceeded) {
     unavailableDraft(LocalJournalUnavailableV3.CAPACITY_REQUIRED)
+} catch (_: ArithmeticException) {
+    refusedDraft(SalesRule.INVALID_AMOUNT)
 } catch (rejected: SalesSnapshotRejectedException) {
     if (rejected.failure == SalesSnapshotFailure.TOO_LARGE) unavailableDraft(LocalJournalUnavailableV3.CAPACITY_REQUIRED) else throw rejected
 }

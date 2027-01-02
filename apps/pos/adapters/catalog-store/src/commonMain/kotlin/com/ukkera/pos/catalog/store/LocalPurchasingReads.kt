@@ -250,6 +250,7 @@ internal suspend fun boundedPurchasingRead(
 ): PreparedRead {
     val projection = try { prepare() }
         catch (_: PurchasingHydrationCapacityUnavailable) { onCapacity() }
+        catch (_: LocalStockHydrationCapacityUnavailable) { onCapacity() }
         catch (unsupported: PurchasingInvoiceCaptureUnqualified) { onUnsupportedCapture?.invoke() ?: throw unsupported }
     return preparedPurchasingRead(context, bindings, costs, export) { projection }
 }

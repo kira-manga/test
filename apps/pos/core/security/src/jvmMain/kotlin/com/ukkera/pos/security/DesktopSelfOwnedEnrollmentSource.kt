@@ -224,7 +224,7 @@ internal class DesktopLocalProvisionerV2(
         unsupported()
     override suspend fun withdrawHeadIssuance(purpose: LocalCompanyHeadPurposeV1?): LocalCompanyAuthorityResult<Unit> {
         issuance.deny(purpose)
-        return unsupported()
+        return companyRun { policyIssuer().withdrawHeadIssuance(purpose) }
     }
     override fun denyHeadIssuance() { issuance.deny(null) }
 

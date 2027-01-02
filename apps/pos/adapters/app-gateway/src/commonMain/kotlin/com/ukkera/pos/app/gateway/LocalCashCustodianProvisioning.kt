@@ -357,9 +357,21 @@ private fun pageHasKnownDrawer(page: LocalWorkflowPage): Boolean =
 private fun pageKnownDrawerLabel(page: LocalWorkflowPage): String? =
     page.records.firstOrNull { it.reference.kind == LocalRecordKind.DRAWER }?.title?.english
 
-private fun isAlreadyConfiguredRejection(recorded: LocalOperationResult.Recorded): Boolean =
+internal const val DEFAULT_DRAWER_LABEL_EN: String = "Main Counter"
+internal const val DEFAULT_DRAWER_LABEL_AR: String = "الصندوق الرئيسي"
+internal const val DEFAULT_SAFE_LABEL_EN: String = "Main Safe"
+internal const val DEFAULT_SAFE_LABEL_AR: String = "الخزنة الرئيسية"
+
+internal fun defaultDrawerLabel(arabic: Boolean = false): String =
+    if (arabic) DEFAULT_DRAWER_LABEL_AR else DEFAULT_DRAWER_LABEL_EN
+
+internal fun defaultSafeLabel(arabic: Boolean = false): String =
+    if (arabic) DEFAULT_SAFE_LABEL_AR else DEFAULT_SAFE_LABEL_EN
+
+internal fun isAlreadyConfiguredRejection(recorded: LocalOperationResult.Recorded): Boolean =
     recorded.decision == LocalRecordedDecision.REJECTED &&
-        recorded.message.english.contains("DUPLICATE_SOURCE_ALLOCATION", ignoreCase = true)
+        (recorded.rejectionCode == "DUPLICATE_SOURCE_ALLOCATION" ||
+            recorded.message.english.contains("DUPLICATE_SOURCE_ALLOCATION", ignoreCase = true))
 
 /**
  * Best-effort, strictly kernel-authorized cash custodian, default counter drawer, and optional
@@ -376,10 +388,10 @@ public suspend fun ensureCashCustodianConfigured(
     workflows: LocalWorkflowGateway,
     actorId: DomainId,
     ensureDefaultDrawer: Boolean = false,
-    defaultDrawerLabel: String = "Main Counter",
+    defaultDrawerLabel: String = DEFAULT_DRAWER_LABEL_EN,
     isFreshStore: Boolean = false,
     ensureDefaultSafe: Boolean = false,
-    defaultSafeLabel: String = "Main Safe",
+    defaultSafeLabel: String = DEFAULT_SAFE_LABEL_EN,
 ): CashCustodianProvisionOutcome {
     if (workflows === com.ukkera.pos.app.UnavailableLocalWorkflows) {
         return CashCustodianProvisionOutcome(
@@ -460,7 +472,7 @@ public suspend fun ensureCashCustodianConfigured(
         }
     }
 
-    val effectiveDrawerLabel = defaultDrawerLabel.trim().ifEmpty { "Main Counter" }
+    val effectiveDrawerLabel = defaultDrawerLabel.trim().ifEmpty { DEFAULT_DRAWER_LABEL_EN }
     var drawerStatus = if (!ensureDefaultDrawer) {
         CashCustodianProvisionStatus.SKIPPED
     } else if (!canConfigureDrawer) {
@@ -556,7 +568,7 @@ public suspend fun ensureCashCustodianConfigured(
         if (existingSafe) {
             CashCustodianProvisionStatus.ALREADY_CONFIGURED
         } else {
-            val effectiveSafeLabel = defaultSafeLabel.trim().ifEmpty { "Main Safe" }
+            val effectiveSafeLabel = defaultSafeLabel.trim().ifEmpty { DEFAULT_SAFE_LABEL_EN }
             val safeOutcome = stageSubmitAndAckCleanly(
                 workflows = workflows,
                 intent = LocalCommandIntent(

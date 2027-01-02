@@ -62,10 +62,18 @@ internal class PurchasingInvoiceCaptureHandlerV2(private val catalog: Purchasing
                 if (refusal != null) invoiceCaptureRejection(refusal, invoice.id)
                 else {
                     val body = purchasingCaptureBody(request, cut)
-                    val change = purchasingChange(context, LocalPurchasingProfile.INVOICE, invoice.id, null, body, at, auth.policyRevision)
-                    if (change.payload.size > 65_536) invoiceCaptureRejection("purchasing.capacity_required", invoice.id)
-                    else ProposedOutcome.Apply(invoiceCaptureResult("purchasing.invoice_captured", invoice.id, Revision(1)), listOf(change),
-                        listOf(purchasingAcquisition(LocalPurchasingProfile.INVOICE, invoice.id), ClaimChange.Acquire(reference, invoice.id)))
+                    val payload = boundedPurchasingEncode(
+                        PurchasingRecord(context.scope, LocalPurchasingProfile.INVOICE, invoice.id, Revision(1),
+                            PurchasingProducer.from(context), at, auth.policyRevision, body),
+                        PurchasingRecord.serializer(),
+                    )
+                    if (payload == null) invoiceCaptureRejection("purchasing.capacity_required", invoice.id)
+                    else {
+                        val change = AggregateChange(purchasingKey(LocalPurchasingProfile.INVOICE, invoice.id), null,
+                            LocalPurchasingProfile.schema(LocalPurchasingProfile.INVOICE), payload)
+                        ProposedOutcome.Apply(invoiceCaptureResult("purchasing.invoice_captured", invoice.id, Revision(1)), listOf(change),
+                            listOf(purchasingAcquisition(LocalPurchasingProfile.INVOICE, invoice.id), ClaimChange.Acquire(reference, invoice.id)))
+                    }
                 }
             }
         } catch (_: PurchasingHydrationCapacityUnavailable) {

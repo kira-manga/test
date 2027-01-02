@@ -27,9 +27,24 @@ internal actual fun decodeBoundedScopedMediaThumbnail(
                     sourceHeightPx = sourceHeight,
                     maxDimensionPx = maxDimensionPx,
                 ) ?: return null
-                val decoded = reader.read(0) ?: return null
-                if (decoded.width != sourceWidth || decoded.height != sourceHeight) return null
-                val bounded = if (sourceWidth == targetWidth && sourceHeight == targetHeight) {
+                val subsampleX = (sourceWidth / targetWidth).coerceAtLeast(1)
+                val subsampleY = (sourceHeight / targetHeight).coerceAtLeast(1)
+                val subsample = minOf(subsampleX, subsampleY).coerceAtLeast(1)
+                val readParam = reader.defaultReadParam
+                if (subsample > 1) {
+                    readParam.setSourceSubsampling(subsample, subsample, 0, 0)
+                }
+                val decoded = reader.read(0, readParam) ?: return null
+                if (subsample == 1) {
+                    if (decoded.width != sourceWidth || decoded.height != sourceHeight) return null
+                } else {
+                    val expectedMinW = ((sourceWidth + subsample - 1) / subsample - 1).coerceAtLeast(1)
+                    val expectedMinH = ((sourceHeight + subsample - 1) / subsample - 1).coerceAtLeast(1)
+                    if (decoded.width !in expectedMinW..sourceWidth || decoded.height !in expectedMinH..sourceHeight) {
+                        return null
+                    }
+                }
+                val bounded = if (decoded.width == targetWidth && decoded.height == targetHeight) {
                     decoded
                 } else {
                     BufferedImage(targetWidth, targetHeight, BufferedImage.TYPE_INT_ARGB).also { scaled ->

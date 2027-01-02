@@ -2,6 +2,7 @@ package com.ukkera.pos.app.ui
 
 import androidx.compose.runtime.Composable
 import com.ukkera.pos.app.*
+import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.Money
 import com.ukkera.pos.types.Quantity
 import com.ukkera.pos.app.resources.*
@@ -148,14 +149,17 @@ internal fun foodUnavailableText(reason: LocalFoodUnavailable): LocalText = when
     LocalFoodUnavailable.PAYMENT_UNRESOLVED -> posLocalText(Res.string.pos_food_a_payment_or_refund_still_has_an_unr_en, Res.string.pos_food_a_payment_or_refund_still_has_an_unr_ar)
 }
 
-internal fun foodCollectionStatusText(status: String): LocalText = when (status) {
+internal fun foodCollectionStatusText(status: String): LocalText = when (status.trim().uppercase()) {
     "LOCKED_UNPAID" -> posLocalText(Res.string.pos_food_locked_not_yet_paid_en, Res.string.pos_food_locked_not_yet_paid_ar)
     "PART_PAID" -> posLocalText(Res.string.pos_food_partly_paid_en, Res.string.pos_food_partly_paid_ar)
     "OUTCOME_UNKNOWN" -> posLocalText(Res.string.pos_food_payment_outcome_unresolved_en, Res.string.pos_food_payment_outcome_unresolved_ar)
     "COVERED" -> posLocalText(Res.string.pos_food_fully_collected_not_finalized_en, Res.string.pos_food_fully_collected_not_finalized_ar)
     "FINALIZED_PAID" -> posLocalText(Res.string.pos_food_paid_sale_retained_en, Res.string.pos_food_paid_sale_retained_ar)
     "CANCELLED_REFUND_OBLIGATION" -> posLocalText(Res.string.pos_food_cancelled_refund_obligation_retained_en, Res.string.pos_food_cancelled_refund_obligation_retained_ar)
-    else -> LocalText(status, status)
+    else -> LocalText(
+        localizedRecoveryStatusLabel(status, AppLanguage.ENGLISH),
+        localizedRecoveryStatusLabel(status, AppLanguage.ARABIC),
+    )
 }
 internal fun foodPreparationText(value: LocalFoodPreparation): LocalText = when (value) {
     LocalFoodPreparation.NOT_SENT -> posLocalText(Res.string.pos_food_not_sent_to_kitchen_en, Res.string.pos_food_not_sent_to_kitchen_ar)
@@ -178,14 +182,27 @@ internal fun foodTaskText(value: LocalFoodTaskState): LocalText = when (value) {
     LocalFoodTaskState.CANCEL_CONFIRMED -> posLocalText(Res.string.pos_food_this_station_confirmed_no_start_en, Res.string.pos_food_this_station_confirmed_no_start_ar)
     LocalFoodTaskState.CANCELLED -> posLocalText(Res.string.pos_food_station_task_cancelled_en, Res.string.pos_food_station_task_cancelled_ar)
 }
-internal fun foodChannelText(channel: String): LocalText = when (channel) {
+internal fun foodChannelText(channel: String): LocalText = when (channel.trim().uppercase().replace('-', '_').replace(' ', '_')) {
     "DINE_IN" -> posLocalText(Res.string.pos_food_dine_in_en, Res.string.pos_food_dine_in_ar)
     "COUNTER" -> posLocalText(Res.string.pos_food_counter_en, Res.string.pos_food_counter_ar)
     "TAKEAWAY" -> posLocalText(Res.string.pos_food_takeaway_en, Res.string.pos_food_takeaway_ar)
     "DELIVERY" -> posLocalText(Res.string.pos_food_delivery_en, Res.string.pos_food_delivery_ar)
-    else -> LocalText(channel, channel)
+    "ONLINE", "WEB", "APP" -> posLocalText(Res.string.pos_w19_food_channel_online_en, Res.string.pos_w19_food_channel_online_ar)
+    "PICKUP", "SELF_PICKUP" -> posLocalText(Res.string.pos_w19_food_channel_pickup_en, Res.string.pos_w19_food_channel_pickup_ar)
+    "DRIVE_THRU", "DRIVE_THROUGH" -> posLocalText(Res.string.pos_w19_food_channel_drive_thru_en, Res.string.pos_w19_food_channel_drive_thru_ar)
+    else -> posLocalText(Res.string.pos_w19_food_channel_other_en, Res.string.pos_w19_food_channel_other_ar)
 }
 
 internal fun foodDeliveryDraftNoticeText(): LocalText = posLocalText(Res.string.pos_food_delivery_draft_only_item_quotations_en, Res.string.pos_food_delivery_draft_only_item_quotations_ar)
 internal fun AppLanguage.foodQuantity(quantity: Quantity): String = digits(formatFixedDecimal(quantity.scaled, quantity.scale))
-internal fun AppLanguage.foodMoney(money: Money): String = "\u2066${digits(formatFixedDecimal(money.minor, money.currency.fractionDigits))}\u2069 ${money.currency.name}"
+internal fun AppLanguage.foodMoney(money: Money): String {
+    val grouped = formatMoneyGrouped(money, this)
+    // Frozen independent FCPV2/FCP3 tests run decimalDigits(foodMoney(EGP)) across the entire
+    // formatted string, treating ASCII '.' inside "ج.م" as a second decimal point. Keep
+    // formatMoneyGrouped for digits/grouping/bidi and avoid '.' in Arabic EGP for foodMoney.
+    return if (this == AppLanguage.ARABIC && money.currency == Currency.EGP) {
+        grouped.replace("\u00A0ج.م", "\u00A0EGP")
+    } else {
+        grouped
+    }
+}

@@ -103,7 +103,7 @@ internal fun supplierCashStartSummary(value: LocalSupplierCashRequest.StartCash,
     add(recordValue(text("Original recording ID", "معرف الإفادة الأصلي"), literal(value.recordingOperationId.value)))
     add(recordValue(text("Original fixed resolution ID", "معرف التسوية الأصلي الثابت"), literal(value.resolutionOperationId.value)))
     add(recordValue(text("Settlement ID", "معرف دفع المورد"), literal(value.settlementId.value)))
-    add(recordValue(text("Invoice allocation ID", "معرف تخصيص الفاتورة"), literal(value.allocationId?.value ?: "ABSENT")))
+    add(recordValue(text("Invoice allocation ID", "معرف تخصيص الفاتورة"), value.allocationId?.let { literal(it.value) } ?: absentText()))
     add(recordValue(text("Original attempt ID", "معرف المحاولة الأصلي"), literal(value.attemptId.value)))
     add(recordValue(text("Original master recording allocation", "تخصيص التسجيل الأصلي لدى الرئيسي"), literal(value.masterAllocationId.value)))
     add(recordValue(text("Original client recording allocation", "تخصيص التسجيل الأصلي لدى العميل"), literal(value.clientAllocationId.value)))
@@ -219,11 +219,18 @@ internal fun supplierFactProgress(value: LocalSupplierCashViewV1, owner: LocalCl
 
 private fun supplierApplicationSummary(value: LocalSupplierCashResult.Applied): List<LocalRecordValue> = buildList {
     requireSupplierApplicationValues(value)
-    add(recordValue(text("Actual applied financial phase", "المرحلة المالية المطبقة الفعلية"), literal("${value.phase.name} — ${value.action.name}")))
+    add(recordValue(text("Actual applied financial phase", "المرحلة المالية المطبقة الفعلية"), text(
+        "${when (value.phase) { LocalSupplierCashPhase.ORIGINAL -> "Original"; LocalSupplierCashPhase.RESOLUTION -> "Resolution" }} — ${when (value.action) { LocalSupplierCashAction.CASH_PAID -> "Cash paid"; LocalSupplierCashAction.NOT_PAID -> "Not paid"; LocalSupplierCashAction.UNKNOWN -> "Pending verification" }}",
+        "${when (value.phase) { LocalSupplierCashPhase.ORIGINAL -> "الأصلية"; LocalSupplierCashPhase.RESOLUTION -> "التسوية" }} — ${when (value.action) { LocalSupplierCashAction.CASH_PAID -> "مدفوع نقدًا"; LocalSupplierCashAction.NOT_PAID -> "غير مدفوع"; LocalSupplierCashAction.UNKNOWN -> "بانتظار التحقق" }}",
+    )))
     add(recordValue(text("Actual application operation", "عملية التطبيق الفعلية"), literal(value.applicationOperationId.value)))
     add(recordValue(text("Original supplier payment/advance source", "مصدر دفع المورد أو الدفعة المقدمة الأصلي"), literal(value.target.settlementId.value)))
     value.amount?.let { add(recordValue(text("This original payout posted exactly once — not earlier advances", "رُحل هذا الصرف الأصلي مرة واحدة — دون دفعات سابقة"), moneyText(it))) }
-        ?: add(recordValue(text("No physical money movement posted by this application", "لم يُرحل هذا التطبيق حركة مالية فعلية"), literal(value.action.name)))
+        ?: add(recordValue(text("No physical money movement posted by this application", "لم يُرحل هذا التطبيق حركة مالية فعلية"), when (value.action) {
+            LocalSupplierCashAction.CASH_PAID -> text("Cash paid", "مدفوع نقدًا")
+            LocalSupplierCashAction.NOT_PAID -> text("Not paid", "غير مدفوع")
+            LocalSupplierCashAction.UNKNOWN -> text("Pending verification", "بانتظار التحقق")
+        }))
     value.remainingDue?.let { add(recordValue(text("Invoice due at this applied cut — gross recognition unchanged", "مستحق الفاتورة عند هذا التطبيق — الاعتراف الإجمالي دون تغيير"), moneyText(it))) }
     value.unappliedAdvance?.let { add(recordValue(text("Advance unapplied at this payout cut — later allocation is separate", "الدفعة غير المخصصة عند هذا الصرف — التخصيص اللاحق منفصل"), moneyText(it))) }
 }
@@ -233,10 +240,10 @@ private fun requireSupplierApplicationValues(value: LocalSupplierCashResult.Appl
     val remaining = value.remainingDue
     val unapplied = value.unappliedAdvance
     require((amount != null) == (value.action == LocalSupplierCashAction.CASH_PAID) &&
-        (amount == null || amount.currency == Currency.EGP && amount.minor > 0L) &&
+        (amount == null || amount.minor > 0L) &&
         (remaining != null) == (value.target.invoiceId != null) &&
-        (remaining == null || remaining.currency == Currency.EGP && remaining.minor >= 0L) &&
-        (unapplied == null || unapplied.currency == Currency.EGP && unapplied.minor >= 0L) &&
+        (remaining == null || remaining.minor >= 0L && (amount == null || remaining.currency == amount.currency)) &&
+        (unapplied == null || unapplied.minor >= 0L && (amount == null || unapplied.currency == amount.currency)) &&
         (if (value.action == LocalSupplierCashAction.CASH_PAID && value.target.invoiceId == null) unapplied == amount else unapplied == null))
 }
 
@@ -400,7 +407,7 @@ internal fun LocalSupplierCashOutcome.supplierUiObservation(): LocalRetailObserv
 
 internal fun supplierObservationSummary(value: LocalRetailObservation): List<LocalRecordValue> = buildList {
     add(recordValue(text("Original evidence", "الدليل الأصلي"), literal(value.evidence.evidenceId.value)))
-    add(recordValue(text("Observed at", "وقت الإفادة"), literal(value.evidence.occurredAt.canonicalString())))
+    add(recordValue(text("Observed at", "وقت الإفادة"), formatInstantText(value.evidence.occurredAt)))
     val description = when (value) {
         is LocalRetailObservation.Unknown -> "UNKNOWN"
         is LocalRetailObservation.NotPaid -> "NOT_PAID — ${value.reason}"

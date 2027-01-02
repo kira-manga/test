@@ -420,7 +420,7 @@ internal fun floorTableOpsSummary(request: MutationRequest): List<LocalRecordVal
         is LocalFloorTableOpsRequestV1.SetPaymentLock -> listOf(
             recordValue(fieldLabel(LocalField.TABLE_ID), literal(body.tableId.value)),
             recordValue(fieldLabel(LocalField.ORDER_ID), literal(body.orderId.value)),
-            recordValue(fieldLabel(LocalField.PAYMENT_LOCKED), literal(body.locked.toString())),
+            recordValue(fieldLabel(LocalField.PAYMENT_LOCKED), yesNoText(body.locked)),
         )
         is LocalFloorTableOpsRequestV1.SplitCheck -> listOf(
             recordValue(fieldLabel(LocalField.TABLE_ID), literal(body.tableId.value)),
@@ -435,7 +435,7 @@ internal fun floorTableOpsSummary(request: MutationRequest): List<LocalRecordVal
         )
         is LocalFloorTableOpsRequestV1.ReleaseTable -> listOf(
             recordValue(fieldLabel(LocalField.TABLE_ID), literal(body.tableId.value)),
-            recordValue(fieldLabel(LocalField.MARK_CLEAN_AVAILABLE), literal(body.markCleanAvailable.toString())),
+            recordValue(fieldLabel(LocalField.MARK_CLEAN_AVAILABLE), yesNoText(body.markCleanAvailable)),
         )
     }
 }

@@ -297,7 +297,7 @@ internal fun proposeSuppliedUnpaid(
             localSalesEncode(SuppliedUnpaidRecordV1(LocalSalesScope.from(scope), next), SuppliedUnpaidRecordV1.serializer(), 16_384),
         )
 
-    return when (request) {
+    return try { when (request) {
         is LocalSuppliedUnpaidRequestV1.RecordIncident -> when {
             current != null -> refuse(LocalSuppliedUnpaidRefusalV1.INCIDENT_ID_EXISTS)
             else -> {
@@ -406,6 +406,15 @@ internal fun proposeSuppliedUnpaid(
             }
         }
     }
+    } catch (_: LocalSalesWireCapacityExceeded) {
+        refuse(LocalSuppliedUnpaidRefusalV1.ALREADY_CLOSED)
+    } catch (_: LocalSalesCapacityExceeded) {
+        refuse(LocalSuppliedUnpaidRefusalV1.ALREADY_CLOSED)
+    } catch (_: com.ukkera.pos.sales.SalesRuleViolation) {
+        refuse(LocalSuppliedUnpaidRefusalV1.SESSION_NOT_OPEN)
+    } catch (_: ArithmeticException) {
+        refuse(LocalSuppliedUnpaidRefusalV1.AMOUNT_EXCEEDS_REMAINING)
+    }
 }
 
 public class LocalSuppliedUnpaidHandler : MasterCommandHandler {
@@ -425,10 +434,30 @@ public class LocalSuppliedUnpaidHandler : MasterCommandHandler {
         check(view.scope == context.scope && context.key == key &&
             semanticDigest(context.scope, context.originalActorId, key, normalized) == context.semanticDigest)
         val request = LocalSuppliedUnpaidCodec.decode(normalized)
-        val current = readSuppliedUnpaid(view, request.incidentId)
-        val collectingSession = if (request is LocalSuppliedUnpaidRequestV1.RecordLaterCollection) {
-            readSuppliedUnpaidCashSession(view, request.collectingSessionId)
-        } else null
+        val res = suppliedUnpaidResources(
+            request.incidentId, context.originalActorId,
+            (request as? LocalSuppliedUnpaidRequestV1.RecordLaterCollection)?.collectingSessionId,
+        )
+        val current: LocalSalesRow<LocalSuppliedUnpaidViewV1>?
+        val collectingSession: LocalSalesRow<CashSession>?
+        try {
+            current = readSuppliedUnpaid(view, request.incidentId)
+            collectingSession = if (request is LocalSuppliedUnpaidRequestV1.RecordLaterCollection) {
+                readSuppliedUnpaidCashSession(view, request.collectingSessionId)
+            } else null
+        } catch (_: LocalSalesSourceUnavailable) {
+            val req = suppliedUnpaidAuthorizationRequirement(
+                context.scope, request, context.originalActorId, context.operationId, context.semanticDigest, null,
+            )
+            return object : PreparedMutation() {
+                override val requirement: AuthorizationRequirement = req
+                override val affectedResources: Set<RecoveryResourceKey> = res
+                override val allowsActionApproval: Boolean = false
+                override fun evaluate(authorization: AuthorizedAction, recordedAt: UtcInstant): ProposedOutcome =
+                    ProposedOutcome.Reject("sales.supplied-unpaid.refused",
+                        LocalSuppliedUnpaidCodec.result(LocalSuppliedUnpaidResultV1.Refused(LocalSuppliedUnpaidRefusalV1.NOT_FOUND)))
+            }
+        }
         val cashSourceClaimed = if (request is LocalSuppliedUnpaidRequestV1.RecordLaterCollection) {
             view.claim(CashNonSaleStoreProfile.cashSourceClaim(request.collectionId)) != null ||
                 view.aggregate(LocalSalesStoreProfile.key(LocalSalesStoreProfile.MOVEMENT_KIND, request.collectionId)) != null
@@ -436,10 +465,6 @@ public class LocalSuppliedUnpaidHandler : MasterCommandHandler {
         val req = suppliedUnpaidAuthorizationRequirement(
             context.scope, request, context.originalActorId, context.operationId, context.semanticDigest,
             collectingSession?.value?.custodianId,
-        )
-        val res = suppliedUnpaidResources(
-            request.incidentId, context.originalActorId,
-            (request as? LocalSuppliedUnpaidRequestV1.RecordLaterCollection)?.collectingSessionId,
         )
         return object : PreparedMutation() {
             override val requirement: AuthorizationRequirement = req

@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.LocalFoodPricePreview
 import com.ukkera.pos.app.LocalServiceProblem
 import com.ukkera.pos.app.resources.*
+import com.ukkera.pos.types.Money
 
 /** This panel cannot confirm, stage or dispatch a sale. It displays one exact protected read. */
 @Composable
@@ -132,9 +133,20 @@ internal fun LocalFoodPricePreviewPanel(
                                             horizontalArrangement = Arrangement.SpaceBetween,
                                             verticalAlignment = Alignment.CenterVertically,
                                         ) {
-                                            val unitText = BilingualRtlFormatting.isolateCode(
-                                                "${language.digits(line.unitPrice.amount.canonicalString())} ${language.currencyLabel(line.unitPrice.currency)}",
-                                            )
+                                            val canonicalUnit = line.unitPrice.amount.canonicalString()
+                                            val unitMinor = parseMoneyMinor(canonicalUnit, line.unitPrice.currency)
+                                            val unitText = if (unitMinor != null) {
+                                                formatMoneyGrouped(Money(line.unitPrice.currency, unitMinor), language)
+                                            } else {
+                                                val localizedAmount = if (language == AppLanguage.ARABIC) {
+                                                    language.digits(canonicalUnit.replace('.', '٫'))
+                                                } else {
+                                                    canonicalUnit
+                                                }
+                                                BilingualRtlFormatting.isolateCode(
+                                                    "$localizedAmount ${language.currencyLabel(line.unitPrice.currency)}",
+                                                )
+                                            }
                                             val taxLabel = language.text(
                                                 if (line.taxIncluded) posLocalText(Res.string.pos_food_unit_price_includes_tax_en, Res.string.pos_food_unit_price_includes_tax_ar)
                                                 else posLocalText(Res.string.pos_food_unit_price_excludes_tax_en, Res.string.pos_food_unit_price_excludes_tax_ar),

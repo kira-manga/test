@@ -32,6 +32,7 @@ internal class BranchReportCoordinator(
 ) {
     private var reportLifecycle: Job? = null
     private var reportFileLifetime: LocalBranchReportExportLifetime? = null
+    private var savedPaidSalesQuery: LocalBranchReportQuery? = null
 
     /** Synchronous clearance gate in addition to root monitoring and every gateway request. */
     fun displayCurrent(token: NavigationToken): Boolean =
@@ -40,8 +41,17 @@ internal class BranchReportCoordinator(
             session.lifecycle?.value == LocalSessionLifecycle.ACTIVE
 
     fun selectSection(section: LocalBranchReportSection, token: NavigationToken) {
-        if (!displayCurrent(token) || mutableState.value.working || section == mutableState.value.branchReportQuery.section) return
-        mutableState.update { it.copy(branchReportQuery = LocalBranchReportQuery(section)) }
+        if (!displayCurrent(token) || section == mutableState.value.branchReportQuery.section) return
+        if (mutableState.value.busy in setOf(LocalWorkBusy.REPORT_EXPORT, LocalWorkBusy.REPORT_EXPORT_LOOKUP)) return
+        if (mutableState.value.working) {
+            cancelActiveWork()
+        }
+        val returningToPaidSales =
+            mutableState.value.branchReportQuery.section == LocalBranchReportSection.RETAIL_TENDER_BREAKDOWNS &&
+                section == LocalBranchReportSection.PAID_SALES
+        val restoredQuery = if (returningToPaidSales) savedPaidSalesQuery else null
+        savedPaidSalesQuery = null
+        mutableState.update { it.copy(branchReportQuery = restoredQuery ?: LocalBranchReportQuery(section)) }
         load()
     }
 
@@ -52,6 +62,10 @@ internal class BranchReportCoordinator(
     fun inspectSaleTenderBreakdown(saleId: DomainId, token: NavigationToken) {
         if (!displayCurrent(token)) return
         if (mutableState.value.busy in setOf(LocalWorkBusy.REPORT_EXPORT, LocalWorkBusy.REPORT_EXPORT_LOOKUP)) return
+        val currentQuery = mutableState.value.branchReportQuery
+        if (currentQuery.section == LocalBranchReportSection.PAID_SALES) {
+            savedPaidSalesQuery = currentQuery
+        }
         if (mutableState.value.working) {
             cancelActiveWork()
         }
@@ -89,6 +103,7 @@ internal class BranchReportCoordinator(
 
     fun restart(token: NavigationToken) {
         if (!displayCurrent(token) || mutableState.value.working) return
+        savedPaidSalesQuery = null
         mutableState.update { it.copy(branchReportQuery = it.branchReportQuery.copy(after = null, expectedBranchRevision = null)) }
         load()
     }
@@ -100,6 +115,7 @@ internal class BranchReportCoordinator(
         ) return
         val page = mutableState.value.page?.branchReport ?: return
         val after = page.nextAfter ?: return
+        savedPaidSalesQuery = null
         mutableState.update { it.copy(branchReportQuery = LocalBranchReportQuery(page.section, after, page.branchRevision)) }
         load()
     }

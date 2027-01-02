@@ -8,8 +8,10 @@ import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
@@ -68,11 +70,11 @@ class WorkspaceDetailBackUiTest {
         openEmployee(list)
         // The host's own Back (Android, iOS, or an Escape no focused control consumed).
         compose.runOnIdle { hostBack.backCompleted() }
-        backAtEmployeeList()
+        backAtEmployeeList(list)
 
         openEmployee(list)
-        compose.onNodeWithText("Back to employees").performClick()
-        backAtEmployeeList()
+        compose.onNodeWithTag("header-back").performClick()
+        backAtEmployeeList(list)
     }
 
     @Test fun backFromASelectedRecordReturnsToTheRecords() {
@@ -80,21 +82,21 @@ class WorkspaceDetailBackUiTest {
         val list = compose.onAllNodes(hasScrollToNodeAction()).onFirst()
         list.performScrollToNode(hasText("Synthetic flour"))
         compose.onAllNodesWithText("Synthetic flour").onFirst().performClick()
-        compose.waitUntil(5_000) { shown("Back to all records") }
+        compose.waitUntil(5_000) { tagShown("header-back") }
         press(Key.Escape)
-        compose.waitUntil(5_000) { !shown("Back to all records") }
+        compose.waitUntil(5_000) { !tagShown("header-back") }
         assertStillWorking(AppRoute.Stock)
     }
 
     private fun openEmployee(login: String) {
         compose.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText(login))
-        compose.onNodeWithText("Open employee").performClick()
-        compose.waitUntil(5_000) { shown("Back to employees") }
-        compose.onNodeWithText("Back to employees").assertIsDisplayed()
+        compose.onAllNodesWithText(login).onFirst().performClick()
+        compose.waitUntil(5_000) { tagShown("header-back") }
+        compose.onNodeWithTag("header-back").assertIsDisplayed()
     }
 
-    private fun backAtEmployeeList() {
-        compose.waitUntil(5_000) { !shown("Back to employees") && shown("Open employee") }
+    private fun backAtEmployeeList(login: String) {
+        compose.waitUntil(5_000) { !tagShown("header-back") && shown(login) }
         assertStillWorking(AppRoute.People)
     }
 
@@ -106,6 +108,7 @@ class WorkspaceDetailBackUiTest {
     }
 
     private fun shown(text: String) = compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+    private fun tagShown(tag: String) = compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
     private fun press(key: Key) = compose.onAllNodes(isRoot()).onFirst().performKeyInput { pressKey(key) }
 
     private fun open(area: AppArea, route: AppRoute) {

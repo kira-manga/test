@@ -112,231 +112,244 @@ internal class WorkspaceModePolicy(
     }
 
     companion object {
-        private val byMode: Map<LocalSessionWorkspaceMode, WorkspaceModePolicy> = listOf(
-            WorkspaceModePolicy(
-                mode = LocalSessionWorkspaceMode.POLICY_FILTERED,
+        private val policyFiltered = WorkspaceModePolicy(
+            mode = LocalSessionWorkspaceMode.POLICY_FILTERED,
+        )
+        private val authenticationOnly = WorkspaceModePolicy(
+            mode = LocalSessionWorkspaceMode.AUTHENTICATION_ONLY,
+        )
+        private val supplierOnly = WorkspaceModePolicy(
+            mode = LocalSessionWorkspaceMode.SUPPLIER_ONLY,
+            allowsSupplierCash = false,
+            routeAllowed = { area, _ -> area == AppArea.PURCHASING },
+            headerTitle = PosStringPair(
+                Res.string.pos_workflow_suppliers_en,
+                Res.string.pos_workflow_suppliers_ar,
             ),
-            WorkspaceModePolicy(
-                mode = LocalSessionWorkspaceMode.AUTHENTICATION_ONLY,
+            modeNotice = PosStringPair(
+                Res.string.pos_workflow_supplier_directory_only_each_page_is_en,
+                Res.string.pos_workflow_supplier_directory_only_each_page_is_ar,
             ),
-            WorkspaceModePolicy(
-                mode = LocalSessionWorkspaceMode.SUPPLIER_ONLY,
-                allowsSupplierCash = false,
-                routeAllowed = { area, _ -> area == AppArea.PURCHASING },
-                headerTitle = PosStringPair(
-                    Res.string.pos_workflow_suppliers_en,
-                    Res.string.pos_workflow_suppliers_ar,
-                ),
-                modeNotice = PosStringPair(
-                    Res.string.pos_workflow_supplier_directory_only_each_page_is_en,
-                    Res.string.pos_workflow_supplier_directory_only_each_page_is_ar,
-                ),
+        )
+        private val warehouseOnly = WorkspaceModePolicy(
+            mode = LocalSessionWorkspaceMode.WAREHOUSE_ONLY,
+            routeAllowed = { area, _ -> area == AppArea.SETUP },
+            headerTitle = PosStringPair(
+                Res.string.pos_workflow_warehouses_en,
+                Res.string.pos_workflow_warehouses_ar,
             ),
-            WorkspaceModePolicy(
-                mode = LocalSessionWorkspaceMode.WAREHOUSE_ONLY,
-                routeAllowed = { area, _ -> area == AppArea.SETUP },
-                headerTitle = PosStringPair(
-                    Res.string.pos_workflow_warehouses_en,
-                    Res.string.pos_workflow_warehouses_ar,
-                ),
-                modeNotice = PosStringPair(
-                    Res.string.pos_workflow_browse_the_warehouse_directory_creat_en,
-                    Res.string.pos_workflow_browse_the_warehouse_directory_creat_ar,
-                ),
+            modeNotice = PosStringPair(
+                Res.string.pos_workflow_browse_the_warehouse_directory_creat_en,
+                Res.string.pos_workflow_browse_the_warehouse_directory_creat_ar,
             ),
-            WorkspaceModePolicy(
-                mode = LocalSessionWorkspaceMode.REPORTS_ONLY,
-                routeAllowed = { area, _ -> area == AppArea.REPORTS },
+        )
+        private val reportsOnly = WorkspaceModePolicy(
+            mode = LocalSessionWorkspaceMode.REPORTS_ONLY,
+            routeAllowed = { area, _ -> area == AppArea.REPORTS },
+        )
+        private val stockTransfersOnly = WorkspaceModePolicy(
+            mode = LocalSessionWorkspaceMode.STOCK_TRANSFERS_ONLY,
+            routeAllowed = { area, _ -> area == AppArea.STOCK },
+            headerTitle = PosStringPair(
+                Res.string.pos_workflow_same_branch_stock_transfers_en,
+                Res.string.pos_workflow_same_branch_stock_transfers_ar,
             ),
-            WorkspaceModePolicy(
-                mode = LocalSessionWorkspaceMode.STOCK_TRANSFERS_ONLY,
-                routeAllowed = { area, _ -> area == AppArea.STOCK },
-                headerTitle = PosStringPair(
-                    Res.string.pos_workflow_same_branch_stock_transfers_en,
-                    Res.string.pos_workflow_same_branch_stock_transfers_ar,
-                ),
-                modeNotice = PosStringPair(
-                    Res.string.pos_workflow_select_an_item_then_its_exact_positi_en,
-                    Res.string.pos_workflow_select_an_item_then_its_exact_positi_ar,
-                ),
+            modeNotice = PosStringPair(
+                Res.string.pos_workflow_select_an_item_then_its_exact_positi_en,
+                Res.string.pos_workflow_select_an_item_then_its_exact_positi_ar,
             ),
-            WorkspaceModePolicy(
-                mode = LocalSessionWorkspaceMode.KITCHEN_ONLY,
-                routeAllowed = { area, route ->
-                    area == AppArea.ORDERS &&
-                        route !is AppRoute.Order &&
-                        route != AppRoute.Food &&
-                        route !is AppRoute.FoodOrder &&
-                        route !is AppRoute.FoodHandoff
-                },
-                activationAllowed = { workflow, reference, food ->
-                    workflow == LocalWorkflow.KITCHEN &&
-                        reference == null &&
-                        food?.canAppearIn(LocalWorkflow.KITCHEN) != false
-                },
-                modeNotice = PosStringPair(
-                    Res.string.pos_workflow_choose_your_station_and_a_task_revie_en,
-                    Res.string.pos_workflow_choose_your_station_and_a_task_revie_ar,
-                ),
+        )
+        private val kitchenOnly = WorkspaceModePolicy(
+            mode = LocalSessionWorkspaceMode.KITCHEN_ONLY,
+            routeAllowed = { area, route ->
+                area == AppArea.ORDERS &&
+                    route !is AppRoute.Order &&
+                    route != AppRoute.Food &&
+                    route !is AppRoute.FoodOrder &&
+                    route !is AppRoute.FoodHandoff
+            },
+            activationAllowed = { workflow, reference, food ->
+                workflow == LocalWorkflow.KITCHEN &&
+                    reference == null &&
+                    food?.canAppearIn(LocalWorkflow.KITCHEN) != false
+            },
+            modeNotice = PosStringPair(
+                Res.string.pos_workflow_choose_your_station_and_a_task_revie_en,
+                Res.string.pos_workflow_choose_your_station_and_a_task_revie_ar,
             ),
-            WorkspaceModePolicy(
-                mode = LocalSessionWorkspaceMode.RETAIL_ORDERS_ONLY,
-                activationAllowed = { workflow, reference, food ->
-                    workflow in setOf(LocalWorkflow.CHECKOUT, LocalWorkflow.ORDERS) &&
-                        food == null &&
-                        reference?.kind?.let { it in setOf(LocalRecordKind.ORDER, LocalRecordKind.SKU) } != false
-                },
+        )
+        private val retailOrdersOnly = WorkspaceModePolicy(
+            mode = LocalSessionWorkspaceMode.RETAIL_ORDERS_ONLY,
+            activationAllowed = { workflow, reference, food ->
+                workflow in setOf(LocalWorkflow.CHECKOUT, LocalWorkflow.ORDERS) &&
+                    food == null &&
+                    reference?.kind?.let { it in setOf(LocalRecordKind.ORDER, LocalRecordKind.SKU) } != false
+            },
+        )
+        private val paymentCorrectionsOnly = WorkspaceModePolicy(
+            mode = LocalSessionWorkspaceMode.PAYMENT_CORRECTIONS_ONLY,
+            isNonphysicalOnly = true,
+            allowsRetailPhysical = false,
+            routeAllowed = { _, route -> paymentCorrectionUiRoute(route) },
+            activationAllowed = { workflow, reference, food ->
+                workflow in paymentCorrectionUiWorkflows &&
+                    food == null &&
+                    reference?.isPaymentCorrectionUiSelection() != false
+            },
+            workspaceCompatible = { it.paymentCorrectionWorkspaceCompatible() },
+            headerTitle = PosStringPair(
+                Res.string.pos_workflow_historical_payment_classification_en,
+                Res.string.pos_workflow_historical_payment_classification_ar,
             ),
-            WorkspaceModePolicy(
-                mode = LocalSessionWorkspaceMode.PAYMENT_CORRECTIONS_ONLY,
-                isNonphysicalOnly = true,
-                allowsRetailPhysical = false,
-                routeAllowed = { _, route -> paymentCorrectionUiRoute(route) },
-                activationAllowed = { workflow, reference, food ->
-                    workflow in paymentCorrectionUiWorkflows &&
-                        food == null &&
-                        reference?.isPaymentCorrectionUiSelection() != false
-                },
-                workspaceCompatible = { it.paymentCorrectionWorkspaceCompatible() },
-                headerTitle = PosStringPair(
-                    Res.string.pos_workflow_historical_payment_classification_en,
-                    Res.string.pos_workflow_historical_payment_classification_ar,
-                ),
-                headerSubtitle = PosStringPair(
-                    Res.string.pos_workflow_look_up_the_original_sale_select_its_en,
-                    Res.string.pos_workflow_look_up_the_original_sale_select_its_ar,
-                ),
-                modeNotice = PosStringPair(
-                    Res.string.pos_workflow_enter_payment_correction_sale_uuid_t_9c974c_en,
-                    Res.string.pos_workflow_enter_payment_correction_sale_uuid_t_9c974c_ar,
-                ),
+            headerSubtitle = PosStringPair(
+                Res.string.pos_workflow_look_up_the_original_sale_select_its_en,
+                Res.string.pos_workflow_look_up_the_original_sale_select_its_ar,
             ),
-            WorkspaceModePolicy(
-                mode = LocalSessionWorkspaceMode.CUSTOMER_RECEIPTS_ONLY,
-                isNonphysicalOnly = true,
-                routeAllowed = { _, route -> customerReceiptUiRoute(route) },
-                activationAllowed = { workflow, reference, food ->
-                    workflow in customerReceiptUiWorkflows &&
-                        food == null &&
-                        reference?.isCustomerReceiptUiSelection() != false
-                },
-                workspaceCompatible = { it.customerReceiptWorkspaceCompatible() },
+            modeNotice = PosStringPair(
+                Res.string.pos_workflow_enter_payment_correction_sale_uuid_t_9c974c_en,
+                Res.string.pos_workflow_enter_payment_correction_sale_uuid_t_9c974c_ar,
             ),
-            WorkspaceModePolicy(
-                mode = LocalSessionWorkspaceMode.FOOD_CHECKS_ONLY,
-                isNonphysicalOnly = true,
-                requiresPendingLoadedOnAttachmentReview = true,
-                allowsRetailPhysical = false,
-                routeAllowed = { _, route -> foodCheckUiRoute(route) },
-                activationAllowed = { workflow, reference, food ->
-                    workflow == LocalWorkflow.FOOD &&
-                        reference == null &&
-                        food?.isFoodCheckUiQuery() != false
-                },
-                workspaceCompatible = { it.foodCheckWorkspaceCompatible() },
-                modeNotice = PosStringPair(
-                    Res.string.pos_workflow_browse_your_own_checks_open_an_empty_en,
-                    Res.string.pos_workflow_browse_your_own_checks_open_an_empty_ar,
-                ),
+        )
+        private val customerReceiptsOnly = WorkspaceModePolicy(
+            mode = LocalSessionWorkspaceMode.CUSTOMER_RECEIPTS_ONLY,
+            isNonphysicalOnly = true,
+            routeAllowed = { _, route -> customerReceiptUiRoute(route) },
+            activationAllowed = { workflow, reference, food ->
+                workflow in customerReceiptUiWorkflows &&
+                    food == null &&
+                    reference?.isCustomerReceiptUiSelection() != false
+            },
+            workspaceCompatible = { it.customerReceiptWorkspaceCompatible() },
+        )
+        private val foodChecksOnly = WorkspaceModePolicy(
+            mode = LocalSessionWorkspaceMode.FOOD_CHECKS_ONLY,
+            isNonphysicalOnly = true,
+            requiresPendingLoadedOnAttachmentReview = true,
+            allowsRetailPhysical = false,
+            routeAllowed = { _, route -> foodCheckUiRoute(route) },
+            activationAllowed = { workflow, reference, food ->
+                workflow == LocalWorkflow.FOOD &&
+                    reference == null &&
+                    food?.isFoodCheckUiQuery() != false
+            },
+            workspaceCompatible = { it.foodCheckWorkspaceCompatible() },
+            modeNotice = PosStringPair(
+                Res.string.pos_workflow_browse_your_own_checks_open_an_empty_en,
+                Res.string.pos_workflow_browse_your_own_checks_open_an_empty_ar,
             ),
-            WorkspaceModePolicy(
-                mode = LocalSessionWorkspaceMode.FOOD_CASH_FINANCIAL_ONLY,
-                isNonphysicalOnly = true,
-                retainsPhysicalContinuationInert = true,
-                requiresPendingLoadedOnAttachmentReview = true,
-                initialWorkflow = LocalWorkflow.FOOD,
-                allowsRetailPhysical = false,
-                routeAllowed = { _, route -> foodCashFinancialUiRoute(route) },
-                activationAllowed = { workflow, reference, food ->
-                    workflow == LocalWorkflow.FOOD &&
-                        reference == null &&
-                        food?.isFoodCashFinancialUiQuery() != false
-                },
-                workspaceCompatible = { it.foodCashFinancialWorkspaceCompatible() },
-                headerTitle = PosStringPair(
-                    Res.string.pos_workflow_food_collection_accounting_and_origi_en,
-                    Res.string.pos_workflow_food_collection_accounting_and_origi_ar,
-                ),
-                modeNotice = PosStringPair(
-                    Res.string.pos_workflow_use_an_explicitly_selected_new_finan_en,
-                    Res.string.pos_workflow_use_an_explicitly_selected_new_finan_ar,
-                ),
+        )
+        private val foodCashFinancialOnly = WorkspaceModePolicy(
+            mode = LocalSessionWorkspaceMode.FOOD_CASH_FINANCIAL_ONLY,
+            isNonphysicalOnly = true,
+            retainsPhysicalContinuationInert = true,
+            requiresPendingLoadedOnAttachmentReview = true,
+            initialWorkflow = LocalWorkflow.FOOD,
+            allowsRetailPhysical = false,
+            routeAllowed = { _, route -> foodCashFinancialUiRoute(route) },
+            activationAllowed = { workflow, reference, food ->
+                workflow == LocalWorkflow.FOOD &&
+                    reference == null &&
+                    food?.isFoodCashFinancialUiQuery() != false
+            },
+            workspaceCompatible = { it.foodCashFinancialWorkspaceCompatible() },
+            headerTitle = PosStringPair(
+                Res.string.pos_workflow_food_collection_accounting_and_origi_en,
+                Res.string.pos_workflow_food_collection_accounting_and_origi_ar,
             ),
-            WorkspaceModePolicy(
-                mode = LocalSessionWorkspaceMode.FOOD_TABLE_ASSIGNMENTS_ONLY,
-                isNonphysicalOnly = true,
-                requiresPendingLoadedOnAttachmentReview = true,
-                allowsRetailPhysical = false,
-                routeAllowed = { _, route -> foodTableAssignmentUiRoute(route) },
-                activationAllowed = { workflow, reference, food ->
-                    workflow == LocalWorkflow.FOOD &&
-                        reference == null &&
-                        food?.isFoodTableAssignmentUiQuery() != false
-                },
-                workspaceCompatible = { it.foodTableAssignmentWorkspaceCompatible() },
-                headerTitle = PosStringPair(
-                    Res.string.pos_workflow_managed_table_assignment_en,
-                    Res.string.pos_workflow_managed_table_assignment_ar,
-                ),
-                modeNotice = PosStringPair(
-                    Res.string.pos_workflow_read_your_own_check_and_its_current_en,
-                    Res.string.pos_workflow_read_your_own_check_and_its_current_ar,
-                ),
+            modeNotice = PosStringPair(
+                Res.string.pos_workflow_use_an_explicitly_selected_new_finan_en,
+                Res.string.pos_workflow_use_an_explicitly_selected_new_finan_ar,
             ),
-            WorkspaceModePolicy(
-                mode = LocalSessionWorkspaceMode.INVOICE_CAPTURE_ONLY,
-                invoiceAction = LocalAction.SUPPLIER_INVOICE_CAPTURE,
-                isNonphysicalOnly = true,
-                retainsPhysicalContinuationInert = true,
-                requiresPendingLoadedOnAttachmentReview = true,
-                initialWorkflow = LocalWorkflow.PURCHASING,
-                allowsRetailPhysical = false,
-                allowsSupplierCash = false,
-                routeAllowed = { area, _ -> area == AppArea.PURCHASING },
-                activationAllowed = { workflow, reference, food ->
-                    workflow == LocalWorkflow.PURCHASING &&
-                        food == null &&
-                        (reference == null || invoiceUiSections.any { reference.isInvoiceUiSelection(it) })
-                },
-                workspaceCompatible = { it.invoiceWorkspaceCompatible() },
-                headerTitle = PosStringPair(
-                    Res.string.pos_workflow_supplier_invoice_claim_capture_en,
-                    Res.string.pos_workflow_supplier_invoice_claim_capture_ar,
-                ),
-                modeNotice = PosStringPair(
-                    Res.string.pos_workflow_capture_the_supplier_s_actual_goods_en,
-                    Res.string.pos_workflow_capture_the_supplier_s_actual_goods_ar,
-                ),
+        )
+        private val foodTableAssignmentsOnly = WorkspaceModePolicy(
+            mode = LocalSessionWorkspaceMode.FOOD_TABLE_ASSIGNMENTS_ONLY,
+            isNonphysicalOnly = true,
+            requiresPendingLoadedOnAttachmentReview = true,
+            allowsRetailPhysical = false,
+            routeAllowed = { _, route -> foodTableAssignmentUiRoute(route) },
+            activationAllowed = { workflow, reference, food ->
+                workflow == LocalWorkflow.FOOD &&
+                    reference == null &&
+                    food?.isFoodTableAssignmentUiQuery() != false
+            },
+            workspaceCompatible = { it.foodTableAssignmentWorkspaceCompatible() },
+            headerTitle = PosStringPair(
+                Res.string.pos_workflow_managed_table_assignment_en,
+                Res.string.pos_workflow_managed_table_assignment_ar,
             ),
-            WorkspaceModePolicy(
-                mode = LocalSessionWorkspaceMode.INVOICE_MATCHING_ONLY,
-                invoiceAction = LocalAction.SUPPLIER_INVOICE_MATCH_RECOGNIZE,
-                isNonphysicalOnly = true,
-                retainsPhysicalContinuationInert = true,
-                requiresPendingLoadedOnAttachmentReview = true,
-                initialWorkflow = LocalWorkflow.PURCHASING,
-                allowsRetailPhysical = false,
-                allowsSupplierCash = false,
-                routeAllowed = { area, _ -> area == AppArea.PURCHASING },
-                activationAllowed = { workflow, reference, food ->
-                    workflow == LocalWorkflow.PURCHASING &&
-                        food == null &&
-                        (reference == null || invoiceUiSections.any { reference.isInvoiceUiSelection(it) })
-                },
-                workspaceCompatible = { it.invoiceWorkspaceCompatible() },
-                headerTitle = PosStringPair(
-                    Res.string.pos_workflow_captured_invoice_matching_and_payabl_en,
-                    Res.string.pos_workflow_captured_invoice_matching_and_payabl_ar,
-                ),
-                modeNotice = PosStringPair(
-                    Res.string.pos_workflow_select_a_captured_invoice_and_the_ex_en,
-                    Res.string.pos_workflow_select_a_captured_invoice_and_the_ex_ar,
-                ),
+            modeNotice = PosStringPair(
+                Res.string.pos_workflow_read_your_own_check_and_its_current_en,
+                Res.string.pos_workflow_read_your_own_check_and_its_current_ar,
             ),
-        ).associateBy { it.mode }
+        )
+        private val invoiceCaptureOnly = WorkspaceModePolicy(
+            mode = LocalSessionWorkspaceMode.INVOICE_CAPTURE_ONLY,
+            invoiceAction = LocalAction.SUPPLIER_INVOICE_CAPTURE,
+            isNonphysicalOnly = true,
+            retainsPhysicalContinuationInert = true,
+            requiresPendingLoadedOnAttachmentReview = true,
+            initialWorkflow = LocalWorkflow.PURCHASING,
+            allowsRetailPhysical = false,
+            allowsSupplierCash = false,
+            routeAllowed = { area, _ -> area == AppArea.PURCHASING },
+            activationAllowed = { workflow, reference, food ->
+                workflow == LocalWorkflow.PURCHASING &&
+                    food == null &&
+                    (reference == null || invoiceUiSections.any { reference.isInvoiceUiSelection(it) })
+            },
+            workspaceCompatible = { it.invoiceWorkspaceCompatible() },
+            headerTitle = PosStringPair(
+                Res.string.pos_workflow_supplier_invoice_claim_capture_en,
+                Res.string.pos_workflow_supplier_invoice_claim_capture_ar,
+            ),
+            modeNotice = PosStringPair(
+                Res.string.pos_workflow_capture_the_supplier_s_actual_goods_en,
+                Res.string.pos_workflow_capture_the_supplier_s_actual_goods_ar,
+            ),
+        )
+        private val invoiceMatchingOnly = WorkspaceModePolicy(
+            mode = LocalSessionWorkspaceMode.INVOICE_MATCHING_ONLY,
+            invoiceAction = LocalAction.SUPPLIER_INVOICE_MATCH_RECOGNIZE,
+            isNonphysicalOnly = true,
+            retainsPhysicalContinuationInert = true,
+            requiresPendingLoadedOnAttachmentReview = true,
+            initialWorkflow = LocalWorkflow.PURCHASING,
+            allowsRetailPhysical = false,
+            allowsSupplierCash = false,
+            routeAllowed = { area, _ -> area == AppArea.PURCHASING },
+            activationAllowed = { workflow, reference, food ->
+                workflow == LocalWorkflow.PURCHASING &&
+                    food == null &&
+                    (reference == null || invoiceUiSections.any { reference.isInvoiceUiSelection(it) })
+            },
+            workspaceCompatible = { it.invoiceWorkspaceCompatible() },
+            headerTitle = PosStringPair(
+                Res.string.pos_workflow_captured_invoice_matching_and_payabl_en,
+                Res.string.pos_workflow_captured_invoice_matching_and_payabl_ar,
+            ),
+            modeNotice = PosStringPair(
+                Res.string.pos_workflow_select_a_captured_invoice_and_the_ex_en,
+                Res.string.pos_workflow_select_a_captured_invoice_and_the_ex_ar,
+            ),
+        )
 
-        fun forMode(mode: LocalSessionWorkspaceMode): WorkspaceModePolicy =
-            byMode.getValue(mode)
+        fun forMode(mode: LocalSessionWorkspaceMode): WorkspaceModePolicy = when (mode) {
+            LocalSessionWorkspaceMode.POLICY_FILTERED -> policyFiltered
+            LocalSessionWorkspaceMode.AUTHENTICATION_ONLY -> authenticationOnly
+            LocalSessionWorkspaceMode.SUPPLIER_ONLY -> supplierOnly
+            LocalSessionWorkspaceMode.WAREHOUSE_ONLY -> warehouseOnly
+            LocalSessionWorkspaceMode.REPORTS_ONLY -> reportsOnly
+            LocalSessionWorkspaceMode.STOCK_TRANSFERS_ONLY -> stockTransfersOnly
+            LocalSessionWorkspaceMode.KITCHEN_ONLY -> kitchenOnly
+            LocalSessionWorkspaceMode.RETAIL_ORDERS_ONLY -> retailOrdersOnly
+            LocalSessionWorkspaceMode.PAYMENT_CORRECTIONS_ONLY -> paymentCorrectionsOnly
+            LocalSessionWorkspaceMode.CUSTOMER_RECEIPTS_ONLY -> customerReceiptsOnly
+            LocalSessionWorkspaceMode.FOOD_CHECKS_ONLY -> foodChecksOnly
+            LocalSessionWorkspaceMode.FOOD_CASH_FINANCIAL_ONLY -> foodCashFinancialOnly
+            LocalSessionWorkspaceMode.FOOD_TABLE_ASSIGNMENTS_ONLY -> foodTableAssignmentsOnly
+            LocalSessionWorkspaceMode.INVOICE_CAPTURE_ONLY -> invoiceCaptureOnly
+            LocalSessionWorkspaceMode.INVOICE_MATCHING_ONLY -> invoiceMatchingOnly
+        }
     }
 }
 

@@ -4,6 +4,7 @@ import com.ukkera.pos.recovery.*
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.JournalSequence
 import com.ukkera.pos.types.UtcInstant
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.serialization.Serializable
 
 /**
@@ -106,8 +107,8 @@ public class CompatibleRetentionCompactionPolicy(
         if (candidate.coversOpenCustodyOrShift || candidate.referencedByActiveRemedyOrClaim) {
             return CompatibleCompactionOutcomeV1.Refused(CompactionRefusalReasonV1.OPEN_CUSTODY_OR_REMEDY_ACTIVE, coverage)
         }
-        val ageMillis = now.value.toEpochMilliseconds() - candidate.newestCommittedAt.value.toEpochMilliseconds()
-        if (ageMillis < profile.effectiveRetentionWindowMillis) {
+        val age = now.value - candidate.newestCommittedAt.value
+        if (age < profile.effectiveRetentionWindowMillis.milliseconds) {
             return CompatibleCompactionOutcomeV1.Refused(CompactionRefusalReasonV1.WITHIN_RETENTION_WINDOW, coverage)
         }
         val archiveEvidence = candidate.protectedArchiveEvidence

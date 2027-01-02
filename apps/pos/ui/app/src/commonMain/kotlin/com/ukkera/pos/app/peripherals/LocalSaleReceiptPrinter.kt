@@ -3,6 +3,7 @@ package com.ukkera.pos.app.peripherals
 import com.ukkera.pos.app.LocalRecord
 import com.ukkera.pos.app.LocalText
 import com.ukkera.pos.diagnostics.PosDiag
+import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.UtcInstant
 import kotlinx.coroutines.CancellationException
@@ -50,6 +51,7 @@ data class LocalSaleReceiptSummary(
     val paymentMethodCode: String = "CASH",
     val paidText: String? = null,
     val changeText: String? = null,
+    val currency: Currency? = null,
 )
 
 /**
@@ -64,6 +66,24 @@ object LocalSaleReceiptPrinter {
         return "RCP-" + raw.take(8).uppercase()
     }
 
+    private val ISO_INSTANT_PREFIX = Regex("^(\\d{4}-\\d{2}-\\d{2})[Tt ](\\d{2}:\\d{2}:\\d{2})(?:\\.\\d+)?(?:[Zz])?$")
+
+    internal fun formatReceiptTimestamp(raw: String?): String {
+        val trimmed = raw?.trim().orEmpty()
+        if (trimmed.isEmpty()) return EscPosReceiptBuilderV1.formatReceiptUtcTimestamp()
+        val iso = ISO_INSTANT_PREFIX.matchEntire(trimmed)
+        return if (iso != null) "${iso.groupValues[1]} ${iso.groupValues[2]} UTC" else trimmed
+    }
+
+    private fun zeroTotalFallback(currency: Currency?): String {
+        if (currency == null) return "0.00"
+        val zeros = if (currency.fractionDigits > 0) "." + "0".repeat(currency.fractionDigits) else ""
+        return "0$zeros ${currency.name}"
+    }
+
+    private fun containsArabicScript(text: String): Boolean =
+        text.any { it in '\u0600'..'\u06FF' || it in '\u0750'..'\u077F' || it in '\u08A0'..'\u08FF' }
+
     fun buildSaleReceiptDocument(
         summary: LocalSaleReceiptSummary,
         config: LocalPeripheralStationConfig,
@@ -74,11 +94,16 @@ object LocalSaleReceiptPrinter {
         val shouldKickDrawer = !isReprint && isCash && config.printerEnabled && config.drawerEnabled &&
             config.printerProtocol != LocalPrinterTransportProtocol.LAN_KITCHEN_KDS
         val effectiveReprintSeq = if (isReprint) reprintSequence.coerceAtLeast(1) else 0
+        val resolvedTotal = summary.totalText.trim().ifBlank { zeroTotalFallback(summary.currency) }
+        val resolvedSubtotal = summary.subtotalText.trim().ifBlank { resolvedTotal }
+        val resolvedBranchEn = summary.branchNameEn.trim().ifBlank { "Ukkera POS" }.take(128)
+        val resolvedBranchAr = summary.branchNameAr?.trim()?.takeIf { it.isNotBlank() }?.take(128)
+            ?: resolvedBranchEn.takeIf(::containsArabicScript)
         return LocalReceiptPrintDocument(
-            branchNameEn = summary.branchNameEn.ifBlank { "Ukkera POS" }.take(128),
-            branchNameAr = summary.branchNameAr?.takeIf { it.isNotBlank() }?.take(128),
+            branchNameEn = resolvedBranchEn,
+            branchNameAr = resolvedBranchAr,
             receiptNumber = summary.receiptNumber.ifBlank { shortReceiptNumber(summary.saleId, summary.orderId) }.take(64),
-            timestampUtc = summary.timestampUtc.ifBlank { UtcInstant(Clock.System.now()).canonicalString() },
+            timestampUtc = formatReceiptTimestamp(summary.timestampUtc),
             cashierName = summary.cashierName.ifBlank { "Cashier" }.take(64),
             lines = summary.lines.ifEmpty {
                 listOf(
@@ -86,13 +111,13 @@ object LocalSaleReceiptPrinter {
                         nameEn = "Committed Sale",
                         nameAr = "فاتورة بيع مثبتة",
                         quantityText = "1",
-                        amountText = summary.totalText,
+                        amountText = resolvedTotal,
                     ),
                 )
             }.take(500),
-            subtotalText = summary.subtotalText.ifBlank { summary.totalText },
+            subtotalText = resolvedSubtotal,
             taxText = summary.taxText?.takeIf { it.isNotBlank() },
-            totalText = summary.totalText.ifBlank { "0.00 EGP" },
+            totalText = resolvedTotal,
             paidText = summary.paidText?.takeIf { it.isNotBlank() },
             changeText = summary.changeText?.takeIf { it.isNotBlank() },
             isReprint = isReprint,
@@ -113,28 +138,38 @@ object LocalSaleReceiptPrinter {
         changeText: String? = null,
         orderIdOverride: DomainId? = null,
         totalOverride: String? = null,
+        branchNameAr: String? = null,
+        language: AppLanguage = AppLanguage.ENGLISH,
+        currency: Currency? = null,
     ): LocalSaleReceiptSummary {
         fun findValue(vararg keywords: String): String? = record.values.firstOrNull { entry ->
             val en = entry.label.english.lowercase()
             keywords.any { kw -> en.contains(kw) }
-        }?.value?.english?.trim()?.takeIf { it.isNotBlank() }
+        }?.value?.let { localValue ->
+            language.text(localValue).trim().ifBlank { localValue.english.trim() }
+        }?.takeIf { it.isNotBlank() }
 
         val total = totalOverride?.takeIf { it.isNotBlank() }
             ?: findValue("payable", "total", "gross", "amount")
-            ?: "-"
+            ?: zeroTotalFallback(currency)
         val tax = findValue("tax")
         val subtotal = findValue("subtotal", "net") ?: total
-        val timestamp = findValue("recorded at", "finalized", "occurred", "time")
-            ?: UtcInstant(Clock.System.now()).canonicalString()
+        val rawTimestamp = record.values.firstOrNull { entry ->
+            val en = entry.label.english.lowercase()
+            listOf("recorded at", "finalized", "occurred", "time").any { kw -> en.contains(kw) }
+        }?.value?.english?.trim()?.takeIf { it.isNotBlank() }
+        val timestamp = formatReceiptTimestamp(rawTimestamp)
         val saleId = if (record.reference.kind.name == "SALE") record.reference.id else null
         val orderId = orderIdOverride ?: if (record.reference.kind.name == "ORDER") record.reference.id else record.reference.parentId
         val branch = branchName?.trim()?.takeIf { it.isNotBlank() } ?: "Ukkera POS"
+        val resolvedBranchAr = branchNameAr?.trim()?.takeIf { it.isNotBlank() }
+            ?: branch.takeIf(::containsArabicScript)
         return LocalSaleReceiptSummary(
             saleId = saleId,
             orderId = orderId,
             receiptNumber = shortReceiptNumber(saleId, orderId),
             branchNameEn = branch,
-            branchNameAr = null,
+            branchNameAr = resolvedBranchAr,
             cashierName = cashierName?.trim()?.takeIf { it.isNotBlank() } ?: "Cashier",
             timestampUtc = timestamp,
             lines = fallbackLines,
@@ -144,6 +179,7 @@ object LocalSaleReceiptPrinter {
             paymentMethodCode = paymentMethodCode,
             paidText = paidText ?: findValue("paid", "tendered", "collected"),
             changeText = changeText ?: findValue("change"),
+            currency = currency,
         )
     }
 
@@ -199,16 +235,48 @@ object LocalSaleReceiptPrinter {
             )
         }
         return when (result) {
-            is LocalPeripheralActionResult.Acknowledged -> LocalReceiptDispatchStatus.Dispatched(
-                message = if (doc.kickDrawerOnPrint) {
-                    posLocalText(Res.string.pos_register_receipt_printed_cash_drawer_opened_8de6af_en, Res.string.pos_register_receipt_printed_cash_drawer_opened_8de6af_ar, result.transportSummary)
-                } else if (isReprint) {
-                    posLocalText(Res.string.pos_register_marked_reprint_sent_to_printer_en, Res.string.pos_register_marked_reprint_sent_to_printer_ar, doc.reprintSequence, result.transportSummary)
-                } else {
-                    posLocalText(Res.string.pos_register_receipt_sent_to_printer_en, Res.string.pos_register_receipt_sent_to_printer_ar, result.transportSummary)
-                },
-                drawerKicked = doc.kickDrawerOnPrint,
-            )
+            is LocalPeripheralActionResult.Acknowledged -> {
+                PosDiag.info(
+                    component = "PeripheralPrinter",
+                    event = "receipt_dispatched",
+                    message = result.transportSummary,
+                    fields = mapOf(
+                        "bytesTransferred" to result.bytesTransferred,
+                        "isReprint" to isReprint,
+                        "reprintSeq" to doc.reprintSequence,
+                        "drawerKicked" to doc.kickDrawerOnPrint,
+                    ),
+                )
+                LocalReceiptDispatchStatus.Dispatched(
+                    message = if (doc.kickDrawerOnPrint) {
+                        posLocalText(
+                            Res.string.pos_w19_adm_hw_receipt_printed_drawer_en,
+                            Res.string.pos_w19_adm_hw_receipt_printed_drawer_ar,
+                        )
+                    } else if (isReprint) {
+                        LocalText(
+                            english = posResolvedText(
+                                AppLanguage.ENGLISH,
+                                Res.string.pos_w19_adm_hw_receipt_reprint_sent_en,
+                                Res.string.pos_w19_adm_hw_receipt_reprint_sent_ar,
+                                doc.reprintSequence.toString(),
+                            ),
+                            arabic = posResolvedText(
+                                AppLanguage.ARABIC,
+                                Res.string.pos_w19_adm_hw_receipt_reprint_sent_en,
+                                Res.string.pos_w19_adm_hw_receipt_reprint_sent_ar,
+                                AppLanguage.ARABIC.digits(doc.reprintSequence.toString()),
+                            ),
+                        )
+                    } else {
+                        posLocalText(
+                            Res.string.pos_w19_adm_hw_receipt_sent_en,
+                            Res.string.pos_w19_adm_hw_receipt_sent_ar,
+                        )
+                    },
+                    drawerKicked = doc.kickDrawerOnPrint,
+                )
+            }
             is LocalPeripheralActionResult.Uncertain -> {
                 PosDiag.warn(
                     component = "PeripheralPrinter",
@@ -281,10 +349,21 @@ object LocalSaleReceiptPrinter {
             )
         }
         return when (result) {
-            is LocalPeripheralActionResult.Acknowledged -> LocalReceiptDispatchStatus.Dispatched(
-                message = posLocalText(Res.string.pos_register_cash_drawer_opened_en, Res.string.pos_register_cash_drawer_opened_ar, result.transportSummary),
-                drawerKicked = true,
-            )
+            is LocalPeripheralActionResult.Acknowledged -> {
+                PosDiag.info(
+                    component = "PeripheralPrinter",
+                    event = "drawer_kicked",
+                    message = result.transportSummary,
+                    fields = mapOf("bytesTransferred" to result.bytesTransferred),
+                )
+                LocalReceiptDispatchStatus.Dispatched(
+                    message = posLocalText(
+                        Res.string.pos_w19_adm_hw_drawer_opened_en,
+                        Res.string.pos_w19_adm_hw_drawer_opened_ar,
+                    ),
+                    drawerKicked = true,
+                )
+            }
             is LocalPeripheralActionResult.Uncertain -> {
                 PosDiag.warn(
                     component = "PeripheralPrinter",

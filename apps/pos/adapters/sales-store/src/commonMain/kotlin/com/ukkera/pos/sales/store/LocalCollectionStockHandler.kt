@@ -114,52 +114,72 @@ public class LocalCollectionStockHandler(private val stock: LocalStockRepository
     override suspend fun prepare(normalized: StoredBytes, view: CommandReadView, context: CommandContext): PreparedStreamingMutation {
         check(context.scope == view.scope && context.key == key && semanticDigest(view.scope, context.originalActorId, key, normalized) == context.semanticDigest)
         val request = LocalCollectionStockCodecV2.decode(normalized)
-        val admission = when (request) {
-            is LocalCollectionStockRequestV2.CreateOrder -> CommerceAdmission(SecurityAction.ORDER_CREATE, request.orderId,
-                Revision(0), context.originalActorId, "order.create", null)
-            is LocalCollectionStockRequestV2.ReplaceUnlockedOrder -> collectionOrderAdmission(view, context, request.orderId,
-                request.expectedOrderRevision, SecurityAction.ORDER_EDIT, "order.replace")
-            is LocalCollectionStockRequestV2.CancelOrder -> collectionOrderAdmission(view, context, request.orderId,
-                request.expectedOrderRevision, SecurityAction.ORDER_EDIT, "order.cancel")
-            is LocalCollectionStockRequestV2.OfferHandoff -> collectionOrderAdmission(view, context, request.orderId,
-                request.expectedOrderRevision, SecurityAction.ORDER_HANDOFF, "order.handoff.offer")
-            is LocalCollectionStockRequestV2.CancelHandoff -> collectionOrderAdmission(view, context, request.orderId,
-                request.expectedOrderRevision, SecurityAction.ORDER_HANDOFF, "order.handoff.cancel")
-            is LocalCollectionStockRequestV2.AcceptHandoff -> collectionOrderAdmission(view, context, request.orderId,
-                request.expectedOrderRevision, SecurityAction.ORDER_HANDOFF, "order.handoff.accept", recipient = true)
-            is LocalCollectionStockRequestV2.ReassignOrder -> collectionOrderAdmission(view, context, request.orderId,
-                request.expectedOrderRevision, SecurityAction.ORDER_REASSIGN, request.reasonCode)
-            is LocalCollectionStockRequestV2.Begin -> collectionOrderAdmission(view, context, request.orderId,
-                request.expectedOrderRevision, SecurityAction.COLLECTION_BEGIN, "collection.begin")
-            is LocalCollectionStockRequestV2.Finalize -> collectionOrderAdmission(view, context, request.orderId,
-                request.expectedOrderRevision, SecurityAction.COLLECTION_FINALIZE, "collection.finalize")
-            is LocalCollectionStockRequestV2.AtomicCounterCheckout -> collectionOrderAdmission(view, context, request.orderId,
-                request.expectedOrderRevision, SecurityAction.COLLECTION_FINALIZE, "collection.atomic_checkout")
+        var admissionRestriction: PreparedMutationAdmissionRestriction? = null
+        val admission = try {
+            when (request) {
+                is LocalCollectionStockRequestV2.CreateOrder -> CommerceAdmission(SecurityAction.ORDER_CREATE, request.orderId,
+                    Revision(0), context.originalActorId, "order.create", null)
+                is LocalCollectionStockRequestV2.ReplaceUnlockedOrder -> collectionOrderAdmission(view, context, request.orderId,
+                    request.expectedOrderRevision, SecurityAction.ORDER_EDIT, "order.replace")
+                is LocalCollectionStockRequestV2.CancelOrder -> collectionOrderAdmission(view, context, request.orderId,
+                    request.expectedOrderRevision, SecurityAction.ORDER_EDIT, "order.cancel")
+                is LocalCollectionStockRequestV2.OfferHandoff -> collectionOrderAdmission(view, context, request.orderId,
+                    request.expectedOrderRevision, SecurityAction.ORDER_HANDOFF, "order.handoff.offer")
+                is LocalCollectionStockRequestV2.CancelHandoff -> collectionOrderAdmission(view, context, request.orderId,
+                    request.expectedOrderRevision, SecurityAction.ORDER_HANDOFF, "order.handoff.cancel")
+                is LocalCollectionStockRequestV2.AcceptHandoff -> collectionOrderAdmission(view, context, request.orderId,
+                    request.expectedOrderRevision, SecurityAction.ORDER_HANDOFF, "order.handoff.accept", recipient = true)
+                is LocalCollectionStockRequestV2.ReassignOrder -> collectionOrderAdmission(view, context, request.orderId,
+                    request.expectedOrderRevision, SecurityAction.ORDER_REASSIGN, request.reasonCode)
+                is LocalCollectionStockRequestV2.Begin -> collectionOrderAdmission(view, context, request.orderId,
+                    request.expectedOrderRevision, SecurityAction.COLLECTION_BEGIN, "collection.begin")
+                is LocalCollectionStockRequestV2.Finalize -> collectionOrderAdmission(view, context, request.orderId,
+                    request.expectedOrderRevision, SecurityAction.COLLECTION_FINALIZE, "collection.finalize")
+                is LocalCollectionStockRequestV2.AtomicCounterCheckout -> collectionOrderAdmission(view, context, request.orderId,
+                    request.expectedOrderRevision, SecurityAction.COLLECTION_FINALIZE, "collection.atomic_checkout")
+            }
+        } catch (_: LocalSalesSourceUnavailable) {
+            admissionRestriction = PreparedMutationAdmissionRestriction.SOURCE_UNAVAILABLE
+            collectionFallbackAdmission(request, context)
+        } catch (_: LocalStockHydrationCapacityUnavailable) {
+            admissionRestriction = PreparedMutationAdmissionRestriction.SOURCE_UNAVAILABLE
+            collectionFallbackAdmission(request, context)
         }
         val additionalResources = if (request is LocalCollectionStockRequestV2.ReassignOrder) setOf(
             orderResource(request.recipientId), orderResource(DomainId(context.operationId.value)),
             RecoveryResourceKey(RecoveryResourceKind.AUTHORIZATION, request.recipientId)) else emptySet()
-        var admissionRestriction: PreparedMutationAdmissionRestriction? = null
+        suspend fun safePreparedQuote(selection: LocalOrderSelectionV1): PreparedSalesQuote? = try {
+            quotes.currentNormalized(view, selection)
+        } catch (_: LocalSalesQuoteUnavailable) {
+            null
+        } catch (_: LocalSalesSourceUnavailable) {
+            null
+        } catch (_: LocalStockHydrationCapacityUnavailable) {
+            null
+        } catch (rejected: LocalStockRejected) {
+            if (rejected.failure.isStorageCorruption()) throw rejected
+            null
+        }
         val additionalRequirements = when (request) {
             is LocalCollectionStockRequestV2.CreateOrder -> {
                 if (request.selection.manualDiscountKind != null) {
-                    val preparedQuote = try { quotes.currentNormalized(view, request.selection) } catch (_: LocalSalesQuoteUnavailable) { null }
+                    val preparedQuote = safePreparedQuote(request.selection)
                     val discountAdmission = manualDiscountAdmission(
                         request.selection, preparedQuote?.manualDiscountLimitUse(), context,
                         request.orderId, Revision(0), context.originalActorId, "order.create.discount",
                     )
-                    admissionRestriction = discountAdmission.admissionRestriction
+                    if (admissionRestriction == null) admissionRestriction = discountAdmission.admissionRestriction
                     discountAdmission.requirements
                 } else emptyList()
             }
             is LocalCollectionStockRequestV2.ReplaceUnlockedOrder -> {
                 if (request.selection.manualDiscountKind != null) {
-                    val preparedQuote = try { quotes.currentNormalized(view, request.selection) } catch (_: LocalSalesQuoteUnavailable) { null }
+                    val preparedQuote = safePreparedQuote(request.selection)
                     val discountAdmission = manualDiscountAdmission(
                         request.selection, preparedQuote?.manualDiscountLimitUse(), context,
                         request.orderId, request.expectedOrderRevision, admission.owner, "order.replace.discount",
                     )
-                    admissionRestriction = discountAdmission.admissionRestriction
+                    if (admissionRestriction == null) admissionRestriction = discountAdmission.admissionRestriction
                     discountAdmission.requirements
                 } else emptyList()
             }
@@ -205,7 +225,7 @@ public class LocalCollectionStockHandler(private val stock: LocalStockRepository
             else -> emptyList()
         }
         return CommercePrepared(context, admission, additionalResources,
-            technicalFailuresAreUncertain = request is LocalCollectionStockRequestV2.ReassignOrder,
+            technicalFailuresAreUncertain = false,
             admissionRestriction = admissionRestriction,
             additionalRequirements = additionalRequirements) { command, at, sink ->
             sink.requireContext(view.requireStockRelational(), context)
@@ -553,7 +573,8 @@ public class LocalCollectionStockHandler(private val stock: LocalStockRepository
             ClaimChange.Acquire(LocalSalesStoreProfile.unique("return_entitlement", request.saleId), request.saleId))
         for (claim in claims) requireCommerceRule(view.claim(claim.key) == null, SalesRule.DUPLICATE_SOURCE_ALLOCATION)
         val read = inventory.observations() // Same sink captures the complete immutable BEFORE membership.
-        val before = checkNotNull(read.reservation(value.reservationId))
+        val before = read.reservation(value.reservationId)
+            ?: return commerceSourceUnavailable(SecurityAction.COLLECTION_FINALIZE, "reservation_missing")
         requireNormalizedCollectionReservation(value, before) { consume -> read.allocations(value.reservationId, consume) }
         inventory.issueReserved(LocalStockReservedIssue(value.reservationId, request.reservationRevision, request.issueId, ValueIssuePurpose.RETAIL))
         val issued = inventory.plannedReservation(value.reservationId)
@@ -811,42 +832,40 @@ internal class CommercePrepared(private val context: CommandContext, admission: 
             if (failure.reason == LocalSalesQuoteUnavailableReason.CAPACITY_REQUIRED) commerceCapacity()
             else commerceReject("sales.stock.quote_unavailable", LocalSalesResultCodec.encode(LocalSalesResultV1.Unavailable(LocalSalesUnavailable.STOCK_REQUIRED)))
         }
-        catch (failure: LocalStockRejected) {
-            if (technicalFailuresAreUncertain) throw failure
-            when (failure.failure) {
-                LocalStockFailure.BOUND_EXCEEDED -> {
-                    PosDiag.warn(
-                        component = "sales.collection",
-                        event = "commerce_command_rejected",
-                        fields = mapOf(
-                            "action" to action.name,
-                            "code" to "sales.stock.capacity_required",
-                            "reason" to failure.failure.name,
-                        ),
-                    )
-                    commerceCapacity()
-                }
-                LocalStockFailure.INSUFFICIENT_STOCK,
-                LocalStockFailure.UNSAFE_STOCK,
-                LocalStockFailure.PRODUCER_UNAVAILABLE,
-                -> {
-                    PosDiag.warn(
-                        component = "sales.collection",
-                        event = "commerce_command_rejected",
-                        fields = mapOf(
-                            "action" to action.name,
-                            "code" to "sales.stock.unavailable",
-                            "reason" to failure.failure.name,
-                        ),
-                    )
-                    commerceReject("sales.stock.unavailable",
-                        LocalSalesResultCodec.encode(LocalSalesResultV1.Unavailable(LocalSalesUnavailable.STOCK_REQUIRED)))
-                }
-                else -> throw failure
-            }
+        catch (failure: LocalSalesSourceUnavailable) {
+            commerceSourceUnavailable(action, "source_${failure.failure.name.lowercase()}")
         }
-        // IO, damaged originals, arithmetic and unknown storage states retain kernel uncertainty.
+        catch (_: LocalStockHydrationCapacityUnavailable) {
+            commerceCapacity()
+        }
+        catch (failure: InventoryRejection) {
+            failure.toCommerceDecision(action)
+        }
+        catch (failure: LocalStockRejected) {
+            failure.toCommerceDecision(action)
+        }
+        catch (_: ArithmeticException) {
+            PosDiag.warn(
+                component = "sales.collection",
+                event = "commerce_command_rejected",
+                fields = mapOf("action" to action.name, "code" to "sales.stock.rule_rejected", "reason" to "ARITHMETIC_OVERFLOW"),
+            )
+            commerceReject("sales.stock.rule_rejected", LocalSalesResultCodec.encode(LocalSalesResultV1.Rejected(SalesRule.INVALID_AMOUNT)))
+        }
+        // IO, damaged originals and unknown storage states retain kernel uncertainty.
     }
+}
+private fun collectionFallbackAdmission(request: LocalCollectionStockRequestV2, context: CommandContext): CommerceAdmission = when (request) {
+    is LocalCollectionStockRequestV2.CreateOrder -> CommerceAdmission(SecurityAction.ORDER_CREATE, request.orderId, Revision(0), context.originalActorId, "order.create", null)
+    is LocalCollectionStockRequestV2.ReplaceUnlockedOrder -> CommerceAdmission(SecurityAction.ORDER_EDIT, request.orderId, request.expectedOrderRevision, context.originalActorId, "order.replace", null)
+    is LocalCollectionStockRequestV2.CancelOrder -> CommerceAdmission(SecurityAction.ORDER_EDIT, request.orderId, request.expectedOrderRevision, context.originalActorId, "order.cancel", null)
+    is LocalCollectionStockRequestV2.OfferHandoff -> CommerceAdmission(SecurityAction.ORDER_HANDOFF, request.orderId, request.expectedOrderRevision, context.originalActorId, "order.handoff.offer", null)
+    is LocalCollectionStockRequestV2.CancelHandoff -> CommerceAdmission(SecurityAction.ORDER_HANDOFF, request.orderId, request.expectedOrderRevision, context.originalActorId, "order.handoff.cancel", null)
+    is LocalCollectionStockRequestV2.AcceptHandoff -> CommerceAdmission(SecurityAction.ORDER_HANDOFF, request.orderId, request.expectedOrderRevision, context.originalActorId, "order.handoff.accept", null)
+    is LocalCollectionStockRequestV2.ReassignOrder -> CommerceAdmission(SecurityAction.ORDER_REASSIGN, request.orderId, request.expectedOrderRevision, context.originalActorId, request.reasonCode, null)
+    is LocalCollectionStockRequestV2.Begin -> CommerceAdmission(SecurityAction.COLLECTION_BEGIN, request.orderId, request.expectedOrderRevision, context.originalActorId, "collection.begin", null)
+    is LocalCollectionStockRequestV2.Finalize -> CommerceAdmission(SecurityAction.COLLECTION_FINALIZE, request.orderId, request.expectedOrderRevision, context.originalActorId, "collection.finalize", null)
+    is LocalCollectionStockRequestV2.AtomicCounterCheckout -> CommerceAdmission(SecurityAction.COLLECTION_FINALIZE, request.orderId, request.expectedOrderRevision, context.originalActorId, "collection.atomic_checkout", null)
 }
 internal fun requireCommerceRule(value: Boolean, rule: SalesRule) { if (!value) throw SalesRuleViolation(rule) }
 internal fun commerceReject(code: String, bytes: StoredBytes): StreamedMutationDecision.Reject = StreamedMutationDecision.Reject(code, bytes)

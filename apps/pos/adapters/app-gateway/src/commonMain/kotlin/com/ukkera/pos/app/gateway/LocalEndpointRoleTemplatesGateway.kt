@@ -16,6 +16,7 @@ import com.ukkera.pos.database.MutationRequest
 import com.ukkera.pos.database.ReadReply
 import com.ukkera.pos.database.ReadRequest
 import com.ukkera.pos.database.StoredBytes
+import com.ukkera.pos.diagnostics.PosDiag
 import com.ukkera.pos.security.ActivatedLocalPolicy
 import com.ukkera.pos.security.BranchRoleTemplateV1
 import com.ukkera.pos.security.LocalAdministrationDirectory
@@ -168,6 +169,14 @@ internal class LocalEndpointRoleTemplatesGateway(
                         if (reply.operationId != operationId || reply.originalActorId != owner.actorId) {
                             LocalRoleTemplateWriteResult.Unavailable(LocalServiceProblem.STORAGE_UNCERTAIN)
                         } else if (!reply.committed) {
+                            PosDiag.warn(
+                                component = "gateway.roles",
+                                event = "template_command_rejected",
+                                fields = mapOf(
+                                    "command" to LocalBranchRoleTemplateProfileV1.WRITE_COMMAND.name,
+                                    "replyCode" to reply.code,
+                                ),
+                            )
                             LocalRoleTemplateWriteResult.Rejected(reply.code)
                         } else {
                             val result = LocalBranchRoleTemplateProfileV1.json.decodeFromString<LocalBranchRoleTemplateWriteResultV1>(

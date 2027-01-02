@@ -1,6 +1,6 @@
 package com.ukkera.pos.app.files
 
-import kotlin.concurrent.Volatile
+import com.ukkera.pos.app.createRouteCheckpointLock
 
 /**
  * Single-slot state machine shared by Android SAF document pickers (#448).
@@ -13,25 +13,26 @@ import kotlin.concurrent.Volatile
  *   late result can never satisfy a different request.
  */
 public class LocalDocumentPickerSlot<T : Any> {
-    @Volatile private var current: T? = null
+    private val lock = createRouteCheckpointLock()
+    private var current: T? = null
 
-    public fun current(): T? = current
+    public fun current(): T? = lock.withLock { current }
 
-    public fun tryReserve(request: T): Boolean {
-        if (current != null) return false
+    public fun tryReserve(request: T): Boolean = lock.withLock {
+        if (current != null) return@withLock false
         current = request
-        return true
+        true
     }
 
-    public fun releaseDefinitiveNoHandler(request: T): Boolean {
-        if (current !== request) return false
+    public fun releaseDefinitiveNoHandler(request: T): Boolean = lock.withLock {
+        if (current !== request) return@withLock false
         current = null
-        return true
+        true
     }
 
-    public fun releaseCompleted(request: T): Boolean {
-        if (current !== request) return false
+    public fun releaseCompleted(request: T): Boolean = lock.withLock {
+        if (current !== request) return@withLock false
         current = null
-        return true
+        true
     }
 }

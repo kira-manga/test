@@ -10,6 +10,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -62,6 +63,11 @@ internal fun CreateYourStoreCard(
     var password by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
     var submitted by remember { mutableStateOf(false) }
+    var submitting by remember { mutableStateOf(false) }
+
+    LaunchedEffect(enabled) {
+        if (enabled) submitting = false
+    }
 
     DisposableEffect(Unit) {
         onDispose {
@@ -128,7 +134,8 @@ internal fun CreateYourStoreCard(
 
     fun submit() {
         submitted = true
-        if (!formReady) return
+        if (!formReady || submitting) return
+        submitting = true
         val owned = password.toCharArray()
         password = ""
         confirmPassword = ""
@@ -264,7 +271,7 @@ internal fun CreateYourStoreCard(
             text = posText(Res.string.pos_setup_create_store_btn_en, Res.string.pos_setup_create_store_btn_ar),
             onClick = ::submit,
             modifier = Modifier.fillMaxWidth(),
-            enabled = enabled,
+            enabled = enabled && !submitting,
         )
     }
 }

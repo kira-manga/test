@@ -36,12 +36,23 @@ public enum class LocalBranchReportExportOutcomeV1 {
 
 /** Client-reported metadata, NOT master-certified source freshness or proof of external file IO. */
 @Serializable
+@OptIn(ExperimentalSerializationApi::class)
 public data class LocalBranchReportExportFileV1(
     public val sourceBranchRevision: Revision,
     public val sourceObservedAt: UtcInstant,
     public val contentDigest: PayloadDigest,
     public val byteCount: Int,
-) { init { require(byteCount in 1..65_536) } }
+    @EncodeDefault(EncodeDefault.Mode.NEVER) public val extendedCoverage: Boolean = false,
+) {
+    init {
+        val maxBytes = if (extendedCoverage) {
+            LocalBranchReportSectionCsvV2.EXTENDED_MAX_BYTES
+        } else {
+            LocalBranchReportSectionCsvV2.MAX_BYTES
+        }
+        require(byteCount in 1..maxBytes)
+    }
+}
 
 @Serializable
 public sealed interface LocalBranchReportExportRequestV1 {

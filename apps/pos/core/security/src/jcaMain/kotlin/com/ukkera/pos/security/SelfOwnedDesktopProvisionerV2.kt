@@ -2,9 +2,6 @@ package com.ukkera.pos.security
 
 import com.ukkera.pos.types.DomainId
 import java.util.concurrent.atomic.AtomicBoolean
-import javax.crypto.SecretKey
-import javax.crypto.spec.PBEKeySpec
-import javax.security.auth.Destroyable
 
 internal enum class SelfOwnedDesktopActionKindV2 {
     FOUND_NEW_COMPANY, FOUND_NEW_COMPANY_AND_HEAD, PREPARE_ORIGINAL_BRANCH, PREPARE_ADDITIONAL_BRANCH,
@@ -604,28 +601,10 @@ internal class SelfOwnedDesktopProvisionerV2(
     }
 
     private fun derive(secret: CharArray, original: SelfOwnedBootstrapV2, installer: DomainId, credentialRevision: Long,
-        salt: ByteArray): ByteArray = withDerivedMaterial(secret, salt) { derived ->
+        salt: ByteArray): ByteArray = jcaWithDerivedPbkdf2Sha256Key(work.platform.passwordKeyFactory(), secret, salt) { derived ->
         val message = SelfOwnedNativeProvisionerWireV2.installerVerifierMessage(original, installer, credentialRevision, salt, derived)
         try { keys.installerTag(message) } finally { message.fill(0) }
     }.also { if (it.size != 32) { it.fill(0); selfOwnedFail(SelfOwnedInstallationFailureV1.UNAVAILABLE) } }
-
-    /** Mechanical PBKDF2-HMAC-SHA256 (600k, 256-bit); owned copies clear, provider copies cannot be promised. */
-    private fun withDerivedMaterial(secret: CharArray, salt: ByteArray, use: (ByteArray) -> ByteArray): ByteArray {
-        val specification = PBEKeySpec(secret, salt, SelfOwnedInstallationProfileV1.PASSWORD_ITERATIONS, 256)
-        var material: SecretKey? = null
-        var derived: ByteArray? = null
-        try {
-            val created = work.platform.passwordKeyFactory().generateSecret(specification)
-            material = created
-            val bytes = requireNotNull(created.encoded)
-            derived = bytes
-            if (bytes.size != 32) selfOwnedFail(SelfOwnedInstallationFailureV1.UNAVAILABLE)
-            return use(bytes)
-        } finally {
-            specification.clearPassword(); derived?.fill(0)
-            try { (material as? Destroyable)?.destroy() } catch (_: Exception) { /* best effort provider cleanup */ }
-        }
-    }
 
     // ---- Authenticated state custody ----
 

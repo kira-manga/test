@@ -2,6 +2,7 @@ package com.ukkera.pos.security
 
 import cnames.structs.__CFDictionary
 import com.ukkera.pos.diagnostics.PosDiag
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.cinterop.*
 import platform.CoreFoundation.*
 import platform.Foundation.*
@@ -64,6 +65,8 @@ public object IosInstalledApplicationIdentity {
                     )
                 is SelfOwnedInstalledIdentityResultV2.Refused -> observed
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (_: IllegalArgumentException) {
             refused(SelfOwnedInstalledIdentityRefusalV2.REFUSE_GRAMMAR)
         } catch (_: Exception) {
@@ -121,6 +124,8 @@ public object IosInstalledApplicationIdentity {
                     SelfOwnedInstalledIdentityRefusalV2.REFUSE_KEYCHAIN_AUTHORIZATION_UNRESOLVED,
                 )
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (_: Exception) {
             refused(SelfOwnedInstalledIdentityRefusalV2.REFUSE_NATIVE_OBSERVATION_UNAVAILABLE)
         }
@@ -220,6 +225,8 @@ public object IosInstalledApplicationIdentity {
                     }
                 }
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (_: Exception) {
             refused(SelfOwnedInstalledIdentityRefusalV2.REFUSE_NATIVE_OBSERVATION_UNAVAILABLE)
         }
@@ -230,6 +237,8 @@ public object IosInstalledApplicationIdentity {
     ): SelfOwnedInstalledIdentityResultV2<String> =
         try {
             observeContext(expected)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (_: Exception) {
             refused(SelfOwnedInstalledIdentityRefusalV2.REFUSE_NATIVE_OBSERVATION_UNAVAILABLE)
         }
@@ -240,6 +249,36 @@ public object IosInstalledApplicationIdentity {
     )
 
     private const val MAIN_QUEUE_OBSERVATION_TIMEOUT_NANOS: Long = 2_000_000_000L
+    private const val BRIEF_BACKGROUND_GRACE_SECONDS: Double = 15.0
+    private val foregroundStateLock: NSLock = NSLock()
+    private var lastForegroundUptimeSeconds: Double? = null
+
+    private fun isPermittedApplicationState(state: UIApplicationState): Boolean {
+        val nowUptime = NSProcessInfo.processInfo.systemUptime
+        foregroundStateLock.lock()
+        return try {
+            when (state) {
+                UIApplicationState.UIApplicationStateActive,
+                UIApplicationState.UIApplicationStateInactive,
+                -> {
+                    // Active foreground or transient inactive (Control Center, incoming call,
+                    // Face ID / system sheet, launch transition).
+                    lastForegroundUptimeSeconds = nowUptime
+                    true
+                }
+                UIApplicationState.UIApplicationStateBackground -> {
+                    // Allow brief background transitions after an active foreground session
+                    // so in-flight setup/custody operations complete cleanly, while still
+                    // refusing cold background launches and extended background execution.
+                    val last = lastForegroundUptimeSeconds
+                    last != null && nowUptime >= last && (nowUptime - last) <= BRIEF_BACKGROUND_GRACE_SECONDS
+                }
+                else -> false
+            }
+        } finally {
+            foregroundStateLock.unlock()
+        }
+    }
 
     private fun observeContext(
         expected: SelfOwnedIosActiveAppIdentityV2,
@@ -260,7 +299,7 @@ public object IosInstalledApplicationIdentity {
             )
         } ?: return refused(SelfOwnedInstalledIdentityRefusalV2.REFUSE_NATIVE_OBSERVATION_UNAVAILABLE)
         if (uiContext.idiom !in setOf(UIUserInterfaceIdiomPhone, UIUserInterfaceIdiomPad) ||
-            uiContext.applicationState != UIApplicationState.UIApplicationStateActive
+            !isPermittedApplicationState(uiContext.applicationState)
         ) {
             return refused(SelfOwnedInstalledIdentityRefusalV2.REFUSE_UNSUPPORTED_CONTEXT)
         }
@@ -287,6 +326,8 @@ public object IosInstalledApplicationIdentity {
         if (NSThread.isMainThread) {
             return try {
                 block()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (_: Throwable) {
                 null
             }

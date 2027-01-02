@@ -179,7 +179,7 @@
     <string name="pos_workflow_review_this_retained_selection_or_re_edb5a2_en">This connection is for stock transfers only. Your other saved work is safe; open it from the usual sign-in.</string>
     <string name="pos_workflow_review_this_retained_selection_or_re_edb5a2_ar">هذا الاتصال لتحويلات المخزون فقط. عملك المحفوظ الآخر آمن؛ افتحه من تسجيل الدخول المعتاد.</string>
     <string name="pos_workflow_scale_weight_label_decoded_plu_kg_g_en">Scale weight label decoded: PLU %1$s · %2$s kg (%3$s g)</string>
-    <string name="pos_workflow_scale_weight_label_decoded_plu_kg_g_ar">تمت قراءة ملصق وزن الميزان: رمز الصنف ⁦%1$s⁩ · ⁦%2$s kg⁩</string>
+    <string name="pos_workflow_scale_weight_label_decoded_plu_kg_g_ar">تمت قراءة ملصق وزن الميزان: رمز الصنف ⁦%1$s⁩ · ⁦%2$s⁩ كجم</string>
     <string name="pos_workflow_scale_price_label_decoded_plu_minor_en">Scale price label decoded: PLU %1$s · minor units %2$s</string>
     <string name="pos_workflow_scale_price_label_decoded_plu_minor_ar">تمت قراءة ملصق سعر الميزان: رمز الصنف ⁦%1$s⁩ · ⁦%2$s⁩</string>
     <string name="pos_workflow_barcode_scale_label_rejected_en">Barcode / scale label rejected (%1$s): %2$s</string>
@@ -1240,8 +1240,8 @@
     <string name="pos_workflow_enter_the_current_supplier_revision_ar">أدخل رقم إصدار المورّد الحالي (1 أو أكثر).</string>
     <string name="pos_workflow_enter_the_original_supplier_referenc_en">Enter the supplier reference from the document (1 to 192 characters).</string>
     <string name="pos_workflow_enter_the_original_supplier_referenc_ar">أدخل مرجع المورّد كما في المستند (من 1 إلى 192 حرفًا).</string>
-    <string name="pos_workflow_use_the_exact_document_date_in_yyyy_en">Enter the document date as YYYY-MM-DD, or leave blank if not shown.</string>
-    <string name="pos_workflow_use_the_exact_document_date_in_yyyy_ar">أدخل تاريخ المستند بصيغة YYYY-MM-DD، أو اتركه فارغًا إن لم يكن محددًا.</string>
+    <string name="pos_workflow_use_the_exact_document_date_in_yyyy_en">Choose the document date, or leave blank if not shown.</string>
+    <string name="pos_workflow_use_the_exact_document_date_in_yyyy_ar">اختر تاريخ المستند، أو اتركه فارغًا إن لم يكن محددًا.</string>
     <string name="pos_workflow_choose_the_document_s_declared_purpo_en">Choose the document type.</string>
     <string name="pos_workflow_choose_the_document_s_declared_purpo_ar">اختر نوع المستند.</string>
     <string name="pos_workflow_choose_the_complete_original_jpeg_pn_en">Choose a JPEG, PNG, or PDF file for this document.</string>

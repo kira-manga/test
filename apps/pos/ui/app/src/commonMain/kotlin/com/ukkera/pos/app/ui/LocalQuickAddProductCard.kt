@@ -54,6 +54,7 @@ import com.ukkera.pos.catalog.CatalogUnit
 import com.ukkera.pos.catalog.ProductUnitConversion
 import com.ukkera.pos.catalog.UnitDimension
 import com.ukkera.pos.security.SelfOwnedInstallationFailureV1
+import com.ukkera.pos.types.BusinessDate
 import com.ukkera.pos.types.CanonicalSha256
 import com.ukkera.pos.types.Code
 import com.ukkera.pos.types.Currency
@@ -115,6 +116,98 @@ internal fun canonicalStandardUnitId(companyId: DomainId, unitCode: String): Dom
 }
 
 /**
+ * Deterministic SKU-scoped canonical lot [DomainId] (UUIDv5 layout) from a human-entered
+ * batch/lot code (e.g. `LOT-20260715-AB12`).
+ */
+internal fun canonicalLotId(skuId: DomainId, lotCode: String): DomainId {
+    val normalized = normalizeLocalDigits(lotCode).trim().uppercase()
+    val hex = CanonicalSha256.digestHex("ukkera.pos.inventory.lot.v1|${skuId.value}|$normalized")
+    val versionByte = ((hex.substring(12, 14).toInt(16) and 0x0f) or 0x50).toString(16).padStart(2, '0')
+    val variantByte = ((hex.substring(16, 18).toInt(16) and 0x3f) or 0x80).toString(16).padStart(2, '0')
+    val uuid = buildString(36) {
+        append(hex, 0, 8); append('-')
+        append(hex, 8, 12); append('-')
+        append(versionByte); append(hex, 14, 16); append('-')
+        append(variantByte); append(hex, 18, 20); append('-')
+        append(hex, 20, 32)
+    }
+    return DomainId(uuid)
+}
+
+/**
+ * Resolves a human-entered batch/lot code (or an explicit canonical UUID) to a [DomainId].
+ * Returns `null` if blank.
+ */
+internal fun resolveQuickStockLotId(skuId: DomainId, lotCode: String?): DomainId? {
+    val trimmed = lotCode?.trim().orEmpty()
+    if (trimmed.isEmpty()) return null
+    return try {
+        DomainId(trimmed)
+    } catch (_: IllegalArgumentException) {
+        canonicalLotId(skuId, trimmed)
+    }
+}
+
+/** Auto-suggests an everyday human batch code such as `LOT-20260715-A1B2`. */
+internal fun suggestDefaultLotCode(
+    now: kotlin.time.Instant = Clock.System.now(),
+    seedId: DomainId = DomainId.random(),
+): String {
+    val todayCompact = epochMillisToIsoDate(now.toEpochMilliseconds()).replace("-", "")
+    val suffix = seedId.value.filter { it.isLetterOrDigit() }.takeLast(4).uppercase()
+    return "LOT-$todayCompact-$suffix"
+}
+
+/**
+ * Converts a picked ISO `YYYY-MM-DD` expiry date into an end-of-day UTC instant (`T23:59:59Z`)
+ * so same-day goods do not spuriously fail `now < expiresAt`.
+ */
+internal fun expiryDateIsoToEndOfDayUtc(dateIso: String?): UtcInstant? {
+    val clean = dateIso?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+    return try {
+        BusinessDate.parseCanonical(clean)
+        UtcInstant.parseCanonical("${clean}T23:59:59Z")
+    } catch (_: IllegalArgumentException) {
+        null
+    }
+}
+
+internal data class QuickAddExpiryToggleResult(
+    val tracking: LocalCompanyStockTracking,
+    val requiresExpiry: Boolean,
+    val lotAutoSelectedByExpiry: Boolean,
+)
+
+/**
+ * Handles the Quick Add "Track expiry date" switch without trapping the user in `LOT` mode:
+ * turning it ON auto-selects `LOT` (remembering whether `LOT` was auto-selected), and turning it
+ * back OFF restores `QUANTITY` unless the user explicitly picked `LOT`.
+ */
+internal fun applyQuickAddExpiryToggle(
+    currentTracking: LocalCompanyStockTracking,
+    currentAutoSelected: Boolean,
+    enabledExpiry: Boolean,
+): QuickAddExpiryToggleResult = if (enabledExpiry) {
+    val autoSelected = currentAutoSelected || currentTracking != LocalCompanyStockTracking.LOT
+    QuickAddExpiryToggleResult(
+        tracking = LocalCompanyStockTracking.LOT,
+        requiresExpiry = true,
+        lotAutoSelectedByExpiry = autoSelected,
+    )
+} else {
+    val nextTracking = if (currentAutoSelected && currentTracking == LocalCompanyStockTracking.LOT) {
+        LocalCompanyStockTracking.QUANTITY
+    } else {
+        currentTracking
+    }
+    QuickAddExpiryToggleResult(
+        tracking = nextTracking,
+        requiresExpiry = false,
+        lotAutoSelectedByExpiry = false,
+    )
+}
+
+/**
  * Builds a complete, cryptographically valid [LocalCompanySkuDraft] from everyday store inputs.
  */
 internal fun normalizeQuickPriceInput(raw: String): String {
@@ -171,7 +264,7 @@ internal fun buildQuickProductSkuDraft(
     packEnabled: Boolean = false,
     packUnitCode: String = "PACK",
     unitsPerPack: Int = 12,
-    packUnitId: DomainId = DomainId.random(),
+    packUnitId: DomainId? = null,
     conversionId: DomainId = DomainId.random(),
 ): LocalCompanySkuDraft? {
     val cleanEn = englishName.trim()
@@ -198,7 +291,15 @@ internal fun buildQuickProductSkuDraft(
     val includePack = packEnabled && unitsPerPack >= 2 && cleanPackCode.isNotEmpty() &&
         !cleanPackCode.equals(baseUnitCode.trim(), ignoreCase = true)
     val packUnit = if (includePack) {
-        val resolvedPackId = if (packUnitId == baseUnitId) DomainId.random() else packUnitId
+        val unitNamespace = companyId ?: DEFAULT_STANDARD_UNIT_NAMESPACE
+        val defaultPackId = canonicalStandardUnitId(unitNamespace, "${effectiveDimension.name}:$cleanPackCode")
+        val resolvedPackId = (packUnitId ?: defaultPackId).let { candidate ->
+            if (candidate == baseUnitId) {
+                canonicalStandardUnitId(unitNamespace, "PACK:${effectiveDimension.name}:$cleanPackCode")
+            } else {
+                candidate
+            }
+        }
         CatalogUnit(
             id = resolvedPackId,
             code = Code.exact(cleanPackCode),
@@ -518,14 +619,33 @@ internal fun LocalQuickAddProductCard(
     var productTemplate by remember(session, attachmentKey) { mutableStateOf(CompanySkuTemplate.RETAIL) }
     var stockTracking by remember(session, attachmentKey) { mutableStateOf(LocalCompanyStockTracking.QUANTITY) }
     var requiresExpiry by remember(session, attachmentKey) { mutableStateOf(false) }
+    var lotAutoSelectedByExpiry by remember(session, attachmentKey) { mutableStateOf(false) }
     var packEnabled by remember(session, attachmentKey) { mutableStateOf(false) }
     var unitsPerPack by remember(session, attachmentKey) { mutableIntStateOf(12) }
     var packUnitCode by remember(session, attachmentKey) { mutableStateOf("PACK") }
     var initialStockQty by remember(session, attachmentKey) { mutableStateOf("") }
+    var openingLotCode by remember(session, attachmentKey) { mutableStateOf("") }
+    var openingExpiryDateIso by remember(session, attachmentKey) { mutableStateOf<String?>(null) }
     var availableWarehouses by remember(session, attachmentKey) { mutableStateOf<List<LocalRecord>>(emptyList()) }
     var selectedWarehouseRef by remember(session, attachmentKey) { mutableStateOf<LocalRecordReference?>(null) }
-    var lastSubmittedSkuId by remember(session, attachmentKey) { mutableStateOf<DomainId?>(null) }
-    var lastSubmittedProductName by remember(session, attachmentKey) { mutableStateOf<LocalText?>(null) }
+
+    data class QuickAddSubmissionSnapshot(
+        val skuId: DomainId,
+        val displayName: LocalText,
+        val baseUnitCode: String,
+        val taxPercent: String,
+        val requestedStockQty: String?,
+        val targetWarehouseRef: LocalRecordReference?,
+        val openingLotId: DomainId?,
+        val openingExpiryAt: UtcInstant?,
+    )
+    var lastSubmissionSnapshot by remember(session, attachmentKey) { mutableStateOf<QuickAddSubmissionSnapshot?>(null) }
+
+    LaunchedEffect(stockTracking, initialStockQty.isNotBlank()) {
+        if (stockTracking == LocalCompanyStockTracking.LOT && initialStockQty.isNotBlank() && openingLotCode.isBlank()) {
+            openingLotCode = suggestDefaultLotCode()
+        }
+    }
 
     LaunchedEffect(session, attachmentKey) {
         val loaded = runCatching {
@@ -535,7 +655,7 @@ internal fun LocalQuickAddProductCard(
             .filter { it.reference.kind == LocalRecordKind.WAREHOUSE && !it.status?.english.equals("Inactive", ignoreCase = true) }
         availableWarehouses = activeWarehouses
         if (selectedWarehouseRef == null || activeWarehouses.none { it.reference.id == selectedWarehouseRef?.id }) {
-            selectedWarehouseRef = activeWarehouses.firstOrNull()?.reference
+            selectedWarehouseRef = selectDefaultQuickStockWarehouse(activeWarehouses)?.reference
         }
     }
 
@@ -634,6 +754,8 @@ internal fun LocalQuickAddProductCard(
         skuId: DomainId,
         normalizedQty: String,
         warehouseRef: LocalRecordReference,
+        lotId: DomainId? = null,
+        expiryAt: UtcInstant? = null,
     ): QuickOpeningStockOutcome {
         var needsPendingRecovery = false
         suspend fun submitAndAckStock(stage: String, intent: LocalCommandIntent): LocalOperationResult.Recorded? {
@@ -719,13 +841,27 @@ internal fun LocalQuickAddProductCard(
             .firstOrNull { it.field == LocalField.EXPECTED_BASIS_REVISION }?.initialValue as? LocalScalarValue.Integer
             ?: return QuickOpeningStockOutcome.SKIPPED
         val openingLineValues = allocationTemplate.values
-            .filterNot { it.field in setOf(LocalField.NEW_ITEM, LocalField.QUANTITY, LocalField.DISPOSITION, LocalField.ORIGINAL_OWNED_VALUE) } +
-            listOf(
-                LocalScalarInput(LocalField.NEW_ITEM, LocalScalarValue.Flag(true)),
-                LocalScalarInput(LocalField.QUANTITY, LocalScalarValue.Decimal(normalizedQty)),
-                LocalScalarInput(LocalField.DISPOSITION, LocalScalarValue.Choice("RELEASED")),
-                LocalScalarInput(LocalField.ORIGINAL_OWNED_VALUE, LocalScalarValue.Decimal("0.00")),
-            )
+            .filterNot {
+                it.field in setOf(
+                    LocalField.NEW_ITEM,
+                    LocalField.QUANTITY,
+                    LocalField.DISPOSITION,
+                    LocalField.ORIGINAL_OWNED_VALUE,
+                    LocalField.LOT_ID,
+                    LocalField.EXPIRY_AT,
+                )
+            } + buildList {
+            add(LocalScalarInput(LocalField.NEW_ITEM, LocalScalarValue.Flag(true)))
+            add(LocalScalarInput(LocalField.QUANTITY, LocalScalarValue.Decimal(normalizedQty)))
+            add(LocalScalarInput(LocalField.DISPOSITION, LocalScalarValue.Choice("RELEASED")))
+            add(LocalScalarInput(LocalField.ORIGINAL_OWNED_VALUE, LocalScalarValue.Decimal("0.00")))
+            if (lotId != null) {
+                add(LocalScalarInput(LocalField.LOT_ID, LocalScalarValue.Identifier(lotId)))
+            }
+            if (expiryAt != null) {
+                add(LocalScalarInput(LocalField.EXPIRY_AT, LocalScalarValue.Text(expiryAt.canonicalString())))
+            }
+        }
         val posted = submitAndAckStock(
             "stock_opening",
             LocalCommandIntent(
@@ -746,10 +882,30 @@ internal fun LocalQuickAddProductCard(
         return if (posted.decision == LocalRecordedDecision.APPLIED) QuickOpeningStockOutcome.POSTED else QuickOpeningStockOutcome.SKIPPED
     }
 
+    fun clearFormFields() {
+        englishName = ""
+        arabicName = ""
+        priceEgp = ""
+        nameTouched = false
+        priceTouched = false
+        skuCode = ""
+        barcode = ""
+        initialStockQty = ""
+        openingLotCode = ""
+        openingExpiryDateIso = null
+        productTemplate = CompanySkuTemplate.RETAIL
+        stockTracking = LocalCompanyStockTracking.QUANTITY
+        requiresExpiry = false
+        lotAutoSelectedByExpiry = false
+        packEnabled = false
+        unitsPerPack = 12
+        packUnitCode = "PACK"
+        lastSubmissionSnapshot = null
+    }
+
     suspend fun finishActivation(
         originalActionId: DomainId,
-        publishedSkuId: DomainId? = lastSubmittedSkuId,
-        publishedProductName: LocalText? = lastSubmittedProductName,
+        snapshot: QuickAddSubmissionSnapshot? = lastSubmissionSnapshot,
     ) {
         val stageStarted = kotlin.time.TimeSource.Monotonic.markNow()
         val staged = retryTransientBusy(
@@ -799,25 +955,26 @@ internal fun LocalQuickAddProductCard(
                                 fields = mapOf(
                                     "stageMs" to stageMs.toString(),
                                     "submitMs" to submitMs.toString(),
-                                    "unit" to baseUnitCode,
-                                    "taxPercent" to taxPercent,
+                                    "unit" to (snapshot?.baseUnitCode ?: baseUnitCode),
+                                    "taxPercent" to (snapshot?.taxPercent ?: taxPercent),
                                     "ackConfirmed" to ackConfirmed.toString(),
                                 ),
                             )
-                            val openingStockEligible = stockTracking != LocalCompanyStockTracking.SERIAL &&
-                                productTemplate != CompanySkuTemplate.FOOD_OUTPUT
-                            val requestedStockQty = if (openingStockEligible) {
-                                normalizeQuickOpeningQty(initialStockQty, quantityScale)
-                            } else {
-                                null
-                            }
-                            val targetWarehouse = selectedWarehouseRef
+                            val publishedSkuId = snapshot?.skuId
+                            val requestedStockQty = snapshot?.requestedStockQty
+                            val targetWarehouse = snapshot?.targetWarehouseRef
                             var stockOutcome = QuickOpeningStockOutcome.SKIPPED
                             var stockAttempted = false
                             if (ackConfirmed && requestedStockQty != null && targetWarehouse != null && publishedSkuId != null) {
                                 stockAttempted = true
                                 stockOutcome = try {
-                                    postOpeningStockForNewSku(publishedSkuId, requestedStockQty, targetWarehouse)
+                                    postOpeningStockForNewSku(
+                                        skuId = publishedSkuId,
+                                        normalizedQty = requestedStockQty,
+                                        warehouseRef = targetWarehouse,
+                                        lotId = snapshot.openingLotId,
+                                        expiryAt = snapshot.openingExpiryAt,
+                                    )
                                 } catch (c: CancellationException) {
                                     throw c
                                 } catch (failure: Exception) {
@@ -840,6 +997,8 @@ internal fun LocalQuickAddProductCard(
                                 )
                             }
                             if (stockOutcome == QuickOpeningStockOutcome.PENDING_RECOVERY) {
+                                // Product already published live — clear form fields to prevent duplicate SKU creation.
+                                clearFormFields()
                                 pendingReview = null
                                 ownerPassword = ""
                                 recoveryHandoffActive = true
@@ -856,27 +1015,12 @@ internal fun LocalQuickAddProductCard(
                                 latestPendingRecovery(runtime.navigator.token())
                                 return
                             }
-                            val savedDisplayName = publishedProductName
+                            val savedDisplayName = snapshot?.displayName
                                 ?: LocalText(
                                     english = englishName.trim().ifEmpty { arabicName.trim() },
                                     arabic = arabicName.trim().ifEmpty { englishName.trim() },
                                 )
-                            englishName = ""
-                            arabicName = ""
-                            priceEgp = ""
-                            nameTouched = false
-                            priceTouched = false
-                            skuCode = ""
-                            barcode = ""
-                            initialStockQty = ""
-                            productTemplate = CompanySkuTemplate.RETAIL
-                            stockTracking = LocalCompanyStockTracking.QUANTITY
-                            requiresExpiry = false
-                            packEnabled = false
-                            unitsPerPack = 12
-                            packUnitCode = "PACK"
-                            lastSubmittedSkuId = null
-                            lastSubmittedProductName = null
+                            clearFormFields()
                             pendingReview = null
                             ownerPassword = ""
                             recoveryHandoffActive = false
@@ -1091,28 +1235,79 @@ internal fun LocalQuickAddProductCard(
             errorNoticeCode = code
             return
         }
-        if (initialStockQty.isNotBlank() && normalizeQuickOpeningQty(initialStockQty, quantityScale) == null) {
-            com.ukkera.pos.diagnostics.PosDiag.warn(
-                component = "catalog.quick_add",
-                event = "invalid_initial_stock",
-                fields = mapOf("code" to PosUiNoticeCodes.CAT_INVALID_INITIAL_STOCK, "scale" to quantityScale.toString()),
-            )
-            errorNotice = posLocalText(
-                Res.string.pos_workflow_quick_add_invalid_opening_stock_en,
-                Res.string.pos_workflow_quick_add_invalid_opening_stock_ar,
-            )
-            errorNoticeCode = PosUiNoticeCodes.CAT_INVALID_INITIAL_STOCK
-            return
+        val openingStockSupported = effectiveTracking != LocalCompanyStockTracking.SERIAL &&
+            productTemplate != CompanySkuTemplate.FOOD_OUTPUT
+        val rawOpeningQty = if (openingStockSupported) initialStockQty.trim() else ""
+        val normalizedOpeningQty = if (rawOpeningQty.isNotEmpty()) {
+            normalizeQuickOpeningQty(rawOpeningQty, draft.quantityScale) ?: run {
+                com.ukkera.pos.diagnostics.PosDiag.warn(
+                    component = "catalog.quick_add",
+                    event = "invalid_initial_stock",
+                    fields = mapOf("code" to PosUiNoticeCodes.CAT_INVALID_INITIAL_STOCK, "scale" to draft.quantityScale.toString()),
+                )
+                errorNotice = posLocalText(
+                    Res.string.pos_workflow_quick_add_invalid_opening_stock_en,
+                    Res.string.pos_workflow_quick_add_invalid_opening_stock_ar,
+                )
+                errorNoticeCode = PosUiNoticeCodes.CAT_INVALID_INITIAL_STOCK
+                return
+            }
+        } else {
+            null
         }
-        lastSubmittedSkuId = draft.skuId
-        val submittedName = LocalText(draft.englishName, draft.arabicName)
-        lastSubmittedProductName = submittedName
+        val openingLotId = if (normalizedOpeningQty != null && effectiveTracking == LocalCompanyStockTracking.LOT) {
+            val resolvedLot = resolveQuickStockLotId(draft.skuId, openingLotCode)
+            if (resolvedLot == null) {
+                errorNotice = posLocalText(
+                    Res.string.pos_w19_stock_lot_required_en,
+                    Res.string.pos_w19_stock_lot_required_ar,
+                )
+                errorNoticeCode = PosUiNoticeCodes.CAT_INVALID_INITIAL_STOCK
+                return
+            }
+            resolvedLot
+        } else {
+            null
+        }
+        val openingExpiryAt = if (normalizedOpeningQty != null && effectiveExpiry) {
+            val parsedExpiry = expiryDateIsoToEndOfDayUtc(openingExpiryDateIso)
+            if (parsedExpiry == null) {
+                errorNotice = posLocalText(
+                    Res.string.pos_w19_stock_expiry_required_en,
+                    Res.string.pos_w19_stock_expiry_required_ar,
+                )
+                errorNoticeCode = PosUiNoticeCodes.CAT_INVALID_INITIAL_STOCK
+                return
+            }
+            if (parsedExpiry <= UtcInstant(Clock.System.now())) {
+                errorNotice = posLocalText(
+                    Res.string.pos_w19_cat_expiry_future_required_en,
+                    Res.string.pos_w19_cat_expiry_future_required_ar,
+                )
+                errorNoticeCode = PosUiNoticeCodes.CAT_INVALID_INITIAL_STOCK
+                return
+            }
+            parsedExpiry
+        } else {
+            null
+        }
+        val submissionSnapshot = QuickAddSubmissionSnapshot(
+            skuId = draft.skuId,
+            displayName = LocalText(draft.englishName, draft.arabicName),
+            baseUnitCode = baseUnitCode,
+            taxPercent = taxPercent,
+            requestedStockQty = normalizedOpeningQty,
+            targetWarehouseRef = selectedWarehouseRef,
+            openingLotId = openingLotId,
+            openingExpiryAt = openingExpiryAt,
+        )
+        lastSubmissionSnapshot = submissionSnapshot
         com.ukkera.pos.diagnostics.PosDiag.info(
             component = "catalog.quick_add",
             event = "start",
             fields = mapOf(
-                "unit" to baseUnitCode,
-                "taxPercent" to taxPercent,
+                "unit" to submissionSnapshot.baseUnitCode,
+                "taxPercent" to submissionSnapshot.taxPercent,
                 "supportsAutoSign" to gateway.supportsAutoSign.toString(),
             ),
         )
@@ -1144,7 +1339,7 @@ internal fun LocalQuickAddProductCard(
                 val prepMs = prepStarted.elapsedNow().inWholeMilliseconds
                 when (prepared) {
                     is LocalCompanyCatalogReviewResult.Completed -> {
-                        finishActivation(prepared.publication.originalActionId, draft.skuId, submittedName)
+                        finishActivation(prepared.publication.originalActionId, submissionSnapshot)
                     }
                     is LocalCompanyCatalogReviewResult.Review -> {
                         val review = prepared.review
@@ -1162,7 +1357,7 @@ internal fun LocalQuickAddProductCard(
                                         event = "auto_approve_ok",
                                         latencyMs = prepMs + approveMs,
                                     )
-                                    finishActivation(approved.publication.originalActionId, draft.skuId, submittedName)
+                                    finishActivation(approved.publication.originalActionId, submissionSnapshot)
                                 }
                                 is LocalCompanyCatalogApprovalResult.Unavailable -> {
                                     if (approved.problem == LocalServiceProblem.NOT_CONFIGURED) {
@@ -1636,8 +1831,10 @@ internal fun LocalQuickAddProductCard(
                     },
                 )
 
-                // Row 4: Barcode + Optional Opening Stock
-                if (availableWarehouses.isNotEmpty()) {
+                // Row 4: Barcode + Optional Opening Stock (hidden cleanly for SERIAL and FOOD_OUTPUT SKUs)
+                val openingStockSupported = stockTracking != LocalCompanyStockTracking.SERIAL &&
+                    productTemplate != CompanySkuTemplate.FOOD_OUTPUT
+                if (availableWarehouses.isNotEmpty() && openingStockSupported) {
                     Wave17ResponsivePair(
                         first = {
                             OutlinedTextField(
@@ -1691,10 +1888,11 @@ internal fun LocalQuickAddProductCard(
                                     verticalArrangement = Arrangement.spacedBy(6.dp),
                                 ) {
                                     listOf("10", "50", "100").forEach { preset ->
+                                        val isSelected = normalizeLocalNumber(initialStockQty).trim() == preset
                                         PosChip(
-                                            selected = initialStockQty.trim() == preset,
+                                            selected = isSelected,
                                             enabled = ready,
-                                            onClick = { initialStockQty = if (initialStockQty.trim() == preset) "" else preset },
+                                            onClick = { initialStockQty = if (isSelected) "" else preset },
                                             label = language.digits(preset),
                                         )
                                     }
@@ -1702,6 +1900,89 @@ internal fun LocalQuickAddProductCard(
                             }
                         },
                     )
+                    if (stockTracking == LocalCompanyStockTracking.LOT && initialStockQty.isNotBlank()) {
+                        Text(
+                            posText(
+                                Res.string.pos_w19_cat_quick_add_lot_section_en,
+                                Res.string.pos_w19_cat_quick_add_lot_section_ar,
+                            ),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = Muted,
+                        )
+                        if (requiresExpiry) {
+                            Wave17ResponsivePair(
+                                first = {
+                                    OutlinedTextField(
+                                        value = openingLotCode,
+                                        onValueChange = { if (it.length <= 64) { openingLotCode = it; errorNotice = null } },
+                                        enabled = ready,
+                                        singleLine = true,
+                                        label = {
+                                            Text(
+                                                posText(
+                                                    Res.string.pos_w19_stock_lot_number_en,
+                                                    Res.string.pos_w19_stock_lot_number_ar,
+                                                ),
+                                            )
+                                        },
+                                        placeholder = {
+                                            Text(
+                                                posText(
+                                                    Res.string.pos_w19_stock_lot_number_hint_en,
+                                                    Res.string.pos_w19_stock_lot_number_hint_ar,
+                                                ),
+                                                color = LocalUkkeraTokens.current.text.muted,
+                                            )
+                                        },
+                                        shape = RoundedCornerShape(LocalUkkeraTokens.current.radius.xl),
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                },
+                                second = {
+                                    PosDatePickerField(
+                                        valueIso = openingExpiryDateIso,
+                                        onValueChange = { openingExpiryDateIso = it; errorNotice = null },
+                                        label = posText(
+                                            Res.string.pos_w19_stock_expiry_date_en,
+                                            Res.string.pos_w19_stock_expiry_date_ar,
+                                        ),
+                                        placeholder = posText(
+                                            Res.string.pos_w19_stock_expiry_placeholder_en,
+                                            Res.string.pos_w19_stock_expiry_placeholder_ar,
+                                        ),
+                                        enabled = ready,
+                                        clearable = true,
+                                    )
+                                },
+                            )
+                        } else {
+                            OutlinedTextField(
+                                value = openingLotCode,
+                                onValueChange = { if (it.length <= 64) { openingLotCode = it; errorNotice = null } },
+                                enabled = ready,
+                                singleLine = true,
+                                label = {
+                                    Text(
+                                        posText(
+                                            Res.string.pos_w19_stock_lot_number_en,
+                                            Res.string.pos_w19_stock_lot_number_ar,
+                                        ),
+                                    )
+                                },
+                                placeholder = {
+                                    Text(
+                                        posText(
+                                            Res.string.pos_w19_stock_lot_number_hint_en,
+                                            Res.string.pos_w19_stock_lot_number_hint_ar,
+                                        ),
+                                        color = LocalUkkeraTokens.current.text.muted,
+                                    )
+                                },
+                                shape = RoundedCornerShape(LocalUkkeraTokens.current.radius.xl),
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                    }
                     if (availableWarehouses.size > 1) {
                         Text(
                             posText(
@@ -1825,6 +2106,7 @@ internal fun LocalQuickAddProductCard(
                                         canPurchase = true
                                         if (stockTracking == LocalCompanyStockTracking.SERIAL) {
                                             stockTracking = LocalCompanyStockTracking.QUANTITY
+                                            lotAutoSelectedByExpiry = false
                                         }
                                     },
                                     label = posText(
@@ -1842,6 +2124,7 @@ internal fun LocalQuickAddProductCard(
                                         canPurchase = false
                                         stockTracking = LocalCompanyStockTracking.QUANTITY
                                         requiresExpiry = false
+                                        lotAutoSelectedByExpiry = false
                                     },
                                     label = posText(
                                         Res.string.pos_w12_b3_product_type_dish_en,
@@ -1870,6 +2153,7 @@ internal fun LocalQuickAddProductCard(
                             onClick = {
                                 stockTracking = LocalCompanyStockTracking.QUANTITY
                                 requiresExpiry = false
+                                lotAutoSelectedByExpiry = false
                             },
                             label = posText(
                                 Res.string.pos_w12_b3_tracking_qty_en,
@@ -1879,7 +2163,10 @@ internal fun LocalQuickAddProductCard(
                         PosChip(
                             selected = stockTracking == LocalCompanyStockTracking.LOT,
                             enabled = ready && productTemplate != CompanySkuTemplate.FOOD_OUTPUT,
-                            onClick = { stockTracking = LocalCompanyStockTracking.LOT },
+                            onClick = {
+                                stockTracking = LocalCompanyStockTracking.LOT
+                                lotAutoSelectedByExpiry = false
+                            },
                             label = posText(
                                 Res.string.pos_w12_b3_tracking_lot_en,
                                 Res.string.pos_w12_b3_tracking_lot_ar,
@@ -1891,6 +2178,7 @@ internal fun LocalQuickAddProductCard(
                             onClick = {
                                 stockTracking = LocalCompanyStockTracking.SERIAL
                                 requiresExpiry = false
+                                lotAutoSelectedByExpiry = false
                                 if (unitDimension != UnitDimension.COUNT) {
                                     baseUnitCode = "EA"
                                     unitDimension = UnitDimension.COUNT
@@ -1915,9 +2203,16 @@ internal fun LocalQuickAddProductCard(
                                 enabled = expirySwitchEnabled,
                                 role = Role.Switch,
                                 onValueChange = { enabledExpiry ->
-                                    requiresExpiry = enabledExpiry
-                                    if (enabledExpiry) {
-                                        stockTracking = LocalCompanyStockTracking.LOT
+                                    val next = applyQuickAddExpiryToggle(
+                                        currentTracking = stockTracking,
+                                        currentAutoSelected = lotAutoSelectedByExpiry,
+                                        enabledExpiry = enabledExpiry,
+                                    )
+                                    stockTracking = next.tracking
+                                    requiresExpiry = next.requiresExpiry
+                                    lotAutoSelectedByExpiry = next.lotAutoSelectedByExpiry
+                                    if (!next.requiresExpiry) {
+                                        openingExpiryDateIso = null
                                     }
                                 },
                             )
@@ -2099,7 +2394,7 @@ internal fun LocalQuickAddProductCard(
                         code = "POS-CAT-015",
                         screen = "catalog.quick_add",
                     )
-                    if ((blockedByRecovery || recoveryHandoffActive) && onRefreshBlocked != null) {
+                    if ((blockedByRecovery || recoveryHandoffActive || !mayStartNew) && onRefreshBlocked != null) {
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp),

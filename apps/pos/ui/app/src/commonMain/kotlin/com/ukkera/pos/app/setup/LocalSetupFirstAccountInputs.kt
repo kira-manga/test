@@ -43,6 +43,10 @@ import com.ukkera.pos.app.ui.ExpandableDetailsSection
 import com.ukkera.pos.app.ui.formatMoneyGrouped
 import com.ukkera.pos.app.ui.Glyph
 import com.ukkera.pos.app.ui.LocalAppLanguage
+import com.ukkera.pos.app.ui.humanGrantEffectLabel
+import com.ukkera.pos.app.ui.humanOwnerAccessLabel
+import com.ukkera.pos.app.ui.humanSecurityActionLabel
+import com.ukkera.pos.app.ui.posResolvedText
 import com.ukkera.pos.app.ui.LocalUkkeraTokens
 import com.ukkera.pos.app.ui.Mint
 import com.ukkera.pos.app.ui.Notice
@@ -618,10 +622,10 @@ internal fun LocalSetupGrantInput(
     }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         SectionHeading(posText(Res.string.pos_setup_add_one_complete_grant_en, Res.string.pos_setup_add_one_complete_grant_ar))
-        SetupEnumPicker(posText(Res.string.pos_setup_action_code_en, Res.string.pos_setup_action_code_ar), action, firstAccountActions, enabled) { action = it }
-        SetupEnumPicker(posText(Res.string.pos_setup_verb_en, Res.string.pos_setup_verb_ar), verb, PermissionVerb.entries, enabled) { verb = it }
-        SetupEnumPicker(posText(Res.string.pos_setup_effect_en, Res.string.pos_setup_effect_ar), effect, GrantEffect.entries, enabled) { effect = it }
-        SetupEnumPicker(posText(Res.string.pos_setup_owner_access_en, Res.string.pos_setup_owner_access_ar), ownerAccess, OwnerAccess.entries, enabled) { ownerAccess = it }
+        SetupEnumPicker(posText(Res.string.pos_setup_action_code_en, Res.string.pos_setup_action_code_ar), action, firstAccountActions, enabled, humanFriendlyLabels = humanFriendlyUnits) { action = it }
+        SetupEnumPicker(posText(Res.string.pos_setup_verb_en, Res.string.pos_setup_verb_ar), verb, PermissionVerb.entries, enabled, humanFriendlyLabels = humanFriendlyUnits) { verb = it }
+        SetupEnumPicker(posText(Res.string.pos_setup_effect_en, Res.string.pos_setup_effect_ar), effect, GrantEffect.entries, enabled, humanFriendlyLabels = humanFriendlyUnits) { effect = it }
+        SetupEnumPicker(posText(Res.string.pos_setup_owner_access_en, Res.string.pos_setup_owner_access_ar), ownerAccess, OwnerAccess.entries, enabled, humanFriendlyLabels = humanFriendlyUnits) { ownerAccess = it }
         Consent(posText(Res.string.pos_setup_company_scope_instead_of_only_this_b_en, Res.string.pos_setup_company_scope_instead_of_only_this_b_ar), companyScope, enabled) { companyScope = it }
         Consent(posText(Res.string.pos_setup_explicitly_name_only_this_employee_en, Res.string.pos_setup_explicitly_name_only_this_employee_ar), named, enabled) { named = it }
         if (targetChoices.isNotEmpty()) {
@@ -805,15 +809,45 @@ internal fun SetupLines(value: String, change: (String) -> Unit, label: String, 
 }
 
 @Composable
-private fun <T : Enum<T>> SetupEnumPicker(label: String, selected: T, options: List<T>, enabled: Boolean, select: (T) -> Unit) {
+internal fun <T : Enum<T>> setupEnumDisplayLabel(value: T): String = when (value) {
+    is SecurityAction -> humanSecurityActionLabel(value, PermissionVerb.PERFORM)
+    is PermissionVerb -> when (value) {
+        PermissionVerb.PERFORM -> posText(Res.string.pos_w19_stp_verb_perform_en, Res.string.pos_w19_stp_verb_perform_ar)
+        PermissionVerb.REQUEST -> posText(Res.string.pos_w19_stp_verb_request_en, Res.string.pos_w19_stp_verb_request_ar)
+        PermissionVerb.APPROVE -> posText(Res.string.pos_w19_stp_verb_approve_en, Res.string.pos_w19_stp_verb_approve_ar)
+        PermissionVerb.ADMINISTER -> posText(Res.string.pos_w19_stp_verb_administer_en, Res.string.pos_w19_stp_verb_administer_ar)
+        PermissionVerb.EXPORT -> posText(Res.string.pos_w19_stp_verb_export_en, Res.string.pos_w19_stp_verb_export_ar)
+    }
+    is GrantEffect -> humanGrantEffectLabel(value)
+    is OwnerAccess -> humanOwnerAccessLabel(value)
+    else -> value.name.split('_').joinToString(" ") { part ->
+        part.lowercase().replaceFirstChar { it.uppercaseChar() }
+    }
+}
+
+@Composable
+private fun <T : Enum<T>> SetupEnumPicker(
+    label: String,
+    selected: T,
+    options: List<T>,
+    enabled: Boolean,
+    humanFriendlyLabels: Boolean = true,
+    select: (T) -> Unit,
+) {
     var expanded by remember { mutableStateOf(false) }
+    val selectedLabel = if (humanFriendlyLabels) setupEnumDisplayLabel(selected) else selected.name
     Box {
         OutlinedButton(onClick = { expanded = true }, enabled = enabled, modifier = Modifier.fillMaxWidth().touchTarget()) {
-            Text("$label: ${selected.name}")
+            Text("$label: $selectedLabel")
         }
         DropdownMenu(expanded && enabled, onDismissRequest = { expanded = false }, modifier = Modifier.heightIn(max = 320.dp)) {
-            options.forEach { option -> DropdownMenuItem(text = { Text(option.name) },
-                onClick = { select(option); expanded = false }) }
+            options.forEach { option ->
+                val optionLabel = if (humanFriendlyLabels) setupEnumDisplayLabel(option) else option.name
+                DropdownMenuItem(
+                    text = { Text(optionLabel) },
+                    onClick = { select(option); expanded = false },
+                )
+            }
         }
     }
 }

@@ -10,6 +10,7 @@ import com.ukkera.pos.database.LocalMasterPhysicalRpcResponseV1
 import com.ukkera.pos.database.LocalMasterRpcEmployeeCreationRequestV1
 import com.ukkera.pos.database.LocalMasterRpcEmployeeCreationResponseV1
 import com.ukkera.pos.database.LocalMasterRpcPeerRegistration
+import com.ukkera.pos.diagnostics.PosDiag
 import com.ukkera.pos.security.AuthenticationPurpose
 import com.ukkera.pos.security.LocalGatewayCredentials
 import com.ukkera.pos.security.PayloadDigest
@@ -70,6 +71,12 @@ internal class LocalRpcPhysicalAndCreationIngress(
                 withAuthenticationAdmission(context) {
                     authenticateScopedSession(context, temporary, CREATION_RESOURCE, request.useBearer(::sha256), true, false, false)
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                currentCoroutineContext().ensureActive()
+                PosDiag.warn("rpc.master.creation", "authenticate_creation_failed", error = failure)
+                null
             } finally { temporary.destroy() }
         }
     }
@@ -99,34 +106,48 @@ internal class LocalRpcPhysicalAndCreationIngress(
                     // The protected exact resource check above has settled. This is immutable
                     // request DATA only; Invoke/Execute/disclosure perform their current checks.
                     entry.binding.retainedOperationScope(context, base, call.resource)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: Exception) {
+                    currentCoroutineContext().ensureActive()
+                    PosDiag.warn("rpc.master.physical", "authenticate_physical_failed", error = failure)
+                    null
                 } finally { temporary.destroy() }
             })
         }
     }
 
     suspend fun authorizePhysical(context: RpcAuthorizationContext): Boolean = sessionRegistry.withCallback({ false }) {
-        if (sessionRegistry.isRetired() || context.procedureName != LocalMasterPhysicalRpcProtocolV1.INTERACTIVE.name ||
-            context.procedureVersion != LocalMasterPhysicalRpcProtocolV1.INTERACTIVE.version
-        ) return@withCallback false
-        val entry = sessionRegistry.findFirst {
-            it.physicalInteractive && it.scope.session === context.scope.session
-        } ?: return@withCallback false
-        val call = physicalCalls.capture(entry.scope.session, context.scope.resource) ?: return@withCallback false
-        val credentials = entry.binding.retainedCredentialsForProtectedOriginalCheck(context) ?: return@withCallback false
         try {
-            val allowed = registration.physicalInteractiveSessionCurrent(credentials, entry.peer, entry.scope.session)
+            if (sessionRegistry.isRetired() || context.procedureName != LocalMasterPhysicalRpcProtocolV1.INTERACTIVE.name ||
+                context.procedureVersion != LocalMasterPhysicalRpcProtocolV1.INTERACTIVE.version
+            ) return@withCallback false
+            val entry = sessionRegistry.findFirst {
+                it.physicalInteractive && it.scope.session === context.scope.session
+            } ?: return@withCallback false
+            val call = physicalCalls.capture(entry.scope.session, context.scope.resource) ?: return@withCallback false
+            val credentials = entry.binding.retainedCredentialsForProtectedOriginalCheck(context) ?: return@withCallback false
+            try {
+                val allowed = registration.physicalInteractiveSessionCurrent(credentials, entry.peer, entry.scope.session)
+                currentCoroutineContext().ensureActive()
+                if (!allowed || sessionRegistry.isRetired() || !entry.peer.isCurrent() || !physicalCalls.current(entry.scope.session, call)) {
+                    return@withCallback false
+                }
+                // A cached or duplicate physical response stays tied to this exact SDK request,
+                // never whichever later same-body poll most recently reached the handler.
+                if (context.operation == RpcAuthorizationOperation.Success || context.operation == RpcAuthorizationOperation.Duplicate) {
+                    val delivery = physicalReplies.capture(entry.scope.session, context.requestId, call) ?: return@withCallback false
+                    if (!delivery.current()) return@withCallback false
+                }
+                !sessionRegistry.isRetired() && entry.peer.isCurrent() && physicalCalls.current(entry.scope.session, call)
+            } finally { credentials.bearer.destroy() }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
             currentCoroutineContext().ensureActive()
-            if (!allowed || sessionRegistry.isRetired() || !entry.peer.isCurrent() || !physicalCalls.current(entry.scope.session, call)) {
-                return@withCallback false
-            }
-            // A cached or duplicate physical response stays tied to this exact SDK request,
-            // never whichever later same-body poll most recently reached the handler.
-            if (context.operation == RpcAuthorizationOperation.Success || context.operation == RpcAuthorizationOperation.Duplicate) {
-                val delivery = physicalReplies.capture(entry.scope.session, context.requestId, call) ?: return@withCallback false
-                if (!delivery.current()) return@withCallback false
-            }
-            !sessionRegistry.isRetired() && entry.peer.isCurrent() && physicalCalls.current(entry.scope.session, call)
-        } finally { credentials.bearer.destroy() }
+            PosDiag.warn("rpc.master.physical", "authorize_physical_failed", error = failure)
+            false
+        }
     }
 
     suspend fun physicalInteractive(
@@ -158,24 +179,36 @@ internal class LocalRpcPhysicalAndCreationIngress(
                     ) unavailable() else RpcReply.Success(delivery.response)
                 } finally { credentials.bearer.destroy() }
             } catch (cancelled: CancellationException) { throw cancelled }
-            catch (_: Exception) { currentCoroutineContext().ensureActive(); unavailable() }
+            catch (failure: Exception) {
+                currentCoroutineContext().ensureActive()
+                PosDiag.warn("rpc.master.physical", "physical_interactive_failed", error = failure)
+                unavailable()
+            }
         }
     }
 
     /** Transport currentness only. The Master creation service authorizes ADMINISTER per call. */
     suspend fun authorizeCreation(context: RpcAuthorizationContext): Boolean = sessionRegistry.withCallback({ false }) {
-        if (sessionRegistry.isRetired()) return@withCallback false
-        val entry = sessionRegistry.findFirst { it.scope.session === context.scope.session } ?: return@withCallback false
-        if (!entry.creation || context.procedureName != LocalMasterEmployeeCreationRpcProtocolV1.PROCEDURE.name ||
-            context.procedureVersion != LocalMasterEmployeeCreationRpcProtocolV1.PROCEDURE.version ||
-            context.scope.resource != CREATION_RESOURCE || !entry.peer.isCurrent()
-        ) return@withCallback false
-        val credentials = entry.binding.currentOriginalCredentials(context) ?: return@withCallback false
         try {
-            val allowed = currentInteractive(credentials, entry) && registration.employeeCreationService() != null
+            if (sessionRegistry.isRetired()) return@withCallback false
+            val entry = sessionRegistry.findFirst { it.scope.session === context.scope.session } ?: return@withCallback false
+            if (!entry.creation || context.procedureName != LocalMasterEmployeeCreationRpcProtocolV1.PROCEDURE.name ||
+                context.procedureVersion != LocalMasterEmployeeCreationRpcProtocolV1.PROCEDURE.version ||
+                context.scope.resource != CREATION_RESOURCE || !entry.peer.isCurrent()
+            ) return@withCallback false
+            val credentials = entry.binding.currentOriginalCredentials(context) ?: return@withCallback false
+            try {
+                val allowed = currentInteractive(credentials, entry) && registration.employeeCreationService() != null
+                currentCoroutineContext().ensureActive()
+                allowed && !sessionRegistry.isRetired() && entry.peer.isCurrent() && entry.scope.session.isActive
+            } finally { credentials.bearer.destroy() }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
             currentCoroutineContext().ensureActive()
-            allowed && !sessionRegistry.isRetired() && entry.peer.isCurrent() && entry.scope.session.isActive
-        } finally { credentials.bearer.destroy() }
+            PosDiag.warn("rpc.master.creation", "authorize_creation_failed", error = failure)
+            false
+        }
     }
 
     suspend fun employeeCreation(
@@ -208,7 +241,11 @@ internal class LocalRpcPhysicalAndCreationIngress(
                     RpcReply.Success(response)
                 } finally { credentials.bearer.destroy() }
             } catch (cancelled: CancellationException) { throw cancelled }
-            catch (_: Exception) { currentCoroutineContext().ensureActive(); unavailable() }
+            catch (failure: Exception) {
+                currentCoroutineContext().ensureActive()
+                PosDiag.warn("rpc.master.creation", "employee_creation_failed", error = failure)
+                unavailable()
+            }
         }
     }
 

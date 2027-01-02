@@ -210,7 +210,7 @@ internal suspend fun interBranchRouteWorkflow(access: GatewayAccess, query: Loca
             recordValue(text("Source branch", "الفرع المصدر"), literal(auth.source.branchId.value)),
             recordValue(text("Destination branch", "الفرع الوجهة"), literal(auth.destination.branchId.value)),
             recordValue(text("Activated by", "فُعّل بواسطة"), literal(route.activatedBy.value)),
-            recordValue(text("Activated at", "وقت التفعيل"), literal(route.activatedAt.canonicalString())),
+            recordValue(text("Activated at", "وقت التفعيل"), formatInstantText(route.activatedAt)),
             recordValue(fieldLabel(LocalField.EXPECTED_STORAGE_REVISION), literal(route.storageRevision.value.toString())),
         ),
         selectable = false,
@@ -233,7 +233,10 @@ internal suspend fun interBranchTransferWorkflow(access: GatewayAccess, query: L
     val record = LocalRecord(
         LocalRecordReference(LocalRecordKind.INTER_BRANCH_TRANSFER, transferId, transfer.storageRevision),
         text("Inter-branch stock transfer", "نقل مخزون بين الفروع"),
-        literal(transfer.role.name),
+        when (transfer.role) {
+            LocalInterBranchTransferRole.SOURCE -> text("Source branch", "الفرع المصدر")
+            LocalInterBranchTransferRole.DESTINATION -> text("Destination branch", "الفرع الوجهة")
+        },
         buildList {
             add(recordValue(fieldLabel(LocalField.TRANSFER_ID), literal(transferId.value)))
             add(recordValue(fieldLabel(LocalField.ROUTE_AUTHORIZATION_ID), literal(transfer.routeAuthorizationId.value)))

@@ -1035,11 +1035,11 @@ class Wave12OverhaulAndPickersTest {
                     runOnUiThread { rt.openDestination(AppRoute.Kitchen, rt.navigator.token()) }
                     waitUntil(timeoutMillis = 8_000) { env.workflows.lastReadWorkflow.get() == LocalWorkflow.KITCHEN }
                     settleUi()
-                    val openStationBtn = if (isEn) "Open station queue" else "فتح طابور المحطة"
+                    val stationCardLabel = if (isEn) "Hot Grill Station" else "محطة الشواية الساخنة"
                     waitUntil(timeoutMillis = 8_000) {
-                        onAllNodesWithText(openStationBtn).fetchSemanticsNodes().isNotEmpty()
+                        onAllNodesWithText(stationCardLabel).fetchSemanticsNodes().isNotEmpty()
                     }
-                    onAllNodesWithText(openStationBtn).onFirst().performClick()
+                    onAllNodesWithText(stationCardLabel).onFirst().performClick()
                     waitUntil(timeoutMillis = 8_000) { env.workflows.lastFoodQuery.get() is LocalFoodUiQuery.StationTasks }
                     settleUi()
                     captureVerifiedPng(dir, "desktop_05_orders_kds_floor_$suffix.png", DESKTOP_W, DESKTOP_H)

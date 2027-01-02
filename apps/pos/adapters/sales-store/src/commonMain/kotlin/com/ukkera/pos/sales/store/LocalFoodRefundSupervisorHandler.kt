@@ -1,6 +1,8 @@
 package com.ukkera.pos.sales.store
 
 import com.ukkera.pos.database.*
+import com.ukkera.pos.inventory.store.LocalStockHydrationCapacityUnavailable
+import com.ukkera.pos.inventory.store.LocalStockRejected
 import com.ukkera.pos.inventory.store.LocalStockRepository
 import com.ukkera.pos.security.AuthorizationRequirement
 import com.ukkera.pos.security.SecurityAction
@@ -37,12 +39,26 @@ public class LocalFoodRefundSupervisorHandler(private val stock: LocalStockRepos
                 val view = FoodReadView(commerceLoan(borrowed, stock))
                 if (view.aggregate(foodRefundRawKey(request.originalRecordingOperationId)) == null)
                     return foodRefundUnavailablePreparation(context, DomainId(request.originalRecordingOperationId.value))
-                val original = readFoodRefundRaw(view, request.originalRecordingOperationId, stock)
+                val original: FoodRefundRawCut
+                val resolution: FoodRefundResolutionCut?
+                try {
+                    original = readFoodRefundRaw(view, request.originalRecordingOperationId, stock)
+                    val slot = original.slot.value
+                    resolution = if (view.aggregate(foodRefundResolutionKey(slot.target.resolutionOperationId)) == null) {
+                        check(view.aggregate(foodRefundApplicationKey(slot.target.resolutionOperationId)) == null)
+                        null
+                    } else readFoodRefundResolution(view, slot.target.resolutionOperationId, stock)
+                } catch (_: LocalSalesSourceUnavailable) {
+                    return foodRefundUnavailablePreparation(context, DomainId(request.originalRecordingOperationId.value))
+                } catch (_: FoodCapacityExceeded) {
+                    return foodRefundUnavailablePreparation(context, DomainId(request.originalRecordingOperationId.value))
+                } catch (_: LocalStockHydrationCapacityUnavailable) {
+                    return foodRefundUnavailablePreparation(context, DomainId(request.originalRecordingOperationId.value))
+                } catch (rejected: LocalStockRejected) {
+                    if (rejected.failure.isStorageCorruption()) throw rejected
+                    return foodRefundUnavailablePreparation(context, DomainId(request.originalRecordingOperationId.value))
+                }
                 val slot = original.slot.value
-                val resolution = if (view.aggregate(foodRefundResolutionKey(slot.target.resolutionOperationId)) == null) {
-                    check(view.aggregate(foodRefundApplicationKey(slot.target.resolutionOperationId)) == null)
-                    null
-                } else readFoodRefundResolution(view, slot.target.resolutionOperationId, stock)
                 return FoodRefundPrepared(context, SecurityAction.REFUND_RESOLVE, original.slot.stored.key.id,
                     Revision(0), slot.originalActorId, "food.refund.supervisor.review", slot.domain.amount,
                     slot.domain.financialResources.toSet() + foodRefundAuthorityResources(slot.requirement()),

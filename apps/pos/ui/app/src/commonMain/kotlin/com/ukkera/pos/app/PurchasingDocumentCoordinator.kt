@@ -179,6 +179,7 @@ internal class PurchasingDocumentCoordinator(
             return
         }
         val original = documentInput ?: return
+        val shouldAutoTransfer = draft.autoTransferAfterSave
         mutableState.update {
             it.copy(
                 purchasingDocuments = it.purchasingDocuments.copy(
@@ -212,11 +213,21 @@ internal class PurchasingDocumentCoordinator(
                         ),
                     )
                 }
+                syncGuard()
             } else {
                 mutableState.update { it.copy(purchasingDocuments = it.purchasingDocuments.copy(saveResult = actual)) }
                 permissionFailure((actual as LocalPurchasingDocumentSourceResult.Unavailable).problem)
             }
             if (isTicketCurrent(ticket) && documentaryCurrent()) readSources(ticket)
+            if (shouldAutoTransfer && actual is LocalPurchasingDocumentSourceResult.Saved &&
+                isTicketCurrent(ticket) && documentaryCurrent()
+            ) {
+                val sourceListed = (mutableState.value.purchasingDocuments.sources as? LocalPurchasingDocumentSourcesResult.Available)
+                    ?.sources?.any { it.documentId == capture.documentId } == true
+                if (sourceListed) {
+                    performTransfer(capture.documentId, ticket)
+                }
+            }
         }
     }
 
@@ -271,11 +282,23 @@ internal class PurchasingDocumentCoordinator(
         } else {
             result
         }
+        val loadedSuppliers = try {
+            val refs = gateway.references(LocalReferenceQuery(LocalReferenceSource(LocalRecordKind.SUPPLIER)))
+            (refs as? LocalReferenceResult.Available)?.page?.choices
+                ?.filter { it.reference.kind == LocalRecordKind.SUPPLIER }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null
+        }
+        currentCoroutineContext().ensureActive()
+        if (!isTicketCurrent(ticket) || !documentaryCurrent() || capturedEpoch != epoch) return
         mutableState.update { cur ->
             val documents = cur.purchasingDocuments
             cur.copy(
                 purchasingDocuments = documents.copy(
                     sources = actual,
+                    suppliers = loadedSuppliers ?: documents.suppliers,
                     transfers = if (actual is LocalPurchasingDocumentSourcesResult.Available) {
                         documents.transfers.filterKeys { id -> actual.sources.any { it.documentId == id } }
                     } else {
@@ -308,50 +331,61 @@ internal class PurchasingDocumentCoordinator(
             )
         }
         runWork(LocalWorkBusy.DOCUMENT_TRANSFER) { ticket ->
-            val result = gateway.transferPurchasingDocument(documentId)
-            currentCoroutineContext().ensureActive()
-            if (!isTicketCurrent(ticket) || !documentaryCurrent()) return@runWork
-            val actual = when (result) {
-                is LocalPurchasingDocumentTransferResult.Captured -> result.takeIf { it.documentId == documentId }
-                is LocalPurchasingDocumentTransferResult.Rejected -> result.takeIf { it.documentId == documentId }
-                is LocalPurchasingDocumentTransferResult.Unresolved -> result.takeIf { it.documentId == documentId }
-            } ?: LocalPurchasingDocumentTransferResult.Unresolved(documentId, null, LocalServiceProblem.STORAGE_UNCERTAIN)
-            mutableState.update {
-                it.copy(purchasingDocuments = it.purchasingDocuments.copy(transfers = it.purchasingDocuments.transfers + (documentId to actual)))
-            }
-            if (actual is LocalPurchasingDocumentTransferResult.Unresolved) permissionFailure(actual.problem)
-            if (!isTicketCurrent(ticket) || !documentaryCurrent()) return@runWork
-            val pending = try {
-                gateway.pending()
+            performTransfer(documentId, ticket)
+        }
+    }
+
+    private suspend fun performTransfer(documentId: DomainId, ticket: WorkflowRequestTicket) {
+        val result = try {
+            gateway.transferPurchasingDocument(documentId)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            com.ukkera.pos.diagnostics.PosDiag.warn("ui.purchasing", "transfer_failed", error = failure)
+            LocalPurchasingDocumentTransferResult.Unresolved(documentId, null, LocalServiceProblem.UNAVAILABLE)
+        }
+        currentCoroutineContext().ensureActive()
+        if (!isTicketCurrent(ticket) || !documentaryCurrent()) return
+        val actual = when (result) {
+            is LocalPurchasingDocumentTransferResult.Captured -> result.takeIf { it.documentId == documentId }
+            is LocalPurchasingDocumentTransferResult.Rejected -> result.takeIf { it.documentId == documentId }
+            is LocalPurchasingDocumentTransferResult.Unresolved -> result.takeIf { it.documentId == documentId }
+        } ?: LocalPurchasingDocumentTransferResult.Unresolved(documentId, null, LocalServiceProblem.STORAGE_UNCERTAIN)
+        mutableState.update {
+            it.copy(purchasingDocuments = it.purchasingDocuments.copy(transfers = it.purchasingDocuments.transfers + (documentId to actual)))
+        }
+        if (actual is LocalPurchasingDocumentTransferResult.Unresolved) permissionFailure(actual.problem)
+        if (!isTicketCurrent(ticket) || !documentaryCurrent()) return
+        val pending = try {
+            gateway.pending()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            com.ukkera.pos.diagnostics.PosDiag.warn("ui.purchasing", "transfer_failed", error = failure)
+            LocalPendingResult.Unavailable(LocalServiceProblem.UNAVAILABLE)
+        }
+        currentCoroutineContext().ensureActive()
+        if (!isTicketCurrent(ticket)) return
+        applyPending(pending, null)
+        if (!isTicketCurrent(ticket) || !documentaryCurrent()) return
+        if (actual is LocalPurchasingDocumentTransferResult.Captured) {
+            val query = currentQuery()
+            val page = try {
+                gateway.read(query)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
                 com.ukkera.pos.diagnostics.PosDiag.warn("ui.purchasing", "transfer_failed", error = failure)
-                LocalPendingResult.Unavailable(LocalServiceProblem.UNAVAILABLE)
+                LocalReadResult.Unavailable(LocalServiceProblem.UNAVAILABLE)
             }
             currentCoroutineContext().ensureActive()
-            if (!isTicketCurrent(ticket)) return@runWork
-            applyPending(pending, null)
-            if (!isTicketCurrent(ticket) || !documentaryCurrent()) return@runWork
-            if (actual is LocalPurchasingDocumentTransferResult.Captured) {
-                val query = currentQuery()
-                val page = try {
-                    gateway.read(query)
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (failure: Exception) {
-                    com.ukkera.pos.diagnostics.PosDiag.warn("ui.purchasing", "transfer_failed", error = failure)
-                    LocalReadResult.Unavailable(LocalServiceProblem.UNAVAILABLE)
-                }
-                currentCoroutineContext().ensureActive()
-                if (!isTicketCurrent(ticket)) return@runWork
-                when (page) {
-                    is LocalReadResult.Available -> applyPage(query, page.page)
-                    is LocalReadResult.Unavailable -> readUnavailable(page.problem)
-                }
+            if (!isTicketCurrent(ticket)) return
+            when (page) {
+                is LocalReadResult.Available -> applyPage(query, page.page)
+                is LocalReadResult.Unavailable -> readUnavailable(page.problem)
             }
-            if (isTicketCurrent(ticket) && documentaryCurrent()) readSources(ticket)
         }
+        if (isTicketCurrent(ticket) && documentaryCurrent()) readSources(ticket)
     }
 
     fun reviewCompletion(documentId: DomainId, token: NavigationToken) {
@@ -435,6 +469,7 @@ internal class PurchasingDocumentCoordinator(
                     ),
                 )
             }
+            if (actual is LocalPurchasingDocumentSourceResult.Saved) syncGuard()
             if (actual is LocalPurchasingDocumentSourceResult.Unavailable) permissionFailure(actual.problem)
             if (isTicketCurrent(ticket) && documentaryCurrent()) readSources(ticket)
         }
@@ -492,35 +527,13 @@ internal class PurchasingDocumentCoordinator(
             val mediaKey = purchasingDocumentMediaKey(documentId)
             val wasCached = runtime.peekScopedMedia(mediaKey)?.let { it.wipe(); true } ?: false
             val asset = loadScopedMedia(mediaKey)
-            currentCoroutineContext().ensureActive()
-            if (!isTicketCurrent(ticket) || !documentaryCurrent() || mutableState.value.reference != selected || mutableState.value.page !== page) {
-                asset?.wipe()
-                return@runWork
-            }
-            if (asset == null) {
-                mutableState.update {
-                    it.copy(
-                        purchasingDocuments = it.purchasingDocuments.copy(
-                            mediaPreview = LocalPurchasingDocumentMediaPreviewResult.Unavailable(documentId),
-                        ),
-                    )
-                }
-            } else {
-                val thumbnail = if (asset.mimeType.startsWith("image/", ignoreCase = true)) {
-                    asset.decodedThumbnail ?: withContext(Dispatchers.Default) {
-                        decodeBoundedScopedMediaThumbnail(asset.bytes, asset.mimeType)
-                    }
-                } else {
-                    null
-                }
+            var adopted = false
+            try {
                 currentCoroutineContext().ensureActive()
                 if (!isTicketCurrent(ticket) || !documentaryCurrent() || mutableState.value.reference != selected || mutableState.value.page !== page) {
-                    asset.wipe()
                     return@runWork
                 }
-                if (asset.mimeType.startsWith("image/", ignoreCase = true) && thumbnail == null) {
-                    asset.wipe()
-                    previewThumbnail = null
+                if (asset == null) {
                     mutableState.update {
                         it.copy(
                             purchasingDocuments = it.purchasingDocuments.copy(
@@ -528,25 +541,50 @@ internal class PurchasingDocumentCoordinator(
                             ),
                         )
                     }
-                    return@runWork
-                }
-                previewAsset?.wipe()
-                previewAsset = asset
-                previewThumbnail = thumbnail
-                mutableState.update {
-                    it.copy(
-                        purchasingDocuments = it.purchasingDocuments.copy(
-                            mediaPreview = LocalPurchasingDocumentMediaPreviewResult.Loaded(
-                                documentId = documentId,
-                                mimeType = asset.mimeType,
-                                byteCount = asset.bytes.size,
-                                cacheHit = wasCached,
-                                thumbnailWidthPx = thumbnail?.thumbnailWidthPx,
-                                thumbnailHeightPx = thumbnail?.thumbnailHeightPx,
+                } else {
+                    val thumbnail = if (asset.mimeType.startsWith("image/", ignoreCase = true)) {
+                        asset.decodedThumbnail ?: withContext(Dispatchers.Default) {
+                            decodeBoundedScopedMediaThumbnail(asset.bytes, asset.mimeType)
+                        }
+                    } else {
+                        null
+                    }
+                    currentCoroutineContext().ensureActive()
+                    if (!isTicketCurrent(ticket) || !documentaryCurrent() || mutableState.value.reference != selected || mutableState.value.page !== page) {
+                        return@runWork
+                    }
+                    if (asset.mimeType.startsWith("image/", ignoreCase = true) && thumbnail == null) {
+                        previewThumbnail = null
+                        mutableState.update {
+                            it.copy(
+                                purchasingDocuments = it.purchasingDocuments.copy(
+                                    mediaPreview = LocalPurchasingDocumentMediaPreviewResult.Unavailable(documentId),
+                                ),
+                            )
+                        }
+                        return@runWork
+                    }
+                    previewAsset?.wipe()
+                    previewAsset = asset
+                    adopted = true
+                    previewThumbnail = thumbnail
+                    mutableState.update {
+                        it.copy(
+                            purchasingDocuments = it.purchasingDocuments.copy(
+                                mediaPreview = LocalPurchasingDocumentMediaPreviewResult.Loaded(
+                                    documentId = documentId,
+                                    mimeType = asset.mimeType,
+                                    byteCount = asset.bytes.size,
+                                    cacheHit = wasCached,
+                                    thumbnailWidthPx = thumbnail?.thumbnailWidthPx,
+                                    thumbnailHeightPx = thumbnail?.thumbnailHeightPx,
+                                ),
                             ),
-                        ),
-                    )
+                        )
+                    }
                 }
+            } finally {
+                if (!adopted) asset?.wipe()
             }
         }
     }
@@ -581,6 +619,7 @@ internal class PurchasingDocumentCoordinator(
         previewAsset = null
         previewThumbnail = null
         mutableState.update { it.copy(purchasingDocuments = LocalPurchasingDocumentPresentation()) }
+        syncGuard()
     }
 
     fun workFailed(kind: LocalWorkBusy, cancelled: Boolean = false) {

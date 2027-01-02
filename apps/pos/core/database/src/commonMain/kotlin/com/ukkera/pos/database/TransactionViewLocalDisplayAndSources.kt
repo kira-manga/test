@@ -113,7 +113,8 @@ internal class TransactionViewLocalDisplaySupport(
             deny()
         } catch (_: RoomCurrentLocalAuthorizationDenied) {
             view.deny()
-        } catch (_: Exception) {
+        } catch (failure: Exception) {
+            view.recordDiagnosticCause(failure)
             view.unavailable()
         } finally {
             localDisplayBusy = false
@@ -331,7 +332,14 @@ internal class TransactionViewHistoricalSourceAdapter(
         } catch (cancelled: CancellationException) {
             view.recordCancellation(cancelled)
             throw cancelled
-        } catch (_: Exception) {
+        } catch (denied: MasterReadAuthorizationDenied) {
+            throw denied
+        } catch (invalid: MasterReadInvalidSelection) {
+            throw invalid
+        } catch (_: RoomCurrentLocalAuthorizationDenied) {
+            view.deny()
+        } catch (failure: Exception) {
+            view.recordDiagnosticCause(failure)
             view.unavailable()
         }
     }
@@ -374,7 +382,14 @@ internal class TransactionViewHistoricalSourceAdapter(
         } catch (cancelled: CancellationException) {
             view.recordCancellation(cancelled)
             throw cancelled
-        } catch (_: Exception) {
+        } catch (denied: MasterReadAuthorizationDenied) {
+            throw denied
+        } catch (invalid: MasterReadInvalidSelection) {
+            throw invalid
+        } catch (_: RoomCurrentLocalAuthorizationDenied) {
+            view.deny()
+        } catch (failure: Exception) {
+            view.recordDiagnosticCause(failure)
             view.unavailable()
         }
     }
@@ -416,7 +431,14 @@ internal class TransactionViewHistoricalSourceAdapter(
         } catch (cancelled: CancellationException) {
             view.recordCancellation(cancelled)
             throw cancelled
-        } catch (_: Exception) {
+        } catch (denied: MasterReadAuthorizationDenied) {
+            throw denied
+        } catch (invalid: MasterReadInvalidSelection) {
+            throw invalid
+        } catch (_: RoomCurrentLocalAuthorizationDenied) {
+            view.deny()
+        } catch (failure: Exception) {
+            view.recordDiagnosticCause(failure)
             view.unavailable()
         }
     }

@@ -203,7 +203,7 @@ internal class FoodFinancialProjection(private val cashFinancialOnly: Boolean = 
             foodFinancialRevision("Sale storage revision", "مراجعة تخزين البيع", value.saleStorageRevision),
             foodFinancialRevision("Entitlement storage revision", "مراجعة تخزين الاستحقاق", value.entitlementStorageRevision),
             foodFinancialRevision("Entitlement domain revision", "مراجعة مجال الاستحقاق", value.entitlementDomainRevision),
-            recordValue(text("Finalized at", "وقت تثبيت البيع"), literal(value.finalizedAt.canonicalString())),
+            recordValue(text("Finalized at", "وقت تثبيت البيع"), formatInstantText(value.finalizedAt)),
             recordValue(text("Original payable", "المبلغ الأصلي المستحق"), moneyText(value.originalPayable)),
             recordValue(text("Remedy qualification", "تأهيل المعالجة"), literal(value.remedyQualification)),
             recordValue(text("Receipt boundary", "حدود الإيصال"), text(
@@ -272,7 +272,7 @@ internal class FoodFinancialProjection(private val cashFinancialOnly: Boolean = 
         group("claim-${value.claimId.value}", text("Unresolved customer quality/fault claim", "مطالبة العميل غير المحسومة بالجودة أو الخطأ"), listOf(
             foodFinancialId(LocalField.CASE_ID, value.claimId),
             foodFinancialRevision("Claim storage revision", "مراجعة تخزين المطالبة", value.storageRevision),
-            recordValue(text("Recorded at master", "وقت التسجيل بالجهاز الرئيسي"), literal(value.recordedAt.canonicalString())),
+            recordValue(text("Recorded at master", "وقت التسجيل بالجهاز الرئيسي"), formatInstantText(value.recordedAt)),
             recordValue(text("Disposition", "حالة المعالجة"), literal(value.disposition))) + foodQualityClaimValues(value.facts))
         link(text("Read claim ${value.claimId.value}", "قراءة المطالبة ${value.claimId.value}"), LocalFoodUiQuery.Claim(value.claimId))
         value.facts.assertedOrderId?.let { link(text("Read asserted order ${it.value} — separate authorization", "قراءة الطلب المزعوم ${it.value} — صلاحية منفصلة"), LocalFoodUiQuery.Check(it)) }
@@ -300,11 +300,11 @@ internal fun foodQualityClaimValues(value: LocalFoodClaimFactsV1): List<LocalRec
     recordValue(text("Asserted portion — unverified", "الحصة المذكورة — غير متحقق منها"), value.assertedPortionId?.let { foodFinancialIdentifier(it.value) } ?: foodNotAsserted()),
     recordValue(text("Asserted quantity / unit — unverified", "الكمية والوحدة المذكورتان — غير متحقق منهما"), value.assertedQuantity?.let(::quantityText) ?: foodNotAsserted()),
     recordValue(text("Asserted quantity scale", "دقة الكمية المذكورة"), value.assertedQuantity?.let { literal(it.scale.toString()) } ?: foodNotAsserted()),
-    recordValue(text("Asserted received time — not delivery proof", "وقت الاستلام المذكور — ليس إثبات تسليم"), value.assertedReceivedAt?.let { literal(it.canonicalString()) } ?: foodNotAsserted()),
-    recordValue(fieldLabel(LocalField.CLAIMED_AT), literal(value.claimedAt.canonicalString())),
+    recordValue(text("Asserted received time — not delivery proof", "وقت الاستلام المذكور — ليس إثبات تسليم"), value.assertedReceivedAt?.let { formatInstantText(it) } ?: foodNotAsserted()),
+    recordValue(fieldLabel(LocalField.CLAIMED_AT), formatInstantText(value.claimedAt)),
     recordValue(fieldLabel(LocalField.REASON), literal(value.reason)),
     foodFinancialId(LocalField.EVIDENCE_ID, value.evidence.evidenceId),
-    recordValue(fieldLabel(LocalField.OCCURRED_AT), literal(value.evidence.occurredAt.canonicalString())))
+    recordValue(fieldLabel(LocalField.OCCURRED_AT), formatInstantText(value.evidence.occurredAt)))
 
 private fun foodNotAsserted(): LocalText = text("Not asserted / unknown", "غير مذكور / غير معلوم")
 private fun foodFinancialState(value: String): LocalText = when (value) {

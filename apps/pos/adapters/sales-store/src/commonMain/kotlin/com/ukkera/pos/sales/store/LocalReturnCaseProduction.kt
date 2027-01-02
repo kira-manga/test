@@ -3,6 +3,10 @@ package com.ukkera.pos.sales.store
 import com.ukkera.pos.database.AggregateChange
 import com.ukkera.pos.database.ClaimChange
 import com.ukkera.pos.database.ProposedOutcome
+import com.ukkera.pos.inventory.InventoryRejection
+import com.ukkera.pos.inventory.store.LocalStockFailure
+import com.ukkera.pos.inventory.store.LocalStockHydrationCapacityUnavailable
+import com.ukkera.pos.inventory.store.LocalStockRejected
 import com.ukkera.pos.recovery.RecoveryResourceKey
 import com.ukkera.pos.recovery.RecoveryResourceKind
 import com.ukkera.pos.sales.ReturnClaimEvidence
@@ -54,12 +58,30 @@ internal class LocalReturnCaseSourceQualificationProduction(
         catch (failure: SalesRuleViolation) { LocalReturnCaseSourceQualificationEvaluation.Completed(caseRefused(failure.rule.name)) }
         catch (_: LocalSalesCapacityExceeded) { LocalReturnCaseSourceQualificationEvaluation.Completed(caseRefused("CAPACITY_REQUIRED")) }
         catch (_: LocalSalesWireCapacityExceeded) { LocalReturnCaseSourceQualificationEvaluation.Completed(caseRefused("CAPACITY_REQUIRED")) }
+        catch (_: LocalStockHydrationCapacityUnavailable) { LocalReturnCaseSourceQualificationEvaluation.Completed(caseRefused("CAPACITY_REQUIRED")) }
+        catch (_: LocalSalesSourceUnavailable) { LocalReturnCaseSourceQualificationEvaluation.Completed(caseRefused("SOURCE_REQUIRED")) }
+        catch (rejected: LocalStockRejected) {
+            if (rejected.failure.isStorageCorruption()) throw rejected
+            LocalReturnCaseSourceQualificationEvaluation.Completed(
+                caseRefused(if (rejected.failure == LocalStockFailure.BOUND_EXCEEDED) "CAPACITY_REQUIRED" else "SOURCE_REQUIRED"),
+            )
+        }
+        catch (_: InventoryRejection) { LocalReturnCaseSourceQualificationEvaluation.Completed(caseRefused("SOURCE_REQUIRED")) }
+        catch (_: ArithmeticException) { LocalReturnCaseSourceQualificationEvaluation.Completed(caseRefused("INVALID_AMOUNT")) }
 }
 
 private inline fun returnCaseRuleOutcome(produce: () -> ProposedOutcome): ProposedOutcome = try { produce() }
     catch (failure: SalesRuleViolation) { caseRefused(failure.rule.name) }
     catch (_: LocalSalesCapacityExceeded) { caseRefused("CAPACITY_REQUIRED") }
     catch (_: LocalSalesWireCapacityExceeded) { caseRefused("CAPACITY_REQUIRED") }
+    catch (_: LocalStockHydrationCapacityUnavailable) { caseRefused("CAPACITY_REQUIRED") }
+    catch (_: LocalSalesSourceUnavailable) { caseRefused("SOURCE_REQUIRED") }
+    catch (rejected: LocalStockRejected) {
+        if (rejected.failure.isStorageCorruption()) throw rejected
+        caseRefused(if (rejected.failure == LocalStockFailure.BOUND_EXCEEDED) "CAPACITY_REQUIRED" else "SOURCE_REQUIRED")
+    }
+    catch (_: InventoryRejection) { caseRefused("SOURCE_REQUIRED") }
+    catch (_: ArithmeticException) { caseRefused("INVALID_AMOUNT") }
 
 internal fun returnCaseRecordProduction(identity: LocalReturnCaseProductionIdentity,
     request: LocalReturnCaseRequestV1.Record, work: LocalSalesRow<LocalReturnCaseWorkV1>?,

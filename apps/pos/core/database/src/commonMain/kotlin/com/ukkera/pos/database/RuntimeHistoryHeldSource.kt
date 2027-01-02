@@ -5,6 +5,7 @@ import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.OperationId
 import com.ukkera.pos.types.Revision
 import com.ukkera.pos.types.UtcInstant
+import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * Exact read-only held-source classification established ONLY by a complete, intact original
@@ -270,6 +271,8 @@ internal class RuntimeHistoryHeldSourceEvaluator(
                 }
             }
             ReadReply.Data(prepared.project(grants, observedAt), Revision(snapshot.committedOperationIds.size.toLong()), observedAt)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (_: Throwable) {
             ReadReply.Unavailable(ReadFailure.STORAGE_UNCERTAIN)
         }
@@ -306,6 +309,8 @@ internal class RuntimeHistoryHeldSourceEvaluator(
             } else {
                 MutationReply.Deferred(request.operationId, DeferredReason.HISTORY_INCOMPLETE)
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (_: Throwable) {
             MutationReply.Deferred(request.operationId, DeferredReason.HISTORY_INCOMPLETE)
         }

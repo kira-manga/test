@@ -38,7 +38,8 @@ internal object AndroidForegroundServiceNotice {
         val entry = PendingIntent.getActivity(
             service,
             0,
-            Intent(service, MainActivity::class.java),
+            Intent(service, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         @Suppress("DEPRECATION")

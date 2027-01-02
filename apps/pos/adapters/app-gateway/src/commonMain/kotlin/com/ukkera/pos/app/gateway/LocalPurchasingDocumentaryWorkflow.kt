@@ -70,7 +70,7 @@ private fun documentaryRecord(file: LocalPurchasingDocumentFileV1, kind: LocalRe
         add(recordValue(text("Original actor / Begin operation", "الموظف الأصلي وعملية البدء"), literal("${file.originalActorId.value} / ${file.beginOperationId.value}")))
         add(recordValue(text("Captured at / original journal sequence", "وقت الحفظ وتسلسل السجل الأصلي"), literal("${file.capturedAt.value} / ${file.historyOrigin.sequence.value}")))
         attachmentsRevision?.let { add(recordValue(text("Attachments revision", "مراجعة المرفقات"), literal(it.value.toString()))) }
-        file.documentDate?.let { add(recordValue(fieldLabel(LocalField.BUSINESS_DATE), literal(it.canonicalString()))) }
+        file.documentDate?.let { add(recordValue(fieldLabel(LocalField.BUSINESS_DATE), formatBusinessDateText(it))) }
         file.correctionOf?.let { add(recordValue(text("Linked correction of", "تصحيح مرتبط بالأصل"), literal(it.value))) }
         file.correctionReason?.let { add(recordValue(fieldLabel(LocalField.REASON), literal(it))) }
     }, selectable = kind == LocalRecordKind.PURCHASING_DOCUMENT, supplierId = file.supplierId)

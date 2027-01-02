@@ -8,6 +8,7 @@ import com.ukkera.pos.security.PayloadDigest
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.OperationId
 import dev.p2pkit.rpc.RpcApplicationSession
+import kotlin.concurrent.Volatile
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
@@ -148,6 +149,7 @@ internal class LocalMasterRpcPhysicalRegistry(
         val remote: LocalMasterPhysicalRemoteInvocation,
     ) {
         val wakeState = MutableStateFlow(WakeState(0L, false, LocalMasterRpcPhysicalPhase.STARTING, false))
+        @Volatile
         var phase = LocalMasterRpcPhysicalPhase.STARTING
             set(value) {
                 field = value
@@ -161,6 +163,7 @@ internal class LocalMasterRpcPhysicalRegistry(
         var start: PhysicalFreshStartReply? = null
         var publication: PhysicalPublishedInstruction? = null
         val jobs = mutableListOf<Job>()
+        @Volatile
         var denied = false
 
         fun notifyState() {
@@ -193,6 +196,7 @@ internal class LocalMasterRpcPhysicalRegistry(
     private val nativeGate = endpoint?.physicalRemoteGate
     private val entriesById = linkedMapOf<DomainId, Entry>()
     private val entriesByOperationId = linkedMapOf<OperationId, Entry>()
+    @Volatile
     private var denied = false
     private var closing: CompletableDeferred<Unit>? = null
     private class PublicationAdmission(val status: LocalMasterRpcPhysicalStatus?, val work: Job? = null)

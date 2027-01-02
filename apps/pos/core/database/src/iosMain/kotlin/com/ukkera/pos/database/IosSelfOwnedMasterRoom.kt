@@ -33,7 +33,11 @@ import kotlinx.cinterop.usePinned
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import platform.Foundation.NSLock
 import platform.posix.EINTR
 import platform.posix.ENOENT
@@ -49,6 +53,7 @@ import platform.posix.lstat
 import platform.posix.open
 import platform.posix.pread
 import platform.posix.stat
+import platform.posix.unlink
 
 /**
  * Snapshot of one committed `branch_authority` row observed directly from an owned iOS Room v10
@@ -421,22 +426,25 @@ public class IosSelfOwnedMasterRoom private constructor(
     public suspend fun closeSuspend(): Boolean {
         if (!beginCloseLocked()) return true
         var firstError: Throwable? = null
-        try {
-            database.useWriterConnection { connection ->
-                checkpointMasterWal(connection)
-            }
-        } catch (failure: Throwable) {
-            firstError = failure
-        } finally {
+        withContext(NonCancellable) {
             try {
-                closeDatabase()
-            } catch (closeFailure: Throwable) {
-                val existing = firstError
-                if (existing == null) firstError = closeFailure
-                else if (existing !== closeFailure) existing.addSuppressed(closeFailure)
+                database.useWriterConnection { connection ->
+                    checkpointMasterWal(connection)
+                }
+            } catch (failure: Throwable) {
+                firstError = failure
+            } finally {
+                try {
+                    closeDatabase()
+                } catch (closeFailure: Throwable) {
+                    val existing = firstError
+                    if (existing == null) firstError = closeFailure
+                    else if (existing !== closeFailure) existing.addSuppressed(closeFailure)
+                }
             }
+            finishClose(firstError)
         }
-        finishClose(firstError)
+        currentCoroutineContext().ensureActive()
         return true
     }
 
@@ -819,6 +827,12 @@ public class IosSelfOwnedMasterRoom private constructor(
                 check((st.st_mode.toInt() and S_IFMT) == S_IFREG) {
                     "iOS master.db WAL sidecar is not a regular file"
                 }
+                check(st.st_uid.toInt() == geteuid().toInt()) {
+                    "iOS master.db WAL sidecar owner mismatch"
+                }
+                check(st.st_nlink.toLong() == 1L) {
+                    "iOS master.db WAL sidecar must not have hard links"
+                }
                 true
             } else {
                 check(errno == ENOENT) { "iOS master.db WAL sidecar lstat failed: errno=$errno" }
@@ -826,13 +840,33 @@ public class IosSelfOwnedMasterRoom private constructor(
             }
         }
 
+        private fun unlinkOrphanedShmIfSafe(walPath: String, shmPath: String) {
+            if (sidecarExistsNoFollow(walPath)) return
+            if (!sidecarExistsNoFollow(shmPath)) return
+            // -shm is a pure memory-mapped WAL index cache containing no committed frames.
+            // When -wal is absent, an orphaned -shm would otherwise persist across PRAGMA journal_mode=DELETE.
+            check(unlink(shmPath) == 0 || errno == ENOENT) {
+                "Failed to remove orphaned iOS master.db -shm sidecar: errno=$errno"
+            }
+        }
+
         private fun recoverWalSidecarsIfPresent(dbPath: String) {
             val walPath = "$dbPath-wal"
             val shmPath = "$dbPath-shm"
-            if (!sidecarExistsNoFollow(walPath) && !sidecarExistsNoFollow(shmPath)) return
+            val walExists = sidecarExistsNoFollow(walPath)
+            val shmExists = sidecarExistsNoFollow(shmPath)
+            if (!walExists && !shmExists) return
+            if (!walExists) {
+                unlinkOrphanedShmIfSafe(walPath, shmPath)
+                check(!sidecarExistsNoFollow(walPath) && !sidecarExistsNoFollow(shmPath)) {
+                    "iOS master.db orphaned -shm sidecar persisted after cleanup"
+                }
+                return
+            }
             val recoveryConn = BundledSQLiteDriver().open(dbPath, SQLITE_OPEN_READWRITE or SQLITE_OPEN_NOFOLLOW)
             try {
                 recoveryConn.prepare("PRAGMA trusted_schema=OFF").use { it.step() }
+                recoveryConn.prepare("PRAGMA synchronous = FULL").use { it.step() }
                 checkpointMasterWalRaw(recoveryConn)
                 // Transition to DELETE journal mode before closing so SQLite guarantees unlink of
                 // 0-byte -wal/-shm sidecars prior to immutable read-only inspection.
@@ -840,6 +874,7 @@ public class IosSelfOwnedMasterRoom private constructor(
             } finally {
                 recoveryConn.close()
             }
+            unlinkOrphanedShmIfSafe(walPath, shmPath)
             check(!sidecarExistsNoFollow(walPath) && !sidecarExistsNoFollow(shmPath)) {
                 "iOS master.db WAL sidecars persisted after recovery checkpoint"
             }

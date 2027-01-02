@@ -20,6 +20,7 @@ import com.ukkera.pos.inventory.ReservationSafetyResult
 import com.ukkera.pos.inventory.ReservationStatus
 import com.ukkera.pos.inventory.store.LocalStockContribution
 import com.ukkera.pos.inventory.store.LocalStockFailure
+import com.ukkera.pos.inventory.store.LocalStockHydrationCapacityUnavailable
 import com.ukkera.pos.inventory.store.LocalStockRejected
 import com.ukkera.pos.inventory.store.LocalStockReadCut
 import com.ukkera.pos.inventory.store.LocalStockRepository
@@ -172,8 +173,15 @@ public class LocalCollectionHandler(
             }
         }
         val cut = readCollection(view, request.collectionId)
-        check(cut.cash.session.value.id == request.sessionId) { "sales.collection.session" }
-        val attempt = cut.collection.value.attempts.singleOrNull { it.id == request.attemptId } ?: error("sales.payment.attempt")
+        if (cut.cash.session.value.id != request.sessionId) {
+            return LocalSalesPrepared(context, SecurityAction.COLLECTION_ATTEST, request.collectionId,
+                request.expectedCollectionRevision, cut.collection.value.collectorId, "collection.reserve",
+                resources = collectionResources(cut)) { _, _ -> salesRejected(SalesRule.OWNER_REQUIRED) }
+        }
+        val attempt = cut.collection.value.attempts.singleOrNull { it.id == request.attemptId }
+            ?: return LocalSalesPrepared(context, SecurityAction.COLLECTION_ATTEST, request.collectionId,
+                request.expectedCollectionRevision, cut.collection.value.collectorId, "collection.reserve",
+                resources = collectionResources(cut)) { _, _ -> salesRejected(SalesRule.INVALID_STATE) }
         return legacyJournalRequired(context,
             if (attempt.status == AttemptStatus.OUTCOME_UNKNOWN) SecurityAction.COLLECTION_RESOLVE else SecurityAction.COLLECTION_ATTEST,
             request.collectionId, request.expectedCollectionRevision, attempt.originalActorId, attempt.amount, collectionResources(cut))
@@ -188,17 +196,34 @@ public class LocalCollectionHandler(
             }
         }
         val cut = readCollection(view, request.collectionId) // Deliberately no inventory read or stock recovery barrier.
-        check(cut.cash.session.value.id == request.sessionId) { "sales.collection.session" }
-        val attempt = cut.collection.value.attempts.singleOrNull { it.id == request.attemptId } ?: error("sales.payment.attempt")
-        check(attempt.originalOperationId == request.intentOperationId) { "sales.payment.intent" }
+        if (cut.cash.session.value.id != request.sessionId) {
+            return LocalSalesPrepared(context, SecurityAction.COLLECTION_ATTEST, request.collectionId,
+                request.expectedCollectionRevision, cut.collection.value.collectorId, "collection.observe",
+                resources = collectionResources(cut)) { _, _ -> salesRejected(SalesRule.OWNER_REQUIRED) }
+        }
+        val attempt = cut.collection.value.attempts.singleOrNull { it.id == request.attemptId }
+            ?: return LocalSalesPrepared(context, SecurityAction.COLLECTION_ATTEST, request.collectionId,
+                request.expectedCollectionRevision, cut.collection.value.collectorId, "collection.observe",
+                resources = collectionResources(cut)) { _, _ -> salesRejected(SalesRule.INVALID_STATE) }
+        if (attempt.originalOperationId != request.intentOperationId) {
+            return LocalSalesPrepared(context,
+                if (attempt.status == AttemptStatus.OUTCOME_UNKNOWN) SecurityAction.COLLECTION_RESOLVE else SecurityAction.COLLECTION_ATTEST,
+                request.collectionId, request.expectedCollectionRevision, attempt.originalActorId, "collection.observe",
+                attempt.amount, collectionResources(cut)) { _, _ -> salesRejected(SalesRule.INVALID_EVIDENCE) }
+        }
         requireLocalSalesSource(originalPaymentRecordingProtocol(view, request.collectionId, attempt) == LocalSalesRecordingProtocol.LEGACY_V1)
         val slot = readRecordingSlot(view, context, SalesRecordingKind.PAYMENT_ATTESTATION, attempt.originalOperationId,
             attempt.id, request.collectionId, request.sessionId)
         requireLegacyRecordingProducer(view, slot, attempt.amount)
         val paymentClaim = LocalSalesStoreProfile.unique("payment_record", request.attemptId)
         val cashClaim = CashNonSaleStoreProfile.cashSourceClaim(request.attemptId)
-        check(view.claim(paymentClaim) == null && view.claim(cashClaim) == null &&
-            view.aggregate(LocalSalesStoreProfile.key(LocalSalesStoreProfile.MOVEMENT_KIND, request.attemptId)) == null) { "sales.payment.source" }
+        if (view.claim(paymentClaim) != null || view.claim(cashClaim) != null ||
+            view.aggregate(LocalSalesStoreProfile.key(LocalSalesStoreProfile.MOVEMENT_KIND, request.attemptId)) != null) {
+            return LocalSalesPrepared(context,
+                if (attempt.status == AttemptStatus.OUTCOME_UNKNOWN) SecurityAction.COLLECTION_RESOLVE else SecurityAction.COLLECTION_ATTEST,
+                request.collectionId, request.expectedCollectionRevision, attempt.originalActorId, "collection.observe",
+                attempt.amount, collectionResources(cut)) { _, _ -> salesRejected(SalesRule.DUPLICATE_SOURCE_ALLOCATION) }
+        }
         val action = if (attempt.status == AttemptStatus.OUTCOME_UNKNOWN) SecurityAction.COLLECTION_RESOLVE else SecurityAction.COLLECTION_ATTEST
         return LocalSalesPrepared(context, action, request.collectionId, request.expectedCollectionRevision, attempt.originalActorId,
             "collection.observe", attempt.amount, collectionResources(cut)) { command, now ->
@@ -351,15 +376,18 @@ private inline fun stockProposal(proposal: () -> ProposedOutcome): ProposedOutco
 } catch (_: InventoryRejection) {
     salesRejected(SalesRule.STOCK_PROOF_MISMATCH)
 } catch (rejected: LocalStockRejected) {
-    if (rejected.failure == LocalStockFailure.BOUND_EXCEEDED) salesUnavailable(LocalSalesUnavailable.CAPACITY_REQUIRED)
-    else throw rejected // Missing provenance/corruption is not a durable negative-money assertion.
+    rejected.toSalesOutcome()
+} catch (_: LocalStockHydrationCapacityUnavailable) {
+    salesUnavailable(LocalSalesUnavailable.CAPACITY_REQUIRED)
 }
 
-/** A normal bounded closure refusal is not poisoned storage; no partial stock proposal escapes. */
+/** A normal bounded closure or business stock refusal is not poisoned storage; no partial stock proposal escapes. */
 internal suspend fun observeBoundedStock(read: suspend () -> LocalStockReadCut): LocalStockReadCut? = try {
     read()
 } catch (rejected: LocalStockRejected) {
-    if (rejected.failure == LocalStockFailure.BOUND_EXCEEDED) null else throw rejected
+    if (rejected.failure.isStorageCorruption()) throw rejected else null
+} catch (_: LocalStockHydrationCapacityUnavailable) {
+    null
 }
 
 private fun stockCapacityPrepared(context: CommandContext, action: SecurityAction, id: DomainId,

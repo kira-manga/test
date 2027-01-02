@@ -24,7 +24,7 @@ internal fun foodFactOperation(target: LocalFoodPaymentTarget, phase: LocalFoodP
     if (phase == LocalFoodPaymentFactPhase.ORIGINAL) target.recordingOperationId else target.resolutionOperationId
 
 internal fun requireFoodResolutionSummary(value: LocalFoodPaymentResolutionSummary) {
-    require(value.amount.currency == Currency.EGP && value.amount.minor > 0L)
+    require(value.amount.minor > 0L)
     val applied = value.applicationState == LocalFoodPaymentApplicationState.APPLIED
     require(if (applied) value.appliedAction != null && value.appliedAction != LocalFoodPaymentAction.UNKNOWN &&
         value.pendingReason == null && value.lastApplicationOperationId != null

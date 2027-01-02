@@ -21,7 +21,14 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -32,6 +39,91 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+
+/**
+ * Shell top-bar override registered by an in-place detail/editor sub-view so the shell renders
+ * ONE minimal Back icon in [PosTopAppBar] instead of stacking a second inline back banner.
+ */
+@Immutable
+public data class PosTopBarOverride(
+    val title: String,
+    val parentTitle: String? = null,
+    val subtitle: String? = null,
+    val onNavigateUp: () -> Unit,
+)
+
+/** Reactive LIFO registry of active in-place top-bar overrides for the current workspace shell. */
+@Stable
+public class PosTopBarOverrideRegistry {
+    private val stack = mutableStateListOf<Pair<Any, PosTopBarOverride>>()
+
+    public val activeOverride: PosTopBarOverride?
+        get() = stack.lastOrNull()?.second
+
+    public fun register(key: Any, override: PosTopBarOverride) {
+        val index = stack.indexOfFirst { it.first == key }
+        if (index >= 0) {
+            stack[index] = key to override
+        } else {
+            stack.add(key to override)
+        }
+    }
+
+    public fun unregister(key: Any) {
+        val index = stack.indexOfFirst { it.first == key }
+        if (index >= 0) {
+            stack.removeAt(index)
+        }
+    }
+
+    public fun clear() {
+        stack.clear()
+    }
+}
+
+public val LocalTopBarOverrideRegistry = staticCompositionLocalOf<PosTopBarOverrideRegistry?> { null }
+
+/**
+ * Registers an in-place sub-view title and Up/Back action into the shell's single [PosTopAppBar]
+ * while [active] is true, automatically unregistering on leave or disposal.
+ */
+@Composable
+public fun RegisterPosTopBarOverride(
+    active: Boolean,
+    title: String,
+    onNavigateUp: () -> Unit,
+    parentTitle: String? = null,
+    subtitle: String? = null,
+) {
+    val registry = LocalTopBarOverrideRegistry.current ?: return
+    val key = remember { Any() }
+    val latestOnNavigateUp by rememberUpdatedState(onNavigateUp)
+    DisposableEffect(registry, key, active, title, parentTitle, subtitle) {
+        if (active) {
+            registry.register(
+                key,
+                PosTopBarOverride(
+                    title = title,
+                    parentTitle = parentTitle,
+                    subtitle = subtitle,
+                    onNavigateUp = { latestOnNavigateUp() },
+                ),
+            )
+        } else {
+            registry.unregister(key)
+        }
+        onDispose { registry.unregister(key) }
+    }
+}
+
+/** True when [text] contains any Arabic script character including Supplement, Extended, and Presentation Forms. */
+internal fun containsArabicCharacters(text: String): Boolean = text.any { ch ->
+    ch in '\u0600'..'\u06FF' ||
+        ch in '\u0750'..'\u077F' ||
+        ch in '\u08A0'..'\u08FF' ||
+        ch in '\uFB50'..'\uFDFF' ||
+        ch in '\uFE70'..'\uFEFF'
+}
 
 /**
  * Architectural pure-white Top App Bar shared across Entry, Setup, Pairing, and Workspace screens.
@@ -191,7 +283,7 @@ public fun PosTopBarPillButton(
     contentDescriptionText: String? = null,
 ) {
     val tokens = LocalUkkeraTokens.current
-    val hasArabicScript = remember(text) { text.any { ch -> ch in '\u0600'..'\u06FF' } }
+    val hasArabicScript = remember(text) { containsArabicCharacters(text) }
     Box(
         modifier = modifier
             .touchTarget()

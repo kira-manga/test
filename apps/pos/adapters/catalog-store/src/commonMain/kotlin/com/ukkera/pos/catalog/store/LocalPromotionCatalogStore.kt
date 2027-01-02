@@ -42,6 +42,7 @@ import com.ukkera.pos.types.OperationId
 import com.ukkera.pos.types.Revision
 import com.ukkera.pos.types.UtcInstant
 import kotlinx.serialization.Serializable
+import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * Signed company-to-branch promotion catalog services (#870 Part 2).
@@ -276,32 +277,36 @@ internal fun evaluatePromotionCatalogActivation(
                 recordedAt = recordedAt,
                 publication = signed,
             )
+            val activePayload = boundedPromotionCatalogEncode(activeRecord, PromotionCatalogRecordV1.serializer())
+                ?: return promotionCatalogReject(LocalPromotionCatalogProfileV1.CAPACITY_REQUIRED, def)
+            val publicationPayload = boundedPromotionCatalogEncode(publicationRecord, PromotionCatalogRecordV1.serializer())
+                ?: return promotionCatalogReject(LocalPromotionCatalogProfileV1.CAPACITY_REQUIRED, def)
             val activeChange = AggregateChange(
                 LocalPromotionCatalogProfileV1.key(LocalPromotionCatalogProfileV1.ACTIVE, scope.branchId),
                 previousActiveRevision,
                 LocalPromotionCatalogProfileV1.schema(LocalPromotionCatalogProfileV1.ACTIVE),
-                promotionCatalogEncode(activeRecord, PromotionCatalogRecordV1.serializer()),
+                activePayload,
             )
             val publicationChange = AggregateChange(
                 LocalPromotionCatalogProfileV1.key(LocalPromotionCatalogProfileV1.PUBLICATION, def.publicationId),
                 null,
                 LocalPromotionCatalogProfileV1.schema(LocalPromotionCatalogProfileV1.PUBLICATION),
-                promotionCatalogEncode(publicationRecord, PromotionCatalogRecordV1.serializer()),
+                publicationPayload,
             )
             val cursorChange = cursor?.let { (cursorRow, cursorRec) ->
+                val cursorPayload = boundedConfigurationRecord(
+                    cursorRec.copy(
+                        revision = cursorRec.revision.next(),
+                        authorizedBy = actorId,
+                        policyRevision = policyRevision,
+                        recordedAt = recordedAt,
+                    ),
+                ) ?: return promotionCatalogReject(LocalPromotionCatalogProfileV1.CAPACITY_REQUIRED, def)
                 AggregateChange(
                     cursorRow.key,
                     cursorRow.revision,
                     cursorRow.schema,
-                    encodeValue(
-                        cursorRec.copy(
-                            revision = cursorRec.revision.next(),
-                            authorizedBy = actorId,
-                            policyRevision = policyRevision,
-                            recordedAt = recordedAt,
-                        ),
-                        ConfigurationRecord.serializer(),
-                    ),
+                    cursorPayload,
                 )
             }
             val changes = (listOf(activeChange, publicationChange) + listOfNotNull(cursorChange))
@@ -432,6 +437,8 @@ public class LocalPromotionCatalogReadHandler(
                 val record = decodePromotionCatalogRecord(view.scope, it.key, it.revision, it.schema, it.payload, it.digest)
                 val authentic = LocalPromotionCatalogCodecV1.verify(record.publication, signatures)
                 record to authentic
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (_: Exception) {
                 null to false
             }

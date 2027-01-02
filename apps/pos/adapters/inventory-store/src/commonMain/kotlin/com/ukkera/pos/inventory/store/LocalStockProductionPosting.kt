@@ -625,6 +625,7 @@ public class LocalStockProductionAccess internal constructor(
         localStockCheck(custody == StockCustody.RELEASED || custody == StockCustody.QUARANTINE)
         val expiresAtMillis = expiresAt?.value?.toEpochMilliseconds()
         if (enforceSkuTrackingAndExpiry) {
+            localStockCheck(lotId != null || expiresAt == null, LocalStockFailure.INVALID_LOT)
             localStockCheck(expiresAtMillis == null || expiresAtMillis >= 0L, LocalStockFailure.INVALID_LOT)
             localStockCheck(custody != StockCustody.RELEASED || expiresAt == null || now < expiresAt, LocalStockFailure.UNSAFE_STOCK)
             if (custody == StockCustody.RELEASED && expiresAtMillis != null) {
@@ -699,6 +700,8 @@ public class LocalStockProductionAccess internal constructor(
             )
         }
 
+        var lotRecalled = false
+        var lotExpired = false
         if (strictReplacement) {
             if (serialized) {
                 val id = checkNotNull(serialId)
@@ -726,8 +729,6 @@ public class LocalStockProductionAccess internal constructor(
             // Enforce cross-warehouse serial uniqueness, lot-wide expiry consistency, and lot safety identically to ordinary receiving.
             var duplicateSkuSerial = false
             var lotExpiryMismatch = false
-            var lotRecalled = false
-            var lotExpired = false
             access.range(StockQueryV2.SkuPositions(skuId)) { row ->
                 val candidate = (row.body as? StockRelationalBody.Position)?.value ?: inconsistentStock()
                 if (serialized && candidate.key.serialId == serialId) {
@@ -794,14 +795,24 @@ public class LocalStockProductionAccess internal constructor(
         val valuation = mapProductionInventoryFailure {
             InventoryValuationProjection.receive(beforePool, quantity, value)
         }
+        if (custody == StockCustody.RELEASED) {
+            localStockCheck(
+                !lotRecalled && !lotExpired && (currentPosition == null || currentPosition.safety == StockSafety.CLEAR),
+                LocalStockFailure.UNSAFE_STOCK,
+            )
+        }
+        val inheritedSafety = when {
+            lotRecalled -> StockSafety.RECALLED
+            lotExpired -> StockSafety.EXPIRED
+            else -> currentPosition?.safety ?: StockSafety.CLEAR
+        }
         val nextPosition = StockPosition(
             positionKey,
             (currentPosition?.onHand ?: stockZeroQuantity(quantity)) + quantity,
-            currentPosition?.safety ?: StockSafety.CLEAR,
+            inheritedSafety,
             if (enforceSkuTrackingAndExpiry) expiresAtMillis else currentPosition?.expiresAtEpochMillis,
             serialRegistrationId = serialRegistration?.registrationId ?: currentPosition?.serialRegistrationId,
         )
-        localStockCheck(nextPosition.safety == StockSafety.CLEAR, LocalStockFailure.UNSAFE_STOCK)
 
         val inEvent = StockRelationalBody.ValueEvent(
             poolKey,
@@ -919,10 +930,8 @@ private inline fun <T> mapProductionInventoryFailure(block: () -> T): T = try {
     block()
 } catch (failure: InventoryRejection) {
     val mapped = when (failure.failure) {
-        InventoryFailure.INSUFFICIENT_STOCK -> LocalStockFailure.INSUFFICIENT_STOCK
-        InventoryFailure.UNSAFE_STOCK -> LocalStockFailure.UNSAFE_STOCK
         InventoryFailure.UNIT_OR_SCALE_MISMATCH, InventoryFailure.INVALID_QUANTITY -> LocalStockFailure.INVALID_UNIT
-        else -> LocalStockFailure.STORAGE_INCONSISTENT
+        else -> mapInventoryRejection(failure)
     }
     throw LocalStockRejected(mapped)
 }

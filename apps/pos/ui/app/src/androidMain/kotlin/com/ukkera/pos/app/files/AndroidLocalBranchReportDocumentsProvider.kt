@@ -48,7 +48,7 @@ open class AndroidLocalBranchReportDocumentsProvider : DocumentsProvider() {
         return MatrixCursor(projection ?: DOCUMENT_COLUMNS).apply {
             access { disk ->
                 disk.receipts().filter { it.phase == LocalBranchReportFilePhase.PUBLISHED }.sortedBy { it.exportId.value }.forEach { receipt ->
-                    if (disk.verifyPublished(receipt)) addDocument(receipt)
+                    if (isPublishedEntryPresent(disk, receipt)) addDocument(receipt)
                 }
             }
         }
@@ -67,6 +67,23 @@ open class AndroidLocalBranchReportDocumentsProvider : DocumentsProvider() {
             owned = null
             return descriptor
         } finally { owned?.close() }
+    }
+
+    /**
+     * Lightweight O(1) lstat + inode-identity check for directory listings so scrolling DocumentsUI
+     * never re-reads, re-hashes, or fsyncs every published CSV. Full content + SHA-256 verification
+     * remains enforced in [queryDocument] and [openDocument] via [requiredPublished].
+     */
+    private fun isPublishedEntryPresent(disk: AndroidReportReceiptDisk, receipt: LocalBranchReportFileReceipt): Boolean {
+        if (receipt.phase != LocalBranchReportFilePhase.PUBLISHED) return false
+        val expectedIdentity = receipt.spoolIdentity ?: return false
+        if (receipt.source == null) return false
+        return try {
+            val path = disk.published(receipt.fileName)
+            disk.exists(path) && disk.identity(path) == expectedIdentity
+        } catch (_: Exception) {
+            false
+        }
     }
 
     private fun requiredPublished(disk: AndroidReportReceiptDisk, documentId: String): LocalBranchReportFileReceipt {

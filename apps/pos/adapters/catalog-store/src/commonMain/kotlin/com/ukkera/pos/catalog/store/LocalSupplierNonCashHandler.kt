@@ -2,6 +2,7 @@ package com.ukkera.pos.catalog.store
 
 import com.ukkera.pos.database.*
 import com.ukkera.pos.inventory.*
+import com.ukkera.pos.inventory.store.LocalStockHydrationCapacityUnavailable
 import com.ukkera.pos.inventory.store.LocalStockRepository
 import com.ukkera.pos.recovery.*
 import com.ukkera.pos.security.*
@@ -46,6 +47,7 @@ internal class RecordNonCashSupplierSettlementHandler(private val stock: LocalSt
             val captureCut = try { reader.invoice(request.invoice.invoiceId) }
                 catch (_: PurchasingInvoiceCaptureUnqualified) { null }
                 catch (_: PurchasingHydrationCapacityUnavailable) { null }
+                catch (_: LocalStockHydrationCapacityUnavailable) { null }
             if (captureCut == null || !purchasingCaptureSettlementEligible(captureCut)) {
                 return unqualifiedCaptureFinancialDeferral(
                     context, reader, selected, request.invoice.expectedProgressRevision, request.reasonCode,
@@ -167,6 +169,7 @@ internal class ResolveNonCashSupplierSettlementHandler(private val stock: LocalS
             val captureCut = try { reader.invoice(request.invoice.invoiceId) }
                 catch (_: PurchasingInvoiceCaptureUnqualified) { null }
                 catch (_: PurchasingHydrationCapacityUnavailable) { null }
+                catch (_: LocalStockHydrationCapacityUnavailable) { null }
             if (captureCut == null || !purchasingCaptureSettlementEligible(captureCut)) {
                 return unqualifiedCaptureFinancialDeferral(
                     context, reader, selected, request.invoice.expectedProgressRevision, request.reasonCode,
@@ -350,6 +353,8 @@ internal class SupplierNonCashRead(private val stock: LocalStockRepository) : Ma
             LocalNonCashSupplierSettlementPageV1(items, nextAfter)
         } catch (_: PurchasingHydrationCapacityUnavailable) {
             LocalNonCashSupplierSettlementPageV1(null, null, "purchasing.capacity_unavailable")
+        } catch (_: LocalStockHydrationCapacityUnavailable) {
+            LocalNonCashSupplierSettlementPageV1(null, null, "purchasing.capacity_unavailable")
         } catch (_: PurchasingInvoiceCaptureUnqualified) {
             LocalNonCashSupplierSettlementPageV1(null, null, "purchasing.invoice_capture_unqualified")
         }
@@ -402,21 +407,31 @@ internal fun buildNonCashLedgerState(
             excessAdvanceId = nc.excessAdvanceId,
         )
     }
-    val activeNonCashMinor = existingEntries.values
-        .filter { it.invoiceId == invoiceId && it.status != SettlementClearanceStatus.BOUNCED_REVERSED }
-        .sumOf { it.amountAppliedToInvoice.minor }
     val available = checkNotNull(purchasingAvailableToAllocate(cut))
+    val activeNonCash = existingEntries.values
+        .filter { it.invoiceId == invoiceId && it.status != SettlementClearanceStatus.BOUNCED_REVERSED }
+    var eligiblePayable = available
+    for (entry in activeNonCash) {
+        if (entry.amountAppliedToInvoice.currency != available.currency) {
+            throw PurchaseRejected("purchasing.non_cash.currency_mismatch")
+        }
+        eligiblePayable = try {
+            eligiblePayable + entry.amountAppliedToInvoice
+        } catch (_: ArithmeticException) {
+            throw PurchaseRejected("purchasing.capacity_required")
+        }
+    }
     val obligations = mapOf(
         invoiceId to SupplierObligationRecord(
             invoiceId = invoiceId,
             supplierId = supplierId,
-            eligiblePayable = Money(Currency.EGP, available.minor + activeNonCashMinor),
+            eligiblePayable = eligiblePayable,
             hasUnresolvedCharges = false,
             hasUnmatchedGoods = false,
         ),
     )
     val advances = if (conflictingAdvanceId != null) {
-        mapOf(conflictingAdvanceId to SupplierAdvanceRecord(conflictingAdvanceId, supplierId, Money(Currency.EGP, 1L)))
+        mapOf(conflictingAdvanceId to SupplierAdvanceRecord(conflictingAdvanceId, supplierId, Money(available.currency, 1L)))
     } else emptyMap()
     return SupplierSettlementLedgerState(
         scope = InventoryScope(scope.companyId, scope.branchId),

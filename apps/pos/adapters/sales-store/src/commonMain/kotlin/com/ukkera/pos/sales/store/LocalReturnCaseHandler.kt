@@ -12,6 +12,10 @@ import com.ukkera.pos.database.ProposedOutcome
 import com.ukkera.pos.database.StoredBytes
 import com.ukkera.pos.database.TransactionLocalHandoffRecipients
 import com.ukkera.pos.database.semanticDigest
+import com.ukkera.pos.inventory.InventoryRejection
+import com.ukkera.pos.inventory.store.LocalStockFailure
+import com.ukkera.pos.inventory.store.LocalStockHydrationCapacityUnavailable
+import com.ukkera.pos.inventory.store.LocalStockRejected
 import com.ukkera.pos.recovery.RecoveryResourceKey
 import com.ukkera.pos.recovery.RecoveryResourceKind
 import com.ukkera.pos.sales.SalesRuleViolation
@@ -80,12 +84,43 @@ public class LocalReturnCaseHandler(
     override public suspend fun prepare(normalized: StoredBytes, view: CommandReadView, context: CommandContext): PreparedMutation {
         check(context.scope == view.scope && context.key == key &&
             semanticDigest(context.scope, context.originalActorId, key, normalized) == context.semanticDigest) { "sales.context.invalid" }
-        return when (val request = LocalReturnCaseCommandCodecV1.decode(normalized)) {
-            is LocalReturnCaseRequestV1.Record -> record(request, view, context)
-            is LocalReturnCaseRequestV1.AppendReceiptEvidence -> append(request, view, context)
-            is LocalReturnCaseRequestV1.Qualify -> withSharedReturnProofs(view) { qualify(request, view, context) }
-            is LocalReturnCaseRequestV1.Accept -> withSharedReturnProofs(view) { accept(request, view, context) }
-            is LocalReturnCaseRequestV1.Reassign -> reassign(request, view, context)
+        val request = LocalReturnCaseCommandCodecV1.decode(normalized)
+        fun fallbackAction(): SecurityAction = when (request) {
+            is LocalReturnCaseRequestV1.Accept -> SecurityAction.RETURN_ACCEPT
+            is LocalReturnCaseRequestV1.Reassign -> SecurityAction.ORDER_REASSIGN
+            else -> SecurityAction.RETURN_CLAIM
+        }
+        fun refusedPrep(reason: String): PreparedMutation = ReturnCasePrepared(
+            context,
+            LocalReturnCaseIntakeProduction(
+                requirement = salesAuthorizationRequirement(fallbackAction(), context.scope, request.caseId(),
+                    request.expectedRevision() ?: Revision(0), context.operationId, context.semanticDigest,
+                    "return.case.unavailable", context.originalActorId),
+                reason = "return.case.unavailable",
+                affectedResources = returnCaseResources(context.originalActorId, request.caseId()),
+            ) { caseRefused(reason) },
+        )
+        return try {
+            when (request) {
+                is LocalReturnCaseRequestV1.Record -> record(request, view, context)
+                is LocalReturnCaseRequestV1.AppendReceiptEvidence -> append(request, view, context)
+                is LocalReturnCaseRequestV1.Qualify -> withSharedReturnProofs(view) { qualify(request, view, context) }
+                is LocalReturnCaseRequestV1.Accept -> withSharedReturnProofs(view) { accept(request, view, context) }
+                is LocalReturnCaseRequestV1.Reassign -> reassign(request, view, context)
+            }
+        } catch (_: LocalSalesSourceUnavailable) {
+            refusedPrep("SOURCE_REQUIRED")
+        } catch (_: LocalStockHydrationCapacityUnavailable) {
+            refusedPrep("CAPACITY_REQUIRED")
+        } catch (_: LocalSalesCapacityExceeded) {
+            refusedPrep("CAPACITY_REQUIRED")
+        } catch (_: LocalSalesWireCapacityExceeded) {
+            refusedPrep("CAPACITY_REQUIRED")
+        } catch (rejected: LocalStockRejected) {
+            if (rejected.failure.isStorageCorruption()) throw rejected
+            refusedPrep(if (rejected.failure == LocalStockFailure.BOUND_EXCEEDED) "CAPACITY_REQUIRED" else "SOURCE_REQUIRED")
+        } catch (_: InventoryRejection) {
+            refusedPrep("SOURCE_REQUIRED")
         }
     }
 
@@ -250,7 +285,15 @@ private class ReturnCasePrepared private constructor(private val context: Comman
         catch (failure: SalesRuleViolation) { caseRefused(failure.rule.name) }
         catch (_: LocalSalesCapacityExceeded) { caseRefused("CAPACITY_REQUIRED") }
         catch (_: LocalSalesWireCapacityExceeded) { caseRefused("CAPACITY_REQUIRED") }
-        // Source, transaction, IO and arbitrary arithmetic errors remain uncertainty, never a legal denial.
+        catch (_: LocalStockHydrationCapacityUnavailable) { caseRefused("CAPACITY_REQUIRED") }
+        catch (_: LocalSalesSourceUnavailable) { caseRefused("SOURCE_REQUIRED") }
+        catch (rejected: LocalStockRejected) {
+            if (rejected.failure.isStorageCorruption()) throw rejected
+            caseRefused(if (rejected.failure == LocalStockFailure.BOUND_EXCEEDED) "CAPACITY_REQUIRED" else "SOURCE_REQUIRED")
+        }
+        catch (_: InventoryRejection) { caseRefused("SOURCE_REQUIRED") }
+        catch (_: ArithmeticException) { caseRefused("INVALID_AMOUNT") }
+        // Transaction, IO and genuine storage corruption remain uncertainty, never a legal denial.
     }
 }
 

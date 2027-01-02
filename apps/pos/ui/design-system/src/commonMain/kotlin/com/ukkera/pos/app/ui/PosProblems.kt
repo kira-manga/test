@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.dp
 public enum class ProblemSeverity { WARNING, ERROR }
 
 public object PosProblemRegistry {
-    private val presentationCode = Regex("POS-[A-Z]{2,8}-[0-9]{3}")
+    private val presentationCode = Regex("POS-[A-Z]{2,8}-[0-9]{2,3}")
     private val screenName = Regex("[a-zA-Z][a-zA-Z0-9_.-]*")
 
     public fun valid(code: String, screen: String): Boolean =

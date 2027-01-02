@@ -195,24 +195,25 @@ internal suspend fun prepareSupplierNonCashResolve(
 
 internal fun supplierNonCashRecordSummary(value: LocalRecordNonCashSupplierSettlementV1): List<LocalRecordValue> = buildList {
     val invoice = value.invoice
+    val clearanceText = yesNoText(value.requireExternalClearance)
     add(recordValue(
         text("Non-cash supplier settlement — NO drawer cash movement", "تسوية مورد غير نقدية — دون حركة نقدية بالدرج"),
         text(
-            "Instrument ${value.instrument.name} (${value.documentaryReference}). External clearance required: ${value.requireExternalClearance}.",
-            "الأداة ${value.instrument.name} (${value.documentaryReference}). تتطلب مقاصة خارجية: ${value.requireExternalClearance}.",
+            "Instrument ${value.instrument.name} (${value.documentaryReference}). External clearance required: ${clearanceText.english}.",
+            "الأداة ${value.instrument.name} (${value.documentaryReference}). تتطلب مقاصة خارجية: ${clearanceText.arabic}.",
         ),
     ))
     add(recordValue(fieldLabel(LocalField.SETTLEMENT_ID), literal(value.settlementId.value)))
-    add(recordValue(fieldLabel(LocalField.ALLOCATION_ID), literal(value.allocationId?.value ?: "ABSENT")))
+    add(recordValue(fieldLabel(LocalField.ALLOCATION_ID), value.allocationId?.let { literal(it.value) } ?: absentText()))
     add(recordValue(fieldLabel(LocalField.SUPPLIER_ID), literal(invoice.supplierId.value)))
     add(recordValue(fieldLabel(LocalField.INVOICE_ID), literal(invoice.invoiceId.value)))
     add(recordValue(fieldLabel(LocalField.SETTLEMENT_INSTRUMENT), literal(value.instrument.name)))
     add(recordValue(fieldLabel(LocalField.EXTERNAL_REFERENCE), literal(value.documentaryReference)))
     add(recordValue(fieldLabel(LocalField.EVIDENCE_ID), literal(value.evidenceId.value)))
     add(recordValue(fieldLabel(LocalField.AMOUNT), moneyText(value.amount)))
-    add(recordValue(fieldLabel(LocalField.REQUIRE_EXTERNAL_CLEARANCE), literal(value.requireExternalClearance.toString())))
-    add(recordValue(fieldLabel(LocalField.ALLOW_EXCESS_AS_ADVANCE), literal(value.allowExcessAsAdvance.toString())))
-    add(recordValue(fieldLabel(LocalField.ADVANCE_ID), literal(value.newAdvanceIdForExcess?.value ?: "ABSENT")))
+    add(recordValue(fieldLabel(LocalField.REQUIRE_EXTERNAL_CLEARANCE), yesNoText(value.requireExternalClearance)))
+    add(recordValue(fieldLabel(LocalField.ALLOW_EXCESS_AS_ADVANCE), yesNoText(value.allowExcessAsAdvance)))
+    add(recordValue(fieldLabel(LocalField.ADVANCE_ID), value.newAdvanceIdForExcess?.let { literal(it.value) } ?: absentText()))
     add(recordValue(fieldLabel(LocalField.EXPECTED_REMAINING_DUE), moneyText(invoice.expectedRemainingDue)))
     add(recordValue(fieldLabel(LocalField.EXPECTED_RESERVED_CASH), moneyText(invoice.expectedReservedCash)))
     add(recordValue(fieldLabel(LocalField.REASON), literal(value.reasonCode)))
@@ -222,16 +223,16 @@ internal fun supplierNonCashResolveSummary(value: LocalResolveNonCashSupplierSet
     val invoice = value.invoice
     add(recordValue(
         text("Non-cash clearance decision", "قرار مقاصة التسوية غير النقدية"),
-        if (value.cleared) text("CLEARED — post invoice allocation and release any held overpayment advance once.",
+        if (value.cleared) text("Cleared — post invoice allocation and release any held overpayment advance once.",
             "تمت المقاصة — ترحيل تخصيص الفاتورة والإفراج عن أي فائض مقدم مرة واحدة.")
-        else text("BOUNCED_REVERSED — release reservation and fund zero spendable advance credit.",
+        else text("Bounced / reversed — release reservation and fund zero spendable advance credit.",
             "مرتد — تحرير الحجز وعدم تمويل أي رصيد مقدم قابل للصرف."),
     ))
     add(recordValue(fieldLabel(LocalField.SETTLEMENT_ID), literal(value.settlementId.value)))
     add(recordValue(fieldLabel(LocalField.EXPECTED_SETTLEMENT_REVISION), literal(value.expectedSettlementRevision.value.toString())))
     add(recordValue(fieldLabel(LocalField.SUPPLIER_ID), literal(invoice.supplierId.value)))
     add(recordValue(fieldLabel(LocalField.INVOICE_ID), literal(invoice.invoiceId.value)))
-    add(recordValue(fieldLabel(LocalField.SETTLEMENT_CLEARED), literal(value.cleared.toString())))
+    add(recordValue(fieldLabel(LocalField.SETTLEMENT_CLEARED), yesNoText(value.cleared)))
     add(recordValue(fieldLabel(LocalField.EVIDENCE_ID), literal(value.evidenceId.value)))
     add(recordValue(fieldLabel(LocalField.EXPECTED_REMAINING_DUE), moneyText(invoice.expectedRemainingDue)))
     add(recordValue(fieldLabel(LocalField.EXPECTED_RESERVED_CASH), moneyText(invoice.expectedReservedCash)))
@@ -245,16 +246,22 @@ internal fun supplierNonCashRecorded(entry: StoredClientIntentV1, reply: Mutatio
     if (!reply.committed) {
         val rejection = LocalPurchasingCodec.result(reply.result)
         if (rejection.id != expectedInvoiceId || rejection.code != reply.code) unavailable()
+        val codeText = localizedBackendCodeText(rejection.code)
         return text(
-            "Non-cash supplier settlement refused: ${rejection.code}. No invoice allocation or advance was modified.",
-            "رُفضت تسوية المورد غير النقدية بشكل دائم: ${rejection.code}. لم يتغير تخصيص الفاتورة أو الدفعة المقدمة.",
+            "Non-cash supplier settlement refused: ${codeText.english} No invoice allocation or advance was modified.",
+            "رُفضت تسوية المورد غير النقدية بشكل دائم: ${codeText.arabic} لم يتغير تخصيص الفاتورة أو الدفعة المقدمة.",
         ) to null
     }
     val value = LocalSupplierSettlementCodec.nonCashResult(reply.result)
     if (value.invoiceId != expectedInvoiceId) unavailable()
+    val statusBadge = when (value.status) {
+        SettlementClearanceStatus.PENDING_CLEARANCE -> text("Pending external clearance", "بانتظار المقاصة الخارجية")
+        SettlementClearanceStatus.CLEARED -> text("Cleared and posted", "تمت المقاصة والترحيل")
+        SettlementClearanceStatus.BOUNCED_REVERSED -> text("Bounced / reversed", "مرتد / ملغى")
+    }
     val statusText = when (value.status) {
         SettlementClearanceStatus.PENDING_CLEARANCE -> text(
-            "Non-cash settlement recorded as PENDING_CLEARANCE. Invoice availability is reserved; excess overpayment stays unavailable until cleared.",
+            "Non-cash settlement recorded as pending clearance. Invoice availability is reserved; excess overpayment stays unavailable until cleared.",
             "سُجلت التسوية غير النقدية بحالة معلقة للمقاصة. حُجز المتاح للفاتورة ويبقى أي فائض غير متاح حتى المقاصة.",
         )
         SettlementClearanceStatus.CLEARED -> text(
@@ -262,21 +269,21 @@ internal fun supplierNonCashRecorded(entry: StoredClientIntentV1, reply: Mutatio
             "تمت مقاصة التسوية غير النقدية وترحيلها في السجل الدائم للجهاز الرئيسي.",
         )
         SettlementClearanceStatus.BOUNCED_REVERSED -> text(
-            "Non-cash settlement marked BOUNCED_REVERSED. Reservation released and zero spendable advance credit created.",
+            "Non-cash settlement marked bounced / reversed. Reservation released and zero spendable advance credit created.",
             "وُسمت التسوية غير النقدية بأنها مرتدة. تحرر الحجز ولم يُنشأ أي رصيد مقدم قابل للصرف.",
         )
     }
     return statusText to LocalRecord(
         LocalRecordReference(LocalRecordKind.SUPPLIER_NON_CASH_SETTLEMENT, value.settlementId),
         literal("${value.instrument.name} · ${value.documentaryReference}"),
-        literal(value.status.name),
+        statusBadge,
         listOf(
             recordValue(fieldLabel(LocalField.INVOICE_ID), literal(value.invoiceId.value)),
             recordValue(fieldLabel(LocalField.SUPPLIER_ID), literal(value.supplierId.value)),
             recordValue(text("Applied to invoice", "المخصص للفاتورة"), moneyText(value.amountAppliedToInvoice)),
             recordValue(text("Excess overpayment", "الفائض كدفعة مقدمة"), moneyText(value.excessRecordedAsAdvance)),
-            recordValue(fieldLabel(LocalField.ALLOCATION_ID), literal(value.allocationId?.value ?: "ABSENT")),
-            recordValue(fieldLabel(LocalField.ADVANCE_ID), literal(value.excessAdvanceId?.value ?: "ABSENT")),
+            recordValue(fieldLabel(LocalField.ALLOCATION_ID), value.allocationId?.let { literal(it.value) } ?: absentText()),
+            recordValue(fieldLabel(LocalField.ADVANCE_ID), value.excessAdvanceId?.let { literal(it.value) } ?: absentText()),
             recordValue(text("Remaining invoice due", "المتبقي على الفاتورة"), moneyText(value.remainingDue)),
             recordValue(text("Reserved total", "إجمالي المحجوز"), moneyText(value.reservedTotal)),
         ),
@@ -286,7 +293,9 @@ internal fun supplierNonCashRecorded(entry: StoredClientIntentV1, reply: Mutatio
 
 private fun requireSupplierNonCashView(value: LocalNonCashSupplierSettlementViewV1) {
     if (value.revision.value !in 1L..2L || value.documentaryReference.isBlank() ||
-        listOf(value.amount, value.amountAppliedToInvoice, value.excessRecordedAsAdvance).any { it.currency != Currency.EGP || it.minor < 0L } ||
+        listOf(value.amount, value.amountAppliedToInvoice, value.excessRecordedAsAdvance).any { it.minor < 0L } ||
+        value.amountAppliedToInvoice.currency != value.amount.currency ||
+        value.excessRecordedAsAdvance.currency != value.amount.currency ||
         value.amount.minor <= 0L || value.amountAppliedToInvoice.minor + value.excessRecordedAsAdvance.minor != value.amount.minor) {
         unavailable()
     }
@@ -308,12 +317,12 @@ private fun supplierNonCashRecord(value: LocalNonCashSupplierSettlementViewV1): 
         recordValue(fieldLabel(LocalField.AMOUNT), moneyText(value.amount)),
         recordValue(text("Applied to invoice", "المخصص للفاتورة"), moneyText(value.amountAppliedToInvoice)),
         recordValue(text("Excess overpayment", "الفائض كدفعة مقدمة"), moneyText(value.excessRecordedAsAdvance)),
-        recordValue(fieldLabel(LocalField.ALLOCATION_ID), literal(value.allocationId?.value ?: "ABSENT")),
-        recordValue(fieldLabel(LocalField.ADVANCE_ID), literal(value.excessAdvanceId?.value ?: "ABSENT")),
+        recordValue(fieldLabel(LocalField.ALLOCATION_ID), value.allocationId?.let { literal(it.value) } ?: absentText()),
+        recordValue(fieldLabel(LocalField.ADVANCE_ID), value.excessAdvanceId?.let { literal(it.value) } ?: absentText()),
         recordValue(fieldLabel(LocalField.EXPECTED_SETTLEMENT_REVISION), literal(value.revision.value.toString())),
-        recordValue(text("Recorded at", "وقت التسجيل"), literal(value.recordedAt.canonicalString())),
+        recordValue(text("Recorded at", "وقت التسجيل"), formatInstantText(value.recordedAt)),
     ) + listOfNotNull(
-        value.resolvedAt?.let { recordValue(text("Resolved at", "وقت القرار"), literal(it.canonicalString())) },
+        value.resolvedAt?.let { recordValue(text("Resolved at", "وقت القرار"), formatInstantText(it)) },
     ),
     supplierId = value.supplierId,
 )

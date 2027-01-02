@@ -7,6 +7,7 @@ import com.ukkera.pos.security.LocalSessionViewResult
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.diagnostics.PosDiag
 import com.ukkera.pos.database.LocalMasterClientRpcBridgeV1
+import com.ukkera.pos.database.LocalMasterEndpointHealth
 import com.ukkera.pos.database.LocalMasterRpcWorkflowProfile
 import com.ukkera.pos.database.LocalMasterRpcBusinessAccess
 import com.ukkera.pos.security.LocalGatewayCredentials
@@ -888,6 +889,11 @@ internal class LocalRpcOriginalClientOwner private constructor(
         val callerTrace = currentCoroutineContext()[com.ukkera.pos.diagnostics.PosActionTrace.Key]
         return directoryQueue.execute(
             isCurrentLocked = { directoryClientCurrent(client) },
+            canDeliverResultLocked = {
+                val f = factory
+                val b = directoryBridge
+                f != null && b != null && directoryOwnerNotClosedLocked(client, f, b)
+            },
             prepareInputLocked = {
                 if (credentials.connectionId != client.connectionId ||
                     (access != null && access.profile != client.profile)
@@ -986,7 +992,7 @@ internal class LocalRpcOriginalClientOwner private constructor(
                 value = value,
                 failure = failure,
                 isStillCurrentLocked = {
-                    directoryClientCurrent(client) && factory === retainedFactory && directoryBridge === bridge
+                    directoryOwnerNotClosedLocked(client, retainedFactory, bridge)
                 },
                 preserveFailureWhenRetired = false,
             )
@@ -1024,6 +1030,10 @@ internal class LocalRpcOriginalClientOwner private constructor(
         val callerTrace = currentCoroutineContext()[com.ukkera.pos.diagnostics.PosActionTrace.Key]
         return authenticationQueue.execute(
             isCurrentLocked = { authenticationCurrent(service, connectionId) },
+            canDeliverResultLocked = {
+                val f = factory
+                f != null && authenticationOwnerNotClosedLocked(service, connectionId, f)
+            },
             prepareInputLocked = {
                 val request = snapshot()
                 if (request == null) {
@@ -1072,7 +1082,7 @@ internal class LocalRpcOriginalClientOwner private constructor(
             }
             response = retainedFactory.callSelectedClientAuthentication(request)
             gate.withLock {
-                check(authenticationCurrent(service, connectionId) && factory === retainedFactory) {
+                check(authenticationOwnerNotClosedLocked(service, connectionId, retainedFactory)) {
                     "Selected original Client is retired"
                 }
                 if (operation.awaiting) {
@@ -1090,7 +1100,7 @@ internal class LocalRpcOriginalClientOwner private constructor(
                 operation = operation,
                 value = value,
                 failure = failure,
-                isStillCurrentLocked = { authenticationCurrent(service, connectionId) },
+                isStillCurrentLocked = { authenticationOwnerNotClosedLocked(service, connectionId, retainedFactory) },
                 preserveFailureWhenRetired = true,
             )
         }
@@ -1118,6 +1128,48 @@ internal class LocalRpcOriginalClientOwner private constructor(
             (selectedEndpoint != null || selectedDiscoveryId != null) &&
             connection?.isCompleted == true && connection?.isCancelled == false &&
             remoteAuthentication === service && service.connectionId == connectionId
+
+    /** Post-call delivery check for already-decoded replies on this pinned generation: succeeds
+     * even if the socket disconnected after the reply arrived, while still failing closed if the
+     * owner/lifetime was explicitly closed, denied, or replaced. */
+    private fun authenticationOwnerNotClosedLocked(
+        service: LocalRpcRemoteAuthenticationService,
+        connectionId: DomainId,
+        retainedFactory: LocalRpcFactoryOwner,
+    ): Boolean {
+        val retained = authenticationLifetime.value ?: return false
+        return retained.service === service &&
+            retained.factory === retainedFactory &&
+            service.connectionId == connectionId &&
+            remoteAuthentication === service &&
+            factory === retainedFactory &&
+            parent.isActive &&
+            closing == null &&
+            sourceClosed &&
+            selectedMasterSource != null &&
+            selectedMasterTrustStore != null &&
+            approvedMasterData.value != null &&
+            checkedFactoryIdentity != null &&
+            state.value == LocalRpcFactoryPhase.READY &&
+            retainedFactory.phase.value == LocalRpcFactoryPhase.READY &&
+            (selectedEndpoint != null || selectedDiscoveryId != null) &&
+            connection?.isCompleted == true &&
+            connection?.isCancelled == false
+    }
+
+    private fun directoryOwnerNotClosedLocked(
+        client: LocalRpcRemoteDirectoryClient,
+        retainedFactory: LocalRpcFactoryOwner,
+        bridge: LocalMasterClientRpcBridgeV1,
+    ): Boolean {
+        val retained = directoryLifetime.value ?: return false
+        return retained.client === client &&
+            retained.factory === retainedFactory &&
+            client.health.value == LocalMasterEndpointHealth.ACTIVE &&
+            factory === retainedFactory &&
+            directoryBridge === bridge &&
+            authenticationOwnerNotClosedLocked(client.authentication, client.connectionId, retainedFactory)
+    }
 
     private fun requireConnectionAttemptFinished() {
         check((selectedEndpoint != null || selectedDiscoveryId != null) &&

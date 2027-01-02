@@ -533,7 +533,13 @@ private fun begin(receipt: LocalBranchReportFileReceipt): LocalBranchReportExpor
 private fun reportCoverage(receipt: LocalBranchReportFileReceipt): LocalBranchReportExportCoverageV1? =
     receipt.query.coverage?.let { LocalBranchReportExportCoverageV1.valueOf(it.name) }
 private fun file(receipt: LocalBranchReportFileReceipt): LocalBranchReportExportFileV1? = receipt.source?.let {
-    LocalBranchReportExportFileV1(it.branchRevision, it.observedAt, PayloadDigest(it.contentSha256), it.byteCount)
+    LocalBranchReportExportFileV1(
+        sourceBranchRevision = it.branchRevision,
+        sourceObservedAt = it.observedAt,
+        contentDigest = PayloadDigest(it.contentSha256),
+        byteCount = it.byteCount,
+        extendedCoverage = receipt.query.coverage == LocalBranchReportExportCoverage.COMPLETE_CURRENT_SECTION_V2,
+    )
 }
 private fun operationId(receipt: LocalBranchReportFileReceipt, slot: LocalBranchReportAuditSlot) = when (slot) {
     LocalBranchReportAuditSlot.BEGIN -> receipt.beginOperationId

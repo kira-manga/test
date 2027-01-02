@@ -18,6 +18,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -63,6 +64,14 @@ internal fun ClientEmployeeRegisterCard(
     var confirm by remember { mutableStateOf("") }
     var role by remember { mutableStateOf(LocalEmployeeRolePreset.CASHIER) }
     var submitted by remember { mutableStateOf(false) }
+    var submitting by remember { mutableStateOf(false) }
+    val latestView by rememberUpdatedState(view)
+
+    LaunchedEffect(view.work, view.clientRegistrationStatus, view.clientRegistrationError) {
+        if (view.work == null) {
+            submitting = false
+        }
+    }
 
     DisposableEffect(Unit) {
         onDispose {
@@ -73,9 +82,13 @@ internal fun ClientEmployeeRegisterCard(
 
     LaunchedEffect(controller, view.clientRegistrationStatus, view.locked) {
         var waitMs = 2_000L
-        while (view.clientRegistrationStatus == LocalSelfRegistrationStatus.PENDING && !view.locked) {
+        while (latestView.clientRegistrationStatus == LocalSelfRegistrationStatus.PENDING && !latestView.locked) {
             delay(waitMs)
-            if (!view.locked && view.work == null) {
+            val currentView = latestView
+            if (currentView.clientRegistrationStatus == LocalSelfRegistrationStatus.PENDING &&
+                !currentView.locked &&
+                currentView.work == null
+            ) {
                 controller.refreshPendingEmployeeRegistrations()
             }
             waitMs = (waitMs * 2).coerceAtMost(15_000L)
@@ -294,12 +307,14 @@ internal fun ClientEmployeeRegisterCard(
                         posText(Res.string.pos_setup_username_already_exists_en, Res.string.pos_setup_username_already_exists_ar)
                     } else null
                 errorText?.let { Notice(it, caution = true, code = "POS-ADM-001", screen = "client.employee.register.card") }
-                val ready = enabled && displayName.isNotBlank() && loginValid && password.length in 6..256 && password == confirm
+                val ready = enabled && !submitting && displayName.isNotBlank() && loginValid && password.length in 6..256 && password == confirm
                 PosPrimaryButton(
                     text = posText(Res.string.pos_setup_submit_registration_en, Res.string.pos_setup_submit_registration_ar),
                     onClick = {
+                        if (submitting) return@PosPrimaryButton
                         submitted = true
                         if (!ready) return@PosPrimaryButton
+                        submitting = true
                         val owned = password.toCharArray()
                         password = ""
                         confirm = ""
@@ -316,7 +331,7 @@ internal fun ClientEmployeeRegisterCard(
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    enabled = enabled,
+                    enabled = enabled && !submitting,
                 )
             }
         }
@@ -337,12 +352,18 @@ internal fun MasterPendingEmployeeApprovalsCard(
 ) {
     val activePending = remember(pending) { pending.filter { it.status == LocalSelfRegistrationStatus.PENDING } }
     if (activePending.isEmpty()) return
+    var inFlightIds by remember { mutableStateOf<Set<DomainId>>(emptySet()) }
+    LaunchedEffect(activePending, enabled) {
+        val activeIds = activePending.map { it.requestId }.toSet()
+        inFlightIds = if (enabled) emptySet() else inFlightIds.intersect(activeIds)
+    }
     val content: @Composable () -> Unit = {
         SectionHeading(
             title = posText(Res.string.pos_setup_pending_staff_approvals_en, Res.string.pos_setup_pending_staff_approvals_ar),
         )
         activePending.forEach { item ->
             key(item.requestId) {
+                val itemInFlight = item.requestId in inFlightIds
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -369,15 +390,23 @@ internal fun MasterPendingEmployeeApprovalsCard(
                     ) {
                         PosPrimaryButton(
                             text = posText(Res.string.pos_setup_approve_1click_en, Res.string.pos_setup_approve_1click_ar),
-                            onClick = { onApprove(item.requestId, item.requestedActions) },
+                            onClick = {
+                                if (item.requestId in inFlightIds) return@PosPrimaryButton
+                                inFlightIds = inFlightIds + item.requestId
+                                onApprove(item.requestId, item.requestedActions)
+                            },
                             modifier = Modifier.weight(1f),
-                            enabled = enabled,
+                            enabled = enabled && !itemInFlight,
                         )
                         PosSecondaryButton(
                             text = posText(Res.string.pos_setup_reject_btn_en, Res.string.pos_setup_reject_btn_ar),
-                            onClick = { onReject(item.requestId) },
+                            onClick = {
+                                if (item.requestId in inFlightIds) return@PosSecondaryButton
+                                inFlightIds = inFlightIds + item.requestId
+                                onReject(item.requestId)
+                            },
                             modifier = Modifier.weight(1f),
-                            enabled = enabled,
+                            enabled = enabled && !itemInFlight,
                         )
                     }
                 }

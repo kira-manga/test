@@ -403,6 +403,7 @@ internal class RoomLocalCredentialAdministration(
                 result
             }
         } catch (cancelled: CancellationException) { throw cancelled }
+        catch (_: RoomLocalAccessVerificationBusy) { currentCoroutineContext().ensureActive(); LocalProvisioningStatus.Busy }
         catch (_: RoomLocalStorageUncertain) { currentCoroutineContext().ensureActive(); LocalProvisioningStatus.StorageUncertain }
         catch (_: Exception) { currentCoroutineContext().ensureActive(); LocalProvisioningStatus.Unavailable }
         finally { slots.release() }
@@ -441,6 +442,7 @@ internal class RoomLocalCredentialAdministration(
                 result
             }
         } catch (cancelled: CancellationException) { throw cancelled }
+        catch (_: RoomLocalAccessVerificationBusy) { currentCoroutineContext().ensureActive(); LocalProvisioningStatus.Busy }
         catch (_: RoomLocalStorageUncertain) { currentCoroutineContext().ensureActive(); LocalProvisioningStatus.StorageUncertain }
         catch (_: Exception) { currentCoroutineContext().ensureActive(); LocalProvisioningStatus.Unavailable }
         finally { slots.release() }
@@ -539,6 +541,7 @@ internal class RoomLocalCredentialAdministration(
                 result
             }
         } catch (cancelled: CancellationException) { throw cancelled }
+        catch (_: RoomLocalAccessVerificationBusy) { currentCoroutineContext().ensureActive(); LocalProvisioningStatus.Busy }
         catch (_: RoomLocalStorageUncertain) { currentCoroutineContext().ensureActive(); LocalProvisioningStatus.StorageUncertain }
         catch (_: Exception) { currentCoroutineContext().ensureActive(); LocalProvisioningStatus.Unavailable }
         finally { slots.release() }

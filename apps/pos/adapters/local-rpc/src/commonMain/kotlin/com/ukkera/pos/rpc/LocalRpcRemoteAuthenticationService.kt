@@ -1,5 +1,6 @@
 package com.ukkera.pos.rpc
 
+import com.ukkera.pos.diagnostics.PosDiag
 import com.ukkera.pos.security.LocalAuthenticationDenial
 import com.ukkera.pos.security.LocalAuthenticationResult
 import com.ukkera.pos.security.LocalAuthenticationService
@@ -8,6 +9,10 @@ import com.ukkera.pos.security.LocalLoginIdentifier
 import com.ukkera.pos.security.LocalSessionViewResult
 import com.ukkera.pos.security.LocalSignOutResult
 import com.ukkera.pos.types.DomainId
+import dev.p2pkit.rpc.RpcFailure
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 
 /**
  * Authentication only, through one still-connected, retained selected-original SDK Client.
@@ -29,13 +34,50 @@ public class LocalRpcRemoteAuthenticationService internal constructor(
      */
     public fun isCurrent(): Boolean = owner.authenticationServiceCurrent(this, connectionId)
 
+    private suspend fun <T : Any> exchangeOrUnavailable(
+        connectionId: DomainId,
+        action: String,
+        snapshot: () -> LocalRpcAuthenticationRequest?,
+        consume: (LocalRpcAuthenticationResponse?) -> T,
+        unavailable: () -> T,
+        busy: () -> T,
+        destroy: (T) -> Unit,
+    ): T {
+        currentCoroutineContext().ensureActive()
+        return try {
+            owner.authenticationExchange(
+                service = this,
+                connectionId = connectionId,
+                snapshot = snapshot,
+                consume = consume,
+                unavailable = unavailable,
+                busy = busy,
+                destroy = destroy,
+            )
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (rpcFailure: RpcFailure) {
+            throw rpcFailure
+        } catch (retired: IllegalStateException) {
+            currentCoroutineContext().ensureActive()
+            PosDiag.warn(
+                component = "rpc.client.auth",
+                event = "exchange_unavailable",
+                fields = mapOf("action" to action),
+                error = retired,
+            )
+            unavailable()
+        }
+    }
+
     override public suspend fun signIn(
         connectionId: DomainId,
         login: LocalLoginIdentifier,
         password: CharArray,
         explicitDeviceMove: Boolean,
-    ): LocalAuthenticationResult = owner.authenticationExchange(
-        service = this, connectionId = connectionId,
+    ): LocalAuthenticationResult = exchangeOrUnavailable(
+        connectionId = connectionId,
+        action = "LOGIN",
         snapshot = {
             if (password.size !in 4..1024) null else LocalRpcAuthenticationRequest(
                 exchangeId = DomainId.random().value, action = LocalRpcAuthenticationAction.LOGIN,
@@ -49,8 +91,9 @@ public class LocalRpcRemoteAuthenticationService internal constructor(
     )
 
     override public suspend fun refresh(credentials: LocalGatewayCredentials): LocalAuthenticationResult =
-        owner.authenticationExchange(
-            service = this, connectionId = credentials.connectionId,
+        exchangeOrUnavailable(
+            connectionId = credentials.connectionId,
+            action = "REFRESH",
             snapshot = { bearerRequest(LocalRpcAuthenticationAction.REFRESH, credentials) },
             consume = { it?.authenticationResult() ?: LocalAuthenticationResult.Unavailable },
             unavailable = { LocalAuthenticationResult.Unavailable },
@@ -59,8 +102,9 @@ public class LocalRpcRemoteAuthenticationService internal constructor(
         )
 
     override public suspend fun current(credentials: LocalGatewayCredentials): LocalSessionViewResult =
-        owner.authenticationExchange(
-            service = this, connectionId = credentials.connectionId,
+        exchangeOrUnavailable(
+            connectionId = credentials.connectionId,
+            action = "CURRENT",
             snapshot = { bearerRequest(LocalRpcAuthenticationAction.CURRENT, credentials) },
             consume = { it?.sessionViewResult() ?: LocalSessionViewResult.Unavailable },
             unavailable = { LocalSessionViewResult.Unavailable }, busy = { LocalSessionViewResult.Busy },
@@ -68,8 +112,9 @@ public class LocalRpcRemoteAuthenticationService internal constructor(
         )
 
     override public suspend fun logout(credentials: LocalGatewayCredentials): LocalSignOutResult =
-        owner.authenticationExchange(
-            service = this, connectionId = credentials.connectionId,
+        exchangeOrUnavailable(
+            connectionId = credentials.connectionId,
+            action = "LOGOUT",
             snapshot = { bearerRequest(LocalRpcAuthenticationAction.LOGOUT, credentials) },
             consume = { it?.signOutResult() ?: LocalSignOutResult.Unavailable },
             unavailable = { LocalSignOutResult.Unavailable }, busy = { LocalSignOutResult.Busy },

@@ -431,8 +431,18 @@ public fun StorageMaintenanceSection(view: LocalSetupView, controller: LocalSetu
                     initiallyExpanded = false,
                 ) {
                     val lagMiB = maintenance.minimumCursorLagBytes / (1024 * 1024)
+                    val arLagFormatted = formatStorageBytes(maintenance.minimumCursorLagBytes, AppLanguage.ARABIC)
                     Text(
-                        posText(Res.string.pos_setup_policy_floor_days_positions_mib_trai_en, Res.string.pos_setup_policy_floor_days_positions_mib_trai_ar, maintenance.retentionDays, maintenance.minimumCursorLagPositions, lagMiB, BilingualRtlFormatting.isolateCode(maintenance.retentionDays.toString()), BilingualRtlFormatting.isolateCode(maintenance.minimumCursorLagPositions.toString()), BilingualRtlFormatting.isolateCode("$lagMiB MB")),
+                        posText(
+                            Res.string.pos_setup_policy_floor_days_positions_mib_trai_en,
+                            Res.string.pos_setup_policy_floor_days_positions_mib_trai_ar,
+                            maintenance.retentionDays,
+                            maintenance.minimumCursorLagPositions,
+                            lagMiB,
+                            AppLanguage.ARABIC.digits(maintenance.retentionDays.toString()),
+                            AppLanguage.ARABIC.digits(maintenance.minimumCursorLagPositions.toString()),
+                            arLagFormatted,
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = Muted,
                     )
@@ -440,13 +450,41 @@ public fun StorageMaintenanceSection(view: LocalSetupView, controller: LocalSetu
                         val floor = maintenance.effectiveProtectedFloor ?: 1L
                         val eligibleFmt = formatStorageBytes(maintenance.eligibleRawBytes, language)
                         Text(
-                            posText(Res.string.pos_setup_journal_head_protected_floor_eligibl_en, Res.string.pos_setup_journal_head_protected_floor_eligibl_ar, head, floor, maintenance.eligibleOperationCount, eligibleFmt, maintenance.eligibleRawBytes, BilingualRtlFormatting.isolateCode("#$head"), BilingualRtlFormatting.isolateCode("#$floor"), BilingualRtlFormatting.isolateCode(maintenance.eligibleOperationCount.toString())),
+                            posText(
+                                Res.string.pos_setup_journal_head_protected_floor_eligibl_en,
+                                Res.string.pos_setup_journal_head_protected_floor_eligibl_ar,
+                                head,
+                                floor,
+                                maintenance.eligibleOperationCount,
+                                eligibleFmt,
+                                maintenance.eligibleRawBytes,
+                                BilingualRtlFormatting.isolateCode("#${AppLanguage.ARABIC.digits(head.toString())}"),
+                                BilingualRtlFormatting.isolateCode("#${AppLanguage.ARABIC.digits(floor.toString())}"),
+                                AppLanguage.ARABIC.digits(maintenance.eligibleOperationCount.toString()),
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             color = TextPrimary,
                         )
                     }
+                    val holdsEn = if (maintenance.hasActiveHolds) {
+                        posResolvedText(AppLanguage.ENGLISH, Res.string.pos_admin_yes_en, Res.string.pos_admin_yes_ar)
+                    } else {
+                        posResolvedText(AppLanguage.ENGLISH, Res.string.pos_admin_no_en, Res.string.pos_admin_no_ar)
+                    }
+                    val holdsAr = if (maintenance.hasActiveHolds) {
+                        posResolvedText(AppLanguage.ARABIC, Res.string.pos_admin_yes_en, Res.string.pos_admin_yes_ar)
+                    } else {
+                        posResolvedText(AppLanguage.ARABIC, Res.string.pos_admin_no_en, Res.string.pos_admin_no_ar)
+                    }
                     Text(
-                        posText(Res.string.pos_setup_active_holds_open_operational_record_en, Res.string.pos_setup_active_holds_open_operational_record_ar, if (maintenance.hasActiveHolds) "yes" else "no", maintenance.openOperationalRecordCount, if (maintenance.hasActiveHolds) "نعم" else "لا", BilingualRtlFormatting.isolateCode(maintenance.openOperationalRecordCount.toString())),
+                        posText(
+                            Res.string.pos_setup_active_holds_open_operational_record_en,
+                            Res.string.pos_setup_active_holds_open_operational_record_ar,
+                            holdsEn,
+                            maintenance.openOperationalRecordCount,
+                            holdsAr,
+                            AppLanguage.ARABIC.digits(maintenance.openOperationalRecordCount.toString()),
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = Muted,
                     )

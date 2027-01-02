@@ -114,7 +114,7 @@ internal fun exchangeSummary(request: MutationRequest): List<LocalRecordValue> {
         recordValue(text("Original obligation slices", "شرائح الالتزامات الأصلية"), literal(value.slices.size.toString())),
         recordValue(fieldLabel(LocalField.AMOUNT), moneyText(total)),
         recordValue(fieldLabel(LocalField.EVIDENCE_ID), literal(value.evidence.evidenceId.value)),
-        recordValue(fieldLabel(LocalField.OCCURRED_AT), literal(value.evidence.occurredAt.canonicalString())),
+        recordValue(fieldLabel(LocalField.OCCURRED_AT), formatInstantText(value.evidence.occurredAt)),
         recordValue(text("Effect", "الأثر"), text(
             "Restricted refund-to-replacement offset only; no cash leaves or enters a drawer. Do not repeat after an uncertain reply — keep the original operation ID.",
             "مقاصة مقيدة من الرد إلى البديل فقط؛ لا تخرج نقدية من الدرج ولا تدخله. لا تكرر بعد رد غير محسوم — احتفظ بمعرف العملية الأصلي.")))

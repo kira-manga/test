@@ -228,6 +228,13 @@ public object LocalPurchasingCodec {
 internal val purchasingJson = Json { encodeDefaults = true; ignoreUnknownKeys = false; isLenient = false; coerceInputValues = false }
 internal fun <T> purchasingEncode(value: T, serializer: KSerializer<T>): StoredBytes =
     StoredBytes(purchasingJson.encodeToString(serializer, value).encodeToByteArray(throwOnInvalidSequence = true))
+internal fun <T> boundedPurchasingEncode(value: T, serializer: KSerializer<T>, maxBytes: Int = 65_536): StoredBytes? {
+    val bytes = purchasingJson.encodeToString(serializer, value).encodeToByteArray(throwOnInvalidSequence = true)
+    return if (bytes.size in 1..maxBytes) StoredBytes(bytes) else {
+        bytes.fill(0)
+        null
+    }
+}
 internal fun <T> purchasingDecode(bytes: StoredBytes, serializer: KSerializer<T>): T =
     purchasingJson.decodeFromString(serializer, bytes.copyBytes().decodeToString(throwOnInvalidSequence = true))
 internal fun purchasingReason(value: String) { require(value.length in 1..128 && value.all { it.isLetterOrDigit() || it in "._-" }) }

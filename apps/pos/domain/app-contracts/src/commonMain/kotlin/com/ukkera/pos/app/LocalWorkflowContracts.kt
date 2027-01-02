@@ -532,7 +532,15 @@ data class LocalPricePreviewQuery(val skuId: DomainId, val channel: String, val 
 }
 
 /** Actual SKU unit metadata for the explicit preview controls; never stock or pricing authority. */
-data class LocalPriceReadControls(val skuId: DomainId, val unitId: DomainId, val quantityScale: Int) {
+data class LocalPriceReadControls(
+    val skuId: DomainId,
+    val unitId: DomainId,
+    val quantityScale: Int,
+    val trackingCode: String? = null,
+    val requiresExpiry: Boolean = false,
+    val canPurchase: Boolean = true,
+    val activePriceRuleId: DomainId? = null,
+) {
     init { require(quantityScale in 0..6) }
 }
 
@@ -733,11 +741,14 @@ sealed interface LocalOperationResult {
         val originalAction: LocalAction? = null,
         /** Validated exact original/result binding for the explicitly selected SQL-only FOOD lane. */
         val foodCashFinancial: LocalFoodCashFinancialOperationDetails? = null,
+        /** Exact machine rejection code from the owning service when decision == REJECTED; null otherwise. */
+        val rejectionCode: String? = null,
     ) : LocalOperationResult {
         init {
             require(returnStock == null || returnStock.operationId == operationId &&
                 decision == LocalRecordedDecision.APPLIED && food == null)
             require(foodCashFinancial == null || foodCashFinancial.operationId == operationId && food == null && returnStock == null)
+            require(rejectionCode == null || rejectionCode.length in 1..256)
         }
     }
     data class Pending(val operation: LocalPendingOperation) : LocalOperationResult

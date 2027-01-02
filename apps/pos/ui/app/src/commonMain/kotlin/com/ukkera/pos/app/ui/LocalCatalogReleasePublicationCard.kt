@@ -24,6 +24,9 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.*
 import com.ukkera.pos.app.navigation.NavigationToken
@@ -182,6 +185,7 @@ internal fun LocalCatalogReleasePublicationCard(runtime: UkkeraRuntime, token: N
     var problem by remember(session, token.entryId, attachment, identity) {
         mutableStateOf<LocalServiceProblem?>(LocalServiceProblem.DENIED.takeIf { drafts.lifetime.accessDenied })
     }
+    var rejectionNotice by remember(session, token.entryId, attachment, identity) { mutableStateOf<LocalText?>(null) }
     var headLogin by remember(session, token.entryId, attachment, identity) { mutableStateOf("") }
     var headSecret by remember(session, token.entryId, attachment, identity) { mutableStateOf("") }
     var exactApproved by remember(session, token.entryId, attachment, identity) { mutableStateOf(false) }
@@ -240,6 +244,7 @@ internal fun LocalCatalogReleasePublicationCard(runtime: UkkeraRuntime, token: N
                 original = result.review.displayAction.originalActionId
                 review = result.review; completed = null; editor = null
                 headLogin = result.review.displayAction.headLogin; headSecret = ""; exactApproved = false
+                rejectionNotice = null
                 // Only successful native PREPARED re-review permits another explicit approval.
                 approvalHeld = false
             }
@@ -247,7 +252,7 @@ internal fun LocalCatalogReleasePublicationCard(runtime: UkkeraRuntime, token: N
                 original = result.publication.originalActionId
                 completed = result.publication; review = null; editor = null
                 headLogin = ""; headSecret = ""; exactApproved = false; approvalHeld = true
-                uncertainOperationId = null
+                uncertainOperationId = null; rejectionNotice = null
                 notice = posLocalText(Res.string.pos_admin_company_release_signing_is_complete_en, Res.string.pos_admin_company_release_signing_is_complete_ar)
             }
             is LocalCatalogReleasePublicationResult.Unavailable -> unavailable(result.problem, result.nativeReason)
@@ -257,7 +262,7 @@ internal fun LocalCatalogReleasePublicationCard(runtime: UkkeraRuntime, token: N
         if (!(if (statusRead) owns() && runtime.navigator.isStructurallyCurrent(latestToken) && !working && latestParent else ready())) { secret?.fill('\u0000'); return false }
         val ticket = ++generation
         var stagedCompleted = false
-        problem = null; localWorking = true; criticalWorking = critical; syncGuard()
+        problem = null; rejectionNotice = null; localWorking = true; criticalWorking = critical; syncGuard()
         val launched = effectiveWorkHost.launch(
             cardKey = cardWorkKey,
             secret = secret,
@@ -321,14 +326,14 @@ internal fun LocalCatalogReleasePublicationCard(runtime: UkkeraRuntime, token: N
         alive = false; generation++
         val job = work; work = null
         headSecret = ""; headLogin = ""; exactApproved = false
-        review = null; completed = null; status = null; refreshPending = false; localWorking = false; criticalWorking = false
+        review = null; completed = null; status = null; rejectionNotice = null; refreshPending = false; localWorking = false; criticalWorking = false
         effectiveWorkHost.cancel(cardWorkKey)
         job?.cancel()
     }
     fun detachOnScroll() {
         alive = false; generation++
         headSecret = ""; headLogin = ""; exactApproved = false
-        review = null; completed = null; status = null; refreshPending = false; localWorking = false; criticalWorking = false
+        review = null; completed = null; status = null; rejectionNotice = null; refreshPending = false; localWorking = false; criticalWorking = false
     }
     DisposableEffect(session, token.entryId, attachment, identity) {
         alive = true
@@ -361,6 +366,15 @@ internal fun LocalCatalogReleasePublicationCard(runtime: UkkeraRuntime, token: N
         )
         PosFixedProgressSlot(visible = working || loadingStatus)
         problem?.let { Notice(localProblem(it), caution = true, screen = "catalog.release", code = "POS-CAT-005") }
+        rejectionNotice?.let {
+            Notice(
+                language.text(it),
+                caution = true,
+                code = "POS-CAT-030",
+                screen = "catalog.release",
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
+            )
+        }
         notice?.let { noticeText ->
             val pendingOp = uncertainOperationId
             if (pendingOp != null) {
@@ -540,7 +554,7 @@ internal fun LocalCatalogReleasePublicationCard(runtime: UkkeraRuntime, token: N
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(language.text(choice.skuNames) + " · " + choice.skuCode, style = MaterialTheme.typography.titleSmall)
+                                Text(isolateIdentifiersInRtl(language.text(choice.skuNames) + " · " + choice.skuCode, language), style = MaterialTheme.typography.titleSmall)
                                 Text(posResolvedText(language, Res.string.pos_admin_product_en, Res.string.pos_admin_product_ar) + language.text(choice.productNames), style = MaterialTheme.typography.bodySmall, color = Muted)
                             }
                             Wave18InfoDetailsButton(
@@ -580,7 +594,9 @@ internal fun LocalCatalogReleasePublicationCard(runtime: UkkeraRuntime, token: N
             Text(posResolvedText(language, Res.string.pos_admin_selected_complete_manifest_64_in_thi_en, Res.string.pos_admin_selected_complete_manifest_64_in_thi_ar, input.members.size), style = MaterialTheme.typography.titleSmall)
             input.members.forEachIndexed { index, member ->
                 val matchedChoice = source?.members?.firstOrNull { it.member.skuId == member.skuId }
-                val compactTitle = matchedChoice?.let { "${index + 1}. ${language.text(it.skuNames)} · ${it.skuCode}" }
+                val compactTitle = matchedChoice?.let {
+                    isolateIdentifiersInRtl("${language.digits((index + 1).toString())}. ${language.text(it.skuNames)} · ${it.skuCode}", language)
+                }
                     ?: posResolvedText(language, Res.string.pos_w12_b3_member_compact_en, Res.string.pos_w12_b3_member_compact_ar, index + 1, member.skuRevision.value.toString())
                 HorizontalDivider(color = LocalUkkeraTokens.current.border.subtle)
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -767,23 +783,56 @@ internal fun LocalCatalogReleasePublicationCard(runtime: UkkeraRuntime, token: N
                                 }
                                 val submitted = session.workflows.submit(result.operation.operationId)
                                 currentCoroutineContext().ensureActive()
-                                val liveDone = submitted is LocalOperationResult.Recorded &&
-                                    session.workflows.acknowledgeRecorded(submitted.operationId) is LocalAcknowledgementResult.Acknowledged &&
-                                    submitted.decision == LocalRecordedDecision.APPLIED
-                                runtime.notifyPendingChanged()
-                                if (entryOwned) {
-                                    uncertainOperationId = null
-                                    notice = if (liveDone) {
-                                        posLocalText(Res.string.pos_w12_b3_activated_live_en, Res.string.pos_w12_b3_activated_live_ar)
-                                    } else {
-                                        posLocalText(Res.string.pos_w12_b3_activation_pending_notice_en, Res.string.pos_w12_b3_activation_pending_notice_ar)
+                                when (submitted) {
+                                    is LocalOperationResult.Recorded -> {
+                                        val acked = session.workflows.acknowledgeRecorded(submitted.operationId) is LocalAcknowledgementResult.Acknowledged
+                                        runtime.notifyPendingChanged()
+                                        if (submitted.decision == LocalRecordedDecision.APPLIED) {
+                                            if (entryOwned) {
+                                                uncertainOperationId = null
+                                                notice = if (acked) {
+                                                    posLocalText(Res.string.pos_w12_b3_activated_live_en, Res.string.pos_w12_b3_activated_live_ar)
+                                                } else {
+                                                    posLocalText(Res.string.pos_w12_b3_activation_pending_notice_en, Res.string.pos_w12_b3_activation_pending_notice_ar)
+                                                }
+                                                markStaged()
+                                            }
+                                            if (owns()) {
+                                                rejectionNotice = null
+                                                review = null; completed = null
+                                                stagedNeedsPending = !acked
+                                                refreshPending = true
+                                            }
+                                        } else {
+                                            if (entryOwned) {
+                                                uncertainOperationId = null
+                                                notice = null
+                                                markStaged()
+                                            }
+                                            if (owns()) {
+                                                rejectionNotice = submitted.message
+                                                review = null; completed = null
+                                                stagedNeedsPending = !acked
+                                                refreshPending = true
+                                            }
+                                        }
                                     }
-                                    markStaged()
-                                }
-                                if (owns()) {
-                                    review = null; completed = null
-                                    stagedNeedsPending = !liveDone
-                                    refreshPending = true
+                                    is LocalOperationResult.Pending,
+                                    is LocalOperationResult.Unresolved,
+                                    -> {
+                                        runtime.notifyPendingChanged()
+                                        if (entryOwned) {
+                                            uncertainOperationId = null
+                                            notice = posLocalText(Res.string.pos_w12_b3_activation_pending_notice_en, Res.string.pos_w12_b3_activation_pending_notice_ar)
+                                            markStaged()
+                                        }
+                                        if (owns()) {
+                                            rejectionNotice = null
+                                            review = null; completed = null
+                                            stagedNeedsPending = true
+                                            refreshPending = true
+                                        }
+                                    }
                                 }
                             }
                             is LocalStageResult.Uncertain -> {
@@ -865,45 +914,37 @@ internal fun LocalCatalogReleasePublicationCard(runtime: UkkeraRuntime, token: N
                     Res.string.pos_w18_cp_release_item_ar,
                     language.digits((page * 8 + idx + 1).toString()),
                 )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(releaseLabel, style = MaterialTheme.typography.titleSmall)
+                PosListCard(
+                    title = releaseLabel,
+                    leadingGlyph = Glyph.BOX,
+                    onClick = {
+                        if (ready() && editor == null && review == null && completed == null && status?.references?.contains(ref) == true) {
+                            // The selected actual native identity survives an unavailable review.
+                            original = ref.originalActionId
+                            approvalHeld = ref.phase != CompanyBusinessPublicationPhase.PREPARED
+                            headLogin = ""; headSecret = ""; exactApproved = false; notice = null; rejectionNotice = null; uncertainOperationId = null
+                            runAction {
+                                val result = gateway.review(ref.originalActionId)
+                                currentCoroutineContext().ensureActive()
+                                if (owns()) adopt(result, expectedOriginal = ref.originalActionId)
+                            }
+                        }
+                    },
+                    enabled = ready(),
+                    statusPill = {
                         StatusPill(
                             text = language.text(ref.phase.releaseLabel()),
                             caution = ref.phase == CompanyBusinessPublicationPhase.SIGNING_INTENT,
                             info = ref.phase != CompanyBusinessPublicationPhase.SIGNING_INTENT,
                         )
-                    }
-                    Wave18InfoDetailsButton(
-                        title = releaseLabel,
-                        entries = listOf(
-                            PosTechnicalDetailEntry(posText(Res.string.pos_w18_cp_publication_ref_label_en, Res.string.pos_w18_cp_publication_ref_label_ar), ref.publicationId.value),
-                            PosTechnicalDetailEntry(posText(Res.string.pos_w18_cp_entity_ref_label_en, Res.string.pos_w18_cp_entity_ref_label_ar), ref.entityId.value),
-                            PosTechnicalDetailEntry(posText(Res.string.pos_w18_cp_action_ref_label_en, Res.string.pos_w18_cp_action_ref_label_ar), ref.originalActionId.value),
-                        ),
-                    )
-                    PosSecondaryButton(
-                        text = posResolvedText(language, Res.string.pos_admin_open_en, Res.string.pos_admin_open_ar),
-                        onClick = {
-                            if (ready() && editor == null && review == null && completed == null && status?.references?.contains(ref) == true) {
-                                // The selected actual native identity survives an unavailable review.
-                                original = ref.originalActionId
-                                approvalHeld = ref.phase != CompanyBusinessPublicationPhase.PREPARED
-                                headLogin = ""; headSecret = ""; exactApproved = false; notice = null; uncertainOperationId = null
-                                runAction {
-                                    val result = gateway.review(ref.originalActionId)
-                                    currentCoroutineContext().ensureActive()
-                                    if (owns()) adopt(result, expectedOriginal = ref.originalActionId)
-                                }
-                            }
-                        },
-                        enabled = ready(),
-                    )
-                }
+                    },
+                    infoDetailsTitle = releaseLabel,
+                    infoDetailsEntries = listOf(
+                        PosTechnicalDetailEntry(posText(Res.string.pos_w18_cp_publication_ref_label_en, Res.string.pos_w18_cp_publication_ref_label_ar), ref.publicationId.value),
+                        PosTechnicalDetailEntry(posText(Res.string.pos_w18_cp_entity_ref_label_en, Res.string.pos_w18_cp_entity_ref_label_ar), ref.entityId.value),
+                        PosTechnicalDetailEntry(posText(Res.string.pos_w18_cp_action_ref_label_en, Res.string.pos_w18_cp_action_ref_label_ar), ref.originalActionId.value),
+                    ),
+                )
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (page > 0) PosSecondaryButton(text = posResolvedText(language, Res.string.pos_admin_previous_releases_en, Res.string.pos_admin_previous_releases_ar), onClick = { if (ready()) page-- }, enabled = ready())

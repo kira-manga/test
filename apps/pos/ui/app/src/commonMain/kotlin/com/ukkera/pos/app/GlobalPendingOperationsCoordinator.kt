@@ -192,8 +192,8 @@ internal class GlobalPendingOperationsCoordinator(
     }
 
     /**
-     * Submits a STAGED, non-physical Queue 1 operation and immediately auto-acknowledges it if
-     * Master returns a terminal [LocalOperationResult.Recorded], then refreshes the active screen.
+     * Submits a STAGED, non-physical Queue 1 operation and immediately auto-acknowledges it ONLY if
+     * Master returns an applied terminal outcome, then refreshes the active screen.
      */
     fun submitAndClearWorkflowOp(operationId: OperationId) {
         val item = state.value.items.firstOrNull {
@@ -203,18 +203,41 @@ internal class GlobalPendingOperationsCoordinator(
         runItemAction(item.id) { session ->
             val isSetupClosure = item.action in setupClosureActions
             if (isSetupClosure) {
-                when (session.setupClosure.resume(operationId)) {
+                when (val result = session.setupClosure.resume(operationId)) {
                     is LocalSetupMutationResult.Recorded -> {
-                        // Setup closure auto-archives terminal outcomes; notify active screen.
-                        onBranchDataMutated()
-                        onSessionMutated()
-                        setFeedback(
-                            posLocalText(
-                                Res.string.pos_pending_feedback_submitted_cleared_en,
-                                Res.string.pos_pending_feedback_submitted_cleared_ar,
-                            ),
-                            error = false,
-                        )
+                        if (result.committed) {
+                            when (session.setupClosure.acknowledgeRecorded(operationId)) {
+                                is LocalAcknowledgementResult.Acknowledged -> {
+                                    onBranchDataMutated()
+                                    onSessionMutated()
+                                    setFeedback(
+                                        posLocalText(
+                                            Res.string.pos_pending_feedback_submitted_cleared_en,
+                                            Res.string.pos_pending_feedback_submitted_cleared_ar,
+                                        ),
+                                        error = false,
+                                    )
+                                }
+                                is LocalAcknowledgementResult.Unresolved -> {
+                                    onBranchDataMutated()
+                                    setFeedback(
+                                        posLocalText(
+                                            Res.string.pos_pending_feedback_unavailable_en,
+                                            Res.string.pos_pending_feedback_unavailable_ar,
+                                        ),
+                                        error = true,
+                                    )
+                                }
+                            }
+                        } else {
+                            setFeedback(
+                                posLocalText(
+                                    Res.string.pos_w19_shared_pending_feedback_rejected_en,
+                                    Res.string.pos_w19_shared_pending_feedback_rejected_ar,
+                                ),
+                                error = true,
+                            )
+                        }
                     }
                     is LocalSetupMutationResult.Pending -> setFeedback(
                         posLocalText(
@@ -234,16 +257,49 @@ internal class GlobalPendingOperationsCoordinator(
             } else {
                 when (val result = session.workflows.submit(operationId)) {
                     is LocalOperationResult.Recorded -> {
-                        session.workflows.acknowledgeRecorded(operationId)
-                        onBranchDataMutated()
-                        onSessionMutated()
-                        setFeedback(
-                            posLocalText(
-                                Res.string.pos_pending_feedback_submitted_cleared_en,
-                                Res.string.pos_pending_feedback_submitted_cleared_ar,
-                            ),
-                            error = false,
-                        )
+                        if (result.decision == LocalRecordedDecision.APPLIED) {
+                            when (session.workflows.acknowledgeRecorded(operationId)) {
+                                is LocalAcknowledgementResult.Acknowledged -> {
+                                    onBranchDataMutated()
+                                    onSessionMutated()
+                                    setFeedback(
+                                        posLocalText(
+                                            Res.string.pos_pending_feedback_submitted_cleared_en,
+                                            Res.string.pos_pending_feedback_submitted_cleared_ar,
+                                        ),
+                                        error = false,
+                                    )
+                                }
+                                is LocalAcknowledgementResult.Unresolved -> {
+                                    onBranchDataMutated()
+                                    setFeedback(
+                                        posLocalText(
+                                            Res.string.pos_pending_feedback_unavailable_en,
+                                            Res.string.pos_pending_feedback_unavailable_ar,
+                                        ),
+                                        error = true,
+                                    )
+                                }
+                            }
+                        } else if (result.decision == LocalRecordedDecision.REJECTED) {
+                            val rejectionMessage = if (result.message.english.isNotBlank() || result.message.arabic.isNotBlank()) {
+                                result.message
+                            } else {
+                                posLocalText(
+                                    Res.string.pos_w19_shared_pending_feedback_rejected_en,
+                                    Res.string.pos_w19_shared_pending_feedback_rejected_ar,
+                                )
+                            }
+                            setFeedback(rejectionMessage, error = true)
+                        } else {
+                            setFeedback(
+                                posLocalText(
+                                    Res.string.pos_pending_feedback_status_recorded_en,
+                                    Res.string.pos_pending_feedback_status_recorded_ar,
+                                ),
+                                error = false,
+                            )
+                        }
                     }
                     is LocalOperationResult.Pending -> setFeedback(
                         posLocalText(
@@ -307,17 +363,27 @@ internal class GlobalPendingOperationsCoordinator(
         if (!item.canCheckStatus) return
         runItemAction(item.id) { session ->
             if (item.action in setupClosureActions) {
-                when (session.setupClosure.lookup(operationId)) {
+                when (val looked = session.setupClosure.lookup(operationId)) {
                     is LocalSetupMutationResult.Recorded -> {
-                        onBranchDataMutated()
-                        onSessionMutated()
-                        setFeedback(
-                            posLocalText(
-                                Res.string.pos_pending_feedback_cleared_en,
-                                Res.string.pos_pending_feedback_cleared_ar,
-                            ),
-                            error = false,
-                        )
+                        if (looked.committed) {
+                            onBranchDataMutated()
+                            onSessionMutated()
+                            setFeedback(
+                                posLocalText(
+                                    Res.string.pos_pending_feedback_status_recorded_en,
+                                    Res.string.pos_pending_feedback_status_recorded_ar,
+                                ),
+                                error = false,
+                            )
+                        } else {
+                            setFeedback(
+                                posLocalText(
+                                    Res.string.pos_w19_shared_pending_feedback_rejected_en,
+                                    Res.string.pos_w19_shared_pending_feedback_rejected_ar,
+                                ),
+                                error = true,
+                            )
+                        }
                     }
                     is LocalSetupMutationResult.Pending -> setFeedback(
                         posLocalText(
@@ -521,38 +587,52 @@ internal class GlobalPendingOperationsCoordinator(
         onNavigateToOrigin(item.originArea, destinationRoute, token)
     }
 
+    private fun tryAcquireBusyItem(itemId: String): Boolean {
+        while (true) {
+            val current = mutableState.value
+            if (current.busyItemId != null) return false
+            val next = current.copy(busyItemId = itemId, feedback = null, feedbackError = false)
+            if (mutableState.compareAndSet(current, next)) return true
+        }
+    }
+
     private fun runItemAction(itemId: String, block: suspend (BranchUiSession) -> Unit) {
-        if (state.value.busyItemId != null) return
         val session = activeSession() ?: return
         if (!isOperationalSession()) return
+        if (actionJob?.isActive == true) return
+        if (!tryAcquireBusyItem(itemId)) return
         val epoch = sessionEpoch
         val attachment = session.attachmentKey
-        actionJob?.cancel()
-        actionJob = scope.launch {
-            mutableState.update { it.copy(busyItemId = itemId, feedback = null, feedbackError = false) }
-            try {
-                if (!stillValid(session, epoch, attachment)) return@launch
-                block(session)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (failure: Exception) {
-                PosDiag.warn("ui.global_pending", "action_failed", fields = mapOf("itemId" to itemId), error = failure)
-                if (stillValid(session, epoch, attachment)) {
-                    setFeedback(
-                        posLocalText(
-                            Res.string.pos_pending_feedback_unavailable_en,
-                            Res.string.pos_pending_feedback_unavailable_ar,
-                        ),
-                        error = true,
-                    )
-                }
-            } finally {
-                if (stillValid(session, epoch, attachment)) {
-                    mutableState.update { it.copy(busyItemId = null) }
-                    refreshAll()
+        val launched = try {
+            scope.launch {
+                try {
+                    if (!stillValid(session, epoch, attachment)) return@launch
+                    block(session)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: Exception) {
+                    PosDiag.warn("ui.global_pending", "action_failed", fields = mapOf("itemId" to itemId), error = failure)
+                    if (stillValid(session, epoch, attachment)) {
+                        setFeedback(
+                            posLocalText(
+                                Res.string.pos_pending_feedback_unavailable_en,
+                                Res.string.pos_pending_feedback_unavailable_ar,
+                            ),
+                            error = true,
+                        )
+                    }
+                } finally {
+                    mutableState.update { cur -> if (cur.busyItemId == itemId) cur.copy(busyItemId = null) else cur }
+                    if (stillValid(session, epoch, attachment)) {
+                        refreshAll()
+                    }
                 }
             }
+        } catch (failure: Throwable) {
+            mutableState.update { cur -> if (cur.busyItemId == itemId) cur.copy(busyItemId = null) else cur }
+            throw failure
         }
+        actionJob = launched
     }
 
     private fun setFeedback(message: LocalText, error: Boolean) {

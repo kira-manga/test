@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Ukkera POS · محلي</string>
+    <string name="app_name">عُكّرة · محلي</string>
     <string name="local_master_channel">خدمة الفرع المحلية</string>
     <string name="local_master_title">خدمة فرع عُكّرة المحلية</string>
     <string name="local_master_text">لا تزال ملكية الخدمة المحلية محفوظة. افتح التطبيق لعرض حالة الاتصال أو الاسترداد.</string>

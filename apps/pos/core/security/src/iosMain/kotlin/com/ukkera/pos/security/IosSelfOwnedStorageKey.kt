@@ -50,6 +50,8 @@ import platform.CoreFoundation.kCFTypeDictionaryValueCallBacks
 import platform.Foundation.NSLock
 import platform.Security.SecItemAdd
 import platform.Security.SecItemCopyMatching
+import platform.Security.SecItemDelete
+import platform.Security.errSecItemNotFound
 import platform.Security.errSecSuccess
 import platform.Security.kSecAttrAccessGroup
 import platform.Security.kSecAttrAccessible
@@ -401,6 +403,48 @@ public class IosSelfOwnedStorageKey private constructor(
             val checkBytes = loadKeyBytes(service, account, appIdGroup)
             checkBytes.fill(0)
             return IosSelfOwnedStorageKey(keyId, service, account, appIdGroup)
+        }
+
+        /**
+         * Deletes an unlinked Keychain symmetric storage key if present (`errSecSuccess` or
+         * `errSecItemNotFound`). Used exclusively when purging unlinked/failed fresh pairing slots.
+         */
+        internal fun deleteExistingIfPresent(
+            composition: SelfOwnedIosCompositionNamespaceV1,
+            purpose: String,
+            keyId: DomainId,
+            appIdGroup: String?,
+        ) = memScoped {
+            val (service, account) = coordinates(composition, purpose, keyId)
+            val owned = mutableListOf<CFTypeRef>()
+            val dict: CFMutableDictionaryRef = checkNotNull(
+                CFDictionaryCreateMutable(
+                    kCFAllocatorDefault,
+                    0,
+                    kCFTypeDictionaryKeyCallBacks.ptr,
+                    kCFTypeDictionaryValueCallBacks.ptr,
+                ),
+            )
+            try {
+                fun setStr(k: CFStringRef?, v: String) {
+                    val cf = checkNotNull(CFStringCreateWithCString(kCFAllocatorDefault, v.cstr.ptr, kCFStringEncodingUTF8))
+                    owned += cf
+                    CFDictionarySetValue(dict, checkNotNull(k), cf)
+                }
+                CFDictionarySetValue(dict, checkNotNull(kSecClass), checkNotNull(kSecClassGenericPassword))
+                setStr(kSecAttrService, service)
+                setStr(kSecAttrAccount, account)
+                appIdGroup?.let { setStr(kSecAttrAccessGroup, it) }
+                CFDictionarySetValue(dict, checkNotNull(kSecAttrSynchronizable), checkNotNull(kCFBooleanFalse))
+                val status = SecItemDelete(dict)
+                throwIfMissingKeychainEntitlement("iOS Keychain storage key deletion", status)
+                check(status == errSecSuccess || status == errSecItemNotFound) {
+                    "iOS Keychain storage key deletion failed: status=$status"
+                }
+            } finally {
+                CFRelease(dict)
+                owned.asReversed().forEach { CFRelease(it) }
+            }
         }
 
         private fun coordinates(

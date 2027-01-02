@@ -20,10 +20,9 @@ import com.ukkera.pos.types.JournalSequence
 import com.ukkera.pos.types.OperationId
 import com.ukkera.pos.types.Revision
 import com.ukkera.pos.types.UtcInstant
-import kotlin.concurrent.Volatile
+import kotlinx.coroutines.flow.MutableStateFlow
 
-@Volatile
-private var databaseCodecsWarmed: Boolean = false
+private val databaseCodecsWarmed = MutableStateFlow(false)
 
 internal expect fun warmPlatformCheckoutCrypto()
 
@@ -34,8 +33,7 @@ internal expect fun warmPlatformCheckoutCrypto()
  * state or authority.
  */
 internal fun warmDatabaseRuntimeCodecs() {
-    if (databaseCodecsWarmed) return
-    databaseCodecsWarmed = true
+    if (!databaseCodecsWarmed.compareAndSet(false, true)) return
     warmPlatformCheckoutCrypto()
     val sample = ByteArray(64) { it.toByte() }
     val id1 = DomainId("019ad62c-d830-7000-8000-000000000401")

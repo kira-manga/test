@@ -27,6 +27,8 @@ import com.ukkera.pos.app.PlatformCapabilities
 import com.ukkera.pos.app.PlatformFamily
 import com.ukkera.pos.app.UkkeraRuntime
 import com.ukkera.pos.app.navigation.AppArea
+import com.ukkera.pos.app.navigation.SecurityRoot
+import com.ukkera.pos.app.training.TrainingWorkspace
 import com.ukkera.pos.app.files.AndroidLocalBranchReportFiles
 import com.ukkera.pos.app.files.AndroidLocalBranchReportStorageV1
 import com.ukkera.pos.app.files.AndroidLocalPurchasingDocumentFiles
@@ -370,7 +372,7 @@ class MainActivity : ComponentActivity() {
                 language = language,
                 onLanguageChange = ::updateLanguage,
                 onChooseRoute = ::choose,
-                onStartTraining = { selectTraining(LocalTrainingCompositionSlot.entries.first()) },
+                onStartTraining = { startInstantSimulatedTraining() },
                 liveRuntime = runtime,
                 trainingRuntime = app.trainingRuntime,
                 liveSetupController = setupController,
@@ -439,13 +441,6 @@ class MainActivity : ComponentActivity() {
             },
         )
         ensureDocumentFileHostsBound()
-        if (pairingDocumentHost == null) {
-            pairingDocumentHost = (application as PosApplication).pairingDocuments.bind(this,
-                launch = { pairingDocumentPicker.launch(it) }, onInvalidated = {
-                    pairingDocumentHost = null
-                    setup.controller.value?.lockPresentation()
-                })
-        }
     }
 
     private fun ensureDocumentFileHostsBound() {
@@ -464,6 +459,13 @@ class MainActivity : ComponentActivity() {
                         val training = (application as PosApplication).trainingRuntime
                         training.lock(training.navigator.token())
                     }
+                })
+        }
+        if (pairingDocumentHost?.isAlive != true) {
+            pairingDocumentHost = (application as PosApplication).pairingDocuments.bind(this,
+                launch = { pairingDocumentPicker.launch(it) }, onInvalidated = {
+                    pairingDocumentHost = null
+                    setup.controller.value?.lockPresentation()
                 })
         }
     }
@@ -565,6 +567,16 @@ class MainActivity : ComponentActivity() {
         outState.putString("local.entry.language", language.name)
         outState.putString("local.entry.training.slot", trainingSlot?.name)
         super.onSaveInstanceState(outState)
+    }
+
+    private fun startInstantSimulatedTraining() {
+        val training = (application as PosApplication).trainingRuntime
+        TrainingWorkspace.setDisplayLanguage(language)
+        training.changeLanguage(language)
+        if (training.navigator.state.value.root == SecurityRoot.BOOTSTRAP && !training.closed) {
+            training.openTraining(company = false, token = training.navigator.token())
+        }
+        choose(LocalStationEntryRoute.TRAINING_EMPLOYEE)
     }
 
     private fun selectTraining(slot: LocalTrainingCompositionSlot) {

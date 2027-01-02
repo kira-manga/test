@@ -188,16 +188,17 @@ public class LocalPricingReadHandler(private val signatures: CompanyPublicationS
             }
             is LocalPricingQueryV1.History -> {
                 val head = readPriceHistoryHead(view, query.skuId)
-                var next = if (query.afterEventId == null) head?.second?.eventId else {
-                    val cursor = readPriceHistoryEvent(view, query.skuId, query.afterEventId)
-                    cursor?.second?.priorEventId
+                val cursor = query.afterEventId?.let { afterId ->
+                    val candidate = readPricingValue(view, LocalPricingProfile.HISTORY_EVENT, afterId, PriceHistoryEventV1.serializer())
+                    if (candidate == null || candidate.second.skuId != query.skuId) null
+                    else candidate.also { requirePriceHistoryEvent(view.scope, query.skuId, afterId, it) }
                 }
+                var next = if (query.afterEventId == null) head?.second?.eventId else cursor?.second?.priorEventId
                 val items = mutableListOf<LocalPriceHistoryItemV1>()
                 val seen = mutableSetOf<DomainId>()
-                var expectedDigest: PayloadDigest? = if (query.afterEventId == null) head?.second?.eventDigest else
-                    readPriceHistoryEvent(view, query.skuId, query.afterEventId)?.second?.priorEventDigest
+                var expectedDigest: PayloadDigest? = if (query.afterEventId == null) head?.second?.eventDigest else cursor?.second?.priorEventDigest
                 var expectedNumber: Revision? = if (query.afterEventId == null) head?.second?.count else
-                    readPriceHistoryEvent(view, query.skuId, query.afterEventId)?.second?.number?.let { if (it.value > 1) Revision(it.value - 1) else null }
+                    cursor?.second?.number?.let { if (it.value > 1) Revision(it.value - 1) else null }
                 while (next != null && items.size < query.limit) {
                     val id = next
                     check(seen.add(id)) { "Pricing history cycle" }

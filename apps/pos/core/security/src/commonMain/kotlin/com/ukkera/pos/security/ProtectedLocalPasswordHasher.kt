@@ -2,6 +2,7 @@ package com.ukkera.pos.security
 
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** Native PBKDF2-HMAC-SHA256 only. The caller owns and clears every supplied buffer. */
 internal fun interface LocalPasswordKeyDerivation {
@@ -97,7 +98,13 @@ internal class ProtectedLocalPasswordHasher(
         reference: ProtectedPepperReference,
         salt: ByteArray,
     ): Derivation {
-        if (!workSlots.tryAcquire()) return Derivation.Unavailable(PasswordFailure.HASHER_BUSY)
+        if (!workSlots.tryAcquire()) {
+            val acquired = withTimeoutOrNull(ACQUIRE_TIMEOUT_MILLIS) {
+                workSlots.acquire()
+                true
+            } == true
+            if (!acquired) return Derivation.Unavailable(PasswordFailure.HASHER_BUSY)
+        }
         return try {
             val derived = ByteArray(32)
             try {
@@ -140,5 +147,9 @@ internal class ProtectedLocalPasswordHasher(
     private sealed interface Derivation {
         class Tag(val bytes: ByteArray) : Derivation
         class Unavailable(val reason: PasswordFailure) : Derivation
+    }
+
+    private companion object {
+        const val ACQUIRE_TIMEOUT_MILLIS: Long = 2_000L
     }
 }

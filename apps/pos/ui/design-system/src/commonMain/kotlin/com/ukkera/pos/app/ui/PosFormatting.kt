@@ -51,6 +51,26 @@ public fun humanizeRecordStatus(raw: String, language: AppLanguage): HumanizedSt
             label = if (arabic) "استلام جزئي" else "Partially received",
             caution = true,
         )
+        norm == "STAGED" -> HumanizedStatus(
+            label = if (arabic) "محفوظ للإرسال" else "Staged",
+            caution = true,
+        )
+        norm == "DISPATCHED" -> HumanizedStatus(
+            label = if (arabic) "تم الإرسال" else "Dispatched",
+            info = true,
+        )
+        norm == "AWAITING_RECEIPT" -> HumanizedStatus(
+            label = if (arabic) "بانتظار الاستلام" else "Awaiting receipt",
+            caution = true,
+        )
+        norm == "COUNTING" -> HumanizedStatus(
+            label = if (arabic) "قيد الجرد" else "Counting",
+            info = true,
+        )
+        norm == "SUBMITTED_CLOSED" -> HumanizedStatus(
+            label = if (arabic) "مُغلق ومُعتمد" else "Submitted & closed",
+            info = true,
+        )
         norm == "PENDING" || norm == "PENDING_APPROVAL" || norm == "AWAITING_REVIEW" || norm == "QUEUED" -> HumanizedStatus(
             label = if (arabic) "قيد الانتظار" else trimmed.replace('_', ' ').lowercase().replaceFirstChar { it.uppercase() },
             caution = true,
@@ -62,20 +82,41 @@ public fun humanizeRecordStatus(raw: String, language: AppLanguage): HumanizedSt
         norm == "READY" || norm == "READY_FOR_PICKUP" -> HumanizedStatus(
             label = if (arabic) "جاهز" else "Ready",
         )
+        norm == "APPLIED" -> HumanizedStatus(
+            label = if (arabic) "مُطبّق" else "Applied",
+        )
+        norm == "RECORDED" -> HumanizedStatus(
+            label = if (arabic) "مسجّل" else "Recorded",
+        )
+        norm == "SERVED" -> HumanizedStatus(
+            label = if (arabic) "تم التقديم" else "Served",
+        )
         norm == "DRAFT" -> HumanizedStatus(
             label = if (arabic) "مسودة" else "Draft",
+            info = true,
+        )
+        norm == "ARCHIVED" -> HumanizedStatus(
+            label = if (arabic) "مؤرشف" else "Archived",
             info = true,
         )
         norm == "FAILED" -> HumanizedStatus(
             label = if (arabic) "فشل" else "Failed",
             error = true,
         )
+        norm == "EXPIRED" -> HumanizedStatus(
+            label = if (arabic) "منتهي الصلاحية" else "Expired",
+            error = true,
+        )
         norm == "REJECTED" || norm == "DENIED" -> HumanizedStatus(
             label = if (arabic) "مرفوض" else if (norm == "REJECTED") "Rejected" else "Denied",
             error = true,
         )
-        norm == "CANCELLED" || norm == "VOIDED" -> HumanizedStatus(
-            label = if (arabic) "ملغى" else if (norm == "CANCELLED") "Cancelled" else "Voided",
+        norm == "CANCELLED" || norm == "VOIDED" || norm == "VOID" -> HumanizedStatus(
+            label = if (arabic) "ملغى" else when (norm) {
+                "CANCELLED" -> "Cancelled"
+                "VOID" -> "Void"
+                else -> "Voided"
+            },
             error = true,
         )
         norm == "REVOKED" -> HumanizedStatus(
@@ -252,25 +293,28 @@ public fun formatFixedDecimal(scaled: Long, scale: Int): String {
     return (if (negative) "-" else "") + "$whole.$frac"
 }
 
-/** Formats a non-negative byte count into a concise human-readable storage label (B, KB, MB, GB). */
+/** Formats a non-negative byte count into a localized human-readable storage label (B/KB/MB/GB or بايت/ك.ب/م.ب/ج.ب). */
 public fun formatStorageBytes(bytes: Long, language: AppLanguage): String {
     val safe = bytes.coerceAtLeast(0L)
-    val raw = when {
+    val arabic = language == AppLanguage.ARABIC
+    val decSep = if (arabic) '٫' else '.'
+    val (numberText, unit) = when {
         safe >= 1_073_741_824L -> {
             val tenths = (safe * 10L + 536_870_912L) / 1_073_741_824L
-            "${tenths / 10}.${tenths % 10} GB"
+            "${tenths / 10}$decSep${tenths % 10}" to (if (arabic) "ج.ب" else "GB")
         }
         safe >= 1_048_576L -> {
             val tenths = (safe * 10L + 524_288L) / 1_048_576L
-            "${tenths / 10}.${tenths % 10} MB"
+            "${tenths / 10}$decSep${tenths % 10}" to (if (arabic) "م.ب" else "MB")
         }
         safe >= 1_024L -> {
             val tenths = (safe * 10L + 512L) / 1_024L
-            "${tenths / 10}.${tenths % 10} KB"
+            "${tenths / 10}$decSep${tenths % 10}" to (if (arabic) "ك.ب" else "KB")
         }
-        else -> "$safe B"
+        else -> safe.toString() to (if (arabic) "بايت" else "B")
     }
-    return if (language == AppLanguage.ARABIC) "\u2066$raw\u2069" else raw
+    val localizedNumber = language.digits(numberText)
+    return if (arabic) "\u2066$localizedNumber\u2069 $unit" else "$localizedNumber $unit"
 }
 
 /** Normalizes Arabic-Indic (`٠-٩`) and Eastern Arabic-Indic (`۰-۹`) digits into ASCII `'0'..'9'`. */

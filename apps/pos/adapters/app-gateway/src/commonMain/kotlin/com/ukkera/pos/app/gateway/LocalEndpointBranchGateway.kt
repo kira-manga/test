@@ -728,7 +728,8 @@ public class LocalEndpointBranchGateway private constructor(
                         // Proactive rotation runs only on session.current() (expectedAttachment == null),
                         // never mid-call on an Attachment(key)-bound adapter where rotating the attachment
                         // would invalidate expectedAttachment and return null -> SESSION_ENDED.
-                        val proactiveRefresh = expectedAttachment == null && !forceRefresh && allowRefresh && session.proactiveRefreshDue(row)
+                        val proactiveRefresh = expectedAttachment == null && !forceRefresh && allowRefresh &&
+                            session.proactiveRefreshDue(row) && connectionCurrent(session.connection) && !isWithinReconnectGrace()
                         if ((preferCachedView || alreadyRefreshedSuccessor) && !forceRefresh && !proactiveRefresh) {
                             val cached = session.freshCachedView(row)
                             if (cached != null) {
@@ -779,6 +780,9 @@ public class LocalEndpointBranchGateway private constructor(
                     if (checked != null && expectedAttachment != null && checked.attachment != expectedAttachment) {
                         reportLocalMasterRpcReadFailure(LocalMasterRpcReadStage.CLIENT_CREDENTIAL_SUCCESSOR, null)
                         checked.lease.destroy()
+                        if (session.lifecycle.value == LocalSessionLifecycle.ACTIVE && active.value === session) {
+                            session.lastAcquireBusy.value = true
+                        }
                         null
                     } else checked
                 } catch (cancelled: CancellationException) { throw cancelled }
@@ -797,6 +801,10 @@ public class LocalEndpointBranchGateway private constructor(
     private suspend fun refreshOwned(session: EndpointSession, before: StoredClientCredentials, original: StoredClientSessionV1,
         proactive: Boolean = false): CheckedCredential? {
         if (!session.interactive()) return null
+        if (proactive && (!connectionCurrent(session.connection) || isWithinReconnectGrace())) {
+            session.lastAcquireBusy.value = true
+            return null
+        }
         // Routine proactive token rotation retires old access-token leases via leaseFence while
         // keeping the UI presentation attachment live if policy is unchanged (LT-12), preventing
         // false POS-OPS-042 / POS-OPS-020 interruptions. Explicit refresh and reactive recovery
@@ -837,7 +845,23 @@ public class LocalEndpointBranchGateway private constructor(
                     session.recordTokenRotated(verified.view)
                     return lease(session, row, verified.view)
                 }
-                else -> Unit
+                LocalSessionViewResult.Busy -> {
+                    session.lastAcquireBusy.value = true
+                    return null
+                }
+                LocalSessionViewResult.Unavailable -> {
+                    if (enterOrCheckReconnectGrace(session)) {
+                        session.lastAcquireBusy.value = true
+                        return null
+                    }
+                    session.end(LocalSessionLifecycle.AUTHORITY_UNAVAILABLE)
+                    return null
+                }
+                LocalSessionViewResult.StorageUncertain -> {
+                    session.end(LocalSessionLifecycle.STORAGE_UNCERTAIN)
+                    return null
+                }
+                LocalSessionViewResult.Denied -> Unit
             }
             session.end(LocalSessionLifecycle.REAUTHENTICATION_REQUIRED)
             return null

@@ -165,16 +165,16 @@ internal fun PricePreviewControls(
         Text(posText(Res.string.pos_workflow_channel_en, Res.string.pos_workflow_channel_ar), style = MaterialTheme.typography.labelLarge, color = TextPrimary)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf(
-                "COUNTER" to posLocalText(Res.string.pos_food_counter_en, Res.string.pos_food_counter_ar),
-                "DINE_IN" to posLocalText(Res.string.pos_workflow_dine_in_en, Res.string.pos_workflow_dine_in_ar),
-                "TAKEAWAY" to posLocalText(Res.string.pos_food_takeaway_en, Res.string.pos_food_takeaway_ar),
-                "DELIVERY" to posLocalText(Res.string.pos_food_delivery_en, Res.string.pos_food_delivery_ar),
+                "COUNTER" to posText(Res.string.pos_food_counter_en, Res.string.pos_food_counter_ar),
+                "DINE_IN" to posText(Res.string.pos_workflow_dine_in_en, Res.string.pos_workflow_dine_in_ar),
+                "TAKEAWAY" to posText(Res.string.pos_food_takeaway_en, Res.string.pos_food_takeaway_ar),
+                "DELIVERY" to posText(Res.string.pos_food_delivery_en, Res.string.pos_food_delivery_ar),
             ).forEach { (code, label) ->
                 PosChip(
                     selected = draft.channel == code,
                     enabled = enabled,
                     onClick = { changeChannel(code) },
-                    label = language.text(label),
+                    label = label,
                 )
             }
         }
@@ -372,15 +372,21 @@ private fun extractPrimaryMetric(values: List<LocalRecordValue>): LocalRecordVal
     return null
 }
 
+internal data class PreparedRecordPresentation(
+    val polishedTitle: String,
+    val status: HumanizedStatus?,
+    val trailingMetric: String?,
+    val trailingSubMetric: String?,
+    val bodyValues: List<LocalRecordValue>,
+    val detailEntries: List<PosTechnicalDetailEntry>,
+)
+
 @Composable
-internal fun RecordContents(
+internal fun rememberPreparedRecordPresentation(
     record: LocalRecord,
-    selected: Boolean = false,
-    actionHint: String? = null,
     collapseTechnicalIds: Boolean = true,
-) {
+): PreparedRecordPresentation {
     val language = LocalAppLanguage.current
-    val tokens = LocalUkkeraTokens.current
     val rawTitle = language.text(record.title)
     val recordFallback = posText(Res.string.pos_w18_details_record_fallback_en, Res.string.pos_w18_details_record_fallback_ar)
     val sanitizedTitle = sanitizeDisplayTitle(rawTitle, recordFallback)
@@ -465,7 +471,7 @@ internal fun RecordContents(
         }
     }
 
-    val statusPillData = record.status?.let { status ->
+    val statusData = record.status?.let { status ->
         val humanized = humanizeRecordStatus(status.english, language)
         val rawPillLabel = if (language == AppLanguage.ARABIC &&
             humanized.label.equals(status.english.trim(), ignoreCase = true) &&
@@ -476,8 +482,33 @@ internal fun RecordContents(
             humanized.label
         }
         val cleanPillLabel = sanitizeDisplayTitle(rawPillLabel, "")
-        if (cleanPillLabel.isBlank()) null else Pair(cleanPillLabel, humanized)
+        if (cleanPillLabel.isBlank()) null else humanized.copy(label = cleanPillLabel)
     }
+
+    val formattedMetric = highlightedMetric?.let { formatRecordValueDisplay(it, language) }
+    val metricLabel = highlightedMetric?.let { language.text(it.label) }
+
+    return PreparedRecordPresentation(
+        polishedTitle = polishedTitle,
+        status = statusData,
+        trailingMetric = formattedMetric,
+        trailingSubMetric = metricLabel,
+        bodyValues = bodyValues,
+        detailEntries = if (collapseTechnicalIds) detailEntries else emptyList(),
+    )
+}
+
+@Composable
+internal fun RecordContents(
+    record: LocalRecord,
+    selected: Boolean = false,
+    actionHint: String? = null,
+    collapseTechnicalIds: Boolean = true,
+    showChevron: Boolean = actionHint != null,
+) {
+    val language = LocalAppLanguage.current
+    val tokens = LocalUkkeraTokens.current
+    val prepared = rememberPreparedRecordPresentation(record, collapseTechnicalIds = collapseTechnicalIds)
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(
@@ -497,25 +528,24 @@ internal fun RecordContents(
             }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    isolateIdentifiersInRtl(polishedTitle, language),
+                    isolateIdentifiersInRtl(prepared.polishedTitle, language),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = tokens.text.primary,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                statusPillData?.let { (pillLabel, humanized) ->
+                prepared.status?.let { humanized ->
                     StatusPill(
-                        text = pillLabel,
+                        text = humanized.label,
                         caution = humanized.caution,
                         error = humanized.error,
                         info = humanized.info,
-                        maxLines = if (pillLabel.length > 22) 2 else 1,
+                        maxLines = if (humanized.label.length > 22) 2 else 1,
                     )
                 }
             }
-            highlightedMetric?.let { metric ->
-                val formattedMetric = formatRecordValueDisplay(metric, language)
+            prepared.trailingMetric?.let { formattedMetric ->
                 Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         text = formattedMetric,
@@ -525,62 +555,34 @@ internal fun RecordContents(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Text(
-                        text = language.text(metric.label),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = tokens.text.secondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    prepared.trailingSubMetric?.let { metricLabel ->
+                        Text(
+                            text = metricLabel,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = tokens.text.secondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
-            if (collapseTechnicalIds && detailEntries.isNotEmpty()) {
+            if (prepared.detailEntries.isNotEmpty()) {
                 PosInfoDetailsButton(
                     title = posText(Res.string.pos_w18_details_title_en, Res.string.pos_w18_details_title_ar),
-                    entries = detailEntries,
+                    entries = prepared.detailEntries,
                     closeLabel = posText(Res.string.pos_w18_details_close_en, Res.string.pos_w18_details_close_ar),
                     copyLabel = posText(Res.string.pos_w18_details_copy_en, Res.string.pos_w18_details_copy_ar),
                     copiedLabel = posText(Res.string.pos_w18_details_copied_en, Res.string.pos_w18_details_copied_ar),
                 )
             }
-        }
-        if (bodyValues.isNotEmpty()) {
-            RecordValues(bodyValues)
-        }
-        if (selected || actionHint != null) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (selected) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        PosIcon(Glyph.CHECK, tint = tokens.brand.action, modifier = Modifier.size(16.dp))
-                        Text(
-                            posText(Res.string.pos_workflow_selected_en, Res.string.pos_workflow_selected_ar),
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = tokens.brand.onContainer,
-                        )
-                    }
-                } else if (actionHint != null) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            actionHint,
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            color = tokens.brand.action,
-                        )
-                        PosIcon(Glyph.CHEVRON_RIGHT, tint = tokens.brand.action, modifier = Modifier.size(16.dp))
-                    }
-                }
+            if (selected) {
+                PosIcon(Glyph.CHECK, tint = tokens.brand.action, modifier = Modifier.size(18.dp))
+            } else if (showChevron) {
+                PosIcon(Glyph.CHEVRON_RIGHT, tint = tokens.text.muted, modifier = Modifier.size(18.dp))
             }
+        }
+        if (prepared.bodyValues.isNotEmpty()) {
+            RecordValues(prepared.bodyValues)
         }
     }
 }
@@ -610,8 +612,6 @@ internal fun isTechnicalRecordValue(entry: LocalRecordValue): Boolean {
         label.endsWith(" id") ||
         label == "id" ||
         label == "sku id" ||
-        label == "unit" ||
-        label == "base unit" ||
         label == "revision"
 }
 
@@ -657,7 +657,7 @@ internal fun RecordValues(values: List<LocalRecordValue>) {
     if (values.isEmpty()) return
     val language = LocalAppLanguage.current
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        if (maxWidth >= 520.dp && values.size >= 2) {
+        if (maxWidth >= 360.dp && values.size >= 2) {
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 values.chunked(2).forEach { pair ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -678,7 +678,55 @@ internal fun RecordValues(values: List<LocalRecordValue>) {
     }
 }
 
-private fun formatRecordValueDisplay(entry: LocalRecordValue, language: AppLanguage): String {
+private val STRICT_ISO_DATE_VALUE_REGEX = Regex("""^\d{4}-\d{2}-\d{2}$""")
+
+private val EMBEDDED_ISO_INSTANT_REGEX = Regex(
+    """\d{4}-\d{2}-\d{2}[Tt ]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?(?:[Zz]|[+-]\d{2}:?\d{2}| UTC| utc)""",
+)
+
+private val EMBEDDED_ISO_DATE_REGEX = Regex("""(?<![A-Za-z0-9_-])\d{4}-\d{2}-\d{2}(?![A-Za-z0-9_T:-])""")
+
+private fun normalizeIsoInstantCandidate(raw: String): String {
+    val clean = raw.trim().removePrefix("\u2066").removeSuffix("\u2069").trim()
+    return if (clean.endsWith(" UTC", ignoreCase = true)) {
+        clean.dropLast(4).trimEnd() + "Z"
+    } else {
+        clean
+    }
+}
+
+internal fun formatIsoTimestampsInText(
+    raw: String,
+    language: AppLanguage,
+    utcOffsetMinutes: Int = 0,
+): String {
+    val normalizedWhole = normalizeIsoInstantCandidate(raw)
+    if (STRICT_ISO_DATE_VALUE_REGEX.matches(normalizedWhole) && isoDateToEpochMillis(normalizedWhole) != null) {
+        return formatStoreDate(normalizedWhole, language, utcOffsetMinutes)
+    }
+    parseIsoInstantMillis(normalizedWhole)?.let { millis ->
+        return formatStoreDateTime(millis, language, utcOffsetMinutes)
+    }
+    var result = EMBEDDED_ISO_INSTANT_REGEX.replace(raw) { match ->
+        val candidate = normalizeIsoInstantCandidate(match.value)
+        val millis = parseIsoInstantMillis(candidate)
+        if (millis != null) formatStoreDateTime(millis, language, utcOffsetMinutes) else match.value
+    }
+    result = EMBEDDED_ISO_DATE_REGEX.replace(result) { match ->
+        if (isoDateToEpochMillis(match.value) != null) {
+            formatStoreDate(match.value, language, utcOffsetMinutes)
+        } else {
+            match.value
+        }
+    }
+    return result
+}
+
+internal fun formatRecordValueDisplay(
+    entry: LocalRecordValue,
+    language: AppLanguage,
+    utcOffsetMinutes: Int = 0,
+): String {
     val literal = entry.value.english == entry.value.arabic
     val rawValue = language.text(entry.value)
     val polishedValue = if (!literal && language == AppLanguage.ARABIC) {
@@ -687,6 +735,10 @@ private fun formatRecordValueDisplay(entry: LocalRecordValue, language: AppLangu
             .replace("مطالبة مرتجع", "طلب إرجاع")
     } else {
         rawValue
+    }
+    val dateFormatted = formatIsoTimestampsInText(polishedValue, language, utcOffsetMinutes)
+    if (dateFormatted != polishedValue) {
+        return dateFormatted
     }
     val formatted = formatLocalizedMoneyText(polishedValue, language)
     val isFormattedMoney = isFormattedGroupedMoney(formatted)
@@ -728,16 +780,18 @@ private fun RecordValueCell(entry: LocalRecordValue, language: AppLanguage, modi
             language.text(entry.label)
         }
         Text(displayLabel, style = MaterialTheme.typography.labelSmall, color = tokens.text.secondary)
+        val rawLocalized = language.text(entry.value)
         val literal = entry.value.english == entry.value.arabic
         val displayValue = formatRecordValueDisplay(entry, language)
         val isFormattedMoney = isFormattedGroupedMoney(displayValue)
+        val keepLtrLiteral = literal && !isFormattedMoney && displayValue == BilingualRtlFormatting.isolateCode(rawLocalized)
         // Display isolation only. Exact identifiers and serial codes are never normalized.
         Text(
             displayValue,
             color = tokens.text.primary,
             style = MaterialTheme.typography.bodyMedium.copy(
                 fontFeatureSettings = if (isFormattedMoney) "tnum" else null,
-            ).let { if (literal && !isFormattedMoney) it.copy(textDirection = TextDirection.Ltr) else it },
+            ).let { if (keepLtrLiteral) it.copy(textDirection = TextDirection.Ltr) else it },
         )
     }
 }

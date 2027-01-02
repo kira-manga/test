@@ -111,7 +111,7 @@ internal fun LocalSupplierCashPanel(
                     id = rec.reference.id.value,
                     value = rec.reference,
                     title = sanitizeDisplayTitle(language.text(rec.title), fallbackSupplier),
-                    badge = rec.status?.let { language.text(it) },
+                    badge = rec.status?.let { humanizeRecordStatus(language.text(it), language).label },
                 )
             }
         val fromForms = parent.page?.forms.orEmpty()
@@ -136,7 +136,7 @@ internal fun LocalSupplierCashPanel(
                     id = rec.reference.id.value,
                     value = rec.reference,
                     title = sanitizeDisplayTitle(language.text(rec.title), fallbackInvoice),
-                    badge = rec.status?.let { language.text(it) },
+                    badge = rec.status?.let { humanizeRecordStatus(language.text(it), language).label },
                 )
             }
             .distinctBy { it.id }
@@ -539,7 +539,7 @@ internal fun LocalSupplierCashPanel(
                         text = if (panelExpanded) {
                             posText(Res.string.pos_w18_sp_payout_hide_en, Res.string.pos_w18_sp_payout_hide_ar)
                         } else {
-                            posText(Res.string.pos_w18_sp_payout_open_en, Res.string.pos_w18_sp_payout_open_ar)
+                            posText(Res.string.pos_w19_sp_manage_payout_en, Res.string.pos_w19_sp_manage_payout_ar)
                         },
                         glyph = if (panelExpanded) Glyph.CHEVRON_DOWN else Glyph.CHEVRON_RIGHT,
                         onClick = { panelExpanded = !panelExpanded },
@@ -556,6 +556,7 @@ internal fun LocalSupplierCashPanel(
 
 @Composable
 private fun SupplierPayoutStepBar(activeStep: SupplierPayoutStep) {
+    val language = LocalAppLanguage.current
     val tokens = LocalUkkeraTokens.current
     val stepTitle = when (activeStep) {
         SupplierPayoutStep.PREPARE -> posText(Res.string.pos_w18_sp_step_prepare_en, Res.string.pos_w18_sp_step_prepare_ar)
@@ -567,10 +568,10 @@ private fun SupplierPayoutStepBar(activeStep: SupplierPayoutStep) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
             text = posText(
-                Res.string.pos_w18_sp_step_counter_en,
-                Res.string.pos_w18_sp_step_counter_ar,
-                activeStep.number,
-                SupplierPayoutStep.entries.size,
+                Res.string.pos_w19_sp_step_counter_en,
+                Res.string.pos_w19_sp_step_counter_ar,
+                language.digits(activeStep.number.toString()),
+                language.digits(SupplierPayoutStep.entries.size.toString()),
                 stepTitle,
             ),
             style = MaterialTheme.typography.labelMedium,

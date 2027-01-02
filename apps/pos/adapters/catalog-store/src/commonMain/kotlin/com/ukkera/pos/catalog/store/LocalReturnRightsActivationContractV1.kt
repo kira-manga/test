@@ -33,6 +33,7 @@ public object LocalReturnRightsActivationProfileV1 {
     public const val REVISION_CONFLICT: String = "return.rights.revision_conflict"
     public const val PUBLICATION_ALREADY_USED: String = "return.rights.publication_already_used"
     public const val POLICY_SEQUENCE_REQUIRED: String = "return.rights.policy_sequence_required"
+    public const val CAPACITY_REQUIRED: String = "return.rights.capacity_required"
     /** Reserved until an authentic original negative-trust producer exists. */
     public const val SIGNATURE_REQUIRED: String = "return.rights.signature_required"
     public const val MAX_INPUT_BYTES: Int = 64 * 1024
@@ -110,6 +111,7 @@ public data class LocalReturnRightsActivationResultV1(
             LocalReturnRightsActivationProfileV1.REVISION_CONFLICT,
             LocalReturnRightsActivationProfileV1.PUBLICATION_ALREADY_USED,
             LocalReturnRightsActivationProfileV1.POLICY_SEQUENCE_REQUIRED,
+            LocalReturnRightsActivationProfileV1.CAPACITY_REQUIRED,
             LocalReturnRightsActivationProfileV1.SIGNATURE_REQUIRED))
         require(policyId == reference.policyId && publicationId == reference.publicationId)
         require((code == LocalReturnRightsActivationProfileV1.ACTIVATED) == (activeRevision != null))
@@ -180,6 +182,17 @@ internal val returnRightsActivationJson: Json = Json {
     ignoreUnknownKeys = false
     isLenient = false
     coerceInputValues = false
+}
+
+internal fun <T> boundedReturnRightsEncode(
+    value: T,
+    serializer: KSerializer<T>,
+    maximum: Int = LocalReturnRightsActivationProfileV1.MAX_RECORD_BYTES,
+): StoredBytes? {
+    val bytes = returnRightsActivationJson.encodeToString(serializer, value).encodeToByteArray(throwOnInvalidSequence = true)
+    return try {
+        if (bytes.size in 1..maximum) StoredBytes(bytes) else null
+    } finally { bytes.fill(0) }
 }
 
 internal fun <T> returnRightsEncode(

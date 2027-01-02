@@ -150,11 +150,11 @@ internal suspend fun pricingWorkflow(access: GatewayAccess, query: LocalWorkflow
                         event.policyPublicationId?.let { add(recordValue(text("Policy publication", "منشور السياسة"), literal(it.value))) }
                         event.branchUnitPrice?.let { add(recordValue(fieldLabel(LocalField.UNIT_PRICE), priceText(it))) }
                         add(recordValue(text("Recorded actor", "الموظف المسجل"), literal(event.changedBy.value)))
-                        add(recordValue(text("Recorded at", "وقت التسجيل"), literal(event.recordedAt.canonicalString())))
+                        add(recordValue(text("Recorded at", "وقت التسجيل"), formatInstantText(event.recordedAt)))
                         event.reasonCode?.let { add(recordValue(fieldLabel(LocalField.REASON), literal(it))) }
                     }, selectable = false)
             } + cut.page.history.mapNotNull { it.policyPublicationId }.distinct().map(::pricePolicyLink) +
-                LocalRecord(LocalRecordReference(LocalRecordKind.SKU, reference.id), text("Back to SKU", "العودة إلى الصنف")) + priceIndexNavigation(access),
+                priceIndexNavigation(access),
                 emptyList(), readCut(cut.reply), cursor("price-history", cut.page.nextEventId))
         }
         LocalRecordKind.PRICE_POLICY_PUBLICATION -> {
@@ -186,8 +186,7 @@ internal suspend fun pricingWorkflow(access: GatewayAccess, query: LocalWorkflow
     }
 }
 
-private fun priceBackLinks(access: GatewayAccess, skuId: DomainId): List<LocalRecord> = listOf(
-    LocalRecord(LocalRecordReference(LocalRecordKind.SKU, skuId), text("Back to SKU / preview", "العودة إلى الصنف / المعاينة"))) +
+private fun priceBackLinks(access: GatewayAccess, skuId: DomainId): List<LocalRecord> =
     (if (access.hasHint(Permission(SecurityAction.CATALOG_AUDIT_READ, PermissionVerb.PERFORM))) listOf(
         LocalRecord(LocalRecordReference(LocalRecordKind.PRICE_HISTORY, skuId), text("Protected price history", "سجل الأسعار المحمي"))) else emptyList()) +
         priceIndexNavigation(access)
@@ -206,8 +205,8 @@ private fun pricePolicyRecord(policy: LocalPricePolicyViewV1): LocalRecord = Loc
         recordValue(fieldLabel(LocalField.PRICE_RULE_ID), literal(policy.ruleId.value)),
         recordValue(text("Branch overrides enabled by policy", "السياسة تسمح بسعر الفرع"), yesNo(policy.branchOverridesEnabled)),
         recordValue(text("Authorization reference quantity", "الكمية المرجعية للصلاحية"), quantityText(policy.authorizationReferenceQuantity)),
-        recordValue(text("Policy effective from", "السياسة سارية من"), literal(policy.effectiveFrom.canonicalString())),
-        recordValue(text("Policy effective until", "السياسة سارية حتى"), policy.effectiveUntil?.let { literal(it.canonicalString()) }
+        recordValue(text("Policy effective from", "السياسة سارية من"), formatInstantText(policy.effectiveFrom)),
+        recordValue(text("Policy effective until", "السياسة سارية حتى"), policy.effectiveUntil?.let { formatInstantText(it) }
             ?: text("No expiry specified", "لم يُحدد انتهاء")),
         recordValue(fieldLabel(LocalField.EXPECTED_PRICE_POLICY_STORAGE_REVISION), optionalStorageRevisionText(policy.activeStorageRevision))))
 
@@ -276,19 +275,19 @@ private fun priceContextRecord(context: LocalPriceContextViewV1): LocalRecord {
                 add(recordValue(fieldLabel(LocalField.EXPECTED_COMPANY_PRICE_REVISION), literal(it.revision.value.toString())))
                 add(recordValue(text("Minimum quantity", "الحد الأدنى للكمية"), quantityText(it.minimumQuantity)))
                 it.maximumQuantityExclusive?.let { maximum -> add(recordValue(text("Quantity upper bound (exclusive)", "حد الكمية الأعلى (غير شامل)"), quantityText(maximum))) }
-                add(recordValue(text("Company effective from", "سعر الشركة سارٍ من"), literal(it.effectiveFrom.canonicalString())))
-                it.effectiveUntil?.let { until -> add(recordValue(text("Company effective until", "سعر الشركة سارٍ حتى"), literal(until.canonicalString()))) }
+                add(recordValue(text("Company effective from", "سعر الشركة سارٍ من"), formatInstantText(it.effectiveFrom)))
+                it.effectiveUntil?.let { until -> add(recordValue(text("Company effective until", "سعر الشركة سارٍ حتى"), formatInstantText(until))) }
             }
             context.highestCompanyPriceRevision?.let { add(recordValue(text("Highest company price revision", "أعلى مراجعة لسعر الشركة"), literal(it.value.toString()))) }
             if (policy == null) add(recordValue(text("Price policy", "سياسة السعر"), text("Unavailable", "غير متاحة")))
             else {
                 if (policy.skuId != context.skuId || policy.ruleId != context.ruleId) unavailable()
-                add(recordValue(text("Price policy status", "حالة سياسة السعر"), literal(policy.localStatus)))
+                add(recordValue(text("Price policy status", "حالة سياسة السعر"), pricePolicyStatusText(policy.localStatus)))
                 add(recordValue(fieldLabel(LocalField.EXPECTED_PRICE_POLICY_REVISION), literal(policy.entryRevision.value.toString())))
                 add(recordValue(text("Authorization reference quantity", "الكمية المرجعية للصلاحية"), quantityText(policy.authorizationReferenceQuantity)))
-                add(recordValue(text("Branch overrides enabled by policy", "السياسة تسمح بسعر الفرع"), literal(policy.branchOverridesEnabled.toString())))
-                add(recordValue(text("Policy effective from", "السياسة سارية من"), literal(policy.effectiveFrom.canonicalString())))
-                policy.effectiveUntil?.let { add(recordValue(text("Policy effective until", "السياسة سارية حتى"), literal(it.canonicalString()))) }
+                add(recordValue(text("Branch overrides enabled by policy", "السياسة تسمح بسعر الفرع"), yesNoText(policy.branchOverridesEnabled)))
+                add(recordValue(text("Policy effective from", "السياسة سارية من"), formatInstantText(policy.effectiveFrom)))
+                policy.effectiveUntil?.let { add(recordValue(text("Policy effective until", "السياسة سارية حتى"), formatInstantText(it))) }
             }
             if (branch == null) add(recordValue(text("Branch override", "سعر الفرع"), text("No stored override at this read cut", "لا يوجد سعر فرع مخزن في مراجعة القراءة هذه")))
             else {
@@ -298,7 +297,7 @@ private fun priceContextRecord(context: LocalPriceContextViewV1): LocalRecord {
                     ?: text("Reset / company inheritance", "إعادة تعيين / اتباع الشركة")))
                 add(recordValue(text("Based on company / policy revisions", "مستند إلى مراجعتي الشركة / السياسة"),
                     literal("${branch.basedOnCompanyPriceRevision.value} / ${branch.basedOnPolicyEntryRevision.value}")))
-                branch.effectiveUntil?.let { add(recordValue(text("Branch override expires", "انتهاء سعر الفرع"), literal(it.canonicalString()))) }
+                branch.effectiveUntil?.let { add(recordValue(text("Branch override expires", "انتهاء سعر الفرع"), formatInstantText(it))) }
             }
         })
 }
@@ -315,7 +314,10 @@ private fun priceForms(access: GatewayAccess, context: LocalPriceContextViewV1):
     return buildList {
         if (policy.branchOverridesEnabled) add(form(LocalAction.PRICE_SET, base + listOf(
             scalar(LocalField.UNIT_PRICE, LocalInputKind.DECIMAL, maximum = 40,
-                help = text("Exact EGP unit price, up to eight decimal places; never a posted amount or rounded percent.", "سعر وحدة دقيق بالجنيه حتى ثماني منازل عشرية؛ ليس مبلغًا مرحلًا أو نسبة مقربة.")),
+                help = if (access.branchCurrency == Currency.EGP)
+                    text("Exact EGP unit price, up to eight decimal places; never a posted amount or rounded percent.", "سعر وحدة دقيق بالجنيه حتى ثماني منازل عشرية؛ ليس مبلغًا مرحلًا أو نسبة مقربة.")
+                else text("Exact ${access.branchCurrency.name} unit price, up to eight decimal places; never a posted amount or rounded percent.", "سعر وحدة دقيق بعملة ${access.branchCurrency.name} حتى ثماني منازل عشرية؛ ليس مبلغًا مرحلًا أو نسبة مقربة."),
+                label = fieldLabel(LocalField.UNIT_PRICE, access.branchCurrency)),
             instantField(LocalField.VALID_UNTIL, required = false), stockReasonField())))
         if (context.branch?.unitPrice != null) add(form(LocalAction.PRICE_RESET, base + stockReasonField(),
             text("Explicitly clear the branch override and inherit the company price. This is not a zero-price override and does not reprice protected orders.",
@@ -365,7 +367,7 @@ internal suspend fun preparePricing(access: GatewayAccess, intent: LocalCommandI
             if (context.policy?.entryRevision != policyRevision) invalid(LocalField.EXPECTED_PRICE_POLICY_REVISION)
             if (context.branch?.storageRevision != overrideRevision) invalid(LocalField.EXPECTED_OVERRIDE_STORAGE_REVISION)
             val resetting = intent.action == LocalAction.PRICE_RESET
-            val price = if (resetting) null else UnitPrice.parse(Currency.EGP, input.decimal(LocalField.UNIT_PRICE))
+            val price = if (resetting) null else UnitPrice.parse(access.branchCurrency, input.decimal(LocalField.UNIT_PRICE))
             val expiry = if (resetting) null else input.optionalInstant(LocalField.VALID_UNTIL)
             LocalPricingRequestV1.ChangeBranchPrice(skuId, ruleId, companyRevision, policyRevision, overrideRevision,
                 price, expiry, input.text(LocalField.REASON))
@@ -428,7 +430,7 @@ internal fun pricingIntentSummary(intent: LocalCommandIntent, request: MutationR
             add(recordValue(fieldLabel(LocalField.EXPECTED_PRICE_POLICY_REVISION), literal(saved.expectedPolicyEntryRevision.value.toString())))
             add(recordValue(fieldLabel(LocalField.EXPECTED_OVERRIDE_STORAGE_REVISION), optionalStorageRevisionText(saved.expectedOverrideStorageRevision)))
             add(recordValue(fieldLabel(LocalField.UNIT_PRICE), saved.unitPrice?.let(::priceText) ?: text("Reset / company inheritance", "إعادة تعيين / اتباع الشركة")))
-            add(recordValue(fieldLabel(LocalField.VALID_UNTIL), saved.effectiveUntil?.let { literal(it.canonicalString()) } ?: text("No expiry specified", "لم يُحدد انتهاء")))
+            add(recordValue(fieldLabel(LocalField.VALID_UNTIL), saved.effectiveUntil?.let { formatInstantText(it) } ?: text("No expiry specified", "لم يُحدد انتهاء")))
             add(recordValue(fieldLabel(LocalField.REASON), literal(saved.reasonCode)))
         }
     }
@@ -442,7 +444,7 @@ internal fun pricingRecorded(entry: StoredClientIntentV1, reply: MutationReply.R
     if (value.code != reply.code) unavailable()
     if (!reply.committed) {
         if (value.id != null || value.storageRevision != null) unavailable()
-        return text("Recorded pricing rejection: ${value.code}", "رفض تسعير مسجل: ${value.code}") to null
+        return localizedBackendCodeText(value.code) to null
     }
     val id = value.id ?: unavailable()
     val revision = value.storageRevision ?: unavailable()
@@ -461,7 +463,7 @@ internal fun pricingRecorded(entry: StoredClientIntentV1, reply: MutationReply.R
         }
         is LocalPricingRequestV1.ActivatePolicy -> {
             if (value.code != "catalog.price_policy_activated" || revision != (request.expectedPolicyStorageRevision?.next() ?: Revision(1))) unavailable()
-            LocalRecord(LocalRecordReference(LocalRecordKind.PRICE_POLICY_PUBLICATION, request.publicationId), entry.label.ui(), literal(value.code), listOf(
+            LocalRecord(LocalRecordReference(LocalRecordKind.PRICE_POLICY_PUBLICATION, request.publicationId), entry.label.ui(), localizedBackendCodeText(value.code), listOf(
                 recordValue(text("Exact received publication", "المنشور المستلم الدقيق"), literal(request.publicationId.value)),
                 recordValue(text("Recorded active price-policy storage revision", "مراجعة تخزين سياسة السعر النشطة المسجلة"), literal(revision.value.toString()))))
         }
@@ -475,7 +477,7 @@ internal fun pricingRecorded(entry: StoredClientIntentV1, reply: MutationReply.R
         is LocalPricingRequestV1.ChangeBranchPrice -> {
             if (value.code != (if (request.unitPrice == null) "catalog.branch_price_reset" else "catalog.branch_price_changed") ||
                 revision != (request.expectedOverrideStorageRevision?.next() ?: Revision(1))) unavailable()
-            LocalRecord(LocalRecordReference(LocalRecordKind.PRICE_RULE, request.ruleId, parentId = request.skuId), entry.label.ui(), literal(value.code), listOf(
+            LocalRecord(LocalRecordReference(LocalRecordKind.PRICE_RULE, request.ruleId, parentId = request.skuId), entry.label.ui(), localizedBackendCodeText(value.code), listOf(
                 recordValue(fieldLabel(LocalField.SKU_ID), literal(request.skuId.value)),
                 recordValue(fieldLabel(LocalField.PRICE_RULE_ID), literal(request.ruleId.value)),
                 recordValue(text("Recorded branch-override storage revision", "مراجعة تخزين سعر الفرع المسجلة"), literal(revision.value.toString()))))
@@ -490,7 +492,7 @@ internal fun pricingRecorded(entry: StoredClientIntentV1, reply: MutationReply.R
             text("The Master recorded a complete retained company price-history index.", "سجل الجهاز الرئيسي اكتمال فهرس سجل أسعار الشركة المحفوظ.")
         else text("One bounded history step was recorded. Acknowledge and refresh before explicitly choosing another step.",
             "سُجلت خطوة سجل محدودة واحدة. أكد النتيجة وحدّث قبل اختيار خطوة أخرى صراحةً.")
-        is LocalPricingRequestV1.ChangeBranchPrice -> text("Price result recorded: ${value.code}", "سُجلت نتيجة السعر: ${value.code}")
+        is LocalPricingRequestV1.ChangeBranchPrice -> localizedBackendCodeText(value.code)
     }
     return message to record
 }

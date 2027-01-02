@@ -120,9 +120,6 @@ public fun civilFromDays(daysSinceEpoch: Long): PosCivilDate {
 }
 
 private val ISO_DATE_REGEX = Regex("^(\\d{4})-(\\d{2})-(\\d{2})$")
-private val ISO_DATETIME_REGEX = Regex(
-    "^(\\d{4})-(\\d{2})-(\\d{2})[T ](\\d{2}):(\\d{2})(?::(\\d{2})(?:\\.\\d{1,9})?)?Z?$"
-)
 
 /** Parses strict ISO `YYYY-MM-DD` to UTC midnight epoch millis, or `null` if invalid (e.g. non-leap Feb 29). */
 public fun isoDateToEpochMillis(isoDate: String): Long? {
@@ -144,17 +141,8 @@ public fun epochMillisToIsoDate(epochMillis: Long): String {
     return "${pad4(date.year)}-${pad2(date.month)}-${pad2(date.day)}"
 }
 
-/** Parses canonical UTC ISO-8601 `YYYY-MM-DDTHH:MM:SSZ` (or `YYYY-MM-DDTHH:MMZ`) to epoch millis. */
-public fun isoDateTimeToEpochMillis(isoDateTime: String): Long? {
-    val match = ISO_DATETIME_REGEX.matchEntire(isoDateTime.trim()) ?: return null
-    val datePart = "${match.groupValues[1]}-${match.groupValues[2]}-${match.groupValues[3]}"
-    val dateMillis = isoDateToEpochMillis(datePart) ?: return null
-    val hour = match.groupValues[4].toIntOrNull() ?: return null
-    val minute = match.groupValues[5].toIntOrNull() ?: return null
-    val second = if (match.groupValues[6].isEmpty()) 0 else (match.groupValues[6].toIntOrNull() ?: return null)
-    if (hour !in 0..23 || minute !in 0..59 || second !in 0..59) return null
-    return dateMillis + hour * MILLIS_PER_HOUR + minute * MILLIS_PER_MINUTE + second * MILLIS_PER_SECOND
-}
+/** Parses ISO-8601 instant (`Z` or `+HH:MM`/`-HH:MM`/`+HHMM` offset) to UTC epoch millis. */
+public fun isoDateTimeToEpochMillis(isoDateTime: String): Long? = parseIsoInstantMillis(isoDateTime)
 
 /** Converts UTC epoch millis to canonical ISO-8601 `YYYY-MM-DDTHH:MM:SSZ`. */
 public fun epochMillisToIsoDateTime(epochMillis: Long): String {
@@ -232,34 +220,31 @@ public fun formatMinutesSinceMidnight(
     }
 }
 
-/** Formats canonical ISO-8601 date-time string into localized human date + time. */
+/** Formats an offset-aware ISO-8601 date-time string into localized human date + time. */
 public fun formatDisplayDateTime(
     isoDateTime: String,
     language: AppLanguage,
     use24Hour: Boolean = false,
-): String {
-    val millis = isoDateTimeToEpochMillis(isoDateTime) ?: return isoDateTime
-    return formatDisplayDateTime(millis, language, use24Hour)
-}
+): String = formatPosDateTime(
+    isoOrDate = isoDateTime,
+    language = language,
+    utcOffsetMinutes = 0,
+    use24Hour = use24Hour,
+    style = PosDateTimeStyle.COMPACT,
+)
 
 /** Formats UTC epoch millis into localized human date + time. */
 public fun formatDisplayDateTime(
     epochMillis: Long,
     language: AppLanguage,
     use24Hour: Boolean = false,
-): String {
-    val isoDate = epochMillisToIsoDate(epochMillis)
-    val days = Math.floorDivCompat(epochMillis, MILLIS_PER_DAY)
-    val remainderMillis = epochMillis - days * MILLIS_PER_DAY
-    val minutes = (remainderMillis / MILLIS_PER_MINUTE).toInt()
-    val dateLabel = formatDisplayDate(isoDate, language)
-    val timeLabel = formatMinutesSinceMidnight(minutes, language, use24Hour)
-    val separator = when (language) {
-        AppLanguage.ARABIC -> "، "
-        AppLanguage.ENGLISH -> ", "
-    }
-    return "$dateLabel$separator$timeLabel"
-}
+): String = formatPosDateTime(
+    epochMillis = epochMillis,
+    language = language,
+    utcOffsetMinutes = 0,
+    use24Hour = use24Hour,
+    style = PosDateTimeStyle.COMPACT,
+)
 
 /** Normalizes Arabic-Indic (`٠-٩`), Eastern Arabic-Indic (`۰-۹`), and Arabic decimal (`٫`) into ASCII. */
 public fun normalizeNumericInput(raw: String): String {

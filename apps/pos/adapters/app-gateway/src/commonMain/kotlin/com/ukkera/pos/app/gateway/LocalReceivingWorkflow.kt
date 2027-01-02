@@ -86,8 +86,8 @@ private suspend fun poReceivingWorkflow(access: GatewayAccess, query: LocalWorkf
             add(recordValue(fieldLabel(LocalField.SUPPLIER_ID), literal(order.supplierId.value)))
             add(recordValue(fieldLabel(LocalField.EXPECTED_ORDER_REVISION), literal(order.orderStorageRevision.value.toString())))
             add(recordValue(fieldLabel(LocalField.EXPECTED_BASIS_REVISION), literal(order.basisRevision.value.toString())))
-            add(recordValue(fieldLabel(LocalField.VALID_FROM), literal(order.validFrom.canonicalString())))
-            order.validUntil?.let { add(recordValue(fieldLabel(LocalField.VALID_UNTIL), literal(it.canonicalString()))) }
+            add(recordValue(fieldLabel(LocalField.VALID_FROM), formatInstantText(order.validFrom)))
+            order.validUntil?.let { add(recordValue(fieldLabel(LocalField.VALID_UNTIL), formatInstantText(it))) }
         })) + selected.map { line -> LocalRecord(LocalRecordReference(LocalRecordKind.RECEIVING_ALLOCATION, line.allocationId, parentId = order.orderId),
         text("Approved physical allocation", "تخصيص فعلي معتمد"), values = buildList {
             add(recordValue(fieldLabel(LocalField.SKU_ID), literal(line.skuId.value)))
@@ -194,10 +194,10 @@ private suspend fun valuedReceivingWorkflow(access: GatewayAccess, query: LocalW
         listOf(approval.lines.singleOrNull { it.allocationId == reference.id } ?: invalid(LocalField.ALLOCATION_ID))
         else approval.lines.drop(offset).take(16)
     val records = listOf(LocalRecord(LocalRecordReference(LocalRecordKind.RECEIVING_BASIS, basisId, row.revision), text("Approved receiving basis", "أساس استلام معتمد"),
-        literal(approval.kind.name), buildList {
+        basisKindLabel(approval.kind), buildList {
             approval.supplierId?.let { add(recordValue(fieldLabel(LocalField.SUPPLIER_ID), literal(it.value))) }
-            add(recordValue(fieldLabel(LocalField.VALID_FROM), literal(approval.validFrom.canonicalString())))
-            approval.validUntil?.let { add(recordValue(fieldLabel(LocalField.VALID_UNTIL), literal(it.canonicalString()))) }
+            add(recordValue(fieldLabel(LocalField.VALID_FROM), formatInstantText(approval.validFrom)))
+            approval.validUntil?.let { add(recordValue(fieldLabel(LocalField.VALID_UNTIL), formatInstantText(it))) }
             add(recordValue(text("Total approved allocations", "إجمالي التخصيصات المعتمدة"), literal(approval.lines.size.toString())))
         })) + lines.map { line -> LocalRecord(LocalRecordReference(LocalRecordKind.RECEIVING_ALLOCATION, line.allocationId, parentId = basisId),
             text("Approved allocation", "تخصيص معتمد"), values = listOf(
@@ -325,11 +325,15 @@ private suspend fun receiptWorkflow(access: GatewayAccess, query: LocalWorkflowQ
     val lines = selected?.let(::listOf) ?: receipt.lines
     val records = listOf(LocalRecord(LocalRecordReference(LocalRecordKind.RECEIPT, id),
         if (opening) text("Posted counted opening stock", "مخزون افتتاحي معدود مرحل") else text("Posted physical receipt", "استلام فعلي مُرحّل"),
-        literal(receipt.basisKind.name), buildList {
+        when (receipt.basisKind) {
+            LocalStockBasisKind.OPENING -> text("Opening stock", "مخزون افتتاحي")
+            LocalStockBasisKind.LOCAL_PURCHASE -> text("Local purchase", "شراء محلي")
+            LocalStockBasisKind.PURCHASE_ORDER_ALLOCATION -> text("Purchase order allocation", "تخصيص أمر شراء")
+        }, buildList {
         add(recordValue(fieldLabel(LocalField.EXPECTED_RECEIPT_REVISION), literal(receipt.storageRevision.value.toString())))
         add(recordValue(fieldLabel(LocalField.BASIS_ID), literal(receipt.basisId.value)))
         add(recordValue(fieldLabel(LocalField.EXPECTED_BASIS_REVISION), literal(receipt.basisRevision.value.toString())))
-        add(recordValue(text("Master receipt time", "وقت الاستلام لدى الجهاز الرئيسي"), literal(receipt.receivedAt.canonicalString())))
+        add(recordValue(text("Master receipt time", "وقت الاستلام لدى الجهاز الرئيسي"), formatInstantText(receipt.receivedAt)))
         add(recordValue(text("Values", "القيم"), if (receipt.costsIncluded) text("Authorized values included", "القيم المصرح بها مرفقة") else text("Not requested; not zero", "لم تُطلب؛ ليست صفرًا")))
     })) + lines.map { receiptLineRecord(id, it, receipt.costsIncluded, opening) }
     val forms = mutableListOf<LocalActionForm>()
@@ -374,7 +378,7 @@ internal fun receiptLineRecord(receiptId: DomainId, line: LocalStockReceivedLine
                 StockSerialRegistrationStatus.LOCAL_PENDING_REGISTRATION -> text("Pending at receipt; not proof of current registration", "كان معلقًا عند الاستلام؛ ليس دليل تسجيل حالي")
                 StockSerialRegistrationStatus.REGISTERED -> text("Registered at receipt; not proof of current eligibility", "كان مسجلًا عند الاستلام؛ ليس دليل أهلية حالية")
             })) }
-        line.expiresAt?.let { add(recordValue(fieldLabel(LocalField.EXPIRY_AT), literal(it.canonicalString()))) }
+        line.expiresAt?.let { add(recordValue(fieldLabel(LocalField.EXPIRY_AT), formatInstantText(it))) }
         line.conversion?.let { conversion ->
             add(recordValue(fieldLabel(LocalField.CONVERSION_ID), literal("${conversion.reference.id.value} · ${conversion.reference.revision.value}")))
             add(recordValue(text("Exact conversion snapshot", "لقطة التحويل الدقيقة"), literal("${conversion.sourceUnitId.value} → ${conversion.targetUnitId.value} · ${conversion.rate.canonicalString()}")))
@@ -385,7 +389,7 @@ internal fun receiptLineRecord(receiptId: DomainId, line: LocalStockReceivedLine
 
 internal suspend fun prepareReceiving(access: GatewayAccess, intent: LocalCommandIntent): MutationRequest {
     if (intent.values.any { it.field == LocalField.MODE }) return preparePoReceiving(access, intent)
-    val input = InputValues(intent.values)
+    val input = InputValues(intent.values, access.branchCurrency)
     val request = when (intent.action) {
         LocalAction.INSPECTION_RELEASE -> {
             if (intent.lineField != null || intent.lines.isNotEmpty()) invalid(LocalField.LINES)
@@ -492,7 +496,7 @@ internal suspend fun prepareReceiving(access: GatewayAccess, intent: LocalComman
 
 /** Revalidate selected revisions; never refresh a saved source token or insert a client price. */
 private suspend fun preparePoReceiving(access: GatewayAccess, intent: LocalCommandIntent): MutationRequest {
-    val input = InputValues(intent.values)
+    val input = InputValues(intent.values, access.branchCurrency)
     if (intent.action != LocalAction.RECEIPT_POST || input.choice(LocalField.MODE) != PO_QUANTITY_MODE) invalid(LocalField.MODE)
     if (intent.lineField != LocalField.LINES || intent.lines.size !in 1..16) invalid(LocalField.LINES)
     if (!access.installed.has(LocalStockStoreProfile.RECEIVE_PO)) throw GatewayFailure(LocalServiceProblem.NOT_IMPLEMENTED)
@@ -510,7 +514,7 @@ private suspend fun preparePoReceiving(access: GatewayAccess, intent: LocalComma
     val allowances = mutableMapOf<DomainId, LocalPoAllowanceVersionV1>()
     val taken = mutableMapOf<DomainId, Quantity>()
     val lines = intent.lines.map { row ->
-        val line = InputValues(row.values)
+        val line = InputValues(row.values, access.branchCurrency)
         val allocation = order.allocations.singleOrNull { it.allocationId == line.id(LocalField.ALLOCATION_ID) } ?: invalid(LocalField.ALLOCATION_ID)
         val sku = line.reference(LocalField.SKU_ID, LocalRecordKind.SKU)
         val warehouse = line.id(LocalField.WAREHOUSE_ID)

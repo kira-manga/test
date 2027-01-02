@@ -19,6 +19,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.suspendCancellableCoroutine
 
 internal sealed interface AndroidOwnedResult<out T> {
@@ -95,15 +96,15 @@ internal class AndroidOwnedInstallationWork(
         if (platform.pid() != pid || platform.principal() != principal) {
             requestProcessExclusion(ExclusionReason.PROCESS_IDENTITY_CHANGED); selfOwnedFail(SelfOwnedInstallationFailureV1.NATIVE_RETIRED)
         }
-        repeat(4) {
+        while (true) {
             val previous = lastElapsed.get()
             val sampled = platform.elapsedMillis()
-            if (sampled < 0 || sampled < previous) {
+            if (sampled < 0L || sampled < previous) {
                 requestProcessExclusion(ExclusionReason.ELAPSED_SAMPLE_INVALID); selfOwnedFail(SelfOwnedInstallationFailureV1.NATIVE_RETIRED)
             }
+            if (sampled == previous) return sampled
             if (lastElapsed.compareAndSet(previous, sampled)) return sampled
         }
-        requestProcessExclusion(ExclusionReason.ELAPSED_UPDATE_CONTENTION_LIMIT); selfOwnedFail(SelfOwnedInstallationFailureV1.NATIVE_RETIRED)
     }
 
     fun requireActive() {
@@ -249,7 +250,9 @@ internal class AndroidOwnedInstallationWork(
         synchronized(gate) {
             if (closing || retired.get()) return AndroidOwnedResult.Unavailable(SelfOwnedInstallationFailureV1.NATIVE_RETIRED)
             if (invocation != null || roomInvocation != null) return AndroidOwnedResult.Unavailable(SelfOwnedInstallationFailureV1.BUSY)
-            val task = try { prepare() } catch (_: Exception) {
+            val task = try { prepare() }
+            catch (cancelled: CancellationException) { throw cancelled }
+            catch (_: Exception) {
                 return AndroidOwnedResult.Unavailable(SelfOwnedInstallationFailureV1.INVALID_INPUT)
             }
             owned = Invocation(task)
@@ -451,10 +454,15 @@ internal class AndroidOwnedInstallationWork(
                     start = CoroutineStart.LAZY) {
                     bodyResult = try { requireActive(); Result.success(body()) }
                         catch (failure: Throwable) {
-                            // Open failure cleanup can retire this owner before runRoom's
-                            // delivery guard. Retain the originating static location synchronously
-                            // before any unknown-closure halt(70) / SIGKILL.
-                            logUnavailableNativeAction(failure, fatalSync = true)
+                            // Emit fatalSync only when native custody is retiring/closing/excluded
+                            // or the error is fatal/retiring; routine domain/SQL errors with clean
+                            // native state log at warn without firing spurious FATAL diagnostics.
+                            val fatalNativeState = exclusionRequested.get() ||
+                                retired.get() ||
+                                synchronized(gate) { closing } ||
+                                (failure is SelfOwnedFailureV1 && failure.reason in RETIRING_FAILURES) ||
+                                failure is Error
+                            logUnavailableNativeAction(failure, fatalSync = fatalNativeState)
                             Result.failure(failure)
                         }
                 }

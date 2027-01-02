@@ -230,11 +230,11 @@
     <string name="pos_w18_appr_branch_staff_en">Authorized branch staff</string>
     <string name="pos_w18_appr_branch_staff_ar">موظفو الفرع المصرح لهم</string>
     <string name="pos_w18_appr_media_jpeg_en">JPEG image</string>
-    <string name="pos_w18_appr_media_jpeg_ar">صورة %1$s</string>
+    <string name="pos_w18_appr_media_jpeg_ar">صورة ⁦JPEG⁩</string>
     <string name="pos_w18_appr_media_png_en">PNG image</string>
-    <string name="pos_w18_appr_media_png_ar">صورة %1$s</string>
+    <string name="pos_w18_appr_media_png_ar">صورة ⁦PNG⁩</string>
     <string name="pos_w18_appr_media_pdf_en">PDF document</string>
-    <string name="pos_w18_appr_media_pdf_ar">مستند %1$s</string>
+    <string name="pos_w18_appr_media_pdf_ar">مستند ⁦PDF⁩</string>
     <string name="pos_w18_appr_purpose_delivery_en">Supplier delivery</string>
     <string name="pos_w18_appr_purpose_delivery_ar">تسليم المورد</string>
     <string name="pos_w18_appr_purpose_ownership_en">Ownership confirmation</string>

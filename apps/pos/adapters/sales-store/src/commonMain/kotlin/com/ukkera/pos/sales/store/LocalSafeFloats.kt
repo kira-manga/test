@@ -228,13 +228,24 @@ internal fun safeFloatRuleRefusal(rule: SalesRule, receiving: Boolean): LocalSaf
     else -> LocalSafeFloatRefusalV1.INVALID
 }
 
-private fun refuse(reason: LocalSafeFloatRefusalV1): ProposedOutcome =
+private fun refuse(reason: LocalSafeFloatRefusalV1): ProposedOutcome.Reject =
     ProposedOutcome.Reject("cash.safe.float.refused", LocalSafeFloatCodec.result(LocalSafeFloatResultV1.Refused(reason)))
+
+private fun safeFloatUnavailableRefusal(reason: LocalSalesUnavailable): LocalSafeFloatRefusalV1 = when (reason) {
+    LocalSalesUnavailable.CAPACITY_REQUIRED, LocalSalesUnavailable.REVISION_EXHAUSTED -> LocalSafeFloatRefusalV1.CAPACITY_REQUIRED
+    else -> LocalSafeFloatRefusalV1.NOT_AVAILABLE
+}
 
 private inline fun domainOutcome(receiving: Boolean, block: () -> ProposedOutcome): ProposedOutcome = try {
     block()
 } catch (violation: SalesRuleViolation) {
     refuse(safeFloatRuleRefusal(violation.rule, receiving))
+} catch (_: LocalSalesWireCapacityExceeded) {
+    refuse(LocalSafeFloatRefusalV1.CAPACITY_REQUIRED)
+} catch (_: LocalSalesCapacityExceeded) {
+    refuse(LocalSafeFloatRefusalV1.CAPACITY_REQUIRED)
+} catch (_: ArithmeticException) {
+    refuse(LocalSafeFloatRefusalV1.INVALID)
 }
 
 /**
@@ -321,7 +332,9 @@ public class LocalSafeFloatHandler : MasterCommandHandler, LocalMasterRpcRetaine
 
 private fun unavailable(context: CommandContext, action: SecurityAction, target: DomainId, revision: Revision): PreparedMutation =
     LocalSalesPrepared(context, action, target, revision, context.originalActorId, "cash.safe.float.unavailable",
-        resources = setOf(cashResource(target))) { _, _ -> refuse(LocalSafeFloatRefusalV1.NOT_AVAILABLE) }
+        resources = setOf(cashResource(target)),
+        mapRule = { refuse(safeFloatRuleRefusal(it, action == SecurityAction.CASH_RECEIVE)) },
+        mapUnavailable = { refuse(safeFloatUnavailableRefusal(it)) }) { _, _ -> refuse(LocalSafeFloatRefusalV1.NOT_AVAILABLE) }
 
 private suspend fun issue(request: LocalSafeFloatRequestV1.Issue, view: CommandReadView, context: CommandContext): PreparedMutation {
     if (!localSalesSourcePresent(view, LocalSalesStoreProfile.key(LocalSalesStoreProfile.SAFE_KIND, request.safeId),
@@ -329,17 +342,27 @@ private suspend fun issue(request: LocalSafeFloatRequestV1.Issue, view: CommandR
         !localSalesSourcePresent(view, CashNonSaleStoreProfile.sessionKey(request.sessionId),
             listOf(LocalSalesStoreProfile.unique("cash_session", request.sessionId)), listOf(indexKey(request.sessionId))))
         return unavailable(context, SecurityAction.CASH_TRANSFER, request.safeId, request.expectedLedgerRevision)
-    val safe = LocalSalesStorage.safe(view, request.safeId)
-    val cut = LocalSalesStorage.cash(view, request.sessionId)
-    val stored = ledger(view, safe.value)
-    val index = sessionIndex(view, request.sessionId)
+    val safe: LocalSalesRow<LocalSafeState>
+    val cut: LocalCashCut
+    val stored: LocalSalesRow<SafeFloatLedgerRecordV1>?
+    val index: LocalSalesRow<SafeFloatSessionIndexV1>?
+    try {
+        safe = LocalSalesStorage.safe(view, request.safeId)
+        cut = LocalSalesStorage.cash(view, request.sessionId)
+        stored = ledger(view, safe.value)
+        index = sessionIndex(view, request.sessionId)
+    } catch (_: LocalSalesSourceUnavailable) {
+        return unavailable(context, SecurityAction.CASH_TRANSFER, request.safeId, request.expectedLedgerRevision)
+    }
     val duplicate = claimed(view, listOf(floatClaim(request.floatId))) || view.aggregate(floatKey(request.floatId)) != null ||
         financialSourceAllocated(view, request.floatId)
     val currentLedger = stored?.value?.domain() ?: SafeFloatLedger(safe.value.scope.value(), safe.value.id, Revision(0),
         Money(safe.value.received.currency, 0L), Money(safe.value.received.currency, 0L))
     return LocalSalesPrepared(context, SecurityAction.CASH_TRANSFER, safe.value.id, request.expectedLedgerRevision,
         safe.value.custodianId, "cash.safe.float.issue", request.amount,
-        cashResources(cut) + setOf(cashResource(safe.value.id), cashResource(safe.value.custodianId), cashResource(request.floatId))) { command, now ->
+        cashResources(cut) + setOf(cashResource(safe.value.id), cashResource(safe.value.custodianId), cashResource(request.floatId)),
+        mapRule = { refuse(safeFloatRuleRefusal(it, false)) },
+        mapUnavailable = { refuse(safeFloatUnavailableRefusal(it)) }) { command, now ->
         when {
             duplicate -> refuse(LocalSafeFloatRefusalV1.DUPLICATE)
             safe.value.custodianId != context.originalActorId -> refuse(LocalSafeFloatRefusalV1.NOT_CUSTODIAN)
@@ -381,15 +404,25 @@ internal fun safeFloatIssueOutcome(float: SafeFloat, after: SafeFloatLedger, sto
 private suspend fun receive(request: LocalSafeFloatRequestV1.Receive, view: CommandReadView, context: CommandContext): PreparedMutation {
     if (!localSalesSourcePresent(view, floatKey(request.floatId), listOf(floatClaim(request.floatId))))
         return unavailable(context, SecurityAction.CASH_RECEIVE, request.floatId, request.expectedFloatRevision)
-    val float = storedFloat(view, request.floatId)
-    val cut = LocalSalesStorage.cash(view, float.value.sessionId)
-    val safe = LocalSalesStorage.safe(view, float.value.safeId)
-    val stored = checkNotNull(ledger(view, safe.value)) { "sales.source.incomplete" }
-    requireLocalSalesSource(float.value.status != LocalSafeFloatStatusV1.AWAITING_RECEIPT || float.value.id in stored.value.awaiting)
+    val float: LocalSalesRow<LocalSafeFloatViewV1>
+    val cut: LocalCashCut
+    val safe: LocalSalesRow<LocalSafeState>
+    val stored: LocalSalesRow<SafeFloatLedgerRecordV1>
+    try {
+        float = storedFloat(view, request.floatId)
+        cut = LocalSalesStorage.cash(view, float.value.sessionId)
+        safe = LocalSalesStorage.safe(view, float.value.safeId)
+        stored = ledger(view, safe.value) ?: return unavailable(context, SecurityAction.CASH_RECEIVE, request.floatId, request.expectedFloatRevision)
+        requireLocalSalesSource(float.value.status != LocalSafeFloatStatusV1.AWAITING_RECEIPT || float.value.id in stored.value.awaiting)
+    } catch (_: LocalSalesSourceUnavailable) {
+        return unavailable(context, SecurityAction.CASH_RECEIVE, request.floatId, request.expectedFloatRevision)
+    }
     val scope = cut.session.value.scope
     return LocalSalesPrepared(context, SecurityAction.CASH_RECEIVE, float.value.id, request.expectedFloatRevision,
         float.value.receivingCustodianId, "cash.safe.float.receive", float.value.amount,
-        cashResources(cut) + setOf(cashResource(safe.value.id), cashResource(float.value.id))) { command, now ->
+        cashResources(cut) + setOf(cashResource(safe.value.id), cashResource(float.value.id)),
+        mapRule = { refuse(safeFloatRuleRefusal(it, true)) },
+        mapUnavailable = { refuse(safeFloatUnavailableRefusal(it)) }) { command, now ->
         when {
             float.value.revision != request.expectedFloatRevision ||
                 cut.session.value.revision != request.expectedSessionRevision -> refuse(LocalSafeFloatRefusalV1.STALE)
@@ -418,13 +451,22 @@ private suspend fun receive(request: LocalSafeFloatRequestV1.Receive, view: Comm
 private suspend fun recall(request: LocalSafeFloatRequestV1.Recall, view: CommandReadView, context: CommandContext): PreparedMutation {
     if (!localSalesSourcePresent(view, floatKey(request.floatId), listOf(floatClaim(request.floatId))))
         return unavailable(context, SecurityAction.CASH_TRANSFER, request.floatId, request.expectedFloatRevision)
-    val float = storedFloat(view, request.floatId)
-    val safe = LocalSalesStorage.safe(view, float.value.safeId)
-    val stored = checkNotNull(ledger(view, safe.value)) { "sales.source.incomplete" }
+    val float: LocalSalesRow<LocalSafeFloatViewV1>
+    val safe: LocalSalesRow<LocalSafeState>
+    val stored: LocalSalesRow<SafeFloatLedgerRecordV1>
+    try {
+        float = storedFloat(view, request.floatId)
+        safe = LocalSalesStorage.safe(view, float.value.safeId)
+        stored = ledger(view, safe.value) ?: return unavailable(context, SecurityAction.CASH_TRANSFER, request.floatId, request.expectedFloatRevision)
+    } catch (_: LocalSalesSourceUnavailable) {
+        return unavailable(context, SecurityAction.CASH_TRANSFER, request.floatId, request.expectedFloatRevision)
+    }
     val scope = LocalSalesScope(context.scope.organizationId, context.scope.companyId, context.scope.branchId)
     return LocalSalesPrepared(context, SecurityAction.CASH_TRANSFER, float.value.id, request.expectedFloatRevision,
         float.value.safeCustodianId, "cash.safe.float.recall", float.value.amount,
-        setOf(cashResource(safe.value.id), cashResource(float.value.sessionId), cashResource(float.value.id))) { command, _ ->
+        setOf(cashResource(safe.value.id), cashResource(float.value.sessionId), cashResource(float.value.id)),
+        mapRule = { refuse(safeFloatRuleRefusal(it, false)) },
+        mapUnavailable = { refuse(safeFloatUnavailableRefusal(it)) }) { command, _ ->
         when {
             float.value.revision != request.expectedFloatRevision || stored.value.revision != request.expectedLedgerRevision ->
                 refuse(LocalSafeFloatRefusalV1.STALE)

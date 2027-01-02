@@ -472,69 +472,75 @@ internal fun proposeDocumentReprint(
             localSalesEncode(value, DocumentReprintHeadV1.serializer(), 65_536),
         )
 
-    return when (request) {
-        is LocalDocumentReprintRequestV1.Begin -> when {
-            existingReprint != null -> refuse(LocalDocumentReprintRefusalV1.REPRINT_ID_EXISTS)
-            request.documentKind == LocalDocumentKindV1.UNPAID_CHECK ->
-                refuse(LocalDocumentReprintRefusalV1.UNSUPPORTED_DOCUMENT_KIND)
-            !targetExists -> refuse(LocalDocumentReprintRefusalV1.DOCUMENT_NOT_FOUND)
-            head != null && head.value.documentKind != request.documentKind ->
-                refuse(LocalDocumentReprintRefusalV1.UNSUPPORTED_DOCUMENT_KIND)
-            else -> {
-                val seq = (head?.value?.reprintIds?.size ?: 0).toLong() + 1L
-                val created = LocalDocumentReprintViewV1(
-                    reprintId = request.reprintId,
-                    revision = Revision(0),
-                    documentKind = request.documentKind,
-                    documentId = request.documentId,
-                    reprintSequence = seq,
-                    watermarkLabel = "REPRINT COPY #$seq",
-                    reason = request.reason,
-                    outcome = LocalDocumentPrintOutcomeV1.REQUESTED,
-                    requestedByActorId = actorId,
-                    requestedOperationId = operationId,
-                    requestedAt = recordedAt,
-                )
-                val nextHead = DocumentReprintHeadV1(
-                    scope = LocalSalesScope.from(scope),
-                    documentKind = request.documentKind,
-                    documentId = request.documentId,
-                    revision = head?.value?.revision?.next() ?: Revision(0),
-                    reprintIds = (head?.value?.reprintIds ?: emptyList()) + request.reprintId,
-                )
-                val claims = buildList {
-                    add(ClaimChange.Acquire(LocalImmutableDocumentCodec.reprintClaim(request.reprintId), request.reprintId))
-                    if (head == null) add(ClaimChange.Acquire(LocalImmutableDocumentCodec.headClaim(request.documentId), request.documentId))
+    return try {
+        when (request) {
+            is LocalDocumentReprintRequestV1.Begin -> when {
+                existingReprint != null -> refuse(LocalDocumentReprintRefusalV1.REPRINT_ID_EXISTS)
+                request.documentKind == LocalDocumentKindV1.UNPAID_CHECK ->
+                    refuse(LocalDocumentReprintRefusalV1.UNSUPPORTED_DOCUMENT_KIND)
+                !targetExists -> refuse(LocalDocumentReprintRefusalV1.DOCUMENT_NOT_FOUND)
+                head != null && head.value.documentKind != request.documentKind ->
+                    refuse(LocalDocumentReprintRefusalV1.UNSUPPORTED_DOCUMENT_KIND)
+                else -> {
+                    val seq = (head?.value?.reprintIds?.size ?: 0).toLong() + 1L
+                    val created = LocalDocumentReprintViewV1(
+                        reprintId = request.reprintId,
+                        revision = Revision(0),
+                        documentKind = request.documentKind,
+                        documentId = request.documentId,
+                        reprintSequence = seq,
+                        watermarkLabel = "REPRINT COPY #$seq",
+                        reason = request.reason,
+                        outcome = LocalDocumentPrintOutcomeV1.REQUESTED,
+                        requestedByActorId = actorId,
+                        requestedOperationId = operationId,
+                        requestedAt = recordedAt,
+                    )
+                    val nextHead = DocumentReprintHeadV1(
+                        scope = LocalSalesScope.from(scope),
+                        documentKind = request.documentKind,
+                        documentId = request.documentId,
+                        revision = head?.value?.revision?.next() ?: Revision(0),
+                        reprintIds = (head?.value?.reprintIds ?: emptyList()) + request.reprintId,
+                    )
+                    val claims = buildList {
+                        add(ClaimChange.Acquire(LocalImmutableDocumentCodec.reprintClaim(request.reprintId), request.reprintId))
+                        if (head == null) add(ClaimChange.Acquire(LocalImmutableDocumentCodec.headClaim(request.documentId), request.documentId))
+                    }
+                    ProposedOutcome.Apply(
+                        LocalImmutableDocumentCodec.reprintResult(LocalDocumentReprintResultV1.Recorded(created)),
+                        listOf(reprintWrite(created, null), headWrite(nextHead, head?.stored)),
+                        claims,
+                    )
                 }
-                ProposedOutcome.Apply(
-                    LocalImmutableDocumentCodec.reprintResult(LocalDocumentReprintResultV1.Recorded(created)),
-                    listOf(reprintWrite(created, null), headWrite(nextHead, head?.stored)),
-                    claims,
-                )
+            }
+            is LocalDocumentReprintRequestV1.RecordOutcome -> when {
+                existingReprint == null -> refuse(LocalDocumentReprintRefusalV1.REPRINT_NOT_FOUND)
+                existingReprint.value.revision != request.expectedRevision ->
+                    refuse(LocalDocumentReprintRefusalV1.STALE_REVISION)
+                existingReprint.value.outcome == LocalDocumentPrintOutcomeV1.ATTESTED_PRINTED ->
+                    refuse(LocalDocumentReprintRefusalV1.OUTCOME_ALREADY_TERMINAL)
+                else -> {
+                    val updated = existingReprint.value.copy(
+                        revision = existingReprint.value.revision.next(),
+                        outcome = request.outcome,
+                        diagnosticCode = request.diagnosticCode,
+                        outcomeRecordedByActorId = actorId,
+                        outcomeOperationId = operationId,
+                        outcomeRecordedAt = recordedAt,
+                    )
+                    ProposedOutcome.Apply(
+                        LocalImmutableDocumentCodec.reprintResult(LocalDocumentReprintResultV1.Recorded(updated)),
+                        listOf(reprintWrite(updated, existingReprint.stored)),
+                        emptyList(),
+                    )
+                }
             }
         }
-        is LocalDocumentReprintRequestV1.RecordOutcome -> when {
-            existingReprint == null -> refuse(LocalDocumentReprintRefusalV1.REPRINT_NOT_FOUND)
-            existingReprint.value.revision != request.expectedRevision ->
-                refuse(LocalDocumentReprintRefusalV1.STALE_REVISION)
-            existingReprint.value.outcome == LocalDocumentPrintOutcomeV1.ATTESTED_PRINTED ->
-                refuse(LocalDocumentReprintRefusalV1.OUTCOME_ALREADY_TERMINAL)
-            else -> {
-                val updated = existingReprint.value.copy(
-                    revision = existingReprint.value.revision.next(),
-                    outcome = request.outcome,
-                    diagnosticCode = request.diagnosticCode,
-                    outcomeRecordedByActorId = actorId,
-                    outcomeOperationId = operationId,
-                    outcomeRecordedAt = recordedAt,
-                )
-                ProposedOutcome.Apply(
-                    LocalImmutableDocumentCodec.reprintResult(LocalDocumentReprintResultV1.Recorded(updated)),
-                    listOf(reprintWrite(updated, existingReprint.stored)),
-                    emptyList(),
-                )
-            }
-        }
+    } catch (_: LocalSalesWireCapacityExceeded) {
+        refuse(LocalDocumentReprintRefusalV1.OUTCOME_ALREADY_TERMINAL)
+    } catch (_: LocalSalesCapacityExceeded) {
+        refuse(LocalDocumentReprintRefusalV1.OUTCOME_ALREADY_TERMINAL)
     }
 }
 
@@ -828,13 +834,33 @@ public class LocalDocumentReprintHandler : MasterCommandHandler, LocalMasterRpcR
         check(view.scope == context.scope && context.key == key &&
             semanticDigest(context.scope, context.originalActorId, key, normalized) == context.semanticDigest)
         val request = LocalImmutableDocumentCodec.decodeReprint(normalized)
-        val existingReprint = readReprintRecord(view, request.reprintId)
-        val docId = when (request) {
-            is LocalDocumentReprintRequestV1.Begin -> request.documentId
-            is LocalDocumentReprintRequestV1.RecordOutcome -> existingReprint?.value?.documentId
+        val existingReprint: LocalSalesRow<LocalDocumentReprintViewV1>?
+        val docId: DomainId?
+        val head: LocalSalesRow<DocumentReprintHeadV1>?
+        val targetExists: Boolean
+        try {
+            existingReprint = readReprintRecord(view, request.reprintId)
+            docId = when (request) {
+                is LocalDocumentReprintRequestV1.Begin -> request.documentId
+                is LocalDocumentReprintRequestV1.RecordOutcome -> existingReprint?.value?.documentId
+            }
+            head = docId?.let { readReprintHead(view, it) }
+            targetExists = if (request is LocalDocumentReprintRequestV1.Begin) reprintTargetExists(view, request) else true
+        } catch (_: LocalSalesSourceUnavailable) {
+            val req = reprintAuthorizationRequirement(context.scope, request, context.operationId, context.semanticDigest, context.originalActorId)
+            val res = reprintResources(request.reprintId, (request as? LocalDocumentReprintRequestV1.Begin)?.documentId, context.originalActorId)
+            return object : PreparedMutation() {
+                override val requirement: AuthorizationRequirement = req
+                override val affectedResources: Set<RecoveryResourceKey> = res
+                override val allowsActionApproval: Boolean = false
+                override fun evaluate(authorization: AuthorizedAction, recordedAt: UtcInstant): ProposedOutcome =
+                    ProposedOutcome.Reject("sales.document-reprint.refused",
+                        LocalImmutableDocumentCodec.reprintResult(LocalDocumentReprintResultV1.Refused(
+                            if (request is LocalDocumentReprintRequestV1.Begin) LocalDocumentReprintRefusalV1.DOCUMENT_NOT_FOUND
+                            else LocalDocumentReprintRefusalV1.REPRINT_NOT_FOUND,
+                        )))
+            }
         }
-        val head = docId?.let { readReprintHead(view, it) }
-        val targetExists = if (request is LocalDocumentReprintRequestV1.Begin) reprintTargetExists(view, request) else true
         val ownerActorId = if (request is LocalDocumentReprintRequestV1.RecordOutcome)
             existingReprint?.value?.requestedByActorId ?: context.originalActorId else null
         val req = reprintAuthorizationRequirement(context.scope, request, context.operationId, context.semanticDigest, ownerActorId)

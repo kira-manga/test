@@ -279,7 +279,7 @@ internal class LegacyStockReceiptProgram(
     fun prepared(context: CommandContext): PreparedMutation = preparedStock(context, documentId, revision, reasonCode, resources, barriers, action)
 }
 
-private val poReceiptBarriers: Set<RecoveryResourceKind> = setOf(RecoveryResourceKind.STOCK, RecoveryResourceKind.PO_ALLOWANCE,
+internal val poReceiptBarriers: Set<RecoveryResourceKind> = setOf(RecoveryResourceKind.STOCK, RecoveryResourceKind.PO_ALLOWANCE,
     RecoveryResourceKind.PURCHASE_CUSTODY, RecoveryResourceKind.SUPPLIER_SETTLEMENT, RecoveryResourceKind.AUTHORIZATION)
 
 private fun poReceiptSelectionResources(input: StockReceiptPreparationInput): Set<RecoveryResourceKey> = buildSet {

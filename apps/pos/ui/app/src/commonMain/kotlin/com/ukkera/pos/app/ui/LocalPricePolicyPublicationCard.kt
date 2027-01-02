@@ -25,6 +25,9 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.*
@@ -36,6 +39,7 @@ import com.ukkera.pos.types.Quantity
 import com.ukkera.pos.types.UtcInstant
 import com.ukkera.pos.types.OperationId
 import com.ukkera.pos.security.CompanyBusinessPublicationKind
+import com.ukkera.pos.security.CompanyBusinessPublicationPhase
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
@@ -327,6 +331,8 @@ internal fun LocalPricePolicyPublicationCard(runtime: UkkeraRuntime, token: Navi
     val fallbackScope = rememberCoroutineScope()
     val effectiveWorkHost = workHost ?: remember(fallbackScope) { PublicationCardWorkHost(fallbackScope) }
     val cardWorkKey = "price-policy"
+    val skuMoreWorkKey = "price-policy-sku-more"
+    val skuDetailWorkKey = "price-policy-sku-detail"
     val hostWorking by effectiveWorkHost.isWorking(cardWorkKey).collectAsState()
     val latestToken by rememberUpdatedState(token)
     val latestParent by rememberUpdatedState(parentReady)
@@ -347,6 +353,7 @@ internal fun LocalPricePolicyPublicationCard(runtime: UkkeraRuntime, token: Navi
     var problem by remember(session, token.entryId, attachment, identity) {
         mutableStateOf<LocalServiceProblem?>(LocalServiceProblem.DENIED.takeIf { drafts.lifetime.accessDenied })
     }
+    var rejectionNotice by remember(session, token.entryId, attachment, identity) { mutableStateOf<LocalText?>(null) }
     var headLogin by remember(session, token.entryId, attachment, identity) { mutableStateOf("") }
     var headSecret by remember(session, token.entryId, attachment, identity) { mutableStateOf("") }
     var exactApproved by remember(session, token.entryId, attachment, identity) { mutableStateOf(false) }
@@ -380,7 +387,7 @@ internal fun LocalPricePolicyPublicationCard(runtime: UkkeraRuntime, token: Navi
                 id = rec.reference.id.value,
                 value = rec,
                 title = language.text(rec.title),
-                subtitle = code,
+                subtitle = code?.let { isolateIdentifiersInRtl(it, language) },
                 badge = rec.status?.let { language.text(it) },
             )
         }
@@ -433,6 +440,7 @@ internal fun LocalPricePolicyPublicationCard(runtime: UkkeraRuntime, token: Navi
                 original = result.review.displayAction.originalActionId
                 review = result.review; completed = null; editor = null
                 headLogin = result.review.displayAction.headLogin; headSecret = ""; exactApproved = false
+                rejectionNotice = null
                 // A successful native PREPARED review, not a failure hint, permits a new explicit approval.
                 approvalHeld = false
             }
@@ -440,7 +448,7 @@ internal fun LocalPricePolicyPublicationCard(runtime: UkkeraRuntime, token: Navi
                 original = result.publication.originalActionId
                 completed = result.publication; review = null; editor = null
                 headLogin = ""; headSecret = ""; exactApproved = false; approvalHeld = true
-                uncertainOperationId = null
+                uncertainOperationId = null; rejectionNotice = null
                 notice = posLocalText(Res.string.pos_admin_company_signing_completed_receiving_en, Res.string.pos_admin_company_signing_completed_receiving_ar)
             }
             is LocalPricePolicyPublicationResult.Unavailable -> unavailable(result.problem, result.nativeReason)
@@ -450,7 +458,7 @@ internal fun LocalPricePolicyPublicationCard(runtime: UkkeraRuntime, token: Navi
         if (!(if (statusRead) owns() && runtime.navigator.isStructurallyCurrent(latestToken) && !working && latestParent else ready())) { secret?.fill('\u0000'); return false }
         val ticket = ++generation
         var stagedCompleted = false
-        problem = null; localWorking = true; criticalWorking = critical; syncGuard()
+        problem = null; rejectionNotice = null; localWorking = true; criticalWorking = critical; syncGuard()
         val launched = effectiveWorkHost.launch(
             cardKey = cardWorkKey,
             secret = secret,
@@ -501,14 +509,16 @@ internal fun LocalPricePolicyPublicationCard(runtime: UkkeraRuntime, token: Navi
         alive = false; generation++
         val job = work; work = null
         headSecret = ""; headLogin = ""; exactApproved = false
-        review = null; completed = null; status = null; refreshPending = false; localWorking = false; criticalWorking = false
+        review = null; completed = null; status = null; rejectionNotice = null; refreshPending = false; localWorking = false; criticalWorking = false
         effectiveWorkHost.cancel(cardWorkKey)
+        effectiveWorkHost.cancel(skuMoreWorkKey)
+        effectiveWorkHost.cancel(skuDetailWorkKey)
         job?.cancel()
     }
     fun detachOnScroll() {
         alive = false; generation++
         headSecret = ""; headLogin = ""; exactApproved = false
-        review = null; completed = null; status = null; refreshPending = false; localWorking = false; criticalWorking = false
+        review = null; completed = null; status = null; rejectionNotice = null; refreshPending = false; localWorking = false; criticalWorking = false
     }
     DisposableEffect(session, token.entryId, attachment, identity) {
         alive = true
@@ -541,6 +551,15 @@ internal fun LocalPricePolicyPublicationCard(runtime: UkkeraRuntime, token: Navi
         )
         PosFixedProgressSlot(visible = working || loadingStatus)
         problem?.let { Notice(localProblem(it), caution = true, screen = "catalog.price_policy", code = "POS-CAT-013") }
+        rejectionNotice?.let {
+            Notice(
+                language.text(it),
+                caution = true,
+                code = "POS-CAT-032",
+                screen = "catalog.price_policy",
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
+            )
+        }
         notice?.let { noticeText ->
             val pendingOp = uncertainOperationId
             if (pendingOp != null) {
@@ -607,48 +626,65 @@ internal fun LocalPricePolicyPublicationCard(runtime: UkkeraRuntime, token: Navi
                 onSkuLoadMore = {
                     val cursor = skuNextCursor ?: return@PricePolicyEditorFields
                     if (skuLoadingMore || skuLoading) return@PricePolicyEditorFields
+                    val querySnapshot = skuSearchQuery.trim()
                     skuLoadingMore = true
-                    fallbackScope.launch {
-                        try {
-                            val loaded = runCatching {
-                                session.workflows.read(LocalWorkflowQuery(LocalWorkflow.CATALOG, search = skuSearchQuery.trim(), cursor = cursor))
-                            }.onFailure { if (it is CancellationException) throw it }.getOrNull()
-                            val available = (loaded as? LocalReadResult.Available)?.page
-                            if (available != null) {
-                                val next = available.records.filter { it.reference.kind == LocalRecordKind.SKU }.map { rec ->
-                                    val code = extractSkuCodeFromRecord(rec)
-                                    PosPickerOption(
-                                        id = rec.reference.id.value,
-                                        value = rec,
-                                        title = language.text(rec.title),
-                                        subtitle = code,
-                                        badge = rec.status?.let { language.text(it) },
-                                    )
-                                }
-                                skuOptions = (skuOptions + next).distinctBy { it.id }
-                                skuNextCursor = available.nextCursor
+                    val launched = effectiveWorkHost.launch(
+                        cardKey = skuMoreWorkKey,
+                        onFinally = { if (owns()) skuLoadingMore = false },
+                    ) {
+                        val loaded = runCatching {
+                            session.workflows.read(LocalWorkflowQuery(LocalWorkflow.CATALOG, search = querySnapshot, cursor = cursor))
+                        }.onFailure { if (it is CancellationException) throw it }.getOrNull()
+                        currentCoroutineContext().ensureActive()
+                        if (!owns()) return@launch
+                        val available = (loaded as? LocalReadResult.Available)?.page
+                        if (available != null) {
+                            val next = available.records.filter { it.reference.kind == LocalRecordKind.SKU }.map { rec ->
+                                val code = extractSkuCodeFromRecord(rec)
+                                PosPickerOption(
+                                    id = rec.reference.id.value,
+                                    value = rec,
+                                    title = language.text(rec.title),
+                                    subtitle = code?.let { isolateIdentifiersInRtl(it, language) },
+                                    badge = rec.status?.let { language.text(it) },
+                                )
                             }
-                        } finally {
-                            skuLoadingMore = false
+                            skuOptions = (skuOptions + next).distinctBy { it.id }
+                            skuNextCursor = available.nextCursor
                         }
                     }
+                    if (launched == null) skuLoadingMore = false
                 },
                 onSelectSku = { opt ->
                     if (ready() && editor?.frozen == false) {
                         selectedSkuOption = opt
                         val nextId = opt?.value?.reference?.id?.value.orEmpty()
-                        editor = input.copy(skuId = nextId)
+                        editor = if (opt == null) {
+                            input.copy(skuId = "", referenceScale = "", referenceUnitId = "", ruleId = "")
+                        } else {
+                            input.copy(skuId = nextId)
+                        }
                         syncGuard()
+                        effectiveWorkHost.cancel(skuDetailWorkKey)
                         if (opt != null) {
-                            fallbackScope.launch {
+                            val ref = opt.value.reference
+                            effectiveWorkHost.launch(cardKey = skuDetailWorkKey) {
                                 val detail = runCatching {
-                                    session.workflows.read(LocalWorkflowQuery(LocalWorkflow.CATALOG, reference = opt.value.reference))
+                                    session.workflows.read(LocalWorkflowQuery(LocalWorkflow.CATALOG, reference = ref))
                                 }.onFailure { if (it is CancellationException) throw it }.getOrNull()
+                                currentCoroutineContext().ensureActive()
+                                if (!owns()) return@launch
                                 val detailPage = (detail as? LocalReadResult.Available)?.page ?: return@launch
+                                val controls = detailPage.priceControls
                                 val detectedScale = extractSkuQuantityScale(detailPage)
                                 val current = editor
-                                if (current != null && !current.frozen && current.skuId == nextId && current.referenceScale.isBlank()) {
-                                    editor = current.copy(referenceScale = detectedScale.toString())
+                                if (current != null && !current.frozen && current.skuId == nextId) {
+                                    editor = current.copy(
+                                        referenceScale = detectedScale.toString(),
+                                        referenceUnitId = controls?.unitId?.value ?: current.referenceUnitId,
+                                        ruleId = controls?.activePriceRuleId?.value ?: current.ruleId,
+                                    )
+                                    syncGuard()
                                 }
                             }
                         }
@@ -665,7 +701,7 @@ internal fun LocalPricePolicyPublicationCard(runtime: UkkeraRuntime, token: Navi
                     onClick = {
                         val draft = try { editor?.toDraft() } catch (_: IllegalArgumentException) { unavailable(LocalServiceProblem.INVALID_INPUT); null }
                             catch (_: ArithmeticException) { unavailable(LocalServiceProblem.INVALID_INPUT); null }
-                        if (draft != null && ready() && latestMayStart && status?.mayPrepare == true) {
+                        if (draft != null && ready() && (input.frozen || (latestMayStart && status?.mayPrepare == true))) {
                             // Preserve the exact proposal whenever retention may have started, including cancellation.
                             editor = input.copy(frozen = true)
                             runAction {
@@ -675,7 +711,7 @@ internal fun LocalPricePolicyPublicationCard(runtime: UkkeraRuntime, token: Navi
                             }
                         }
                     },
-                    enabled = ready() && mayStartNew && status?.mayPrepare == true,
+                    enabled = ready() && (input.frozen || (mayStartNew && status?.mayPrepare == true)),
                 )
                 PosSecondaryButton(
                     text = posResolvedText(language, Res.string.pos_admin_dismiss_input_preserve_any_native_re_en, Res.string.pos_admin_dismiss_input_preserve_any_native_re_ar),
@@ -796,23 +832,56 @@ internal fun LocalPricePolicyPublicationCard(runtime: UkkeraRuntime, token: Navi
                                 }
                                 val submitted = session.workflows.submit(result.operation.operationId)
                                 currentCoroutineContext().ensureActive()
-                                val liveDone = submitted is LocalOperationResult.Recorded &&
-                                    session.workflows.acknowledgeRecorded(submitted.operationId) is LocalAcknowledgementResult.Acknowledged &&
-                                    submitted.decision == LocalRecordedDecision.APPLIED
-                                runtime.notifyPendingChanged()
-                                if (entryOwned) {
-                                    uncertainOperationId = null
-                                    notice = if (liveDone) {
-                                        posLocalText(Res.string.pos_w12_b3_activated_live_en, Res.string.pos_w12_b3_activated_live_ar)
-                                    } else {
-                                        posLocalText(Res.string.pos_w12_b3_activation_pending_notice_en, Res.string.pos_w12_b3_activation_pending_notice_ar)
+                                when (submitted) {
+                                    is LocalOperationResult.Recorded -> {
+                                        val acked = session.workflows.acknowledgeRecorded(submitted.operationId) is LocalAcknowledgementResult.Acknowledged
+                                        runtime.notifyPendingChanged()
+                                        if (submitted.decision == LocalRecordedDecision.APPLIED) {
+                                            if (entryOwned) {
+                                                uncertainOperationId = null
+                                                notice = if (acked) {
+                                                    posLocalText(Res.string.pos_w12_b3_activated_live_en, Res.string.pos_w12_b3_activated_live_ar)
+                                                } else {
+                                                    posLocalText(Res.string.pos_w12_b3_activation_pending_notice_en, Res.string.pos_w12_b3_activation_pending_notice_ar)
+                                                }
+                                                markStaged()
+                                            }
+                                            if (owns()) {
+                                                rejectionNotice = null
+                                                review = null; completed = null
+                                                stagedNeedsPending = !acked
+                                                refreshPending = true
+                                            }
+                                        } else {
+                                            if (entryOwned) {
+                                                uncertainOperationId = null
+                                                notice = null
+                                                markStaged()
+                                            }
+                                            if (owns()) {
+                                                rejectionNotice = submitted.message
+                                                review = null; completed = null
+                                                stagedNeedsPending = !acked
+                                                refreshPending = true
+                                            }
+                                        }
                                     }
-                                    markStaged()
-                                }
-                                if (owns()) {
-                                    review = null; completed = null
-                                    stagedNeedsPending = !liveDone
-                                    refreshPending = true
+                                    is LocalOperationResult.Pending,
+                                    is LocalOperationResult.Unresolved,
+                                    -> {
+                                        runtime.notifyPendingChanged()
+                                        if (entryOwned) {
+                                            uncertainOperationId = null
+                                            notice = posLocalText(Res.string.pos_w12_b3_activation_pending_notice_en, Res.string.pos_w12_b3_activation_pending_notice_ar)
+                                            markStaged()
+                                        }
+                                        if (owns()) {
+                                            rejectionNotice = null
+                                            review = null; completed = null
+                                            stagedNeedsPending = true
+                                            refreshPending = true
+                                        }
+                                    }
                                 }
                             }
                             is LocalStageResult.Uncertain -> {
@@ -894,31 +963,31 @@ internal fun LocalPricePolicyPublicationCard(runtime: UkkeraRuntime, token: Navi
                     Res.string.pos_w18_cp_price_policy_item_ar,
                     language.digits((page * 8 + idx + 1).toString()),
                 )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(itemLabel, style = MaterialTheme.typography.titleSmall)
-                        StatusPill(text = language.text(ref.phase.authoringLabel()), info = true)
-                    }
-                    Wave18InfoDetailsButton(
-                        title = itemLabel,
-                        entries = listOf(
-                            PosTechnicalDetailEntry(posText(Res.string.pos_w18_cp_publication_ref_label_en, Res.string.pos_w18_cp_publication_ref_label_ar), ref.publicationId.value),
-                            PosTechnicalDetailEntry(posText(Res.string.pos_w18_cp_entity_ref_label_en, Res.string.pos_w18_cp_entity_ref_label_ar), ref.entityId.value),
-                            PosTechnicalDetailEntry(posText(Res.string.pos_w18_cp_action_ref_label_en, Res.string.pos_w18_cp_action_ref_label_ar), ref.originalActionId.value),
-                        ),
-                    )
-                    PosSecondaryButton(
-                        text = posResolvedText(language, Res.string.pos_admin_open_en, Res.string.pos_admin_open_ar),
-                        onClick = { runAction {
-                            val result = gateway.review(ref.originalActionId); currentCoroutineContext().ensureActive(); if (owns()) adopt(result, expectedOriginal = ref.originalActionId)
-                        } },
-                        enabled = ready(),
-                    )
-                }
+                PosListCard(
+                    title = itemLabel,
+                    leadingGlyph = Glyph.WALLET,
+                    onClick = {
+                        runAction {
+                            val result = gateway.review(ref.originalActionId)
+                            currentCoroutineContext().ensureActive()
+                            if (owns()) adopt(result, expectedOriginal = ref.originalActionId)
+                        }
+                    },
+                    enabled = ready(),
+                    statusPill = {
+                        StatusPill(
+                            text = language.text(ref.phase.authoringLabel()),
+                            caution = ref.phase == CompanyBusinessPublicationPhase.SIGNING_INTENT,
+                            info = ref.phase != CompanyBusinessPublicationPhase.SIGNING_INTENT,
+                        )
+                    },
+                    infoDetailsTitle = itemLabel,
+                    infoDetailsEntries = listOf(
+                        PosTechnicalDetailEntry(posText(Res.string.pos_w18_cp_publication_ref_label_en, Res.string.pos_w18_cp_publication_ref_label_ar), ref.publicationId.value),
+                        PosTechnicalDetailEntry(posText(Res.string.pos_w18_cp_entity_ref_label_en, Res.string.pos_w18_cp_entity_ref_label_ar), ref.entityId.value),
+                        PosTechnicalDetailEntry(posText(Res.string.pos_w18_cp_action_ref_label_en, Res.string.pos_w18_cp_action_ref_label_ar), ref.originalActionId.value),
+                    ),
+                )
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (page > 0) PosSecondaryButton(text = posResolvedText(language, Res.string.pos_admin_previous_en, Res.string.pos_admin_previous_ar), onClick = { if (ready()) page-- }, enabled = ready())

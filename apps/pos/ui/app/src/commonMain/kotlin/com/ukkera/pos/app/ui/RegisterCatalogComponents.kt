@@ -47,7 +47,9 @@ import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.*
 import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.DomainId
+import com.ukkera.pos.types.ExactDecimal
 import com.ukkera.pos.types.Money
+import com.ukkera.pos.app.peripherals.LocalScanInputCoordinatorV1
 import com.ukkera.pos.app.resources.*
 
 internal data class RegisterCategoryIndex(
@@ -90,16 +92,37 @@ internal fun extractRegisterCategories(
     }
 
     // 2. Prefix fallback from SKU code (e.g. COF-001, BAK-002).
+    // In Arabic, never leak raw Latin code prefixes (COF/BAK) as filter chips; map known food
+    // prefixes to localized labels when foodEnabled, otherwise fall through to bilingual semantics.
+    val coffeeLabel = posResolvedText(language, Res.string.pos_w12_b2_category_coffee_en, Res.string.pos_w12_b2_category_coffee_ar)
+    val bakeryLabel = posResolvedText(language, Res.string.pos_w12_b2_category_bakery_en, Res.string.pos_w12_b2_category_bakery_ar)
+    val drinksLabel = posResolvedText(language, Res.string.pos_w12_b2_category_drinks_en, Res.string.pos_w12_b2_category_drinks_ar)
+    val freshLabel = posResolvedText(language, Res.string.pos_w12_b2_category_fresh_en, Res.string.pos_w12_b2_category_fresh_ar)
+    val otherLabel = posResolvedText(language, Res.string.pos_w12_b2_category_other_en, Res.string.pos_w12_b2_category_other_ar)
+
     val prefixMap = LinkedHashMap<DomainId, String>()
     for (sku in skus) {
         val code = sku.status?.english?.trim().orEmpty()
         val match = SKU_CODE_PREFIX_REGEX.matchEntire(code)
         if (match != null) {
-            prefixMap[sku.reference.id] = match.groupValues[1].uppercase()
+            val rawPrefix = match.groupValues[1].uppercase()
+            if (language == AppLanguage.ARABIC) {
+                if (foodEnabled) {
+                    val localized = when (rawPrefix) {
+                        "COF", "CAF", "ESP", "TEA" -> coffeeLabel
+                        "BAK", "PAS", "CAK", "BRD" -> bakeryLabel
+                        "DRK", "BEV", "JUI" -> drinksLabel
+                        "FRS", "FOD", "SND", "BRG", "PIZ", "SLD" -> freshLabel
+                        else -> null
+                    }
+                    if (localized != null) prefixMap[sku.reference.id] = localized
+                }
+            } else {
+                prefixMap[sku.reference.id] = rawPrefix
+            }
         }
     }
     if (prefixMap.values.distinct().size >= 2) {
-        val otherLabel = posResolvedText(language, Res.string.pos_w12_b2_category_other_en, Res.string.pos_w12_b2_category_other_ar)
         val fullMap = LinkedHashMap<DomainId, String>(skus.size)
         for (sku in skus) {
             fullMap[sku.reference.id] = prefixMap[sku.reference.id] ?: otherLabel
@@ -111,26 +134,33 @@ internal fun extractRegisterCategories(
     //    Coffee/Bakery buckets onto Supermarket, Clothing, or general Retail stores.
     if (!foodEnabled) return RegisterCategoryIndex(emptyList(), emptyMap())
 
-    val coffeeLabel = posResolvedText(language, Res.string.pos_w12_b2_category_coffee_en, Res.string.pos_w12_b2_category_coffee_ar)
-    val bakeryLabel = posResolvedText(language, Res.string.pos_w12_b2_category_bakery_en, Res.string.pos_w12_b2_category_bakery_ar)
-    val drinksLabel = posResolvedText(language, Res.string.pos_w12_b2_category_drinks_en, Res.string.pos_w12_b2_category_drinks_ar)
-    val freshLabel = posResolvedText(language, Res.string.pos_w12_b2_category_fresh_en, Res.string.pos_w12_b2_category_fresh_ar)
-    val otherLabel = posResolvedText(language, Res.string.pos_w12_b2_category_other_en, Res.string.pos_w12_b2_category_other_ar)
     val semanticMap = LinkedHashMap<DomainId, String>(skus.size)
     for (sku in skus) {
-        val norm = sku.title.english.lowercase()
+        val normEn = sku.title.english.lowercase()
+        val normAr = sku.title.arabic
         val bucket = when {
-            norm.contains("espresso") || norm.contains("turkish") || norm.contains("americano") ||
-                norm.contains("cappuccino") || norm.contains("latte") || norm.contains("mocha") ||
-                norm.contains("coffee") || norm.contains("tea") || norm.contains("peppermint") -> coffeeLabel
-            norm.contains("croissant") || norm.contains("pastry") || norm.contains("cake") ||
-                norm.contains("bread") || norm.contains("bakery") || norm.contains("muffin") ||
-                norm.contains("donut") || norm.contains("cookie") -> bakeryLabel
-            norm.contains("juice") || norm.contains("water") ||
-                norm.contains("soda") || norm.contains("drink") || norm.contains("cola") ||
-                norm.contains("smoothie") -> drinksLabel
-            norm.contains("salad") || norm.contains("sandwich") ||
-                norm.contains("burger") || norm.contains("pizza") || norm.contains("meal") -> freshLabel
+            normEn.contains("espresso") || normEn.contains("turkish") || normEn.contains("americano") ||
+                normEn.contains("cappuccino") || normEn.contains("latte") || normEn.contains("mocha") ||
+                normEn.contains("coffee") || normEn.contains("tea") || normEn.contains("peppermint") ||
+                normAr.contains("إسبريسو") || normAr.contains("اسبريسو") || normAr.contains("قهوة") ||
+                normAr.contains("كابتشينو") || normAr.contains("لاتيه") || normAr.contains("موكا") ||
+                normAr.contains("شاي") || normAr.contains("شاي نعناع") || normAr.contains("شاي بالنعناع") || normAr.contains("أمريكانو") -> coffeeLabel
+            normEn.contains("croissant") || normEn.contains("pastry") || normEn.contains("cake") ||
+                normEn.contains("bread") || normEn.contains("bakery") || normEn.contains("muffin") ||
+                normEn.contains("donut") || normEn.contains("cookie") ||
+                normAr.contains("كرواسون") || normAr.contains("معجنات") || normAr.contains("كيك") ||
+                normAr.contains("خبز") || normAr.contains("مخبز") || normAr.contains("مافن") ||
+                normAr.contains("دونات") || normAr.contains("كوكيز") || normAr.contains("فطير") -> bakeryLabel
+            normEn.contains("juice") || normEn.contains("water") ||
+                normEn.contains("soda") || normEn.contains("drink") || normEn.contains("cola") ||
+                normEn.contains("smoothie") ||
+                normAr.contains("عصير") || normAr.contains("مياه") || normAr.contains("ماء") ||
+                normAr.contains("صودا") || normAr.contains("مشروب") || normAr.contains("كولا") ||
+                normAr.contains("سموذي") -> drinksLabel
+            normEn.contains("salad") || normEn.contains("sandwich") ||
+                normEn.contains("burger") || normEn.contains("pizza") || normEn.contains("meal") ||
+                normAr.contains("سلطة") || normAr.contains("ساندويتش") || normAr.contains("ساندوتش") ||
+                normAr.contains("برجر") || normAr.contains("بيتزا") || normAr.contains("وجبة") -> freshLabel
             else -> otherLabel
         }
         semanticMap[sku.reference.id] = bucket
@@ -386,26 +416,61 @@ private val registerTileAccents: List<Pair<Color, Color>> = listOf(
     Color(0xFFCCFBF1) to Color(0xFF0F766E), // Crisp Teal
 )
 
-private fun registerTileAccent(titleEn: String, code: String): Pair<Color, Color> {
-    val norm = titleEn.lowercase()
+private fun registerTileAccent(title: LocalText, code: String): Pair<Color, Color> {
+    val normEn = title.english.lowercase()
+    val normAr = title.arabic
     return when {
-        norm.contains("espresso") || norm.contains("turkish") || norm.contains("americano") ->
+        normEn.contains("espresso") || normEn.contains("turkish") || normEn.contains("americano") ||
+            normAr.contains("إسبريسو") || normAr.contains("اسبريسو") || normAr.contains("تركي") || normAr.contains("أمريكانو") ->
             registerTileAccents[0]
-        norm.contains("cappuccino") || norm.contains("latte") || norm.contains("mocha") || norm.contains("coffee") ->
+        normEn.contains("cappuccino") || normEn.contains("latte") || normEn.contains("mocha") || normEn.contains("coffee") ||
+            normAr.contains("كابتشينو") || normAr.contains("لاتيه") || normAr.contains("موكا") || normAr.contains("قهوة") ->
             registerTileAccents[1]
-        norm.contains("croissant") || norm.contains("pastry") || norm.contains("cake") || norm.contains("bread") || norm.contains("bakery") ->
+        normEn.contains("croissant") || normEn.contains("pastry") || normEn.contains("cake") || normEn.contains("bread") || normEn.contains("bakery") ||
+            normAr.contains("كرواسون") || normAr.contains("معجنات") || normAr.contains("كيك") || normAr.contains("خبز") || normAr.contains("مخبز") ->
             registerTileAccents[2]
-        norm.contains("juice") || norm.contains("orange") || norm.contains("water") || norm.contains("soda") || norm.contains("drink") ->
+        normEn.contains("juice") || normEn.contains("orange") || normEn.contains("water") || normEn.contains("soda") || normEn.contains("drink") ||
+            normAr.contains("عصير") || normAr.contains("برتقال") || normAr.contains("مياه") || normAr.contains("ماء") || normAr.contains("مشروب") ->
             registerTileAccents[3]
-        norm.contains("tea") || norm.contains("mint") || norm.contains("salad") || norm.contains("fresh") ->
+        normEn.contains("tea") || normEn.contains("mint") || normEn.contains("salad") || normEn.contains("fresh") ||
+            normAr.contains("شاي") || normAr.contains("نعناع") || normAr.contains("سلطة") || normAr.contains("طازج") ->
             registerTileAccents[4]
         else -> {
-            val seed = titleEn.ifBlank { code }
+            val seed = title.english.ifBlank { title.arabic }.ifBlank { code }
             var hash = 0
             for (ch in seed) hash = 31 * hash + ch.code
             val index = (hash and 0x7FFFFFFF) % registerTileAccents.size
             registerTileAccents[index]
         }
+    }
+}
+
+private val ZERO_STOCK_DECIMAL: ExactDecimal = ExactDecimal.parse("0")
+
+internal fun extractSkuOnHandStock(sku: LocalRecord): ExactDecimal? {
+    val entry = sku.values.firstOrNull { value ->
+        val en = value.label.english.lowercase()
+        val ar = value.label.arabic
+        val isExcluded = en.contains("precision") || en.contains("tracking") || en.contains("fulfillment") || en.contains("price")
+        !isExcluded && (
+            en.contains("available") || en.contains("on hand") || en.contains("stock") ||
+                ar.contains("المتاح") || ar.contains("الموجود") || ar.contains("المخزون")
+            )
+    } ?: return null
+    val raw = entry.value.english.ifBlank { entry.value.arabic }
+    val normalized = LocalScanInputCoordinatorV1.normalizeArabicIndicDigits(raw)
+        .replace("\u2066", "")
+        .replace("\u2069", "")
+        .replace('٫', '.')
+        .replace('٬', ',')
+        .trim()
+        .takeWhile { it in '0'..'9' || it == '.' || it == ',' || it == '-' }
+        .replace(",", "")
+    if (normalized.isEmpty() || normalized == "." || normalized == "-") return null
+    return try {
+        ExactDecimal.parse(normalized, maxFractionDigits = 6)
+    } catch (_: Exception) {
+        null
     }
 }
 
@@ -463,10 +528,11 @@ internal fun RegisterProductTile(
     val name = language.text(sku.title)
     val code = sku.status?.let(language::text).orEmpty()
     val priceDisplay = remember(sku, language) { extractSkuSellingPrice(sku, language) }
+    val onHandStock = remember(sku) { extractSkuOnHandStock(sku) }
     val addDesc = copy(Copy.ADD_ITEM, name)
     val inCart = quantityInCart != null
-    val (badgeBg, badgeFg) = remember(sku.reference.id, code, sku.title.english) {
-        registerTileAccent(sku.title.english, code)
+    val (badgeBg, badgeFg) = remember(sku.reference.id, code, sku.title) {
+        registerTileAccent(sku.title, code)
     }
     val initials = remember(name, code) { registerTileInitials(name, code) }
 
@@ -560,6 +626,25 @@ internal fun RegisterProductTile(
                         color = tokens.text.muted,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                if (onHandStock != null) {
+                    val isZero = onHandStock <= ZERO_STOCK_DECIMAL
+                    val stockLabel = if (isZero) {
+                        posText(Res.string.pos_w19_reg_sku_stock_zero_badge_en, Res.string.pos_w19_reg_sku_stock_zero_badge_ar)
+                    } else {
+                        val qtyArg = if (language == AppLanguage.ARABIC) {
+                            language.digits(onHandStock.canonicalString().replace('.', '٫'))
+                        } else {
+                            onHandStock.canonicalString()
+                        }
+                        posText(Res.string.pos_w19_reg_sku_stock_qty_badge_en, Res.string.pos_w19_reg_sku_stock_qty_badge_ar, qtyArg)
+                    }
+                    StatusPill(
+                        text = stockLabel,
+                        caution = isZero,
+                        error = isZero,
+                        info = !isZero,
                     )
                 }
             }

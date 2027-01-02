@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -12,11 +13,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.LocalBranchReportAmount
 import com.ukkera.pos.app.LocalBranchReportAmountGroup
@@ -27,13 +31,15 @@ import com.ukkera.pos.app.LocalBranchReportRetailTenderPayment
 import com.ukkera.pos.app.LocalBranchReportSection
 import com.ukkera.pos.app.LocalBranchReportTenderBucket
 import com.ukkera.pos.app.LocalBranchReportTenderClassification
+import com.ukkera.pos.app.resolveLocalBranchUtcOffsetMinutes
 import com.ukkera.pos.app.resources.*
 
 @Composable
 internal fun ReportReadMetadataContent(page: LocalBranchReportPage) {
     val language = LocalAppLanguage.current
+    val localOffsetMinutes = remember { resolveLocalBranchUtcOffsetMinutes() }
     val revDisplay = language.digits(page.branchRevision.value.toString())
-    val observedDisplay = page.observedAt.canonicalString()
+    val observedDisplay = formatStoreDateTime(page.observedAt, language, localOffsetMinutes)
     Text(reportSectionTitle(page.section), style = MaterialTheme.typography.bodyMedium)
     ReportScalar(posText(Res.string.pos_reports_branch_read_revision_en, Res.string.pos_reports_branch_read_revision_ar), revDisplay)
     ReportScalar(posText(Res.string.pos_reports_observed_at_the_local_master_utc_en, Res.string.pos_reports_observed_at_the_local_master_utc_ar), observedDisplay)
@@ -69,34 +75,92 @@ internal fun ReportReadMetadataContent(page: LocalBranchReportPage) {
     }
 }
 
+@Composable
+private fun reportDocumentCardTitle(section: LocalBranchReportSection): String = when (section) {
+    LocalBranchReportSection.CASH_SESSIONS -> posText(Res.string.pos_w19_rpt_doc_title_cash_session_en, Res.string.pos_w19_rpt_doc_title_cash_session_ar)
+    LocalBranchReportSection.COLLECTIONS -> posText(Res.string.pos_w19_rpt_doc_title_collection_en, Res.string.pos_w19_rpt_doc_title_collection_ar)
+    LocalBranchReportSection.PAID_SALES -> posText(Res.string.pos_w19_rpt_doc_title_paid_sale_en, Res.string.pos_w19_rpt_doc_title_paid_sale_ar)
+    LocalBranchReportSection.ACCEPTED_RETURNS -> posText(Res.string.pos_w19_rpt_doc_title_accepted_return_en, Res.string.pos_w19_rpt_doc_title_accepted_return_ar)
+    LocalBranchReportSection.SAFE_TRANSFERS -> posText(Res.string.pos_w19_rpt_doc_title_safe_transfer_en, Res.string.pos_w19_rpt_doc_title_safe_transfer_ar)
+    LocalBranchReportSection.FOOD_COLLECTIONS -> posText(Res.string.pos_w19_rpt_doc_title_food_collection_en, Res.string.pos_w19_rpt_doc_title_food_collection_ar)
+    LocalBranchReportSection.FOOD_PAID_SALES -> posText(Res.string.pos_w19_rpt_doc_title_food_paid_sale_en, Res.string.pos_w19_rpt_doc_title_food_paid_sale_ar)
+    LocalBranchReportSection.FOOD_REFUND_OBLIGATIONS -> posText(Res.string.pos_w19_rpt_doc_title_food_refund_en, Res.string.pos_w19_rpt_doc_title_food_refund_ar)
+    LocalBranchReportSection.PAYMENT_CORRECTIONS -> posText(Res.string.pos_w19_rpt_doc_title_payment_correction_en, Res.string.pos_w19_rpt_doc_title_payment_correction_ar)
+    LocalBranchReportSection.RETAIL_TENDER_BREAKDOWNS -> posText(Res.string.pos_w19_rpt_doc_title_tender_breakdown_en, Res.string.pos_w19_rpt_doc_title_tender_breakdown_ar)
+    LocalBranchReportSection.CONTAINER_DEPOSITS -> posText(Res.string.pos_w19_rpt_doc_title_container_deposit_en, Res.string.pos_w19_rpt_doc_title_container_deposit_ar)
+    LocalBranchReportSection.TIPS -> posText(Res.string.pos_w19_rpt_doc_title_tip_en, Res.string.pos_w19_rpt_doc_title_tip_ar)
+    LocalBranchReportSection.WHOLE_PERIOD_SUMMARY -> posText(Res.string.pos_w19_rpt_doc_title_summary_en, Res.string.pos_w19_rpt_doc_title_summary_ar)
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ReportDocumentCard(section: LocalBranchReportSection, document: LocalBranchReportDocument) {
     val language = LocalAppLanguage.current
-    val shortRef = BilingualRtlFormatting.isolateCode("…${document.id.value.takeLast(8)}")
+    val localOffsetMinutes = remember { resolveLocalBranchUtcOffsetMinutes() }
+    val docIdLabel = when (section) {
+        LocalBranchReportSection.PAYMENT_CORRECTIONS -> posText(Res.string.pos_reports_linked_correction_id_en, Res.string.pos_reports_linked_correction_id_ar)
+        LocalBranchReportSection.RETAIL_TENDER_BREAKDOWNS -> posText(Res.string.pos_reports_original_paid_sale_id_en, Res.string.pos_reports_original_paid_sale_id_ar)
+        else -> posText(Res.string.pos_reports_document_id_en, Res.string.pos_reports_document_id_ar)
+    }
+    val humanizedStatus = remember(document.status, language) {
+        humanizeRecordStatus(language.text(document.status), language)
+    }
     PosCard {
-        FlowRow(
+        Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            ReportScalar(
-                when (section) {
-                    LocalBranchReportSection.PAYMENT_CORRECTIONS -> posText(Res.string.pos_reports_linked_correction_id_en, Res.string.pos_reports_linked_correction_id_ar)
-                    LocalBranchReportSection.RETAIL_TENDER_BREAKDOWNS -> posText(Res.string.pos_reports_original_paid_sale_id_en, Res.string.pos_reports_original_paid_sale_id_ar)
-                    else -> posText(Res.string.pos_reports_document_id_en, Res.string.pos_reports_document_id_ar)
-                },
-                shortRef,
-            )
-            StatusPill(
-                language.text(document.status),
-                caution = document.pendingCount > 0 || section == LocalBranchReportSection.FOOD_REFUND_OBLIGATIONS,
-            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = reportDocumentCardTitle(section),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = TextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                document.finalizedAt?.let { finalized ->
+                    Text(
+                        text = formatStoreDateTime(finalized, language, localOffsetMinutes),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Muted,
+                    )
+                }
+            }
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                StatusPill(
+                    text = humanizedStatus.label,
+                    caution = humanizedStatus.caution || document.pendingCount > 0 || section == LocalBranchReportSection.FOOD_REFUND_OBLIGATIONS,
+                    error = humanizedStatus.error,
+                    info = humanizedStatus.info,
+                )
+                PosInfoDetailsButton(
+                    title = posText(Res.string.pos_w19_rpt_doc_info_title_en, Res.string.pos_w19_rpt_doc_info_title_ar),
+                    entries = listOf(
+                        PosTechnicalDetailEntry(label = docIdLabel, value = document.id.value),
+                        PosTechnicalDetailEntry(
+                            label = posText(Res.string.pos_reports_document_revision_en, Res.string.pos_reports_document_revision_ar),
+                            value = language.digits(document.revision.value.toString()),
+                        ),
+                    ),
+                    closeLabel = copy(Copy.CLOSE),
+                    copyLabel = posText(Res.string.pos_w18_drawer_copy_en, Res.string.pos_w18_drawer_copy_ar),
+                    copiedLabel = posText(Res.string.pos_w18_drawer_copied_en, Res.string.pos_w18_drawer_copied_ar),
+                    testTag = "report-doc-info-${document.id.value}",
+                )
+            }
         }
         document.cashSessionBusinessDate?.let {
             ReportScalar(
                 posText(Res.string.pos_reports_original_cash_session_business_date_en, Res.string.pos_reports_original_cash_session_business_date_ar),
-                language.digits(it.canonicalString()),
+                formatStoreDate(it.canonicalString(), language, localOffsetMinutes),
             )
         }
         if (section != LocalBranchReportSection.PAYMENT_CORRECTIONS &&
@@ -204,7 +268,7 @@ internal fun ReportDocumentCard(section: LocalBranchReportSection, document: Loc
             document.finalizedAt?.let {
                 ReportScalar(
                     posText(Res.string.pos_reports_original_food_paid_document_finaliza_en, Res.string.pos_reports_original_food_paid_document_finaliza_ar),
-                    it.canonicalString(),
+                    formatStoreDateTime(it, language, localOffsetMinutes),
                 )
             }
             document.paymentCorrection?.let { ReportPaymentCorrectionMetadata(it) }
@@ -322,6 +386,7 @@ private fun ReportTenderBuckets(buckets: List<LocalBranchReportTenderBucket>) {
 @Composable
 private fun ReportRetailTenderPayment(payment: LocalBranchReportRetailTenderPayment) {
     val language = LocalAppLanguage.current
+    val localOffsetMinutes = remember { resolveLocalBranchUtcOffsetMinutes() }
     PosCard(subtle = true, padding = PaddingValues(14.dp)) {
         Text(posText(Res.string.pos_reports_original_payment_amount_unchanged_en, Res.string.pos_reports_original_payment_amount_unchanged_ar), style = MaterialTheme.typography.bodySmall, color = Muted)
         Text(formatMoneyGrouped(payment.amount, language), style = MaterialTheme.typography.bodyLarge)
@@ -339,7 +404,7 @@ private fun ReportRetailTenderPayment(payment: LocalBranchReportRetailTenderPaym
         payment.latestCorrectionRecordedAt?.let {
             ReportScalar(
                 posText(Res.string.pos_reports_latest_correction_recorded_at_local_en, Res.string.pos_reports_latest_correction_recorded_at_local_ar),
-                formatDisplayDateTime(it.canonicalString(), language),
+                formatStoreDateTime(it, language, localOffsetMinutes),
             )
         }
         if (payment.correctionCount == 0L) {
@@ -375,13 +440,15 @@ private fun ReportRetailTenderPayment(payment: LocalBranchReportRetailTenderPaym
 
 @Composable
 private fun ReportPaymentCorrectionMetadata(detail: LocalBranchReportPaymentCorrection) {
+    val language = LocalAppLanguage.current
+    val localOffsetMinutes = remember { resolveLocalBranchUtcOffsetMinutes() }
     ReportScalar(posText(Res.string.pos_reports_original_payment_attempt_id_en, Res.string.pos_reports_original_payment_attempt_id_ar), detail.paymentAttemptId.value)
     ReportScalar(posText(Res.string.pos_reports_original_submitted_close_operation_i_en, Res.string.pos_reports_original_submitted_close_operation_i_ar), detail.originalCloseOperationId.value)
     ReportScalar(posText(Res.string.pos_reports_original_accountable_collector_id_en, Res.string.pos_reports_original_accountable_collector_id_ar), detail.originalCollectorId.value)
     ReportScalar(posText(Res.string.pos_reports_correction_actor_id_not_a_cash_recip_en, Res.string.pos_reports_correction_actor_id_not_a_cash_recip_ar), detail.correctionActorId.value)
     ReportScalar(
         posText(Res.string.pos_reports_correction_recorded_at_the_local_mas_en, Res.string.pos_reports_correction_recorded_at_the_local_mas_ar),
-        detail.recordedAt.canonicalString(),
+        formatStoreDateTime(detail.recordedAt, language, localOffsetMinutes),
     )
     ReportClassification(posText(Res.string.pos_reports_previous_historical_classification_en, Res.string.pos_reports_previous_historical_classification_ar), detail.previousClassification)
     ReportClassification(posText(Res.string.pos_reports_corrected_historical_classification_en, Res.string.pos_reports_corrected_historical_classification_ar), detail.correctedClassification)

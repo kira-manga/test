@@ -10,6 +10,8 @@ import com.ukkera.pos.app.PlatformCapabilities
 import com.ukkera.pos.app.PlatformFamily
 import com.ukkera.pos.app.UkkeraRuntime
 import com.ukkera.pos.app.navigation.AppArea
+import com.ukkera.pos.app.navigation.SecurityRoot
+import com.ukkera.pos.app.training.TrainingWorkspace
 import com.ukkera.pos.app.gateway.LocalClientPublication
 import com.ukkera.pos.app.gateway.LocalClientRole
 import com.ukkera.pos.app.gateway.peripherals.IosPeripheralStationConfigStore
@@ -37,8 +39,6 @@ import com.ukkera.pos.security.SelfOwnedIosActiveAppIdentityV2
 import com.ukkera.pos.security.SelfOwnedIosCompositionNamespaceV1
 import com.ukkera.pos.types.PosBackgroundGraceStore
 import kotlin.concurrent.AtomicInt
-import kotlin.time.TimeMark
-import kotlin.time.TimeSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -63,6 +63,8 @@ import platform.Foundation.preferredLanguages
 import platform.UIKit.UIApplication
 import platform.UIKit.UIApplicationState
 import platform.UIKit.UIViewController
+import platform.posix.CLOCK_MONOTONIC
+import platform.posix.clock_gettime_nsec_np
 
 /**
  * Shipped iPhone/iPad scene host wiring the real local setup/Master stack and paired Client
@@ -129,9 +131,12 @@ public class IosPosSceneHost private constructor(
 
     private var pairedClient: IosPairedClientInstallation? = null
     private var activeViewController: UIViewController? = null
-    private val monotonicOrigin: TimeMark = TimeSource.Monotonic.markNow()
-    private var backgroundedMark: TimeMark? = null
+    private var backgroundedAtMs: Long? = null
     private var trainingPausedForBackground: Boolean = false
+
+    @OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
+    private fun sleepAwareMonotonicMillis(): Long =
+        (clock_gettime_nsec_np(CLOCK_MONOTONIC.toUInt()) / 1_000_000uL).toLong()
     @kotlin.concurrent.Volatile
     private var sceneForeground: Boolean = false
     private val closeState = AtomicInt(0) // 0 = open, 1 = closing/closed
@@ -248,7 +253,7 @@ public class IosPosSceneHost private constructor(
                 language = language,
                 onLanguageChange = ::updateLanguage,
                 onChooseRoute = ::choose,
-                onStartTraining = { selectTraining(LocalTrainingCompositionSlot.entries.first()) },
+                onStartTraining = { startInstantSimulatedTraining() },
                 liveRuntime = activeRuntime,
                 trainingRuntime = trainingAppHost.sharedRuntime,
                 liveSetupController = liveController,
@@ -297,13 +302,13 @@ public class IosPosSceneHost private constructor(
         sceneForeground = true
         setupServices?.setSceneForeground(true)
         withTrainingLock { trainingOwners.values.toList() }.forEach { it.services.setSceneForeground(true) }
-        val pausedMark = backgroundedMark
-        backgroundedMark = null
+        val pausedAtMs = backgroundedAtMs
+        backgroundedAtMs = null
         val wasTrainingPaused = trainingPausedForBackground
         trainingPausedForBackground = false
+        val nowMs = sleepAwareMonotonicMillis()
         val graceMs = PosBackgroundGraceStore.current().durationMillis
-        val graceExpired = pausedMark != null && pausedMark.elapsedNow().inWholeMilliseconds >= graceMs
-        val nowMs = monotonicOrigin.elapsedNow().inWholeMilliseconds
+        val graceExpired = pausedAtMs != null && (nowMs < pausedAtMs || (nowMs - pausedAtMs) >= graceMs)
         var firstError: Throwable? = null
         fun record(t: Throwable) {
             val existing = firstError
@@ -323,7 +328,7 @@ public class IosPosSceneHost private constructor(
         } else {
             try { appHost.resumeForForeground() } catch (t: Throwable) { record(t) }
             try { trainingAppHost.resumeForForeground() } catch (t: Throwable) { record(t) }
-            if (pausedMark != null) {
+            if (pausedAtMs != null) {
                 try { appHost.sharedRuntime.resumeFromBackground(nowMs) } catch (t: Throwable) { record(t) }
                 if (wasTrainingPaused || hasActiveTrainingWorkspace()) {
                     try { trainingAppHost.sharedRuntime.resumeFromBackground(nowMs) } catch (t: Throwable) { record(t) }
@@ -337,7 +342,7 @@ public class IosPosSceneHost private constructor(
             component = "ios.scene",
             event = "resume_for_foreground",
             fields = mapOf(
-                "wasPaused" to (pausedMark != null).toString(),
+                "wasPaused" to (pausedAtMs != null).toString(),
                 "graceExpired" to graceExpired.toString(),
             ),
         )
@@ -401,10 +406,10 @@ public class IosPosSceneHost private constructor(
             owner.services.setSceneForeground(false)
             owner.coordinator.lockPresentation()
         }
-        if (backgroundedMark == null) {
-            backgroundedMark = TimeSource.Monotonic.markNow()
+        val nowMs = sleepAwareMonotonicMillis()
+        if (backgroundedAtMs == null) {
+            backgroundedAtMs = nowMs
         }
-        val nowMs = monotonicOrigin.elapsedNow().inWholeMilliseconds
         var firstError: Throwable? = null
         fun record(t: Throwable) {
             val existing = firstError
@@ -428,7 +433,7 @@ public class IosPosSceneHost private constructor(
     public fun lockForBackground() {
         check(NSThread.isMainThread) { "lockForBackground must run on Main" }
         if (isClosedOrClosing) return
-        backgroundedMark = null
+        backgroundedAtMs = null
         trainingPausedForBackground = false
         employeePolicyTarget = null
         trainingEmployeePolicyTarget = null
@@ -456,12 +461,10 @@ public class IosPosSceneHost private constructor(
 
     public fun releaseViewController(retiring: UIViewController) {
         check(NSThread.isMainThread) { "releaseViewController must run on Main" }
-        val wasActiveController = activeViewController == null || activeViewController === retiring
-        if (activeViewController === retiring) {
-            activeViewController = null
-        }
+        val wasActiveController = activeViewController === retiring
         if (wasActiveController) {
-            backgroundedMark = null
+            activeViewController = null
+            backgroundedAtMs = null
             trainingPausedForBackground = false
             sceneForeground = false
             setupServices?.setSceneForeground(false)
@@ -731,7 +734,11 @@ public class IosPosSceneHost private constructor(
                         services != null &&
                         setupControllerProxyFlow.value?.current === coordinator &&
                         (wasInactiveRetry ||
-                            services.launchRecord.read() == com.ukkera.pos.app.gateway.setup.LocalMasterLaunchRecord.Read.Stopped)
+                            runCatching {
+                                services.launchRecord.read() == com.ukkera.pos.app.gateway.setup.LocalMasterLaunchRecord.Read.Stopped
+                            }.onFailure { err ->
+                                PosDiag.warn("ios.scene", "launch_record_read_failed_on_retirement", error = err)
+                            }.getOrDefault(false))
                 }
                 if (shouldReplace && services != null) {
                     val replacement = runCatching { createLiveCoordinator(services) }.onFailure { err ->
@@ -825,6 +832,18 @@ public class IosPosSceneHost private constructor(
 
     internal fun activeTrainingCoordinatorForTest(): LocalSetupCoordinator? =
         activeTrainingSlot?.let { slot -> withTrainingLock { trainingOwners[slot]?.coordinator } }
+
+    private fun startInstantSimulatedTraining() {
+        check(NSThread.isMainThread) { "startInstantSimulatedTraining must run on Main" }
+        if (isClosedOrClosing) return
+        val training = trainingAppHost.sharedRuntime
+        TrainingWorkspace.setDisplayLanguage(language)
+        training.changeLanguage(language)
+        if (training.navigator.state.value.root == SecurityRoot.BOOTSTRAP && !training.closed) {
+            training.openTraining(company = false, token = training.navigator.token())
+        }
+        choose(LocalStationEntryRoute.TRAINING_EMPLOYEE)
+    }
 
     private fun selectTraining(slot: LocalTrainingCompositionSlot) {
         check(NSThread.isMainThread) { "selectTraining must run on Main" }

@@ -228,7 +228,11 @@ public class LocalReturnHandler(
         }
         val cut = readAcceptedReturn(view, request.saleId, request.claimId, request.returnId)
         val cash = LocalSalesStorage.cash(view, request.sessionId)
-        val attempt = requireRefundAttempt(view, cut, cash, request.attemptId)
+        val attempt = findRefundAttemptOrNull(view, cut, cash, request.attemptId)
+            ?: return LocalSalesPrepared(context, SecurityAction.REFUND_RECORD, request.returnId, request.expectedReturnRevision,
+                cash.session.value.custodianId, "refund.reserve", resources = returnCashResources(cut, cash)) { _, _ ->
+                salesRejected(SalesRule.INVALID_STATE)
+            }
         return legacyJournalRequired(context,
             if (attempt.status == AttemptStatus.OUTCOME_UNKNOWN) SecurityAction.REFUND_RESOLVE else SecurityAction.REFUND_RECORD,
             request.returnId, request.expectedReturnRevision, attempt.originalActorId, attempt.amount, returnCashResources(cut, cash))
@@ -248,8 +252,18 @@ public class LocalReturnHandler(
         }
         val cut = readAcceptedReturn(view, request.saleId, request.claimId, request.returnId)
         val cash = LocalSalesStorage.cash(view, request.sessionId)
-        val attempt = requireRefundAttempt(view, cut, cash, request.attemptId)
-        check(request.intentOperationId == attempt.originalOperationId) { "sales.refund.intent" }
+        val attempt = findRefundAttemptOrNull(view, cut, cash, request.attemptId)
+            ?: return LocalSalesPrepared(context, SecurityAction.REFUND_RECORD, request.returnId, request.expectedReturnRevision,
+                cash.session.value.custodianId, "refund.observe", resources = returnCashResources(cut, cash)) { _, _ ->
+                salesRejected(SalesRule.INVALID_STATE)
+            }
+        val action = if (attempt.status == AttemptStatus.OUTCOME_UNKNOWN) SecurityAction.REFUND_RESOLVE else SecurityAction.REFUND_RECORD
+        if (request.intentOperationId != attempt.originalOperationId) {
+            return LocalSalesPrepared(context, action, request.returnId, request.expectedReturnRevision,
+                attempt.originalActorId, "refund.observe", attempt.amount, returnCashResources(cut, cash)) { _, _ ->
+                salesRejected(SalesRule.INVALID_EVIDENCE)
+            }
+        }
         requireLocalSalesSource(originalRefundRecordingProtocol(view, request.saleId, request.claimId, request.returnId, attempt) ==
             LocalSalesRecordingProtocol.LEGACY_V1)
         val slot = readRecordingSlot(view, context, SalesRecordingKind.REFUND_ATTESTATION, attempt.originalOperationId,
@@ -257,9 +271,13 @@ public class LocalReturnHandler(
         requireLegacyRecordingProducer(view, slot, attempt.amount, request.saleId, request.claimId)
         val paidClaim = LocalSalesStoreProfile.unique("refund_record", request.attemptId)
         val cashClaim = CashNonSaleStoreProfile.cashSourceClaim(request.attemptId)
-        check(view.claim(paidClaim) == null && view.claim(cashClaim) == null &&
-            view.aggregate(LocalSalesStoreProfile.key(LocalSalesStoreProfile.MOVEMENT_KIND, request.attemptId)) == null) { "sales.refund.source" }
-        val action = if (attempt.status == AttemptStatus.OUTCOME_UNKNOWN) SecurityAction.REFUND_RESOLVE else SecurityAction.REFUND_RECORD
+        if (view.claim(paidClaim) != null || view.claim(cashClaim) != null ||
+            view.aggregate(LocalSalesStoreProfile.key(LocalSalesStoreProfile.MOVEMENT_KIND, request.attemptId)) != null) {
+            return LocalSalesPrepared(context, action, request.returnId, request.expectedReturnRevision,
+                attempt.originalActorId, "refund.observe", attempt.amount, returnCashResources(cut, cash)) { _, _ ->
+                salesRejected(SalesRule.DUPLICATE_SOURCE_ALLOCATION)
+            }
+        }
         return LocalSalesPrepared(context, action, request.returnId, request.expectedReturnRevision, attempt.originalActorId,
             "refund.observe", attempt.amount, returnCashResources(cut, cash)) { command, now ->
             val outcome = request.outcome.domain(context.originalActorId)
@@ -317,11 +335,13 @@ internal fun returnCashResources(cut: LocalReturnCut, cash: LocalCashCut): Set<c
 
 internal fun AttemptStatus.unresolved(): Boolean = this == AttemptStatus.AWAITING_ATTESTATION || this == AttemptStatus.OUTCOME_UNKNOWN
 
-private suspend fun requireRefundAttempt(view: CommandReadView, cut: LocalReturnCut, cash: LocalCashCut, attemptId: DomainId): RefundAttempt {
-    val attempt = cut.accepted.value.attempts.singleOrNull { it.id == attemptId } ?: error("sales.refund.attempt")
-    check(view.claim(LocalSalesStoreProfile.unique("refund_attempt", attemptId)) == cut.accepted.value.id &&
-        attempt.originalCashSessionId == cash.session.value.id && attempt.originalActorId == cash.session.value.custodianId &&
-        (attemptId in cash.session.value.pendingAttemptIds) == attempt.status.unresolved()) { "sales.refund.attempt" }
+private suspend fun findRefundAttemptOrNull(view: CommandReadView, cut: LocalReturnCut, cash: LocalCashCut, attemptId: DomainId): RefundAttempt? {
+    val attempt = cut.accepted.value.attempts.singleOrNull { it.id == attemptId } ?: return null
+    if (view.claim(LocalSalesStoreProfile.unique("refund_attempt", attemptId)) != cut.accepted.value.id ||
+        attempt.originalCashSessionId != cash.session.value.id || attempt.originalActorId != cash.session.value.custodianId ||
+        (attemptId in cash.session.value.pendingAttemptIds) != attempt.status.unresolved()) {
+        return null
+    }
     return attempt
 }
 

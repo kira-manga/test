@@ -9,6 +9,8 @@ import com.ukkera.pos.app.LocalLanConnectionBannerStatus
 import com.ukkera.pos.app.UkkeraApp
 import com.ukkera.pos.app.UkkeraRuntime
 import com.ukkera.pos.app.navigation.AppArea
+import com.ukkera.pos.app.navigation.SecurityRoot
+import com.ukkera.pos.app.training.TrainingWorkspace
 import com.ukkera.pos.app.ui.AppLanguage
 import com.ukkera.pos.security.LocalSetupCompositionMode
 
@@ -208,16 +210,34 @@ public fun LocalStationEntryContent(
         }
         LocalStationEntryRoute.TRAINING_EMPLOYEE -> {
             val activePresentation by trainingRuntime.presentation.collectAsState()
+            val activeNav by trainingRuntime.navigator.state.collectAsState()
+            LaunchedEffect(trainingRuntime, language) {
+                TrainingWorkspace.setDisplayLanguage(language)
+                trainingRuntime.changeLanguage(language)
+                if (!hasTrainingEmployeeRole &&
+                    activeNav.root == SecurityRoot.BOOTSTRAP &&
+                    !trainingRuntime.closed
+                ) {
+                    trainingRuntime.openTraining(company = false, token = trainingRuntime.navigator.token())
+                }
+            }
             LaunchedEffect(activePresentation.language) {
                 if (activePresentation.language != language) {
                     onLanguageChange(activePresentation.language)
                 }
             }
+            // Instant simulated Training Mode returns directly to Choice when exited/locked.
+            val simulatedSandbox = activePresentation.training || !hasTrainingEmployeeRole
+            LaunchedEffect(simulatedSandbox, activeNav.root, activeNav.rootGeneration) {
+                if (simulatedSandbox && activeNav.root == SecurityRoot.BOOTSTRAP && activeNav.rootGeneration > 0) {
+                    onChooseRoute(LocalStationEntryRoute.CHOICE)
+                }
+            }
             UkkeraApp(
                 runtime = trainingRuntime,
                 onExitRequest = { onChooseRoute(LocalStationEntryRoute.CHOICE) },
-                onLocalSetupRequest = { onChooseRoute(LocalStationEntryRoute.TRAINING_SETUP) },
-                onEmployeePolicyRequest = if (canManageTrainingPolicies) {
+                onLocalSetupRequest = if (simulatedSandbox) null else ({ onChooseRoute(LocalStationEntryRoute.TRAINING_SETUP) }),
+                onEmployeePolicyRequest = if (!simulatedSandbox && canManageTrainingPolicies) {
                     { target ->
                         onChooseRoute(LocalStationEntryRoute.TRAINING_SETUP)
                         onTrainingEmployeePolicyTargetChange(target)
@@ -225,7 +245,7 @@ public fun LocalStationEntryContent(
                 } else null,
                 preferredInitialArea = preferredTrainingArea,
                 onPreferredInitialAreaConsumed = { onPreferredTrainingAreaChange(null) },
-                localSetupController = trainingSetupController,
+                localSetupController = if (simulatedSandbox) null else trainingSetupController,
             )
         }
     }

@@ -63,11 +63,11 @@ internal suspend fun supplierReturnWorkflow(access: GatewayAccess, query: LocalW
         access.installed.has(LocalConfigurationProfile.QUERY) &&
         access.allow(LocalAction.SUPPLIER_RETURN_DISPATCH)
     ) {
-        forms += supplierReturnDispatchForm()
+        forms += supplierReturnDispatchForm(access.branchCurrency)
     }
     if (selected != null && canSeeCosts && access.installed.has(LocalSupplierReturnCodec.COMMAND)) {
         if (selected.claimOutcome == null && access.allow(LocalAction.SUPPLIER_RETURN_CLAIM_AGREE, selected.supplierReturnId)) {
-            forms += supplierReturnClaimAgreeForm(selected)
+            forms += supplierReturnClaimAgreeForm(selected, access.branchCurrency)
         }
         val canReplace = selected.status != LocalSupplierReturnStatusV1.REPLACED &&
             selected.status != LocalSupplierReturnStatusV1.CLOSED_NO_RECOVERY &&
@@ -75,7 +75,7 @@ internal suspend fun supplierReturnWorkflow(access: GatewayAccess, query: LocalW
             selected.claimOutcome != LocalSupplierReturnClaimOutcomeV1.AGREED_REFUND &&
             selected.replacementReceivedQuantity < selected.dispatchedQuantity
         if (canReplace && access.allow(LocalAction.SUPPLIER_RETURN_REPLACEMENT, selected.supplierReturnId)) {
-            forms += supplierReturnReplacementForm(selected)
+            forms += supplierReturnReplacementForm(selected, access.branchCurrency)
         }
     }
 
@@ -94,7 +94,7 @@ private fun supplierReturnHasCosts(item: LocalSupplierReturnV1): Boolean =
         item.purchaseCostVarianceMinor != null ||
         item.replacements.any { it.replacementCost != null }
 
-private fun supplierReturnDispatchForm(): LocalActionForm = form(
+private fun supplierReturnDispatchForm(currency: Currency): LocalActionForm = form(
     LocalAction.SUPPLIER_RETURN_DISPATCH,
     listOf(
         newIdField(LocalField.SUPPLIER_RETURN_ID),
@@ -126,7 +126,7 @@ private fun supplierReturnDispatchForm(): LocalActionForm = form(
             initial = LocalSupplierReturnCustodyBasisV1.COMPANY_RELEASED.name,
         ),
         scalar(LocalField.QUANTITY, LocalInputKind.DECIMAL, maximum = 24),
-        moneyField(LocalField.AMOUNT),
+        moneyField(LocalField.AMOUNT, currency = currency),
         idField(LocalField.LOT_ID, required = false),
         idField(LocalField.SERIAL_ID, required = false),
         idField(LocalField.CASE_ID, required = false),
@@ -139,7 +139,7 @@ private fun supplierReturnDispatchForm(): LocalActionForm = form(
     ),
 )
 
-private fun supplierReturnClaimAgreeForm(item: LocalSupplierReturnV1): LocalActionForm = form(
+private fun supplierReturnClaimAgreeForm(item: LocalSupplierReturnV1, currency: Currency): LocalActionForm = form(
     LocalAction.SUPPLIER_RETURN_CLAIM_AGREE,
     listOf(
         idField(LocalField.SUPPLIER_RETURN_ID, item.supplierReturnId),
@@ -153,7 +153,7 @@ private fun supplierReturnClaimAgreeForm(item: LocalSupplierReturnV1): LocalActi
                 LocalChoice(LocalSupplierReturnClaimOutcomeV1.REJECTED_BY_SUPPLIER.name, text("Rejected by supplier (closed, no recovery)", "مرفوض من المورد (مغلق دون استرداد)")),
             ),
         ),
-        moneyField(LocalField.AMOUNT),
+        moneyField(LocalField.AMOUNT, currency = currency),
         scalar(LocalField.REASON, LocalInputKind.TEXT, maximum = 256),
     ),
     text(
@@ -162,7 +162,7 @@ private fun supplierReturnClaimAgreeForm(item: LocalSupplierReturnV1): LocalActi
     ),
 )
 
-private fun supplierReturnReplacementForm(item: LocalSupplierReturnV1): LocalActionForm = form(
+private fun supplierReturnReplacementForm(item: LocalSupplierReturnV1, currency: Currency): LocalActionForm = form(
     LocalAction.SUPPLIER_RETURN_REPLACEMENT,
     listOf(
         idField(LocalField.SUPPLIER_RETURN_ID, item.supplierReturnId),
@@ -173,12 +173,15 @@ private fun supplierReturnReplacementForm(item: LocalSupplierReturnV1): LocalAct
         choiceField(
             LocalField.REPLACEMENT_TERMS,
             listOf(
-                LocalChoice(LocalSupplierReplacementTermsV1.FREE_REPLACEMENT.name, text("Free replacement (cost must be 0.00 EGP)", "استبدال مجاني (التكلفة 0.00 ج.م)")),
+                LocalChoice(
+                    LocalSupplierReplacementTermsV1.FREE_REPLACEMENT.name,
+                    text("Free replacement (cost must be 0)", "استبدال مجاني (التكلفة ٠)"),
+                ),
                 LocalChoice(LocalSupplierReplacementTermsV1.CHARGED_REPLACEMENT.name, text("Charged replacement (explicit cost > 0)", "استبدال بتكلفة (تكلفة صريحة أكبر من 0)")),
             ),
             initial = LocalSupplierReplacementTermsV1.FREE_REPLACEMENT.name,
         ),
-        moneyField(LocalField.AMOUNT, Money(Currency.EGP, 0L)),
+        moneyField(LocalField.AMOUNT, Money(currency, 0L), currency = currency),
         choiceField(
             LocalField.DISPOSITION,
             listOf(
@@ -398,7 +401,7 @@ internal fun supplierReturnSummary(request: MutationRequest): List<LocalRecordVa
             add(recordValue(fieldLabel(LocalField.RECEIPT_LINE_ID), literal(v.originalReceiptLineId.value)))
             add(recordValue(fieldLabel(LocalField.SKU_ID), literal(v.skuId.value)))
             add(recordValue(fieldLabel(LocalField.WAREHOUSE_ID), literal(v.warehouseId.value)))
-            add(recordValue(fieldLabel(LocalField.SUPPLIER_RETURN_CUSTODY_BASIS), literal(v.custodyBasis.name)))
+            add(recordValue(fieldLabel(LocalField.SUPPLIER_RETURN_CUSTODY_BASIS), supplierReturnCustodyBasisLabel(v.custodyBasis)))
             add(recordValue(fieldLabel(LocalField.QUANTITY), quantityText(v.quantity)))
             add(recordValue(text("Supplier claim", "مطالبة المورد"), moneyText(v.claimedAmount)))
             v.sourceReturnCaseId?.let { add(recordValue(fieldLabel(LocalField.CASE_ID), literal(it.value))) }
@@ -408,7 +411,7 @@ internal fun supplierReturnSummary(request: MutationRequest): List<LocalRecordVa
         is LocalSupplierReturnRequestV1.RecordClaimAgreement -> listOf(
             recordValue(fieldLabel(LocalField.SUPPLIER_RETURN_ID), literal(v.supplierReturnId.value)),
             recordValue(fieldLabel(LocalField.EXPECTED_STORAGE_REVISION), literal(v.expectedRevision.value.toString())),
-            recordValue(fieldLabel(LocalField.CLAIM_OUTCOME), literal(v.claimOutcome.name)),
+            recordValue(fieldLabel(LocalField.CLAIM_OUTCOME), supplierReturnClaimOutcomeLabel(v.claimOutcome)),
             recordValue(text("Agreed supplier credit / refund", "الخصم أو الرد المتفق عليه"), moneyText(v.agreedCreditAmount)),
             recordValue(fieldLabel(LocalField.REASON), literal(v.note)),
         )
@@ -418,11 +421,17 @@ internal fun supplierReturnSummary(request: MutationRequest): List<LocalRecordVa
             add(recordValue(fieldLabel(LocalField.REPLACEMENT_RECEIPT_ID), literal(v.replacementReceiptId.value)))
             add(recordValue(fieldLabel(LocalField.WAREHOUSE_ID), literal(v.warehouseId.value)))
             add(recordValue(fieldLabel(LocalField.QUANTITY), quantityText(v.quantity)))
-            add(recordValue(fieldLabel(LocalField.REPLACEMENT_TERMS), literal(v.terms.name)))
+            add(recordValue(fieldLabel(LocalField.REPLACEMENT_TERMS), when (v.terms) {
+                LocalSupplierReplacementTermsV1.FREE_REPLACEMENT -> text("Free replacement", "استبدال مجاني")
+                LocalSupplierReplacementTermsV1.CHARGED_REPLACEMENT -> text("Charged replacement", "استبدال بتكلفة")
+            }))
             add(recordValue(text("Replacement receipt cost", "تكلفة استلام البديل"), moneyText(v.replacementCost)))
-            add(recordValue(fieldLabel(LocalField.DISPOSITION), literal(v.disposition.name)))
+            add(recordValue(fieldLabel(LocalField.DISPOSITION), when (v.disposition) {
+                LocalSupplierReplacementDispositionV1.RELEASED -> text("Released", "مفرج عنه")
+                LocalSupplierReplacementDispositionV1.QUARANTINE -> text("Quarantine", "محجور للفحص")
+            }))
             v.lotId?.let { add(recordValue(fieldLabel(LocalField.LOT_ID), literal(it.value))) }
-            v.expiresAt?.let { add(recordValue(fieldLabel(LocalField.EXPIRY_AT), literal(it.canonicalString()))) }
+            v.expiresAt?.let { add(recordValue(fieldLabel(LocalField.EXPIRY_AT), formatInstantText(it))) }
             add(recordValue(fieldLabel(LocalField.REASON), literal(v.note)))
         }
     }
@@ -438,12 +447,14 @@ internal fun supplierReturnRecorded(
         is LocalSupplierReturnResultV1.Recorded -> {
             if (!reply.committed) unavailable()
             val sr = parsed.supplierReturn
+            val basisText = supplierReturnCustodyBasisLabel(sr.custodyBasis)
+            val statusText = supplierReturnStatusLabel(sr.status)
             LocalOperationResult.Recorded(
                 reply.operationId,
                 decision,
                 text(
-                    "Supplier return recorded (${sr.custodyBasis.name} · ${sr.status.name}).",
-                    "تم تسجيل مرتجع المورد (${sr.custodyBasis.name} · ${sr.status.name}).",
+                    "Supplier return recorded (${basisText.english} · ${statusText.english}).",
+                    "تم تسجيل مرتجع المورد (${basisText.arabic} · ${statusText.arabic}).",
                 ),
                 supplierReturnRecord(sr),
                 reply.replayed,
@@ -451,71 +462,91 @@ internal fun supplierReturnRecorded(
         }
         is LocalSupplierReturnResultV1.Refused -> {
             if (reply.committed) unavailable()
+            val reasonText = localizedBackendCodeText(parsed.reason.name)
             LocalOperationResult.Recorded(
                 reply.operationId,
                 decision,
                 text(
-                    "Supplier return operation refused: ${parsed.reason.name}.",
-                    "رُفضت عملية مرتجع المورد: ${parsed.reason.name}.",
+                    "Supplier return operation refused: ${reasonText.english}",
+                    "رُفضت عملية مرتجع المورد: ${reasonText.arabic}",
                 ),
                 null,
                 reply.replayed,
+                rejectionCode = parsed.reason.name,
             )
         }
     }
 }
 
-private fun supplierReturnRecord(value: LocalSupplierReturnV1): LocalRecord = LocalRecord(
-    LocalRecordReference(LocalRecordKind.SUPPLIER_RETURN, value.supplierReturnId),
-    literal(value.supplierReturnId.value),
-    literal("${value.custodyBasis.name} · ${value.status.name}"),
-    buildList {
-        add(recordValue(fieldLabel(LocalField.SUPPLIER_RETURN_ID), literal(value.supplierReturnId.value)))
-        add(recordValue(fieldLabel(LocalField.EXPECTED_STORAGE_REVISION), literal(value.revision.value.toString())))
-        add(recordValue(text("Status", "الحالة"), literal(value.status.name)))
-        add(recordValue(fieldLabel(LocalField.SUPPLIER_RETURN_CUSTODY_BASIS), literal(value.custodyBasis.name)))
-        add(recordValue(fieldLabel(LocalField.SUPPLIER_ID), literal(value.supplierId.value)))
-        add(recordValue(fieldLabel(LocalField.RECEIPT_ID), literal(value.originalReceiptId.value)))
-        add(recordValue(fieldLabel(LocalField.RECEIPT_LINE_ID), literal(value.originalReceiptLineId.value)))
-        value.sourceReturnCaseId?.let { add(recordValue(fieldLabel(LocalField.CASE_ID), literal(it.value))) }
-        value.sourceAcceptedReturnId?.let { add(recordValue(fieldLabel(LocalField.RETURN_ID), literal(it.value))) }
-        add(recordValue(fieldLabel(LocalField.SKU_ID), literal(value.skuId.value)))
-        add(recordValue(fieldLabel(LocalField.WAREHOUSE_ID), literal(value.warehouseId.value)))
-        value.lotId?.let { add(recordValue(fieldLabel(LocalField.LOT_ID), literal(it.value))) }
-        value.serialId?.let { add(recordValue(fieldLabel(LocalField.SERIAL_ID), literal(it.value))) }
-        add(recordValue(text("Dispatched quantity", "الكمية المرسلة"), quantityText(value.dispatchedQuantity)))
-        add(recordValue(text("Replacement received quantity", "كمية البديل المستلمة"), quantityText(value.replacementReceivedQuantity)))
-        value.originalReceiptTotalValue?.let { add(recordValue(text("Original receipt value", "قيمة الإذن الأصلي"), moneyText(it))) }
-        value.dispatchedCarryingValue?.let { add(recordValue(text("Dispatched carrying value", "القيمة الدفترية المرسلة"), moneyText(it))) }
-        value.claimedAmount?.let { add(recordValue(text("Supplier claim amount", "مبلغ مطالبة المورد"), moneyText(it))) }
-        value.claimOutcome?.let { add(recordValue(fieldLabel(LocalField.CLAIM_OUTCOME), literal(it.name))) }
-        value.agreedCreditAmount?.let { add(recordValue(text("Agreed supplier credit / refund", "الخصم أو الرد المتفق عليه"), moneyText(it))) }
-        value.purchaseCostVarianceMinor?.let {
-            add(recordValue(text("Explicit purchase-cost variance", "فرق تكلفة الشراء الصريح"), literal("${fixedDecimal(it, 2)} EGP")))
-        }
-        add(recordValue(text("Dispatched by employee", "أرسل بواسطة الموظف"), literal(value.dispatchedByActorId.value)))
-        add(recordValue(text("Dispatched at", "وقت الإرسال"), literal(value.dispatchedAt.canonicalString())))
-        value.claimResolvedByActorId?.let { add(recordValue(text("Claim resolved by", "تمت تسوية المطالبة بواسطة"), literal(it.value))) }
-        value.claimResolutionNote?.let { add(recordValue(text("Claim resolution note", "ملاحظة تسوية المطالبة"), literal(it))) }
-    },
-    supplierId = value.supplierId,
-)
+private fun supplierReturnRecord(value: LocalSupplierReturnV1): LocalRecord {
+    val basisText = supplierReturnCustodyBasisLabel(value.custodyBasis)
+    val statusText = supplierReturnStatusLabel(value.status)
+    return LocalRecord(
+        LocalRecordReference(LocalRecordKind.SUPPLIER_RETURN, value.supplierReturnId),
+        literal(value.supplierReturnId.value),
+        text("${basisText.english} · ${statusText.english}", "${basisText.arabic} · ${statusText.arabic}"),
+        buildList {
+            add(recordValue(fieldLabel(LocalField.SUPPLIER_RETURN_ID), literal(value.supplierReturnId.value)))
+            add(recordValue(fieldLabel(LocalField.EXPECTED_STORAGE_REVISION), literal(value.revision.value.toString())))
+            add(recordValue(text("Status", "الحالة"), statusText))
+            add(recordValue(fieldLabel(LocalField.SUPPLIER_RETURN_CUSTODY_BASIS), basisText))
+            add(recordValue(fieldLabel(LocalField.SUPPLIER_ID), literal(value.supplierId.value)))
+            add(recordValue(fieldLabel(LocalField.RECEIPT_ID), literal(value.originalReceiptId.value)))
+            add(recordValue(fieldLabel(LocalField.RECEIPT_LINE_ID), literal(value.originalReceiptLineId.value)))
+            value.sourceReturnCaseId?.let { add(recordValue(fieldLabel(LocalField.CASE_ID), literal(it.value))) }
+            value.sourceAcceptedReturnId?.let { add(recordValue(fieldLabel(LocalField.RETURN_ID), literal(it.value))) }
+            add(recordValue(fieldLabel(LocalField.SKU_ID), literal(value.skuId.value)))
+            add(recordValue(fieldLabel(LocalField.WAREHOUSE_ID), literal(value.warehouseId.value)))
+            value.lotId?.let { add(recordValue(fieldLabel(LocalField.LOT_ID), literal(it.value))) }
+            value.serialId?.let { add(recordValue(fieldLabel(LocalField.SERIAL_ID), literal(it.value))) }
+            add(recordValue(text("Dispatched quantity", "الكمية المرسلة"), quantityText(value.dispatchedQuantity)))
+            add(recordValue(text("Replacement received quantity", "كمية البديل المستلمة"), quantityText(value.replacementReceivedQuantity)))
+            value.originalReceiptTotalValue?.let { add(recordValue(text("Original receipt value", "قيمة الإذن الأصلي"), moneyText(it))) }
+            value.dispatchedCarryingValue?.let { add(recordValue(text("Dispatched carrying value", "القيمة الدفترية المرسلة"), moneyText(it))) }
+            value.claimedAmount?.let { add(recordValue(text("Supplier claim amount", "مبلغ مطالبة المورد"), moneyText(it))) }
+            value.claimOutcome?.let { add(recordValue(fieldLabel(LocalField.CLAIM_OUTCOME), supplierReturnClaimOutcomeLabel(it))) }
+            value.agreedCreditAmount?.let { add(recordValue(text("Agreed supplier credit / refund", "الخصم أو الرد المتفق عليه"), moneyText(it))) }
+            value.purchaseCostVarianceMinor?.let {
+                val varianceCurrency = value.agreedCreditAmount?.currency
+                    ?: value.claimedAmount?.currency
+                    ?: value.originalReceiptTotalValue?.currency
+                    ?: Currency.EGP
+                add(recordValue(text("Explicit purchase-cost variance", "فرق تكلفة الشراء الصريح"), moneyText(Money(varianceCurrency, it))))
+            }
+            add(recordValue(text("Dispatched by employee", "أرسل بواسطة الموظف"), literal(value.dispatchedByActorId.value)))
+            add(recordValue(text("Dispatched at", "وقت الإرسال"), formatInstantText(value.dispatchedAt)))
+            value.claimResolvedByActorId?.let { add(recordValue(text("Claim resolved by", "تمت تسوية المطالبة بواسطة"), literal(it.value))) }
+            value.claimResolutionNote?.let { add(recordValue(text("Claim resolution note", "ملاحظة تسوية المطالبة"), literal(it))) }
+        },
+        supplierId = value.supplierId,
+    )
+}
 
-private fun supplierReturnReplacementRecord(entry: LocalSupplierReturnReplacementReceiptV1): LocalRecord = LocalRecord(
-    LocalRecordReference(LocalRecordKind.SUPPLIER_RETURN_REPLACEMENT, entry.replacementReceiptId),
-    literal(entry.replacementReceiptId.value),
-    literal("${entry.terms.name} · ${entry.disposition.name}"),
-    buildList {
-        add(recordValue(fieldLabel(LocalField.REPLACEMENT_RECEIPT_ID), literal(entry.replacementReceiptId.value)))
-        add(recordValue(fieldLabel(LocalField.WAREHOUSE_ID), literal(entry.warehouseId.value)))
-        add(recordValue(fieldLabel(LocalField.QUANTITY), quantityText(entry.quantity)))
-        add(recordValue(fieldLabel(LocalField.REPLACEMENT_TERMS), literal(entry.terms.name)))
-        entry.replacementCost?.let { add(recordValue(text("Replacement receipt cost", "تكلفة استلام البديل"), moneyText(it))) }
-        add(recordValue(fieldLabel(LocalField.DISPOSITION), literal(entry.disposition.name)))
-        entry.lotId?.let { add(recordValue(fieldLabel(LocalField.LOT_ID), literal(it.value))) }
-        entry.serialId?.let { add(recordValue(fieldLabel(LocalField.SERIAL_ID), literal(it.value))) }
-        entry.serialCode?.let { add(recordValue(fieldLabel(LocalField.SERIAL_CODE), literal(it))) }
-        add(recordValue(fieldLabel(LocalField.REASON), literal(entry.note)))
-    },
-    selectable = false,
-)
+private fun supplierReturnReplacementRecord(entry: LocalSupplierReturnReplacementReceiptV1): LocalRecord {
+    val termsText = when (entry.terms) {
+        LocalSupplierReplacementTermsV1.FREE_REPLACEMENT -> text("Free replacement", "استبدال مجاني")
+        LocalSupplierReplacementTermsV1.CHARGED_REPLACEMENT -> text("Charged replacement", "استبدال بتكلفة")
+    }
+    val dispositionText = when (entry.disposition) {
+        LocalSupplierReplacementDispositionV1.RELEASED -> text("Released", "مفرج عنه")
+        LocalSupplierReplacementDispositionV1.QUARANTINE -> text("Quarantine", "محجور للفحص")
+    }
+    return LocalRecord(
+        LocalRecordReference(LocalRecordKind.SUPPLIER_RETURN_REPLACEMENT, entry.replacementReceiptId),
+        literal(entry.replacementReceiptId.value),
+        text("${termsText.english} · ${dispositionText.english}", "${termsText.arabic} · ${dispositionText.arabic}"),
+        buildList {
+            add(recordValue(fieldLabel(LocalField.REPLACEMENT_RECEIPT_ID), literal(entry.replacementReceiptId.value)))
+            add(recordValue(fieldLabel(LocalField.WAREHOUSE_ID), literal(entry.warehouseId.value)))
+            add(recordValue(fieldLabel(LocalField.QUANTITY), quantityText(entry.quantity)))
+            add(recordValue(fieldLabel(LocalField.REPLACEMENT_TERMS), termsText))
+            entry.replacementCost?.let { add(recordValue(text("Replacement receipt cost", "تكلفة استلام البديل"), moneyText(it))) }
+            add(recordValue(fieldLabel(LocalField.DISPOSITION), dispositionText))
+            entry.lotId?.let { add(recordValue(fieldLabel(LocalField.LOT_ID), literal(it.value))) }
+            entry.serialId?.let { add(recordValue(fieldLabel(LocalField.SERIAL_ID), literal(it.value))) }
+            entry.serialCode?.let { add(recordValue(fieldLabel(LocalField.SERIAL_CODE), literal(it))) }
+            add(recordValue(fieldLabel(LocalField.REASON), literal(entry.note)))
+        },
+        selectable = false,
+    )
+}

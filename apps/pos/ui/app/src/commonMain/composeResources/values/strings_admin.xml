@@ -1093,7 +1093,7 @@
     <string name="pos_admin_verb_effect_ownership_scope_en">Verb, effect &amp; ownership scope</string>
     <string name="pos_admin_verb_effect_ownership_scope_ar">العملية والأثر ونطاق الملكية</string>
     <string name="pos_admin_explicit_no_monetary_ceiling_egp_en">Explicit no monetary ceiling (EGP)</string>
-    <string name="pos_admin_explicit_no_monetary_ceiling_egp_ar">سقف مالي غير محدود صراحةً (⁦EGP⁩)</string>
+    <string name="pos_admin_explicit_no_monetary_ceiling_egp_ar">سقف مالي غير محدود صراحةً (ج.م)</string>
     <string name="pos_admin_add_update_grant_en">Save permission</string>
     <string name="pos_admin_add_update_grant_ar">حفظ الصلاحية</string>
     <string name="pos_admin_template_grants_en">Role permissions (%1$s)</string>

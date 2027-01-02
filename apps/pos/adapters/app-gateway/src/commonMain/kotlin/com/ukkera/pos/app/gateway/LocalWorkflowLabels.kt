@@ -3,6 +3,13 @@ package com.ukkera.pos.app.gateway
 import com.ukkera.pos.app.LocalAction
 import com.ukkera.pos.app.LocalField
 import com.ukkera.pos.app.LocalText
+import com.ukkera.pos.types.Currency
+
+private fun currencyTag(currency: Currency): LocalText = if (currency == Currency.EGP) {
+    text("EGP", "بالجنيه")
+} else {
+    text(currency.name, "بعملة ${currency.name}")
+}
 
 internal fun actionLabel(action: LocalAction): LocalText = when (action) {
     LocalAction.RETURN_EXCHANGE_APPLY -> text("Apply return to replacement (exchange) — no cash movement", "تطبيق المرتجع على البديل (استبدال) — دون حركة نقدية")
@@ -140,10 +147,12 @@ internal fun actionLabel(action: LocalAction): LocalText = when (action) {
     LocalAction.SETUP_OPENING_COMPLETE -> text("Complete setup opening checkpoint", "إتمام نقطة تحقق الافتتاح للإعداد")
     LocalAction.DOCUMENT_REPRINT_BEGIN -> text("Issue marked document reprint", "إصدار نسخة إعادة طباعة مميزة")
     LocalAction.DOCUMENT_REPRINT_RECORD_OUTCOME -> text("Record marked reprint outcome", "تسجيل نتيجة طباعة النسخة المميزة")
-    else -> text("Unsupported action: ${action.name}", "إجراء غير مدعوم: ${action.name}")
+    else -> text("Unsupported action", "إجراء غير مدعوم")
 }
 
-internal fun fieldLabel(field: LocalField): LocalText = when (field) {
+internal fun fieldLabel(field: LocalField, currency: Currency = Currency.EGP): LocalText {
+    val cur = currencyTag(currency)
+    return when (field) {
     LocalField.FOOD_PAYMENT_RECORDING_OPERATION_ID -> text("Original FOOD recording operation ID", "معرف عملية تسجيل الطعام الأصلية")
     LocalField.FOOD_PAYMENT_ORIGINAL_BODY_DIGEST -> text("Locked food original reference — not authority", "بصمة إفادة الطعام الأصلية الثابتة — ليست صلاحية")
     LocalField.SUPPLIER_ORDER_REFERENCE -> text("Supplier's literal order reference (optional)", "مرجع الأمر كما كتبه المورد (اختياري)")
@@ -164,7 +173,7 @@ internal fun fieldLabel(field: LocalField): LocalText = when (field) {
     LocalField.EXPECTED_PRODUCT_REVISION -> text("Exact selected product revision", "مراجعة المنتج المختارة الدقيقة")
     LocalField.CONFIRMED -> text("Explicitly confirm this operation", "تأكيد هذه العملية صراحةً")
     LocalField.EXPECTED_CUSTOMER_RECEIPT_REVISION -> text("Observed customer-receipt revision", "مراجعة استلام العميل المرصودة")
-    LocalField.CUSTOMER_RECEIVED_AT -> text("Actual observed customer receipt time, UTC", "وقت استلام العميل المرصود فعليًا بتوقيت UTC")
+    LocalField.CUSTOMER_RECEIVED_AT -> text("Actual observed customer receipt time", "وقت استلام العميل المرصود فعليًا")
     LocalField.CUSTOMER_RECEIPT_TIME_ZONE -> text("Explicit receipt time-zone confirmation", "تأكيد صريح للمنطقة الزمنية للاستلام")
     LocalField.FLOOR_ID -> text("Floor ID", "معرف القاعة")
     LocalField.EXPECTED_FLOOR_STORAGE_REVISION -> text("Observed floor storage revision", "مراجعة تخزين القاعة المرصودة")
@@ -174,18 +183,18 @@ internal fun fieldLabel(field: LocalField): LocalText = when (field) {
     LocalField.TABLE_ID -> text("Table ID", "معرف الطاولة")
     LocalField.LAYOUT_ORDER -> text("Layout order (0–9999)", "ترتيب المخطط (٠–٩٩٩٩)")
     LocalField.EXPECTED_SETTLEMENT_REVISION -> text("Observed invoice settlement revision (blank only when absent)", "مراجعة تسوية الفاتورة المرصودة (فارغة فقط عند الغياب)")
-    LocalField.EXPECTED_ALLOCATED_PAYMENT -> text("Allocated payments, EGP", "الدفعات المخصصة بالجنيه")
-    LocalField.EXPECTED_RESERVED_CASH -> text("Reserved supplier cash, EGP", "نقدية المورد المحجوزة بالجنيه")
-    LocalField.EXPECTED_AVAILABLE_TO_ALLOCATE -> text("Available invoice allocation, EGP", "المتاح لتخصيص الفاتورة بالجنيه")
+    LocalField.EXPECTED_ALLOCATED_PAYMENT -> text("Allocated payments, ${cur.english}", "الدفعات المخصصة ${cur.arabic}")
+    LocalField.EXPECTED_RESERVED_CASH -> text("Reserved supplier cash, ${cur.english}", "نقدية المورد المحجوزة ${cur.arabic}")
+    LocalField.EXPECTED_AVAILABLE_TO_ALLOCATE -> text("Available invoice allocation, ${cur.english}", "المتاح لتخصيص الفاتورة ${cur.arabic}")
     LocalField.ADVANCE_ID -> text("Original supplier advance ID", "معرف دفعة المورد المقدمة الأصلية")
     LocalField.EXPECTED_ADVANCE_REVISION -> text("Observed advance revision", "مراجعة الدفعة المقدمة المرصودة")
     LocalField.EXPECTED_ADVANCE_ALLOCATION_REVISION -> text("Observed advance allocation revision", "مراجعة تخصيص الدفعة المقدمة المرصودة")
-    LocalField.EXPECTED_UNAPPLIED_ADVANCE -> text("Unapplied advance, EGP", "الدفعة المقدمة غير المخصصة بالجنيه")
+    LocalField.EXPECTED_UNAPPLIED_ADVANCE -> text("Unapplied advance, ${cur.english}", "الدفعة المقدمة غير المخصصة ${cur.arabic}")
     LocalField.CREDIT_ID -> text("Supplier credit ID", "معرف إشعار خصم المورد")
     LocalField.CREDIT_AGREED -> text("Supplier agreed this credit", "وافق المورد على إشعار الخصم")
     LocalField.EXPECTED_PAYABLE_REVISION -> text("Observed gross payable revision", "مراجعة المستحق الإجمالي المرصودة")
     LocalField.EXPECTED_CREDIT_REVISION -> text("Observed invoice credit revision (blank only when absent)", "مراجعة خصم الفاتورة المرصودة (فارغة فقط عند الغياب)")
-    LocalField.EXPECTED_REMAINING_DUE -> text("Observed remaining payable, EGP", "المستحق المتبقي المرصود بالجنيه")
+    LocalField.EXPECTED_REMAINING_DUE -> text("Observed remaining payable, ${cur.english}", "المستحق المتبقي المرصود ${cur.arabic}")
     LocalField.EXPECTED_FOOD_ORDER_STORAGE_REVISION, LocalField.EXPECTED_FOOD_PORTION_DOMAIN_REVISION,
     LocalField.EXPECTED_FOOD_RECIPE_REVISION, LocalField.RECIPE_ID, LocalField.CHOICE_ID, LocalField.STATION_ID,
     LocalField.TASK_ID, LocalField.CONFIRMATION_ID, LocalField.SERVICE_REFERENCE, LocalField.SEAT_NOTE,
@@ -261,8 +270,8 @@ internal fun fieldLabel(field: LocalField): LocalText = when (field) {
     LocalField.TAX_REVISION -> text("Purchase-tax evidence revision", "مراجعة إثبات ضريبة الشراء")
     LocalField.TAX_CATEGORY -> text("Actual purchase-tax category", "فئة ضريبة الشراء الفعلية")
     LocalField.TAX_RATE -> text("Actual purchase-tax rate %", "نسبة ضريبة الشراء الفعلية")
-    LocalField.NET_AMOUNT -> text("Supplied net amount, EGP", "مبلغ الصافي المقدم بالجنيه")
-    LocalField.TAX_AMOUNT -> text("Supplied tax amount, EGP", "مبلغ الضريبة المقدم بالجنيه")
+    LocalField.NET_AMOUNT -> text("Supplied net amount, ${cur.english}", "مبلغ الصافي المقدم ${cur.arabic}")
+    LocalField.TAX_AMOUNT -> text("Supplied tax amount, ${cur.english}", "مبلغ الضريبة المقدم ${cur.arabic}")
     LocalField.SUPPLIER_ITEM_REFERENCE -> text("Supplier's item reference", "مرجع الصنف لدى المورد")
     LocalField.CHARGE_CODE -> text("Separate charge code", "رمز المصروف المنفصل")
     LocalField.COST_TREATMENT -> text("Explicit charge treatment", "معالجة المصروف الصريحة")
@@ -324,7 +333,7 @@ internal fun fieldLabel(field: LocalField): LocalText = when (field) {
     LocalField.STOCK_ISSUE_ID -> text("Sale stock-issue ID", "معرف صرف مخزون البيع")
     LocalField.POSITION_ID -> text("Exact stock position", "موضع المخزون الدقيق")
     LocalField.QUANTITY_SCALE -> text("Quantity decimal precision", "دقة المنازل العشرية للكمية")
-    LocalField.EXPIRY_AT -> text("Actual expiry instant, UTC", "وقت انتهاء الصلاحية الفعلي بتوقيت UTC")
+    LocalField.EXPIRY_AT -> text("Expiry date & time", "تاريخ ووقت انتهاء الصلاحية")
     LocalField.NEW_ITEM -> text("Explicitly create a new record", "إنشاء سجل جديد صراحةً")
     LocalField.NAME_ENGLISH -> text("English name", "الاسم بالإنجليزية")
     LocalField.SKU_CODE -> text("SKU code", "رمز الصنف المخزني")
@@ -343,25 +352,25 @@ internal fun fieldLabel(field: LocalField): LocalText = when (field) {
     LocalField.PURCHASE_CONVERSION_RATE -> text("Documented conversion ratio (for example 12/1)", "نسبة التحويل بالمستند (مثل 12/1)")
     LocalField.QUANTITY -> text("Exact quantity", "الكمية الدقيقة")
     LocalField.COUNTED_QUANTITY -> text("Counted quantity", "الكمية المعدودة")
-    LocalField.ORIGINAL_OWNED_VALUE -> text("Original owned value, EGP", "القيمة الأصلية المملوكة بالجنيه")
-    LocalField.SURPLUS_VALUE -> text("Approved value of surplus units only, EGP", "القيمة المعتمدة للوحدات الزائدة فقط بالجنيه")
-    LocalField.UNIT_PRICE -> text("Exact unit price, EGP", "سعر الوحدة الدقيق بالجنيه")
-    LocalField.AMOUNT -> text("Amount, EGP", "المبلغ بالجنيه المصري")
-    LocalField.OPENING_FLOAT -> text("Counted opening cash, EGP", "النقدية الافتتاحية المعدودة بالجنيه")
-    LocalField.COUNTED_CASH -> text("Counted cash, EGP", "النقدية المعدودة بالجنيه")
-    LocalField.RETAINED_FLOAT -> text("Retained float, EGP", "العهدة النقدية المتبقية بالجنيه")
+    LocalField.ORIGINAL_OWNED_VALUE -> text("Original owned value, ${cur.english}", "القيمة الأصلية المملوكة ${cur.arabic}")
+    LocalField.SURPLUS_VALUE -> text("Approved value of surplus units only, ${cur.english}", "القيمة المعتمدة للوحدات الزائدة فقط ${cur.arabic}")
+    LocalField.UNIT_PRICE -> text("Exact unit price, ${cur.english}", "سعر الوحدة الدقيق ${cur.arabic}")
+    LocalField.AMOUNT -> if (currency == Currency.EGP) text("Amount, EGP", "المبلغ بالجنيه المصري") else text("Amount, ${currency.name}", "المبلغ (${currency.name})")
+    LocalField.OPENING_FLOAT -> text("Counted opening cash, ${cur.english}", "النقدية الافتتاحية المعدودة ${cur.arabic}")
+    LocalField.COUNTED_CASH -> text("Counted cash, ${cur.english}", "النقدية المعدودة ${cur.arabic}")
+    LocalField.RETAINED_FLOAT -> text("Retained float, ${cur.english}", "العهدة النقدية المتبقية ${cur.arabic}")
     LocalField.BUSINESS_DATE -> text("Branch business date", "تاريخ العمل بالفرع")
-    LocalField.OCCURRED_AT -> text("Evidence time, UTC", "وقت الإثبات بتوقيت UTC")
-    LocalField.EXPIRY_DATE -> text("Actual expiry instant, UTC", "وقت انتهاء الصلاحية الفعلي بتوقيت UTC")
+    LocalField.OCCURRED_AT -> text("Evidence time", "وقت الإثبات")
+    LocalField.EXPIRY_DATE -> text("Expiry date & time", "تاريخ ووقت انتهاء الصلاحية")
     LocalField.DELIVERY_EVIDENCE_ID -> text("Safe delivery evidence ID", "معرف إثبات التسليم للخزنة")
-    LocalField.DELIVERY_OCCURRED_AT -> text("Safe delivery evidence time, UTC", "وقت إثبات التسليم للخزنة بتوقيت UTC")
+    LocalField.DELIVERY_OCCURRED_AT -> text("Safe delivery evidence time", "وقت إثبات التسليم للخزنة")
     LocalField.ACTIVE -> text("Active", "نشط")
     LocalField.REQUIRES_TERMINAL -> text("Requires terminal identity", "يتطلب معرف جهاز الدفع")
     LocalField.REQUIRES_REFERENCE -> text("Requires external reference", "يتطلب مرجعًا خارجيًا")
-    LocalField.VALID_FROM -> text("Valid from, UTC", "ساري من بتوقيت UTC")
-    LocalField.VALID_UNTIL -> text("Valid until, UTC", "ساري حتى بتوقيت UTC")
+    LocalField.VALID_FROM -> text("Valid from", "ساري من")
+    LocalField.VALID_UNTIL -> text("Valid until", "ساري حتى")
     LocalField.MAXIMUM_QUANTITY -> text("Maximum approved base quantity", "أقصى كمية أساسية معتمدة")
-    LocalField.MAXIMUM_OWNED_VALUE -> text("Maximum approved owned value, EGP", "أقصى قيمة مملوكة معتمدة بالجنيه")
+    LocalField.MAXIMUM_OWNED_VALUE -> text("Maximum approved owned value, ${cur.english}", "أقصى قيمة مملوكة معتمدة ${cur.arabic}")
     LocalField.INSPECTION_REQUIRED -> text("Inspection required", "الفحص مطلوب")
     LocalField.REASON -> text("Reason / protected evidence", "السبب / الإثبات المحمي")
     LocalField.PREVIOUS_OWNER_ID -> text("Previous order owner", "المالك السابق للطلب")
@@ -385,7 +394,7 @@ internal fun fieldLabel(field: LocalField): LocalText = when (field) {
     LocalField.SETTLEMENT_CLEARED -> text("Instrument cleared (unchecked = bounced)", "تمت مقاصة الأداة (غير محدد = مرتد)")
     LocalField.BATCH_ID -> text("Production batch ID", "معرف دفعة الإنتاج")
     LocalField.WASTE_QUANTITY -> text("Waste quantity", "كمية الفاقد")
-    LocalField.WASTE_COST -> text("Waste cost allocation, EGP", "تخصيص تكلفة الفاقد بالجنيه")
+    LocalField.WASTE_COST -> text("Waste cost allocation, ${cur.english}", "تخصيص تكلفة الفاقد ${cur.arabic}")
     LocalField.REPRINT_ID -> text("Marked reprint ID", "معرف إعادة الطباعة المميزة")
     LocalField.DOCUMENT_KIND -> text("Final document kind", "نوع المستند الثابت")
     LocalField.PRINT_OUTCOME -> text("Print outcome", "نتيجة الطباعة")
@@ -426,6 +435,7 @@ internal fun fieldLabel(field: LocalField): LocalText = when (field) {
     LocalField.SWEEP_ID -> text("Expiry sweep ID", "معرف فحص انتهاء الصلاحية")
     LocalField.ADJUSTMENT_ID -> text("Landed-cost adjustment ID", "معرف تعديل التكلفة الواصلة")
     LocalField.EXPECTED_POOL_REVISION -> text("Expected valuation pool revision", "مراجعة وعاء التقييم المتوقعة")
-    LocalField.TARGET_DELTA -> text("Cumulative target cost delta, EGP", "فرق التكلفة التراكمي المستهدف بالجنيه")
-    else -> text("Field: ${field.name}", "حقل: ${field.name}")
+    LocalField.TARGET_DELTA -> text("Cumulative target cost delta, ${cur.english}", "فرق التكلفة التراكمي المستهدف ${cur.arabic}")
+    else -> text("Field", "حقل")
+    }
 }

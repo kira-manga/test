@@ -23,25 +23,27 @@ public class JcaAesGcmMasterBackupKeyCustody(
     override val keyId: String,
     private val key: () -> SecretKey,
 ) : MasterBackupKeyCustody {
-    override suspend fun seal(aad: ByteArray, plaintext: ByteArray): ByteArray {
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.ENCRYPT_MODE, key())
-        cipher.updateAAD(aad)
-        val sealed = cipher.doFinal(plaintext)
-        val iv = cipher.iv
-        check(iv.size in 12..16)
-        return byteArrayOf(iv.size.toByte()) + iv + sealed
-    }
+    override suspend fun seal(aad: ByteArray, plaintext: ByteArray): ByteArray =
+        withContext(Dispatchers.Default) {
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(Cipher.ENCRYPT_MODE, key())
+            cipher.updateAAD(aad)
+            val sealed = cipher.doFinal(plaintext)
+            val iv = cipher.iv
+            check(iv.size in 12..16)
+            byteArrayOf(iv.size.toByte()) + iv + sealed
+        }
 
-    override suspend fun open(aad: ByteArray, sealed: ByteArray): ByteArray {
-        require(sealed.size > 1 + 12 + 16)
-        val ivSize = sealed[0].toInt()
-        require(ivSize in 12..16 && sealed.size > 1 + ivSize + 16)
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, sealed, 1, ivSize))
-        cipher.updateAAD(aad)
-        return cipher.doFinal(sealed, 1 + ivSize, sealed.size - 1 - ivSize)
-    }
+    override suspend fun open(aad: ByteArray, sealed: ByteArray): ByteArray =
+        withContext(Dispatchers.Default) {
+            require(sealed.size > 1 + 12 + 16)
+            val ivSize = sealed[0].toInt()
+            require(ivSize in 12..16 && sealed.size > 1 + ivSize + 16)
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, sealed, 1, ivSize))
+            cipher.updateAAD(aad)
+            cipher.doFinal(sealed, 1 + ivSize, sealed.size - 1 - ivSize)
+        }
 
     override fun toString(): String = "JcaAesGcmMasterBackupKeyCustody([REDACTED])"
 }
@@ -137,14 +139,19 @@ public class FileMasterBackupVault(
             override fun writeChainHeadAtomic(targetName: String, bytes: ByteArray) {
                 val partial = File(ensure(), ".head.partial")
                 if (partial.exists()) check(partial.delete())
-                openPrivateOutputStream(partial).use { it.write(bytes); it.flush(); it.fd.sync() }
-                publishDurableRename(
-                    source = partial,
-                    target = File(directory, targetName),
-                    replaceExisting = false,
-                    directorySync = directorySync,
-                    usingDefaultDirectorySync = usingDefaultDirectorySync,
-                )
+                try {
+                    openPrivateOutputStream(partial).use { it.write(bytes); it.flush(); it.fd.sync() }
+                    publishDurableRename(
+                        source = partial,
+                        target = File(directory, targetName),
+                        replaceExisting = false,
+                        directorySync = directorySync,
+                        usingDefaultDirectorySync = usingDefaultDirectorySync,
+                    )
+                } catch (failure: Throwable) {
+                    runCatching { if (partial.exists()) partial.delete() }
+                    throw failure
+                }
             }
 
             override fun deleteSupersededChainHeads(names: List<String>) {
@@ -253,14 +260,19 @@ public class FileMasterRestoreTarget(
                 val parent = target.parentFile ?: error("Missing parent directory")
                 val partial = File(parent, ".${target.name}.partial")
                 if (partial.exists()) check(partial.delete())
-                openPrivateOutputStream(partial).use { it.write(bytes); it.flush(); it.fd.sync() }
-                publishDurableRename(
-                    source = partial,
-                    target = target,
-                    replaceExisting = replaceExisting,
-                    directorySync = directorySync,
-                    usingDefaultDirectorySync = usingDefaultDirectorySync,
-                )
+                try {
+                    openPrivateOutputStream(partial).use { it.write(bytes); it.flush(); it.fd.sync() }
+                    publishDurableRename(
+                        source = partial,
+                        target = target,
+                        replaceExisting = replaceExisting,
+                        directorySync = directorySync,
+                        usingDefaultDirectorySync = usingDefaultDirectorySync,
+                    )
+                } catch (failure: Throwable) {
+                    runCatching { if (partial.exists()) partial.delete() }
+                    throw failure
+                }
             }
 
             override fun durableRename(

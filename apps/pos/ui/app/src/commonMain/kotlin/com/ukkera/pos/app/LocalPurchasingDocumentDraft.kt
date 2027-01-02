@@ -9,13 +9,14 @@ import com.ukkera.pos.types.Revision
 import com.ukkera.pos.app.resources.*
 import com.ukkera.pos.app.ui.AppLanguage
 import com.ukkera.pos.app.ui.posResolvedText
+import kotlin.text.CharacterCodingException
 
 internal enum class LocalPurchasingDocumentKind { PRIMARY, CORRECTION, ATTACHMENT }
 
 internal enum class LocalPurchasingDocumentField(val maximumLength: Int) {
     DOCUMENT_ID(36), SUPPLIER_ID(36), SUPPLIER_REVISION(19), SUPPLIER_REFERENCE(192),
     DOCUMENT_DATE(32), PARENT_ORIGINAL_ID(36), PARENT_ATTACHMENTS_REVISION(19),
-    CORRECTION_OF(36), CORRECTION_REASON(256), ORIGINAL_FILE(0),
+    CORRECTION_OF(36), CORRECTION_REASON(256), ORIGINAL_FILE(0), AUTO_TRANSFER_AFTER_SAVE(5),
 }
 
 /** Metadata only. The selected original byte buffer remains owned by the entry controller. */
@@ -33,6 +34,8 @@ internal data class LocalPurchasingDocumentDraft(
     val correctionReason: String = "",
     /** After a save attempt, retries use these same entered values and chosen original. */
     val saveAttempted: Boolean = false,
+    /** Coordinator-owned flag for 1-click Upload (save -> transfer); defaults to false for save-only. */
+    val autoTransferAfterSave: Boolean = false,
 ) {
     fun edit(field: LocalPurchasingDocumentField, value: String): LocalPurchasingDocumentDraft = when (field) {
         LocalPurchasingDocumentField.DOCUMENT_ID -> copy(documentId = value)
@@ -45,6 +48,7 @@ internal data class LocalPurchasingDocumentDraft(
         LocalPurchasingDocumentField.CORRECTION_OF -> copy(correctionOf = value)
         LocalPurchasingDocumentField.CORRECTION_REASON -> copy(correctionReason = value)
         LocalPurchasingDocumentField.ORIGINAL_FILE -> this
+        LocalPurchasingDocumentField.AUTO_TRANSFER_AFTER_SAVE -> copy(autoTransferAfterSave = value == "true")
     }
 
     override fun toString(): String = "LocalPurchasingDocumentDraft([REDACTED])"
@@ -102,6 +106,7 @@ internal data class LocalPurchasingDocumentPresentation(
     val completionRetry: LocalPurchasingDocumentCompletionRetryDraft? = null,
     val completionSaveResult: LocalPurchasingDocumentSourceResult? = null,
     val completionOriginalRefusals: Map<DomainId, OperationId> = emptyMap(),
+    val suppliers: List<LocalReferenceChoice> = emptyList(),
 ) {
     val hasDraft: Boolean get() = draft != null || completionRetry != null
 }
@@ -159,11 +164,14 @@ internal sealed interface LocalPurchasingDocumentCaptureInput {
     data class Invalid(val issue: LocalPurchasingDocumentInputIssue) : LocalPurchasingDocumentCaptureInput
 }
 
-internal fun parsePurchasingDocumentPositiveRevision(value: String): Revision? =
-    value.toLongOrNull()?.takeIf { it >= 1 && it.toString() == value }?.let(::Revision)
+internal fun parsePurchasingDocumentPositiveRevision(value: String): Revision? {
+    val normalized = normalizeLocalDigits(value)
+    return normalized.toLongOrNull()?.takeIf { it >= 1 && it.toString() == normalized }?.let(::Revision)
+}
 
-private fun validDocumentaryText(value: String, maximum: Int): Boolean {
+internal fun validDocumentaryText(value: String, maximum: Int): Boolean {
     if (value.length !in 1..maximum || value.isBlank() || value.any { it.code < 0x20 || it.code == 0x7f }) return false
     return try { value.encodeToByteArray(throwOnInvalidSequence = true).fill(0); true }
+    catch (_: CharacterCodingException) { false }
     catch (_: IllegalArgumentException) { false }
 }

@@ -5,9 +5,13 @@ import com.ukkera.pos.database.PreparedMutation
 import com.ukkera.pos.database.PreparedMutationAdmissionRestriction
 import com.ukkera.pos.database.ProposedOutcome
 import com.ukkera.pos.diagnostics.PosDiag
+import com.ukkera.pos.inventory.InventoryRejection
+import com.ukkera.pos.inventory.store.LocalStockHydrationCapacityUnavailable
+import com.ukkera.pos.inventory.store.LocalStockRejected
 import com.ukkera.pos.recovery.RecoveryResourceKey
 import com.ukkera.pos.recovery.RecoveryResourceKind
 import com.ukkera.pos.sales.SalesCommand
+import com.ukkera.pos.sales.SalesRule
 import com.ukkera.pos.sales.SalesRuleViolation
 import com.ukkera.pos.sales.salesAuthorizationRequirement
 import com.ukkera.pos.security.AuthorizationRequirement
@@ -35,6 +39,8 @@ internal class LocalSalesPrepared(
     override val recoveryHoldBarrierKinds: Set<RecoveryResourceKind> = emptySet(),
     override val admissionRestriction: PreparedMutationAdmissionRestriction? = null,
     override val additionalRequirements: List<AuthorizationRequirement> = emptyList(),
+    private val mapRule: (SalesRule) -> ProposedOutcome.Reject = ::salesRejected,
+    private val mapUnavailable: (LocalSalesUnavailable) -> ProposedOutcome.Reject = ::salesUnavailable,
     private val proposal: (SalesCommand, UtcInstant) -> ProposedOutcome,
 ) : PreparedMutation() {
     override val requirement: AuthorizationRequirement = salesAuthorizationRequirement(action, context.scope,
@@ -56,27 +62,28 @@ internal class LocalSalesPrepared(
                     fields = mapOf("operation" to reason, "outcome" to "REJECTED", "reason" to violation.rule.name),
                 )
             }
-            salesRejected(violation.rule)
+            mapRule(violation.rule)
         } catch (unavailable: LocalSalesQuoteUnavailable) {
-            salesUnavailable(when (unavailable.reason) {
-                LocalSalesQuoteUnavailableReason.NO_EFFECTIVE_PRICE -> LocalSalesUnavailable.PRICE_REQUIRED
-                LocalSalesQuoteUnavailableReason.AMBIGUOUS_PRICE -> LocalSalesUnavailable.PRICE_CONFLICT
-                LocalSalesQuoteUnavailableReason.INSUFFICIENT_STOCK -> LocalSalesUnavailable.STOCK_REQUIRED
-                LocalSalesQuoteUnavailableReason.CAPACITY_REQUIRED -> LocalSalesUnavailable.CAPACITY_REQUIRED
-                LocalSalesQuoteUnavailableReason.UNSUPPORTED_SELECTOR -> LocalSalesUnavailable.UNSUPPORTED_ACTIVITY
-                LocalSalesQuoteUnavailableReason.RETURN_PROMISE_REQUIRES_NORMALIZED_QUOTE -> LocalSalesUnavailable.UNSUPPORTED_ACTIVITY
-                LocalSalesQuoteUnavailableReason.ORIGINAL_PUBLICATION_UNAVAILABLE -> LocalSalesUnavailable.SOURCE_REQUIRED
-            })
+            mapUnavailable(unavailable.reason.toSalesUnavailable())
         } catch (_: LocalSalesCapacityExceeded) {
-            salesUnavailable(LocalSalesUnavailable.CAPACITY_REQUIRED)
+            mapUnavailable(LocalSalesUnavailable.CAPACITY_REQUIRED)
         } catch (_: LocalSalesWireCapacityExceeded) {
-            salesUnavailable(LocalSalesUnavailable.CAPACITY_REQUIRED)
+            mapUnavailable(LocalSalesUnavailable.CAPACITY_REQUIRED)
+        } catch (_: LocalStockHydrationCapacityUnavailable) {
+            mapUnavailable(LocalSalesUnavailable.CAPACITY_REQUIRED)
+        } catch (_: LocalSalesSourceUnavailable) {
+            mapUnavailable(LocalSalesUnavailable.SOURCE_REQUIRED)
+        } catch (rejected: LocalStockRejected) {
+            rejected.toSalesOutcome(mapRule, mapUnavailable)
+        } catch (rejected: InventoryRejection) {
+            rejected.toSalesOutcome(mapRule, mapUnavailable)
+        } catch (_: ArithmeticException) {
+            mapRule(SalesRule.INVALID_AMOUNT)
         }
         // Observation preparation requires its immutable kernel future-ID fence.
         // The kernel converts a matching reserved-ID rejection to nonrecorded
         // deferral; ordinary domain/capacity refusal must not retire healthy storage.
-        // Storage corruption, arithmetic overflow and programmer failures are not
-        // durable "not paid" records. They reach the kernel uncertainty boundary.
+        // Genuine storage corruption and programmer failures reach the kernel uncertainty boundary.
     }
 }
 

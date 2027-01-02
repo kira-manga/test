@@ -48,9 +48,8 @@ internal suspend fun captureIosRpcClientIdentity(
     deviceName: String,
 ): IosFreshDevicePairingSdkFacts {
     val observed = IosLocalSetupNativeLanNetworks.observe().firstOrNull()
-    val lan = observed?.let {
-        OrganizationLan(listOf(it.subnet), it.interfaceName, it.localAddress, 0)
-    } ?: OrganizationLan(listOf("192.168.10.0/24"), "en0", "192.168.10.10", 0)
+        ?: throw IllegalStateException("No active local LAN network interface available for Client identity capture")
+    val lan = OrganizationLan(listOf(observed.subnet), observed.interfaceName, observed.localAddress, 0)
     val captureJob = SupervisorJob()
     val captureScope = CoroutineScope(captureJob + Dispatchers.IO)
     val rejectAllTrustStore = object : RpcTrustStore {

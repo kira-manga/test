@@ -48,6 +48,6 @@ internal object AndroidSelfOwnedMasterDiagnostics : SelfOwnedMasterDiagnostics {
     }
     override fun fatalSync(message: String) {
         runCatching { android.util.Log.e("UkkeraNativeOwner", message) }
-        runCatching { com.ukkera.pos.diagnostics.PosDiag.fatal("native.database", "fatal", message = message) }
+        runCatching { com.ukkera.pos.diagnostics.PosDiag.fatal("native.database", "fatal", message = message, flushSync = true) }
     }
 }

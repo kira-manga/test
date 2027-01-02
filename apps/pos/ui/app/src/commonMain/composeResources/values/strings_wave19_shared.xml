@@ -1,0 +1,42 @@
+<resources>
+    <string name="pos_w19_shared_pending_feedback_rejected_en">The request was declined. Review the outcome before clearing.</string>
+    <string name="pos_w19_shared_pending_feedback_rejected_ar">تم رفض الطلب. راجع النتيجة قبل المسح.</string>
+
+    <string name="pos_w19_shared_serial_predecessor_en">Previous version: %1$s</string>
+    <string name="pos_w19_shared_serial_predecessor_ar">الإصدار السابق: %1$s</string>
+    <string name="pos_w19_shared_serial_genesis_en">genesis</string>
+    <string name="pos_w19_shared_serial_genesis_ar">بداية</string>
+
+    <string name="pos_w19_shared_approval_clock_diagnostics_en">Clock and boot diagnostics</string>
+    <string name="pos_w19_shared_approval_clock_diagnostics_ar">تشخيص الساعة وإقلاع الجهاز</string>
+
+    <string name="pos_w19_shared_grant_branch_scope_en">Branch scope</string>
+    <string name="pos_w19_shared_grant_branch_scope_ar">نطاق الفرع</string>
+    <string name="pos_w19_shared_grant_company_scope_en">Company scope</string>
+    <string name="pos_w19_shared_grant_company_scope_ar">نطاق الشركة</string>
+
+    <string name="pos_w19_shared_scan_empty_en">Scan input is empty. Scan a barcode or scale label and try again.</string>
+    <string name="pos_w19_shared_scan_empty_ar">مدخل المسح فارغ. امسح الباركود أو ملصق الميزان ثم أعد المحاولة.</string>
+    <string name="pos_w19_shared_scan_frame_too_long_en">Scanned barcode is too long. Check scanner framing settings and try again.</string>
+    <string name="pos_w19_shared_scan_frame_too_long_ar">الباركود الممسوح طويل جدًا. تحقق من إعدادات قارئ الباركود ثم أعد المحاولة.</string>
+    <string name="pos_w19_shared_scan_missing_prefix_en">Scanned barcode is missing the configured scanner prefix.</string>
+    <string name="pos_w19_shared_scan_missing_prefix_ar">الباركود الممسوح يفتقد البادئة المحددة لقارئ الباركود.</string>
+    <string name="pos_w19_shared_scan_missing_suffix_en">Scanned barcode is missing the configured scanner suffix.</string>
+    <string name="pos_w19_shared_scan_missing_suffix_ar">الباركود الممسوح يفتقد اللاحقة المحددة لقارئ الباركود.</string>
+    <string name="pos_w19_shared_scan_invalid_char_en">Scanned barcode contains an unsupported character.</string>
+    <string name="pos_w19_shared_scan_invalid_char_ar">يحتوي الباركود الممسوح على حرف غير مدعوم.</string>
+    <string name="pos_w19_shared_scan_invalid_utf8_en">Scanner data could not be decoded. Try scanning again.</string>
+    <string name="pos_w19_shared_scan_invalid_utf8_ar">تعذّرت قراءة بيانات الماسح. أعد المسح مرة أخرى.</string>
+    <string name="pos_w19_shared_scan_burst_too_slow_en">Input was entered too slowly for a barcode scanner burst.</string>
+    <string name="pos_w19_shared_scan_burst_too_slow_ar">تم إدخال الرمز ببطء شديد لا يطابق سرعة قارئ الباركود.</string>
+    <string name="pos_w19_shared_scan_buffer_overflow_en">Scanner buffer exceeded the maximum barcode length.</string>
+    <string name="pos_w19_shared_scan_buffer_overflow_ar">تجاوزت بيانات الماسح الحد الأقصى لطول الباركود.</string>
+    <string name="pos_w19_shared_scan_invalid_ean13_en">Scale label %1$s failed EAN-13 check digit validation.</string>
+    <string name="pos_w19_shared_scan_invalid_ean13_ar">فشل التحقق من رقم فحص ملصق الميزان %1$s.</string>
+    <string name="pos_w19_shared_scan_invalid_internal_check_en">Scale label %1$s failed internal weight or price check digit validation.</string>
+    <string name="pos_w19_shared_scan_invalid_internal_check_ar">فشل التحقق الداخلي لرقم الوزن أو السعر في ملصق الميزان %1$s.</string>
+    <string name="pos_w19_shared_scan_zero_scale_payload_en">Scale label %1$s has a zero weight or price value.</string>
+    <string name="pos_w19_shared_scan_zero_scale_payload_ar">ملصق الميزان %1$s يحتوي على وزن أو سعر يساوي صفرًا.</string>
+    <string name="pos_w19_shared_scan_generic_rejected_en">Barcode or scale label could not be read. Try scanning again.</string>
+    <string name="pos_w19_shared_scan_generic_rejected_ar">تعذّرت قراءة الباركود أو ملصق الميزان. أعد المحاولة.</string>
+</resources>

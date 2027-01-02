@@ -538,7 +538,21 @@ public class LocalFulfillmentHandler : MasterCommandHandler {
         check(view.scope == context.scope && context.key == key &&
             semanticDigest(context.scope, context.originalActorId, key, normalized) == context.semanticDigest)
         val request = LocalFulfillmentCodec.decode(normalized)
-        val current = readFulfillment(view, request.fulfillmentId)
+        fun refuseOutcome(reason: LocalFulfillmentRefusalV1): ProposedOutcome.Reject =
+            ProposedOutcome.Reject("sales.fulfillment-cod.refused",
+                LocalFulfillmentCodec.result(LocalFulfillmentResultV1.Refused(reason)))
+        val res = fulfillmentResources(request.fulfillmentId, context.originalActorId)
+        val current = try { readFulfillment(view, request.fulfillmentId) }
+            catch (_: LocalSalesSourceUnavailable) {
+                val req = fulfillmentAuthorizationRequirement(context.scope, request, context.originalActorId, context.operationId, context.semanticDigest, null)
+                return object : PreparedMutation() {
+                    override val requirement: AuthorizationRequirement = req
+                    override val affectedResources: Set<RecoveryResourceKey> = res
+                    override val allowsActionApproval: Boolean = false
+                    override fun evaluate(authorization: AuthorizedAction, recordedAt: UtcInstant): ProposedOutcome =
+                        refuseOutcome(LocalFulfillmentRefusalV1.NOT_FOUND)
+                }
+            }
         val codClaimUsed = when (request) {
             is LocalFulfillmentRequestV1.CollectCod -> view.claim(LocalFulfillmentCodec.codCollectionClaim(request.codCollectionId)) != null
             is LocalFulfillmentRequestV1.RemitCod -> view.claim(LocalFulfillmentCodec.codRemittanceClaim(request.remittanceId)) != null
@@ -547,7 +561,6 @@ public class LocalFulfillmentHandler : MasterCommandHandler {
         val req = fulfillmentAuthorizationRequirement(
             context.scope, request, context.originalActorId, context.operationId, context.semanticDigest, current?.value,
         )
-        val res = fulfillmentResources(request.fulfillmentId, context.originalActorId)
         return object : PreparedMutation() {
             override val requirement: AuthorizationRequirement = req
             override val affectedResources: Set<RecoveryResourceKey> = res
@@ -555,7 +568,15 @@ public class LocalFulfillmentHandler : MasterCommandHandler {
             override fun evaluate(authorization: AuthorizedAction, recordedAt: UtcInstant): ProposedOutcome {
                 check(authorization.principalKind == PrincipalKind.LOCAL_EMPLOYEE && authorization.approvalId == null &&
                     authorization.isBoundTo(req, context.originalActorId))
-                return proposeFulfillment(context.scope, context.originalActorId, request, current, recordedAt, codClaimUsed)
+                return try {
+                    proposeFulfillment(context.scope, context.originalActorId, request, current, recordedAt, codClaimUsed)
+                } catch (_: LocalSalesWireCapacityExceeded) {
+                    refuseOutcome(LocalFulfillmentRefusalV1.INVALID_TRANSITION)
+                } catch (_: LocalSalesCapacityExceeded) {
+                    refuseOutcome(LocalFulfillmentRefusalV1.INVALID_TRANSITION)
+                } catch (_: ArithmeticException) {
+                    refuseOutcome(LocalFulfillmentRefusalV1.QUANTITY_EXCEEDED)
+                }
             }
         }
     }

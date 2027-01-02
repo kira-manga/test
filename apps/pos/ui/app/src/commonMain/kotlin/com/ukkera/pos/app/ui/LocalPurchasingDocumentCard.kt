@@ -60,37 +60,22 @@ internal fun LocalPurchasingDocumentCard(
     val documents = state.purchasingDocuments
     val ready = controller.purchasingDocumentReady(token)
     val fileBound = controller.purchasingDocumentFilesBound()
-    var autoTransferDocId by remember(controller) { mutableStateOf<DomainId?>(null) }
-
-    // 1-click "Upload document" chains durable private save -> immediate branch transfer once saved.
-    LaunchedEffect(
-        autoTransferDocId,
-        documents.saveResult,
-        documents.sources,
-        documents.inputIssue,
-        documents.hasDraft,
-        ready,
-    ) {
-        val targetId = autoTransferDocId ?: return@LaunchedEffect
-        if (documents.inputIssue != null || documents.saveResult is LocalPurchasingDocumentSourceResult.Unavailable) {
-            autoTransferDocId = null
-            return@LaunchedEffect
-        }
-        val saved = documents.saveResult as? LocalPurchasingDocumentSourceResult.Saved
-        val sourceListed = (documents.sources as? LocalPurchasingDocumentSourcesResult.Available)
-            ?.sources?.any { it.documentId == targetId } == true
-        if (saved?.documentId == targetId && !documents.hasDraft && ready && sourceListed) {
-            autoTransferDocId = null
-            controller.transferPurchasingDocument(targetId, token)
-        }
-    }
 
     val language = LocalAppLanguage.current
     val tokens = LocalUkkeraTokens.current
     val fallbackSupplier = posText(Res.string.pos_w18_sp_fallback_supplier_en, Res.string.pos_w18_sp_fallback_supplier_ar)
     val fallbackDocument = posText(Res.string.pos_w18_sp_fallback_document_en, Res.string.pos_w18_sp_fallback_document_ar)
     val targets = controller.purchasingDocumentDownloadTargets(token)
-    val supplierOptions = remember(state.page, language, fallbackSupplier) {
+    val supplierOptions = remember(documents.suppliers, state.page, language, fallbackSupplier) {
+        val fromReferences = documents.suppliers
+            .filter { it.reference.kind == LocalRecordKind.SUPPLIER }
+            .map { choice ->
+                PosPickerOption(
+                    id = choice.reference.id.value,
+                    value = choice.reference,
+                    title = sanitizeDisplayTitle(language.text(choice.label), fallbackSupplier),
+                )
+            }
         val fromRecords = state.page?.records.orEmpty()
             .filter { it.reference.kind == LocalRecordKind.SUPPLIER }
             .map { rec ->
@@ -113,7 +98,7 @@ internal fun LocalPurchasingDocumentCard(
                     title = sanitizeDisplayTitle(language.text(choice.label), fallbackSupplier),
                 )
             }
-        (fromRecords + fromForms).distinctBy { it.id }
+        (fromReferences + fromRecords + fromForms).distinctBy { it.id }
     }
     val parentDocOptions = remember(state.page, targets, language, fallbackDocument) {
         val fromRecords = state.page?.records.orEmpty()
@@ -176,12 +161,16 @@ internal fun LocalPurchasingDocumentCard(
                 fileBound = fileBound,
                 controller = controller,
                 token = token,
-                onUploadDocument = { docId ->
-                    autoTransferDocId = docId
+                onUploadDocument = {
+                    if (!draft.saveAttempted) {
+                        controller.editPurchasingDocument(LocalPurchasingDocumentField.AUTO_TRANSFER_AFTER_SAVE, "true", token)
+                    }
                     controller.savePurchasingDocument(token)
                 },
                 onSaveOnly = {
-                    autoTransferDocId = null
+                    if (!draft.saveAttempted) {
+                        controller.editPurchasingDocument(LocalPurchasingDocumentField.AUTO_TRANSFER_AFTER_SAVE, "false", token)
+                    }
                     controller.savePurchasingDocument(token)
                 },
             )
@@ -526,7 +515,12 @@ internal fun LocalPurchasingDocumentCard(
                                 )
                             }
                             Text(
-                                posText(Res.string.pos_workflow_verified_media_bytes_en, Res.string.pos_workflow_verified_media_bytes_ar, preview.mimeType, preview.byteCount),
+                                posText(
+                                    Res.string.pos_w19_cat_verified_media_size_en,
+                                    Res.string.pos_w19_cat_verified_media_size_ar,
+                                    preview.mimeType,
+                                    formatStorageBytes(preview.byteCount.toLong(), language),
+                                ),
                                 style = MaterialTheme.typography.bodySmall,
                             )
                             Text(
@@ -596,7 +590,7 @@ private fun DocumentaryForm(
     fileBound: Boolean,
     controller: LocalWorkflowController,
     token: NavigationToken,
-    onUploadDocument: (DomainId?) -> Unit,
+    onUploadDocument: () -> Unit,
     onSaveOnly: () -> Unit,
 ) {
     val language = LocalAppLanguage.current
@@ -809,7 +803,7 @@ private fun DocumentaryForm(
             PosPrimaryButton(
                 text = if (draft.saveAttempted) posText(Res.string.pos_workflow_retry_private_save_of_same_id_and_by_en, Res.string.pos_workflow_retry_private_save_of_same_id_and_by_ar)
                 else posText(Res.string.pos_w12_b4_upload_document_en, Res.string.pos_w12_b4_upload_document_ar),
-                onClick = { onUploadDocument(runCatching { DomainId(draft.documentId.trim()) }.getOrNull()) },
+                onClick = onUploadDocument,
                 enabled = ready && documents.selectedFile != null,
                 glyph = Glyph.UPLOAD,
             )

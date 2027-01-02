@@ -525,11 +525,11 @@ class OvernightUiTelemetryAndVisualCaptureTest {
                     runOnUiThread { rt.openDestination(AppRoute.Kitchen, rt.navigator.token()) }
                     waitUntil(timeoutMillis = 8_000) { workflows.lastReadWorkflow.get() == LocalWorkflow.KITCHEN }
                     settleUi()
-                    val openStationBtn = if (isEn) "Open station queue" else "فتح طابور المحطة"
+                    val stationCardLabel = if (isEn) "Hot Grill Station" else "محطة الشواية الساخنة"
                     waitUntil(timeoutMillis = 8_000) {
-                        onAllNodesWithText(openStationBtn, substring = false).fetchSemanticsNodes().isNotEmpty()
+                        onAllNodesWithText(stationCardLabel, substring = false).fetchSemanticsNodes().isNotEmpty()
                     }
-                    onAllNodesWithText(openStationBtn, substring = false).onFirst().performClick()
+                    onAllNodesWithText(stationCardLabel, substring = false).onFirst().performClick()
                     waitUntil(timeoutMillis = 8_000) {
                         workflows.lastFoodQuery.get() is LocalFoodUiQuery.StationTasks
                     }

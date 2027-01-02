@@ -46,6 +46,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import java.nio.file.Path
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 
 /** Observed retirement outcome reported to the Windows SCM / macOS LaunchAgent supervisor. */
@@ -211,7 +212,14 @@ internal class DesktopMasterServiceHost private constructor(
                 return@invokeOnCompletion
             }
             val proxy = controllerRef.get()
-            if (proxy != null && launchRecord.read() == LocalMasterLaunchRecord.Read.Stopped) {
+            val stoppedByLifecycle = runCatching {
+                launchRecord.read() == LocalMasterLaunchRecord.Read.Stopped
+            }.onFailure { err ->
+                DesktopSelfOwnedMasterDiagnostics.warn(
+                    "Failed reading launch record during retirement for $label: ${err::class.simpleName}",
+                )
+            }.getOrDefault(false)
+            if (proxy != null && stoppedByLifecycle) {
                 // Authenticated STOP completed cleanly: keep the IPC endpoint alive and hot-swap
                 // a fresh stopped-state coordinator so the Desktop UI immediately shows
                 // lifecycleStopped = true with Restore and Resume actions (#858 F-03).
@@ -245,7 +253,17 @@ internal class DesktopMasterServiceHost private constructor(
             val srv = serverRef.get()
             if (srv != null) {
                 runCatching { srv.close() }
-                scope.launch(Dispatchers.IO) { runCatching { srv.closeAndJoin() } }
+                scope.launch(Dispatchers.IO) {
+                    try {
+                        srv.closeAndJoin()
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (failure: Exception) {
+                        DesktopSelfOwnedMasterDiagnostics.warn(
+                            "Failed closing desktop setup IPC server for $label: ${failure::class.simpleName}",
+                        )
+                    }
+                }
             }
             synchronized(consolesLock) {
                 consoles.removeAll { it.controller === proxy || it.controller.current === coordinator }
@@ -386,29 +404,35 @@ internal class DesktopMasterServiceHost private constructor(
 
     @Synchronized fun start() {
         check(synchronized(consolesLock) { consoles.isEmpty() })
-        val live = startConsole(null)
-        live.controller.current.reopenRetainedMaster()
-        for (slot in LocalTrainingCompositionSlot.entries) {
-            runCatching { startConsole(slot) }.onFailure {
-                DesktopSelfOwnedMasterDiagnostics.warn("Training setup console unavailable for ${slot.name}")
+        try {
+            val live = startConsole(null)
+            live.controller.current.reopenRetainedMaster()
+            for (slot in LocalTrainingCompositionSlot.entries) {
+                runCatching { startConsole(slot) }.onFailure {
+                    DesktopSelfOwnedMasterDiagnostics.warn("Training setup console unavailable for ${slot.name}")
+                }
             }
+            // Scheduled backups & idle 90-day storage maintenance: due checks only via operational Master.
+            maintenanceScheduler = LocalMasterMaintenanceScheduler(
+                scope = scope,
+                diagComponent = "desktop.master.scheduler",
+                shouldRun = {
+                    !stopping && synchronized(consolesLock) { consoles.any { it.slot == null } }
+                },
+                runBackup = {
+                    synchronized(consolesLock) { consoles.firstOrNull { it.slot == null } }
+                        ?.controller?.current?.runScheduledMasterBackup()
+                },
+                runMaintenance = {
+                    synchronized(consolesLock) { consoles.firstOrNull { it.slot == null } }
+                        ?.controller?.current?.runScheduledStorageMaintenance()
+                },
+            ).also { it.start() }
+        } catch (failure: Throwable) {
+            runCatching { stop(timeoutMillis = 5_000L) }
+                .onFailure { PosDiag.warn("desktop.service", "partial_start_cleanup_failed", error = it) }
+            throw failure
         }
-        // Scheduled backups & idle 90-day storage maintenance: due checks only via operational Master.
-        maintenanceScheduler = LocalMasterMaintenanceScheduler(
-            scope = scope,
-            diagComponent = "desktop.master.scheduler",
-            shouldRun = {
-                !stopping && synchronized(consolesLock) { consoles.any { it.slot == null } }
-            },
-            runBackup = {
-                synchronized(consolesLock) { consoles.firstOrNull { it.slot == null } }
-                    ?.controller?.current?.runScheduledMasterBackup()
-            },
-            runMaintenance = {
-                synchronized(consolesLock) { consoles.firstOrNull { it.slot == null } }
-                    ?.controller?.current?.runScheduledStorageMaintenance()
-            },
-        ).also { it.start() }
     }
 
     /** Ordinary service stop: unintentional retirement (never an authenticated product STOP). */
@@ -501,23 +525,49 @@ internal class DesktopMasterServiceHost private constructor(
             return runPosixHost(host)
         }
 
+        private val posixShutdownInProgress = AtomicBoolean(false)
+
+        internal fun isPosixShutdownInProgress(): Boolean = posixShutdownInProgress.get()
+
         private fun runPosixHost(host: DesktopMasterServiceHost): Int {
             val stopped = java.util.concurrent.CountDownLatch(1)
             val outcome = AtomicReference<DesktopMasterStopOutcome?>(null)
-            Runtime.getRuntime().addShutdownHook(Thread {
+            host.start()
+            val shutdownHook = Thread({
+                posixShutdownInProgress.set(true)
                 val stopOutcome = runCatching { host.stop() }.getOrElse {
                     DesktopMasterStopOutcome.Failed(it::class.simpleName ?: "StopException")
                 }
                 DesktopLinuxServiceAgent.clearCurrentServicePidIfMatching()
                 outcome.set(stopOutcome)
                 stopped.countDown()
+                runCatching { PosDiag.flushBlockingForTest() }
                 if (stopOutcome !is DesktopMasterStopOutcome.Confirmed) {
+                    runCatching {
+                        PosDiag.flushFatalBeforeHalt(
+                            message = "POSIX Master service stop unconfirmed: $stopOutcome",
+                            component = "desktop.service",
+                            event = "posix_stop_halt",
+                            fields = mapOf("exitCode" to stopOutcome.serviceExitCode.toString()),
+                        )
+                    }
                     runCatching { System.err.flush() }
                     runCatching { System.out.flush() }
                     Runtime.getRuntime().halt(stopOutcome.serviceExitCode)
                 }
-            })
-            host.start()
+            }, "ukkera-pos-service-shutdown")
+            try {
+                Runtime.getRuntime().addShutdownHook(shutdownHook)
+            } catch (_: IllegalStateException) {
+                // JVM shutdown already began between host.start() and hook registration.
+                posixShutdownInProgress.set(true)
+                val stopOutcome = runCatching { host.stop() }.getOrElse {
+                    DesktopMasterStopOutcome.Failed(it::class.simpleName ?: "StopException")
+                }
+                DesktopLinuxServiceAgent.clearCurrentServicePidIfMatching()
+                runCatching { PosDiag.flushBlockingForTest() }
+                return stopOutcome.serviceExitCode
+            }
             DesktopLinuxServiceAgent.recordCurrentServicePidIfDirectFallback()
             stopped.await()
             return outcome.get()?.serviceExitCode ?: 0

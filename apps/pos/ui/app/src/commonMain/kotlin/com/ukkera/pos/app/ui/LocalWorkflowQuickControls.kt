@@ -41,6 +41,7 @@ import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.UtcInstant
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.CancellationException
 
 internal enum class CatalogPublicationStep {
@@ -918,12 +919,14 @@ internal fun LocalInventoryQuickControls(
                     style = MaterialTheme.typography.titleSmall,
                     color = tokens.text.primary,
                 )
-                PosSecondaryButton(
-                    text = posText(Res.string.pos_w18_stock_back_to_on_hand_en, Res.string.pos_w18_stock_back_to_on_hand_ar),
-                    onClick = { onSelectSection(LocalInventorySection.QUANTITIES) },
-                    enabled = enabled,
-                    glyph = Glyph.BACK,
-                )
+                if (LocalTopBarOverrideRegistry.current == null) {
+                    PosSecondaryButton(
+                        text = posText(Res.string.pos_w18_stock_back_to_on_hand_en, Res.string.pos_w18_stock_back_to_on_hand_ar),
+                        onClick = { onSelectSection(LocalInventorySection.QUANTITIES) },
+                        enabled = enabled,
+                        glyph = Glyph.BACK,
+                    )
+                }
             }
         }
         if (section == LocalInventorySection.COSTS) {
@@ -1079,14 +1082,21 @@ internal fun LocalInventoryLookupTriggerAndSheet(
 
 internal enum class ReportPeriodPreset { ALL_TIME, TODAY_UTC, LAST_7_DAYS, LAST_30_DAYS }
 
-/** Computes exact half-open UTC [from, through) day boundaries from a supplied clock instant. */
+/**
+ * Computes exact half-open `[from, through)` local-branch day boundaries converted back to UTC
+ * instants, using [utcOffsetMinutes] (default `0` for UTC).
+ */
 internal fun buildReportPeriodPresetBounds(
     preset: ReportPeriodPreset,
     now: UtcInstant = UtcInstant(Clock.System.now()),
+    utcOffsetMinutes: Int = 0,
 ): Pair<UtcInstant?, UtcInstant?> {
     if (preset == ReportPeriodPreset.ALL_TIME) return null to null
-    val dayPrefix = now.canonicalString().substring(0, 10) // YYYY-MM-DD
-    val startOfToday = UtcInstant.parseCanonical("${dayPrefix}T00:00:00Z")
+    val offsetDuration = utcOffsetMinutes.minutes
+    val localShifted = UtcInstant(now.value + offsetDuration)
+    val dayPrefix = localShifted.canonicalString().substring(0, 10) // YYYY-MM-DD in branch local date
+    val localMidnightAsUtc = UtcInstant.parseCanonical("${dayPrefix}T00:00:00Z")
+    val startOfToday = UtcInstant(localMidnightAsUtc.value - offsetDuration)
     val startOfTomorrow = UtcInstant(startOfToday.value + 1.days)
     return when (preset) {
         ReportPeriodPreset.ALL_TIME -> null to null

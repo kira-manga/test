@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Wave 19: Locale formatting & food channel fallbacks -->
+    <string name="pos_w19_tender_cheque_en">Cheque</string>
+    <string name="pos_w19_tender_cheque_ar">شيك</string>
+    <string name="pos_w19_tender_voucher_en">Voucher</string>
+    <string name="pos_w19_tender_voucher_ar">قسيمة</string>
+    <string name="pos_w19_tender_loyalty_en">Loyalty points</string>
+    <string name="pos_w19_tender_loyalty_ar">نقاط الولاء</string>
+    <string name="pos_w19_tender_other_en">Other payment</string>
+    <string name="pos_w19_tender_other_ar">طريقة دفع أخرى</string>
+    <string name="pos_w19_status_other_en">In review</string>
+    <string name="pos_w19_status_other_ar">قيد المراجعة</string>
+    <string name="pos_w19_activity_pharmacy_en">Pharmacy</string>
+    <string name="pos_w19_activity_pharmacy_ar">صيدلية</string>
+    <string name="pos_w19_activity_bakery_en">Bakery</string>
+    <string name="pos_w19_activity_bakery_ar">مخبز</string>
+    <string name="pos_w19_activity_electronics_en">Electronics</string>
+    <string name="pos_w19_activity_electronics_ar">إلكترونيات</string>
+    <string name="pos_w19_food_channel_online_en">Online order</string>
+    <string name="pos_w19_food_channel_online_ar">طلب عبر الإنترنت</string>
+    <string name="pos_w19_food_channel_pickup_en">Pickup</string>
+    <string name="pos_w19_food_channel_pickup_ar">استلام من الفرع</string>
+    <string name="pos_w19_food_channel_drive_thru_en">Drive-thru</string>
+    <string name="pos_w19_food_channel_drive_thru_ar">طلبات السيارات</string>
+    <string name="pos_w19_food_channel_other_en">Service channel</string>
+    <string name="pos_w19_food_channel_other_ar">قناة خدمة</string>
+
+    <!-- Wave 19: Permission categories -->
+    <string name="pos_w19_perm_cat_sales_en">Sales &amp; Checkout</string>
+    <string name="pos_w19_perm_cat_sales_ar">المبيعات ونقطة البيع</string>
+    <string name="pos_w19_perm_cat_cash_en">Cash &amp; Shifts</string>
+    <string name="pos_w19_perm_cat_cash_ar">الصندوق والورديات</string>
+    <string name="pos_w19_perm_cat_inventory_en">Catalog &amp; Stock</string>
+    <string name="pos_w19_perm_cat_inventory_ar">المنتجات والمخزون</string>
+    <string name="pos_w19_perm_cat_purchasing_en">Purchasing &amp; Suppliers</string>
+    <string name="pos_w19_perm_cat_purchasing_ar">المشتريات والموردون</string>
+    <string name="pos_w19_perm_cat_food_en">Tables &amp; Kitchen</string>
+    <string name="pos_w19_perm_cat_food_ar">الطاولات والمطبخ</string>
+    <string name="pos_w19_perm_cat_reports_en">Reports &amp; Approvals</string>
+    <string name="pos_w19_perm_cat_reports_ar">التقارير والموافقات</string>
+    <string name="pos_w19_perm_cat_admin_en">Staff, Devices &amp; Settings</string>
+    <string name="pos_w19_perm_cat_admin_ar">الموظفون والأجهزة والإعدادات</string>
+    <string name="pos_w19_perm_select_all_en">Select all</string>
+    <string name="pos_w19_perm_select_all_ar">تحديد الكل</string>
+    <string name="pos_w19_perm_clear_all_en">Clear all</string>
+    <string name="pos_w19_perm_clear_all_ar">مسح الكل</string>
+    <string name="pos_w19_perm_enabled_count_en">%1$s enabled</string>
+    <string name="pos_w19_perm_enabled_count_ar">%1$s مفعّلة</string>
+
+    <!-- Wave 19: Quick Stock In Lot & Expiry -->
+    <string name="pos_w19_stock_lot_section_en">Batch &amp; Expiry (optional)</string>
+    <string name="pos_w19_stock_lot_section_ar">رقم التشغيلة وتاريخ الصلاحية (اختياري)</string>
+    <string name="pos_w19_stock_lot_number_en">Lot / Batch number</string>
+    <string name="pos_w19_stock_lot_number_ar">رقم التشغيلة / الدفعة</string>
+    <string name="pos_w19_stock_lot_number_hint_en">e.g. BATCH-2026-04</string>
+    <string name="pos_w19_stock_lot_number_hint_ar">مثال: ⁦BATCH-2026-04⁩</string>
+    <string name="pos_w19_stock_expiry_date_en">Expiry date</string>
+    <string name="pos_w19_stock_expiry_date_ar">تاريخ انتهاء الصلاحية</string>
+    <string name="pos_w19_stock_expiry_placeholder_en">Choose expiry date</string>
+    <string name="pos_w19_stock_expiry_placeholder_ar">اختر تاريخ الصلاحية</string>
+    <string name="pos_w19_stock_production_date_en">Production date</string>
+    <string name="pos_w19_stock_production_date_ar">تاريخ الإنتاج</string>
+    <string name="pos_w19_stock_expiry_required_en">Choose an expiry date for this batch.</string>
+    <string name="pos_w19_stock_expiry_required_ar">اختر تاريخ الصلاحية لهذه التشغيلة.</string>
+    <string name="pos_w19_stock_lot_required_en">Enter a lot or batch number.</string>
+    <string name="pos_w19_stock_lot_required_ar">أدخل رقم التشغيلة أو الدفعة.</string>
+    <string name="pos_w19_stock_expiry_before_prod_en">Expiry date must be after production date.</string>
+    <string name="pos_w19_stock_expiry_before_prod_ar">يجب أن يكون تاريخ الصلاحية بعد تاريخ الإنتاج.</string>
+
+    <!-- Wave 19: Training Sandbox Guided Intro & Simulated Pairing -->
+    <string name="pos_w19_trn_intro_title_en">Welcome to Practice Mode</string>
+    <string name="pos_w19_trn_intro_title_ar">مرحبًا بك في وضع التدريب</string>
+    <string name="pos_w19_trn_intro_body_en">Everything here uses sample store data. Practice sales, cash shifts, stock counts, and station pairing safely without affecting your live store.</string>
+    <string name="pos_w19_trn_intro_body_ar">كل ما تراه هنا يستخدم بيانات متجر تجريبية. تدرّب على البيع والورديات والمخزون وربط الأجهزة بأمان دون التأثير على متجرك الحقيقي.</string>
+    <string name="pos_w19_trn_intro_start_tour_en">Start guided tour</string>
+    <string name="pos_w19_trn_intro_start_tour_ar">ابدأ الجولة التفاعلية</string>
+    <string name="pos_w19_trn_intro_explore_en">Explore freely</string>
+    <string name="pos_w19_trn_intro_explore_ar">استكشف بحرية</string>
+    <string name="pos_w19_trn_pair_title_en">Simulated Station Pairing</string>
+    <string name="pos_w19_trn_pair_title_ar">محاكاة ربط جهاز إضافي</string>
+    <string name="pos_w19_trn_pair_sub_en">Walk through how a second cashier tablet or phone joins your branch network.</string>
+    <string name="pos_w19_trn_pair_sub_ar">تعرّف خطوة بخطوة على كيفية انضمام جهاز كاشير إضافي إلى شبكة فرعك المحلية.</string>
+    <string name="pos_w19_trn_pair_badge_en">Simulated</string>
+    <string name="pos_w19_trn_pair_badge_ar">محاكاة</string>
+    <string name="pos_w19_trn_pair_generate_en">Show sample pairing code</string>
+    <string name="pos_w19_trn_pair_generate_ar">عرض رمز ربط تجريبي</string>
+    <string name="pos_w19_trn_pair_approve_en">Approve sample device</string>
+    <string name="pos_w19_trn_pair_approve_ar">اعتماد الجهاز التجريبي</string>
+    <string name="pos_w19_trn_pair_connected_en">Sample cashier station connected. No real device was paired.</string>
+    <string name="pos_w19_trn_pair_connected_ar">تم ربط محطة الكاشير التجريبية. لم يتم ربط أي جهاز حقيقي.</string>
+    <string name="pos_w19_trn_pair_reset_en">Reset simulation</string>
+    <string name="pos_w19_trn_pair_reset_ar">إعادة ضبط المحاكاة</string>
+
+    <!-- Wave 19: Peripheral Typed Configuration Errors -->
+    <string name="pos_w19_hw_err_host_required_en">Enter the printer network address.</string>
+    <string name="pos_w19_hw_err_host_required_ar">أدخل عنوان شبكة الطابعة.</string>
+    <string name="pos_w19_hw_err_host_invalid_en">Enter a valid local IP address or hostname.</string>
+    <string name="pos_w19_hw_err_host_invalid_ar">أدخل عنوان شبكة محلي أو اسم مضيف صالح.</string>
+    <string name="pos_w19_hw_err_port_invalid_en">Port must be between 1 and 65535.</string>
+    <string name="pos_w19_hw_err_port_invalid_ar">يجب أن يكون المنفذ بين ١ و٦٥٥٣٥.</string>
+    <string name="pos_w19_hw_err_paper_width_en">Choose a supported receipt paper width (58 mm or 80 mm).</string>
+    <string name="pos_w19_hw_err_paper_width_ar">اختر عرض ورق إيصال مدعوم (٥٨ مم أو ٨٠ مم).</string>
+    <string name="pos_w19_hw_err_usb_device_en">Select or enter a USB printer device.</string>
+    <string name="pos_w19_hw_err_usb_device_ar">اختر أو أدخل طابعة متصلة عبر منفذ USB.</string>
+    <string name="pos_w19_hw_err_bt_device_en">Select or enter a Bluetooth printer address.</string>
+    <string name="pos_w19_hw_err_bt_device_ar">اختر أو أدخل عنوان طابعة البلوتوث.</string>
+    <string name="pos_w19_hw_err_serial_port_en">Select or enter a serial port name.</string>
+    <string name="pos_w19_hw_err_serial_port_ar">اختر أو أدخل اسم المنفذ التسلسلي.</string>
+    <string name="pos_w19_hw_err_baud_rate_en">Choose a supported baud rate.</string>
+    <string name="pos_w19_hw_err_baud_rate_ar">اختر سرعة اتصال مدعومة.</string>
+    <string name="pos_w19_hw_err_timeout_en">Timeout must be between 1 and 60 seconds.</string>
+    <string name="pos_w19_hw_err_timeout_ar">يجب أن تكون المهلة بين ١ و٦٠ ثانية.</string>
+    <string name="pos_w19_hw_err_copies_en">Receipt copies must be between 1 and 5.</string>
+    <string name="pos_w19_hw_err_copies_ar">يجب أن يكون عدد نسخ الإيصال بين ١ و٥.</string>
+    <string name="pos_w19_hw_err_unsupported_transport_en">This connection type is not supported on this device.</string>
+    <string name="pos_w19_hw_err_unsupported_transport_ar">نوع الاتصال هذا غير مدعوم على هذا الجهاز.</string>
+
+    <!-- Wave 19: Navigation & list-card labels -->
+    <string name="pos_w19_common_details_en">Details</string>
+    <string name="pos_w19_common_details_ar">التفاصيل</string>
+    <string name="pos_w19_common_back_to_en">Back to %1$s</string>
+    <string name="pos_w19_common_back_to_ar">العودة إلى %1$s</string>
+    <string name="pos_w19_common_selected_en">Selected</string>
+    <string name="pos_w19_common_selected_ar">محدد</string>
+</resources>

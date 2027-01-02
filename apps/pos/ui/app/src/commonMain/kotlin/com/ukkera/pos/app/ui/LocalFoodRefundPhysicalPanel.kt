@@ -36,6 +36,7 @@ internal fun FoodRefundPhysicalReadPanel(
     token: NavigationToken,
     enabled: Boolean,
 ) {
+    val language = LocalAppLanguage.current
     val tokens = LocalUkkeraTokens.current
     val acceptedRefundLabel = posText(Res.string.pos_food_accepted_refund_en, Res.string.pos_food_accepted_refund_ar)
     val originalOrderLabel = posText(Res.string.pos_food_original_food_order_en, Res.string.pos_food_original_food_order_ar)
@@ -130,18 +131,18 @@ internal fun FoodRefundPhysicalReadPanel(
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         KpiMetricTile(
                             label = posText(Res.string.pos_w17_food_refund_collected_en, Res.string.pos_w17_food_refund_collected_ar),
-                            value = retailMoney(context.collected),
+                            value = formatMoneyGrouped(context.collected, language),
                             modifier = Modifier.weight(1f),
                         )
                         KpiMetricTile(
                             label = posText(Res.string.pos_w17_food_refund_refunded_en, Res.string.pos_w17_food_refund_refunded_ar),
-                            value = retailMoney(context.refunded),
+                            value = formatMoneyGrouped(context.refunded, language),
                             modifier = Modifier.weight(1f),
                         )
                         KpiMetricTile(
                             label = posText(Res.string.pos_w17_food_refund_due_en, Res.string.pos_w17_food_refund_due_ar),
-                            value = retailMoney(context.due),
-                            caption = posText(Res.string.pos_w17_food_refund_quoted_en, Res.string.pos_w17_food_refund_quoted_ar, retailMoney(context.originalQuotedTotal)),
+                            value = formatMoneyGrouped(context.due, language),
+                            caption = posText(Res.string.pos_w17_food_refund_quoted_en, Res.string.pos_w17_food_refund_quoted_ar, formatMoneyGrouped(context.originalQuotedTotal, language)),
                             accent = true,
                             modifier = Modifier.weight(1f),
                         )
@@ -150,20 +151,20 @@ internal fun FoodRefundPhysicalReadPanel(
                     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         KpiMetricTile(
                             label = posText(Res.string.pos_w17_food_refund_due_en, Res.string.pos_w17_food_refund_due_ar),
-                            value = retailMoney(context.due),
-                            caption = posText(Res.string.pos_w17_food_refund_quoted_en, Res.string.pos_w17_food_refund_quoted_ar, retailMoney(context.originalQuotedTotal)),
+                            value = formatMoneyGrouped(context.due, language),
+                            caption = posText(Res.string.pos_w17_food_refund_quoted_en, Res.string.pos_w17_food_refund_quoted_ar, formatMoneyGrouped(context.originalQuotedTotal, language)),
                             accent = true,
                             modifier = Modifier.fillMaxWidth(),
                         )
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             KpiMetricTile(
                                 label = posText(Res.string.pos_w17_food_refund_collected_en, Res.string.pos_w17_food_refund_collected_ar),
-                                value = retailMoney(context.collected),
+                                value = formatMoneyGrouped(context.collected, language),
                                 modifier = Modifier.weight(1f),
                             )
                             KpiMetricTile(
                                 label = posText(Res.string.pos_w17_food_refund_refunded_en, Res.string.pos_w17_food_refund_refunded_ar),
-                                value = retailMoney(context.refunded),
+                                value = formatMoneyGrouped(context.refunded, language),
                                 modifier = Modifier.weight(1f),
                             )
                         }
@@ -197,7 +198,7 @@ internal fun FoodRefundPhysicalReadPanel(
                                                     verticalAlignment = Alignment.CenterVertically,
                                                 ) {
                                                     Text(
-                                                        retailMoney(due.amount),
+                                                        formatMoneyGrouped(due.amount, language),
                                                         style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
                                                         fontWeight = FontWeight.Bold,
                                                         color = tokens.text.primary,
@@ -254,7 +255,7 @@ internal fun FoodRefundPhysicalReadPanel(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(
-                                    retailMoney(recovery.amount),
+                                    formatMoneyGrouped(recovery.amount, language),
                                     style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
                                     fontWeight = FontWeight.Bold,
                                     color = tokens.text.primary,

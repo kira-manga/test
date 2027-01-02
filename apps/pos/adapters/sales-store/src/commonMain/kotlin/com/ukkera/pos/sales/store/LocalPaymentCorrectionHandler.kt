@@ -1,6 +1,10 @@
 package com.ukkera.pos.sales.store
 
 import com.ukkera.pos.database.*
+import com.ukkera.pos.inventory.InventoryRejection
+import com.ukkera.pos.inventory.store.LocalStockFailure
+import com.ukkera.pos.inventory.store.LocalStockHydrationCapacityUnavailable
+import com.ukkera.pos.inventory.store.LocalStockRejected
 import com.ukkera.pos.inventory.store.LocalStockRepository
 import com.ukkera.pos.recovery.RecoveryResourceKey
 import com.ukkera.pos.recovery.RecoveryResourceKind
@@ -185,6 +189,7 @@ internal fun paymentCorrectionFirstRefusalInput(request: PaymentCorrectionInput,
     tender: LocalPaymentCorrectionTenderCut): LocalPaymentCorrectionRefusalV1? = when {
     source == null -> LocalPaymentCorrectionRefusalV1.SOURCE_NOT_AVAILABLE
     payment == null -> LocalPaymentCorrectionRefusalV1.PAYMENT_NOT_AVAILABLE
+    payment.tender is Tender.ExchangeOffset -> LocalPaymentCorrectionRefusalV1.TENDER_NOT_AVAILABLE
     !paymentCorrectionClosed(source.session) -> LocalPaymentCorrectionRefusalV1.SESSION_NOT_CLOSED
     source.session.revision != request.expectedSessionRevision || payment.amount != request.expectedAmount ||
         head?.latest?.id != request.expectedLatestCorrectionId -> LocalPaymentCorrectionRefusalV1.STALE_SOURCE
@@ -202,6 +207,22 @@ internal fun paymentCorrectionFirstRefusalInput(request: PaymentCorrectionInput,
 internal fun paymentCorrectionRefused(reason: LocalPaymentCorrectionRefusalV1): ProposedOutcome.Reject =
     ProposedOutcome.Reject(LocalPaymentCorrectionProfileV1.REFUSAL,
         LocalPaymentCorrectionCodec.result(LocalPaymentCorrectionResultV1.Refused(reason)))
+
+private fun paymentCorrectionRuleRefusal(rule: SalesRule): LocalPaymentCorrectionRefusalV1 = when (rule) {
+    SalesRule.REVISION_CONFLICT -> LocalPaymentCorrectionRefusalV1.STALE_SOURCE
+    SalesRule.DUPLICATE_SOURCE_ALLOCATION -> LocalPaymentCorrectionRefusalV1.DUPLICATE_CORRECTION
+    SalesRule.TENDER_MISMATCH -> LocalPaymentCorrectionRefusalV1.TENDER_NOT_AVAILABLE
+    SalesRule.INVALID_EVIDENCE, SalesRule.REFERENCE_REQUIRED -> LocalPaymentCorrectionRefusalV1.INVALID_TENDER_EVIDENCE
+    SalesRule.INVALID_STATE -> LocalPaymentCorrectionRefusalV1.SESSION_NOT_CLOSED
+    SalesRule.PAYLOAD_TOO_LARGE -> LocalPaymentCorrectionRefusalV1.CAPACITY_REQUIRED
+    else -> LocalPaymentCorrectionRefusalV1.SOURCE_NOT_AVAILABLE
+}
+
+private fun paymentCorrectionUnavailableRefusal(reason: LocalSalesUnavailable): LocalPaymentCorrectionRefusalV1 = when (reason) {
+    LocalSalesUnavailable.CAPACITY_REQUIRED, LocalSalesUnavailable.REVISION_EXHAUSTED ->
+        LocalPaymentCorrectionRefusalV1.CAPACITY_REQUIRED
+    else -> LocalPaymentCorrectionRefusalV1.SOURCE_NOT_AVAILABLE
+}
 
 /** Current explicit permission is enforced by the kernel on the same serialized writer.
  * No cash/session, sale, receipt, stock, refund or entitlement row is writable here. */
@@ -278,28 +299,58 @@ private suspend fun preparePaymentCorrection(
     tenders: TransactionSalesTenderSource,
     policies: HistoricalSalesTenderPolicySourceV1,
 ): PreparedMutation {
+    fun refusePrepared(reason: LocalPaymentCorrectionRefusalV1): PreparedMutation = LocalSalesPrepared(
+        context, SecurityAction.PAYMENT_CLASSIFICATION_CORRECT, request.saleId,
+        request.expectedSessionRevision, context.originalActorId, LocalPaymentCorrectionProfileV1.REASON,
+        request.expectedAmount, paymentCorrectionResources(null, request.saleId),
+        mapRule = { paymentCorrectionRefused(paymentCorrectionRuleRefusal(it)) },
+        mapUnavailable = { paymentCorrectionRefused(paymentCorrectionUnavailableRefusal(it)) },
+    ) { _, _ -> paymentCorrectionRefused(reason) }
+
     val loan = commerceLoan(view, stock, tenderPolicies = policies)
-    val source = findPaymentCorrectionSale(loan, request.saleId)
-    val payment = source?.sale?.payments?.singleOrNull { it.attemptId == request.paymentAttemptId }
-    val records = LocalCurrentPaymentCorrectionSources(loan)
-    val head = if (source != null && payment != null && paymentCorrectionClosed(source.session))
-        records.head(source.sale, payment, source.session) else null
-    val id = request.evidence.evidenceId
-    val duplicate = localSalesSourcePresent(loan, LocalPaymentCorrectionProfileV1.record(id),
-        listOf(LocalPaymentCorrectionProfileV1.recordClaim(id)))
-    if (duplicate) records.record(id)
-    val tender = currentPaymentCorrectionTender(loan, request.correctedTender, tenders, policies)
-    val refusal = paymentCorrectionFirstRefusalInput(request, source, payment, head, duplicate, tender)
-    if (refusal == null) {
-        val position = head?.row?.value?.revision?.next() ?: Revision(0)
-        requireLocalSalesSource(records.claim(LocalPaymentCorrectionProfileV1.positionClaim(request.paymentAttemptId, position)) == null &&
-            records.claim(LocalPaymentCorrectionProfileV1.membershipClaim(request.paymentAttemptId, id)) == null)
+    val source: LocalPaymentCorrectionSaleCut?
+    val payment: PaymentRecord?
+    val head: LocalPaymentCorrectionHeadCut?
+    val duplicate: Boolean
+    val tender: LocalPaymentCorrectionTenderCut
+    val refusal: LocalPaymentCorrectionRefusalV1?
+    try {
+        source = findPaymentCorrectionSale(loan, request.saleId)
+        payment = source?.sale?.payments?.singleOrNull { it.attemptId == request.paymentAttemptId }
+        val records = LocalCurrentPaymentCorrectionSources(loan)
+        head = if (source != null && payment != null && paymentCorrectionClosed(source.session))
+            records.head(source.sale, payment, source.session) else null
+        val id = request.evidence.evidenceId
+        duplicate = localSalesSourcePresent(loan, LocalPaymentCorrectionProfileV1.record(id),
+            listOf(LocalPaymentCorrectionProfileV1.recordClaim(id)))
+        if (duplicate) records.record(id)
+        tender = currentPaymentCorrectionTender(loan, request.correctedTender, tenders, policies)
+        refusal = paymentCorrectionFirstRefusalInput(request, source, payment, head, duplicate, tender)
+        if (refusal == null) {
+            val position = head?.row?.value?.revision?.next() ?: Revision(0)
+            requireLocalSalesSource(records.claim(LocalPaymentCorrectionProfileV1.positionClaim(request.paymentAttemptId, position)) == null &&
+                records.claim(LocalPaymentCorrectionProfileV1.membershipClaim(request.paymentAttemptId, id)) == null)
+        }
+    } catch (_: LocalSalesSourceUnavailable) {
+        return refusePrepared(LocalPaymentCorrectionRefusalV1.SOURCE_NOT_AVAILABLE)
+    } catch (_: LocalStockHydrationCapacityUnavailable) {
+        return refusePrepared(LocalPaymentCorrectionRefusalV1.CAPACITY_REQUIRED)
+    } catch (rejected: LocalStockRejected) {
+        if (rejected.failure.isStorageCorruption()) throw rejected
+        return refusePrepared(
+            if (rejected.failure == LocalStockFailure.BOUND_EXCEEDED) LocalPaymentCorrectionRefusalV1.CAPACITY_REQUIRED
+            else LocalPaymentCorrectionRefusalV1.SOURCE_NOT_AVAILABLE,
+        )
+    } catch (_: InventoryRejection) {
+        return refusePrepared(LocalPaymentCorrectionRefusalV1.SOURCE_NOT_AVAILABLE)
     }
     // Only absence/refusal lacks an original payment amount. It cannot produce a
     // correction; every possible Apply authorizes the actual immutable amount.
     return LocalSalesPrepared(context, SecurityAction.PAYMENT_CLASSIFICATION_CORRECT, request.saleId,
         request.expectedSessionRevision, context.originalActorId, LocalPaymentCorrectionProfileV1.REASON,
-        payment?.amount ?: request.expectedAmount, paymentCorrectionResources(source, request.saleId, tender)) { command, now ->
+        payment?.amount ?: request.expectedAmount, paymentCorrectionResources(source, request.saleId, tender),
+        mapRule = { paymentCorrectionRefused(paymentCorrectionRuleRefusal(it)) },
+        mapUnavailable = { paymentCorrectionRefused(paymentCorrectionUnavailableRefusal(it)) }) { command, now ->
         if (refusal != null) paymentCorrectionRefused(refusal) else {
             val actual = checkNotNull(source)
             val previous = head?.latest?.correctedTender?.let(::paymentCorrectionTender) ?: checkNotNull(payment).tender

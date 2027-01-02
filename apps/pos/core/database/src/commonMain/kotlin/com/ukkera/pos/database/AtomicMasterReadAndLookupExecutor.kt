@@ -116,6 +116,7 @@ internal class AtomicMasterReadAndLookupExecutor(
         val displayRead = (handler as? MasterLocalDisplayReadHandler)?.takeIf { it.requiresDelivery(normalized) }
         val callerContext = currentCoroutineContext()
         var verification: RoomLocalAccessPrincipalVerifier.ReadVerification? = null
+        var activeView: TransactionView? = null
         return try {
             val result = database.runtimeReadOnlyWriterConnection { connection ->
                 requireDurableReadConnection(database, connection)
@@ -131,6 +132,7 @@ internal class AtomicMasterReadAndLookupExecutor(
                     if (principal.scope != scope) rollback(refused(ReadFailure.WRONG_SCOPE))
                     val digest = queryDigest(scope, principal.actorId, request.query, normalized)
                     val view = store.transactionView(connection, principal)
+                    activeView = view
                     try {
                         rpcAudience?.let { view.bindLocalDisplayRpcAudience(it) }
                         val reply = run queryBody@ {
@@ -243,7 +245,7 @@ internal class AtomicMasterReadAndLookupExecutor(
             if (database.isCleanlyRetiredReadOnlyFailure(failure)) {
                 refused(ReadFailure.WRITER_NOT_QUALIFIED)
             } else {
-                reportLocalMasterRpcReadFailure(LocalMasterRpcReadStage.QUERY_EXECUTION, failure)
+                reportLocalMasterRpcReadFailure(LocalMasterRpcReadStage.QUERY_EXECUTION, activeView?.diagnosticCause ?: failure)
                 refused(ReadFailure.STORAGE_UNCERTAIN)
             }
         }
@@ -444,6 +446,12 @@ internal class AtomicMasterReadAndLookupExecutor(
                 false,
                 -1L,
             )
+        } catch (_: NativeRoomWorkBusyBeforeSubmission) {
+            LanBusinessLookupResult(
+                LookupReply.Deferred(identity.operationId, DeferredReason.SERVICE_BUSY),
+                false,
+                -1L,
+            )
         } catch (failure: Exception) {
             if (database.isCleanlyRetiredReadOnlyFailure(failure)) {
                 LanBusinessLookupResult(
@@ -599,6 +607,8 @@ internal class AtomicMasterReadAndLookupExecutor(
         } catch (_: RoomCurrentLocalAuthorizationDenied) {
             if (authentication == null) deferred(DeferredReason.STORAGE_UNCERTAIN)
             else deferred(DeferredReason.AUTHORIZATION_DENIED)
+        } catch (_: NativeRoomWorkBusyBeforeSubmission) {
+            deferred(DeferredReason.SERVICE_BUSY)
         } catch (failure: Exception) {
             if (database.isCleanlyRetiredReadOnlyFailure(failure)) {
                 deferred(DeferredReason.WRITER_NOT_QUALIFIED)

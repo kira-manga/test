@@ -1,10 +1,14 @@
 package com.ukkera.pos.sales.store
 
 import com.ukkera.pos.database.*
+import com.ukkera.pos.inventory.store.LocalStockHydrationCapacityUnavailable
+import com.ukkera.pos.inventory.store.LocalStockRejected
 import com.ukkera.pos.recovery.RecoveryResourceKey
 import com.ukkera.pos.recovery.RecoveryResourceKind
 import com.ukkera.pos.sales.CashSessionStatus
+import com.ukkera.pos.sales.SalesRule
 import com.ukkera.pos.security.SecurityAction
+import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Money
 import com.ukkera.pos.types.OperationId
@@ -138,6 +142,21 @@ internal suspend fun tipSaleIndex(view: BusinessFactRead, saleId: DomainId): Loc
 internal fun tipRefused(reason: LocalTipRefusalV1): ProposedOutcome.Reject =
     ProposedOutcome.Reject("sales.tip.refused", LocalTipCodec.result(LocalTipResultV1.Refused(reason)))
 
+private fun tipRuleRefusal(rule: SalesRule): LocalTipRefusalV1 = when (rule) {
+    SalesRule.REVISION_CONFLICT -> LocalTipRefusalV1.STALE
+    SalesRule.DUPLICATE_SOURCE_ALLOCATION -> LocalTipRefusalV1.DUPLICATE
+    SalesRule.OWNER_REQUIRED -> LocalTipRefusalV1.NOT_CUSTODIAN
+    SalesRule.INVALID_STATE -> LocalTipRefusalV1.SESSION_NOT_OPEN
+    SalesRule.INVALID_AMOUNT -> LocalTipRefusalV1.CURRENCY_MISMATCH
+    SalesRule.PAYLOAD_TOO_LARGE -> LocalTipRefusalV1.CAPACITY_REQUIRED
+    else -> LocalTipRefusalV1.NOT_AVAILABLE
+}
+
+private fun tipUnavailableRefusal(reason: LocalSalesUnavailable): LocalTipRefusalV1 = when (reason) {
+    LocalSalesUnavailable.CAPACITY_REQUIRED, LocalSalesUnavailable.REVISION_EXHAUSTED -> LocalTipRefusalV1.CAPACITY_REQUIRED
+    else -> LocalTipRefusalV1.NOT_AVAILABLE
+}
+
 /**
  * Master-enforced voluntary tip recording. Enforces CURRENT owner-private CASH_MOVE grant bound
  * to the collector's OPEN cash session and positive tip amount; keeps tips strictly separated from
@@ -158,57 +177,85 @@ public class LocalTipHandler : MasterCommandHandler {
     }
 
     private suspend fun record(request: LocalTipRequestV1.Record, view: CommandReadView, context: CommandContext): PreparedMutation {
-        val saleKey = LocalSalesStoreProfile.key(LocalSalesStoreProfile.SALE_KIND, request.saleId)
-        if (view.aggregate(saleKey) == null || !localSalesSourcePresent(view, CashNonSaleStoreProfile.sessionKey(request.sessionId),
-                listOf(LocalSalesStoreProfile.unique("cash_session", request.sessionId)))) {
-            return LocalSalesPrepared(context, SecurityAction.CASH_MOVE, request.sessionId, request.expectedSessionRevision,
+        fun unavailablePrepared(reason: LocalTipRefusalV1 = LocalTipRefusalV1.NOT_AVAILABLE): PreparedMutation =
+            LocalSalesPrepared(context, SecurityAction.CASH_MOVE, request.sessionId, request.expectedSessionRevision,
                 context.originalActorId, "sales.tip.unavailable",
-                resources = setOf(cashResource(request.sessionId), entitlementResource(request.saleId))) { _, _ ->
-                tipRefused(LocalTipRefusalV1.NOT_AVAILABLE)
+                resources = setOf(cashResource(request.sessionId), entitlementResource(request.saleId)),
+                mapRule = { tipRefused(tipRuleRefusal(it)) },
+                mapUnavailable = { tipRefused(tipUnavailableRefusal(it)) }) { _, _ ->
+                tipRefused(reason)
             }
+
+        val retailSaleKey = LocalSalesStoreProfile.key(LocalSalesStoreProfile.SALE_KIND, request.saleId)
+        val hasRetailSale = view.aggregate(retailSaleKey) != null
+        val foodSaleObserved = if (!hasRetailSale) {
+            try { foodFinancialObserve(view, LocalFoodFinancialProfileV1.SALE, request.saleId) }
+            catch (_: LocalSalesSourceUnavailable) { null }
+            catch (_: FoodCapacityExceeded) { return unavailablePrepared(LocalTipRefusalV1.CAPACITY_REQUIRED) }
+        } else null
+        if ((!hasRetailSale && foodSaleObserved == null) || !localSalesSourcePresent(view, CashNonSaleStoreProfile.sessionKey(request.sessionId),
+                listOf(LocalSalesStoreProfile.unique("cash_session", request.sessionId)))) {
+            return unavailablePrepared()
         }
-        val cut = LocalSalesStorage.cash(view, request.sessionId)
-        val sale = try { readReturnSaleSource(view, request.saleId) }
-            catch (_: LocalSalesSourceUnavailable) {
-                return LocalSalesPrepared(context, SecurityAction.CASH_MOVE, request.sessionId, request.expectedSessionRevision,
-                    context.originalActorId, "sales.tip.unavailable",
-                    resources = setOf(cashResource(request.sessionId), entitlementResource(request.saleId))) { _, _ ->
-                    tipRefused(LocalTipRefusalV1.NOT_AVAILABLE)
-                }
+        val cut = try { LocalSalesStorage.cash(view, request.sessionId) }
+            catch (_: LocalSalesSourceUnavailable) { return unavailablePrepared() }
+        val paidSaleId: DomainId
+        val paidCurrency: Currency
+        try {
+            if (hasRetailSale) {
+                val sale = readReturnSaleSource(view, request.saleId)
+                paidSaleId = sale.sale.value.id
+                paidCurrency = sale.sale.value.quote.currency
+            } else {
+                val foodSale = foodFinancialSale(checkNotNull(foodSaleObserved).second)
+                paidSaleId = foodSale.id
+                paidCurrency = foodSale.quote.payable.currency
             }
-        val paid = sale.sale.value
+        } catch (_: LocalSalesSourceUnavailable) {
+            return unavailablePrepared()
+        } catch (_: FoodCapacityExceeded) {
+            return unavailablePrepared(LocalTipRefusalV1.CAPACITY_REQUIRED)
+        } catch (_: LocalStockHydrationCapacityUnavailable) {
+            return unavailablePrepared(LocalTipRefusalV1.CAPACITY_REQUIRED)
+        } catch (rejected: LocalStockRejected) {
+            if (rejected.failure.isStorageCorruption()) throw rejected
+            return unavailablePrepared()
+        }
         val session = cut.session.value
-        val index = tipSaleIndex(view, paid.id)
+        val index = try { tipSaleIndex(view, paidSaleId) }
+            catch (_: LocalSalesSourceUnavailable) { return unavailablePrepared() }
         val duplicate = claimed(view, listOf(LocalTipCodec.claim(request.tipId))) ||
             view.aggregate(LocalTipCodec.key(request.tipId)) != null
         val scope = LocalSalesScope.from(context.scope)
         return LocalSalesPrepared(context, SecurityAction.CASH_MOVE, session.id, request.expectedSessionRevision,
             session.custodianId, "sales.tip.record", request.amount,
-            cashResources(cut) + setOf(entitlementResource(paid.id), entitlementResource(request.tipId)),
-            setOf(RecoveryResourceKind.CASH_CUSTODY)) { _, now ->
+            cashResources(cut) + setOf(entitlementResource(paidSaleId), entitlementResource(request.tipId)),
+            setOf(RecoveryResourceKind.CASH_CUSTODY),
+            mapRule = { tipRefused(tipRuleRefusal(it)) },
+            mapUnavailable = { tipRefused(tipUnavailableRefusal(it)) }) { _, now ->
             when {
                 duplicate -> tipRefused(LocalTipRefusalV1.DUPLICATE)
                 session.revision != request.expectedSessionRevision -> tipRefused(LocalTipRefusalV1.STALE)
                 session.custodianId != context.originalActorId -> tipRefused(LocalTipRefusalV1.NOT_CUSTODIAN)
                 session.status != CashSessionStatus.OPEN -> tipRefused(LocalTipRefusalV1.SESSION_NOT_OPEN)
-                session.expectedCash.currency != request.amount.currency || paid.quote.currency != request.amount.currency ->
+                session.expectedCash.currency != request.amount.currency || paidCurrency != request.amount.currency ->
                     tipRefused(LocalTipRefusalV1.CURRENCY_MISMATCH)
                 (index?.value?.tipIds?.size ?: 0) >= LocalTipCodec.MAX_PER_SALE -> tipRefused(LocalTipRefusalV1.CAPACITY_REQUIRED)
                 else -> {
                     val tip = LocalTipViewV1(
-                        request.tipId, paid.id, session.id, context.originalActorId,
+                        request.tipId, paidSaleId, session.id, context.originalActorId,
                         request.tenderKind, request.custodyAccount, request.amount,
                         LocalCashActorEvidenceV1(request.evidence.evidenceId, context.originalActorId, request.evidence.occurredAt),
                         request.reference, context.operationId, now,
                     )
-                    val nextIndex = TipSaleIndexV1(scope, paid.id, index?.value?.tipIds.orEmpty() + tip.tipId)
+                    val nextIndex = TipSaleIndexV1(scope, paidSaleId, index?.value?.tipIds.orEmpty() + tip.tipId)
                     ProposedOutcome.Apply(
                         LocalTipCodec.result(LocalTipResultV1.Recorded(tip)),
                         listOf(
                             rootWrite(LocalTipCodec.KIND, tip.tipId, TipRecordV1(scope, tip), TipRecordV1.serializer(), null),
-                            rootWrite(LocalTipCodec.SALE_INDEX_KIND, paid.id, nextIndex, TipSaleIndexV1.serializer(), index?.stored),
+                            rootWrite(LocalTipCodec.SALE_INDEX_KIND, paidSaleId, nextIndex, TipSaleIndexV1.serializer(), index?.stored),
                         ),
-                        listOf(ClaimChange.Acquire(LocalTipCodec.claim(tip.tipId), paid.id)),
+                        listOf(ClaimChange.Acquire(LocalTipCodec.claim(tip.tipId), paidSaleId)),
                     )
                 }
             }
@@ -224,7 +271,9 @@ public class LocalTipReadHandler : MasterReadHandler {
     override public suspend fun prepare(normalized: StoredBytes, view: CommandReadView, context: ReadContext): PreparedRead =
         when (val query = localSalesDecode(normalized, LocalTipQueryV1.serializer(), 1_024)) {
             is LocalTipQueryV1.Sale -> {
-                if (view.aggregate(LocalSalesStoreProfile.key(LocalSalesStoreProfile.SALE_KIND, query.saleId)) == null) {
+                val saleExists = view.aggregate(LocalSalesStoreProfile.key(LocalSalesStoreProfile.SALE_KIND, query.saleId)) != null ||
+                    view.aggregate(AggregateKey(LocalFoodFinancialProfileV1.SALE, query.saleId)) != null
+                if (!saleExists) {
                     localSalesRead(context, SecurityAction.RETURN_RECEIPT_LOOKUP, query.saleId, Revision(0),
                         context.actorId, "sales.tip.read.unavailable", LocalTipPageV1.NotAvailable, LocalTipPageV1.serializer())
                 } else {

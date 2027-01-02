@@ -147,7 +147,7 @@ internal fun depositSummary(request: MutationRequest): List<LocalRecordValue> {
             recordValue(fieldLabel(LocalField.SESSION_ID), literal(value.sessionId.value)),
             recordValue(fieldLabel(LocalField.CONTAINERS), literal(value.containers.toString())),
             recordValue(fieldLabel(LocalField.EVIDENCE_ID), literal(value.evidence.evidenceId.value)),
-            recordValue(fieldLabel(LocalField.OCCURRED_AT), literal(value.evidence.occurredAt.canonicalString())),
+            recordValue(fieldLabel(LocalField.OCCURRED_AT), formatInstantText(value.evidence.occurredAt)),
             recordValue(text("Effect", "الأثر"), text(
                 "Drawer deposit liability collection only — never sales revenue. Keep the original operation ID after any uncertain reply.",
                 "تحصيل التزام تأمين بالدرج فقط — ليس إيراد مبيعات أبدًا. احتفظ بمعرف العملية الأصلي بعد أي رد غير محسوم.")))
@@ -157,10 +157,10 @@ internal fun depositSummary(request: MutationRequest): List<LocalRecordValue> {
             recordValue(fieldLabel(LocalField.SESSION_ID), literal(value.sessionId.value)),
             recordValue(fieldLabel(LocalField.CONTAINERS), literal(value.containers.toString())),
             recordValue(fieldLabel(LocalField.EVIDENCE_ID), literal(value.evidence.evidenceId.value)),
-            recordValue(fieldLabel(LocalField.OCCURRED_AT), literal(value.evidence.occurredAt.canonicalString())),
+            recordValue(fieldLabel(LocalField.OCCURRED_AT), formatInstantText(value.evidence.occurredAt)),
             recordValue(text("Effect", "الأثر"), text(
                 "Actual cash payout for physically returned containers from your OPEN drawer. Do not repeat after an uncertain reply — keep the original operation ID.",
-                "صرف نقدي فعلي مقابل العبوات المرتجعة فعليًا من درحك المفتوح. لا تكرر بعد رد غير محسوم — احتفظ بمعرف العملية الأصلي.")))
+                "صرف نقدي فعلي مقابل العبوات المرتجعة فعليًا من درجك المفتوح. لا تكرر بعد رد غير محسوم — احتفظ بمعرف العملية الأصلي.")))
     }
 }
 
@@ -310,7 +310,7 @@ private fun depositRefundRecord(refund: LocalDepositRefundV1): LocalRecord = Loc
     listOf(
         recordValue(fieldLabel(LocalField.CONTAINERS), literal(refund.containers.toString())),
         recordValue(fieldLabel(LocalField.SESSION_ID), literal(refund.sessionId.value)),
-        recordValue(fieldLabel(LocalField.OCCURRED_AT), literal(refund.recordedAt.canonicalString())),
+        recordValue(fieldLabel(LocalField.OCCURRED_AT), formatInstantText(refund.recordedAt)),
     ),
     selectable = false,
 )

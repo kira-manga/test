@@ -97,11 +97,18 @@ internal class AndroidLocalSetupPairingDocuments(private val application: Applic
                 retained
             },
             retire = { report(Phase.RETIRE_REQUESTED); end(captured) },
+            aliveCheck = { captured.alive.get() && host.get() === captured },
         )
     }
 
-    internal class Binding internal constructor(private val resume: () -> Unit, private val pause: () -> Unit,
-        private val pickerStop: () -> Boolean, private val retire: () -> Unit) : AutoCloseable {
+    internal class Binding internal constructor(
+        private val resume: () -> Unit,
+        private val pause: () -> Unit,
+        private val pickerStop: () -> Boolean,
+        private val retire: () -> Unit,
+        private val aliveCheck: () -> Boolean,
+    ) : AutoCloseable {
+        val isAlive: Boolean get() = aliveCheck()
         fun onResume() = resume()
         fun onPause() = pause()
         fun stopForPicker(): Boolean = pickerStop()

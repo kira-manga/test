@@ -174,6 +174,23 @@ public class LocalEndpointFoodConfigurationGateway(
         catch (failure: Exception) { logGatewayException("gateway.food_config", "stageActivation", failure); LocalStageResult.Uncertain(operationId) }
     }
 
+    private fun stationModeLabel(mode: LocalFoodConfigurationStationMode): LocalText = when (mode) {
+        LocalFoodConfigurationStationMode.DISPLAY -> text("Kitchen display (KDS)", "شاشة المطبخ")
+        LocalFoodConfigurationStationMode.PAPER -> text("Paper ticket", "تذكرة ورقية")
+    }
+
+    private fun foodActivityLabel(activity: LocalFoodConfigurationActivity): LocalText = when (activity) {
+        LocalFoodConfigurationActivity.RESTAURANT -> text("Restaurant", "مطعم")
+        LocalFoodConfigurationActivity.CAFE -> text("Café", "مقهى")
+    }
+
+    private fun foodChannelLabel(channel: LocalFoodConfigurationChannel): LocalText = when (channel) {
+        LocalFoodConfigurationChannel.DINE_IN -> text("Dine in", "داخل المكان")
+        LocalFoodConfigurationChannel.COUNTER -> text("Counter", "كاشير")
+        LocalFoodConfigurationChannel.TAKEAWAY -> text("Takeaway", "سفري")
+        LocalFoodConfigurationChannel.DELIVERY -> text("Delivery", "توصيل")
+    }
+
     override suspend fun stageStation(draft: LocalFoodStationDraft): LocalStageResult = actions.withLock {
         stageExact(draft.operationId, LocalAction.FOOD_STATION_CONFIGURE, draft.stationId, {
             val request = LocalFoodConfigurationCodecV1.command(draft.operationId, LocalFoodConfigurationRequestV1.Station(
@@ -188,9 +205,9 @@ public class LocalEndpointFoodConfigurationGateway(
             request to intent
         }, text("Configure kitchen station", "إعداد محطة المطبخ"), {
             listOf(recordValue(text("Station", "المحطة"), literal(draft.stationId.value)),
-                recordValue(text("Name", "الاسم"), draft.names), recordValue(text("Mode", "الوضع"), literal(draft.mode.name)),
-                recordValue(text("Physical output", "الإخراج الفعلي"), text("Configuration only. PAPER is a mode, not printer qualification or print acknowledgement. Existing station modes cannot be changed in this cut.",
-                    "إعداد فقط. PAPER وضع وليس اعتمادًا للطابعة أو تأكيدًا للطباعة. لا يغير هذا النطاق أوضاع المحطات القائمة.")))
+                recordValue(text("Name", "الاسم"), draft.names), recordValue(text("Mode", "الوضع"), stationModeLabel(draft.mode)),
+                recordValue(text("Physical output", "الإخراج الفعلي"), text("Configuration only. Paper mode is a station setting, not printer qualification or print acknowledgement. Existing station modes cannot be changed in this cut.",
+                    "إعداد فقط. وضع التذكرة الورقية إعداد للمحطة وليس اعتمادًا للطابعة أو تأكيدًا للطباعة. لا يغير هذا النطاق أوضاع المحطات القائمة.")))
         }) { access ->
             val current = (detail(access, LocalFoodConfigurationSourceKind.STATION, draft.stationId) as? LocalFoodConfigurationDetail.Station)?.source
             if (current?.storageRevision != draft.expectedStorageRevision || current != null && (!current.active || current.mode != draft.mode)) invalid()
@@ -217,9 +234,14 @@ public class LocalEndpointFoodConfigurationGateway(
                     LocalScalarInput(LocalField.EXPECTED_STORAGE_REVISION, LocalScalarValue.Integer(target.station.storageRevision.value)))) })
             request to intent
         }, text("Configure complete food recipe routing", "إعداد توجيه وصفة الطعام الكامل"), {
+            val activityText = foodActivityLabel(draft.activity)
+            val channelText = foodChannelLabel(draft.channel)
             listOf(recordValue(text("Route", "المسار"), literal(draft.routeId.value)),
                 recordValue(text("Recipe / signed revision", "الوصفة ومراجعتها الموقعة"), literal("${draft.recipe.id.value} / ${draft.recipe.revision.value}")),
-                recordValue(text("Activity / channel", "النشاط والقناة"), literal("${draft.activity.name} / ${draft.channel.name}")),
+                recordValue(
+                    text("Activity / channel", "النشاط والقناة"),
+                    text("${activityText.english} / ${channelText.english}", "${activityText.arabic} / ${channelText.arabic}"),
+                ),
                 recordValue(text("Ingredient stock warehouse", "مخزن مكونات الطعام"), literal(draft.warehouse.id.value))) +
                 draft.targets.map { recordValue(literal(it.routeKey.value), literal(it.station.id.value)) } +
                 recordValue(text("Scope", "النطاق"), text("Complete selected recipe routing only. No send, stock issue, payment or printer acknowledgement is produced.",

@@ -28,10 +28,19 @@ internal expect fun posDiagPlatformName(): String
 
 internal expect fun posDiagEmitLocal(level: PosDiagLevel, event: PosDiagEvent)
 
-internal expect fun posDiagPostBatch(endpoint: String, token: String, payloadJson: ByteArray): Int
+internal expect fun posDiagPostBatch(
+    endpoint: String,
+    token: String,
+    payloadJson: ByteArray,
+    timeoutMillis: Long = 8_000L,
+): Int
 
 internal expect fun posDiagSchedulePeriodic(intervalMillis: Long, task: () -> Unit)
 
-internal expect fun posDiagRunAsync(task: () -> Unit)
+internal expect fun posDiagRunAsync(task: () -> Unit): Boolean
+
+internal expect fun posDiagRunBoundedSync(timeoutMillis: Long, task: () -> Int): Int
+
+internal expect fun posDiagSleepBriefMillis(millis: Long)
 
 internal expect fun posDiagLoadDefaultConfig(): PosDiagConfig

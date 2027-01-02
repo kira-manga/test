@@ -4,6 +4,7 @@ import com.ukkera.pos.security.LocalPairedDeviceCredentialJournalAction
 import com.ukkera.pos.security.PairedDeviceCredentialJournalCustody
 import com.ukkera.pos.security.SelfOwnedKeyProtectionV1
 import com.ukkera.pos.types.DomainId
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -193,13 +194,18 @@ internal class DesktopPairedJournalOwner private constructor(private val file: D
             if (ids.any { !CLIENT_JOURNAL_UUID_V1.matches(it.value) } || journalId == keyId || !binding.isCurrent())
                 return failAcquire(kind, "invalid_ids_or_binding")
             val lease = ClientJournalProcessLease.acquire(journalId) ?: return failAcquire(kind, "process_lease_busy")
-            val work = try { ClientJournalWork(lease, JvmClientJournalProcess()) } catch (failure: Throwable) {
+            val work = try { ClientJournalWork(lease, JvmClientJournalProcess()) }
+            catch (cancelled: CancellationException) { lease.releaseUnused(); throw cancelled }
+            catch (failure: Exception) {
                 lease.releaseUnused(); return failAcquire(kind, "work_init_failed", failure)
             }
             val file = try {
                 DesktopPairedJournalFile(deviceOwner, actorId, journalId, keyId, protection, work, binding,
                     DesktopClientJournalNative(storage.parent, work, storage.keys, storage.facts), allocationCustody)
-            } catch (failure: Throwable) {
+            } catch (cancelled: CancellationException) {
+                withContext(NonCancellable) { work.requestClose { /* no native open was attempted */ }.await() }
+                throw cancelled
+            } catch (failure: Exception) {
                 withContext(NonCancellable) { work.requestClose { /* no native open was attempted */ }.await() }
                 return failAcquire(kind, "file_init_failed", failure)
             }

@@ -1,6 +1,9 @@
 package com.ukkera.pos.sales.store
 
 import com.ukkera.pos.database.*
+import com.ukkera.pos.inventory.InventoryRejection
+import com.ukkera.pos.inventory.store.LocalStockHydrationCapacityUnavailable
+import com.ukkera.pos.inventory.store.LocalStockRejected
 import com.ukkera.pos.inventory.store.LocalStockRelationalCompositeVerifier
 import com.ukkera.pos.inventory.store.LocalStockRelationalInspection
 import com.ukkera.pos.inventory.store.LocalStockRepository
@@ -10,6 +13,7 @@ import com.ukkera.pos.recovery.RecoveryResourceKind
 import com.ukkera.pos.sales.FoodCollectionStatus
 import com.ukkera.pos.sales.FoodFulfillmentStatus
 import com.ukkera.pos.sales.FoodPreparationStatus
+import com.ukkera.pos.sales.SalesRuleViolation
 import com.ukkera.pos.security.*
 import com.ukkera.pos.types.*
 import kotlinx.serialization.SerialName
@@ -1619,12 +1623,20 @@ public class LocalFloorTableOpsHandler internal constructor(
         check(view.scope == context.scope && context.key == key &&
             semanticDigest(context.scope, context.originalActorId, key, normalized) == context.semanticDigest)
         val request = LocalFloorTableOpsCodec.decode(normalized)
-        val requiredOwner = floorRequiredOwnerId(
-            request = request,
-            actorId = context.originalActorId,
-            observeTable = { tableId -> readFloorTableState(view, tableId)?.value },
-            observeOrder = { orderId -> foodObserveRow(view, LocalFoodProfileV1.ORDER, orderId)?.envelope?.body as? FoodBodyV1.Order },
-        )
+        val requiredOwner = try {
+            floorRequiredOwnerId(
+                request = request,
+                actorId = context.originalActorId,
+                observeTable = { tableId -> readFloorTableState(view, tableId)?.value },
+                observeOrder = { orderId -> foodObserveRow(view, LocalFoodProfileV1.ORDER, orderId)?.envelope?.body as? FoodBodyV1.Order },
+            )
+        } catch (_: LocalSalesSourceUnavailable) {
+            context.originalActorId
+        } catch (_: FoodCapacityExceeded) {
+            context.originalActorId
+        } catch (_: LocalStockHydrationCapacityUnavailable) {
+            context.originalActorId
+        }
         val req = floorTableOpsAuthorizationRequirement(
             context.scope, request, context.originalActorId, context.operationId, context.semanticDigest, requiredOwner,
         )
@@ -1642,29 +1654,55 @@ public class LocalFloorTableOpsHandler internal constructor(
             ): StreamedMutationDecision {
                 check(authorization.principalKind == PrincipalKind.LOCAL_EMPLOYEE && authorization.approvalId == null &&
                     authorization.isBoundTo(req, context.originalActorId))
-                sink.requireContext(view.requireStockRelational(), context)
-                val loan = FoodReadView(CommerceLoan(view, stock, sink))
-                val inventory = stock.streamRelational(loan, context, sink, FloorNoStockAuthority, recordedAt)
-                val plan = planFloorTableOps(
-                    LiveFloorTableOpsAccess(loan, view),
-                    context.originalActorId,
-                    context.operationId,
-                    request,
-                    recordedAt,
-                    replay = historicalWriteMode,
-                )
-                return when (plan) {
-                    is FloorTableOpsPlan.Reject -> StreamedMutationDecision.Reject(plan.code, plan.resultBytes)
-                    is FloorTableOpsPlan.Apply -> {
-                        val writes = CommerceWrites(loan, context, sink)
-                        for (w in plan.writes) {
-                            writes.put(AggregateChange(w.key, w.beforeLive?.revision, w.schema, w.payload), w.beforeLive)
+                fun refuse(reason: LocalFloorTableOpsRefusalV1): StreamedMutationDecision.Reject =
+                    StreamedMutationDecision.Reject(
+                        "sales.floor-table-ops.refused",
+                        LocalFloorTableOpsCodec.result(LocalFloorTableOpsResultV1.Refused(reason)),
+                    )
+                return try {
+                    sink.requireContext(view.requireStockRelational(), context)
+                    val loan = FoodReadView(CommerceLoan(view, stock, sink))
+                    val inventory = stock.streamRelational(loan, context, sink, FloorNoStockAuthority, recordedAt)
+                    val plan = planFloorTableOps(
+                        LiveFloorTableOpsAccess(loan, view),
+                        context.originalActorId,
+                        context.operationId,
+                        request,
+                        recordedAt,
+                        replay = historicalWriteMode,
+                    )
+                    when (plan) {
+                        is FloorTableOpsPlan.Reject -> StreamedMutationDecision.Reject(plan.code, plan.resultBytes)
+                        is FloorTableOpsPlan.Apply -> {
+                            val writes = CommerceWrites(loan, context, sink)
+                            for (w in plan.writes) {
+                                writes.put(AggregateChange(w.key, w.beforeLive?.revision, w.schema, w.payload), w.beforeLive)
+                            }
+                            for (c in plan.claims) writes.claim(c)
+                            writes.resources(plan.resources)
+                            emitCommerceRowResources(sink)
+                            inventory.finish(plan.resultBytes)
                         }
-                        for (c in plan.claims) writes.claim(c)
-                        writes.resources(plan.resources)
-                        emitCommerceRowResources(sink)
-                        inventory.finish(plan.resultBytes)
                     }
+                } catch (_: LocalSalesSourceUnavailable) {
+                    refuse(LocalFloorTableOpsRefusalV1.NOT_FOUND)
+                } catch (_: FoodCapacityExceeded) {
+                    refuse(LocalFloorTableOpsRefusalV1.INCOMPATIBLE_CHECKS)
+                } catch (_: LocalStockHydrationCapacityUnavailable) {
+                    refuse(LocalFloorTableOpsRefusalV1.INCOMPATIBLE_CHECKS)
+                } catch (_: LocalSalesWireCapacityExceeded) {
+                    refuse(LocalFloorTableOpsRefusalV1.INCOMPATIBLE_CHECKS)
+                } catch (_: LocalSalesCapacityExceeded) {
+                    refuse(LocalFloorTableOpsRefusalV1.INCOMPATIBLE_CHECKS)
+                } catch (_: SalesRuleViolation) {
+                    refuse(LocalFloorTableOpsRefusalV1.INCOMPATIBLE_CHECKS)
+                } catch (_: InventoryRejection) {
+                    refuse(LocalFloorTableOpsRefusalV1.INCOMPATIBLE_CHECKS)
+                } catch (rejected: LocalStockRejected) {
+                    if (rejected.failure.isStorageCorruption()) throw rejected
+                    refuse(LocalFloorTableOpsRefusalV1.INCOMPATIBLE_CHECKS)
+                } catch (_: ArithmeticException) {
+                    refuse(LocalFloorTableOpsRefusalV1.INCOMPATIBLE_CHECKS)
                 }
             }
         }

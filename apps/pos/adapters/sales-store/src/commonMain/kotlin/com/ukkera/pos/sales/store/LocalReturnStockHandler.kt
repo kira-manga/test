@@ -48,13 +48,17 @@ public class LocalReturnStockHandler(private val stock: LocalStockRepository,
         // Owner policy is derived from the real CASE row, never from a client field.
         // The proposal closes its complete immutable acceptance before any stock effect.
         val caseRow = view.aggregate(LocalReturnCaseProfileV1.key(LocalReturnCaseProfileV1.CASE, request.caseId))
-        val caseOwner = caseRow?.let {
-            val state = decodeLocalSalesSource(it.payload, LocalReturnCaseStateV1.serializer())
-            requireLocalSalesSource(state.scope.value() == view.scope && state.caseId == request.caseId &&
-                state.revision == it.domainRevision() && it.schema == LocalSalesStoreProfile.schema(it.key.kind) &&
-                com.ukkera.pos.security.sha256(it.payload.copyBytes()) == it.digest)
-            state.ownerId
-        } ?: context.originalActorId
+        val caseOwner = try {
+            caseRow?.let {
+                val state = decodeLocalSalesSource(it.payload, LocalReturnCaseStateV1.serializer())
+                requireLocalSalesSource(state.scope.value() == view.scope && state.caseId == request.caseId &&
+                    state.revision == it.domainRevision() && it.schema == LocalSalesStoreProfile.schema(it.key.kind) &&
+                    com.ukkera.pos.security.sha256(it.payload.copyBytes()) == it.digest)
+                state.ownerId
+            } ?: context.originalActorId
+        } catch (_: LocalSalesSourceUnavailable) {
+            context.originalActorId
+        }
         val requirement = AuthorizationRequirement(Permission(SecurityAction.INVENTORY_ADJUST, PermissionVerb.PERFORM), context.scope,
             ActionBinding(request.returnId, request.expectedDispositionRevision, context.semanticDigest, context.operationId, "return.stock.post"),
             owner = OwnerConstraint.OwnerPrivate(caseOwner))
@@ -74,13 +78,21 @@ public class LocalReturnStockHandler(private val stock: LocalStockRepository,
                     if (failure.reason !in LocalReturnStockProfileV1.rejectionReasons) throw failure
                     commerceReject("sales.return.stock.rejected", LocalReturnStockResultCodecV1.encode(LocalReturnStockResultV1.Rejected(failure.reason)))
                 } catch (failure: LocalStockRejected) {
-                    // Corrupt/missing/unsupported producer evidence and storage faults stay uncertain.
-                    val reason = when (failure.failure) {
-                        LocalStockFailure.UNSAFE_STOCK -> "STOCK_UNAVAILABLE"
-                        LocalStockFailure.STALE_REVISION -> "STOCK_REVISION_CHANGED"
-                        else -> throw failure
-                    }
+                    val reason = failure.toReturnStockReason()
                     commerceReject("sales.return.stock.rejected", LocalReturnStockResultCodecV1.encode(LocalReturnStockResultV1.Rejected(reason)))
+                } catch (failure: InventoryRejection) {
+                    val reason = failure.toReturnStockReason()
+                    commerceReject("sales.return.stock.rejected", LocalReturnStockResultCodecV1.encode(LocalReturnStockResultV1.Rejected(reason)))
+                } catch (_: LocalStockHydrationCapacityUnavailable) {
+                    commerceReject("sales.return.stock.rejected", LocalReturnStockResultCodecV1.encode(LocalReturnStockResultV1.Rejected("STOCK_UNAVAILABLE")))
+                } catch (_: LocalSalesSourceUnavailable) {
+                    commerceReject("sales.return.stock.rejected", LocalReturnStockResultCodecV1.encode(LocalReturnStockResultV1.Rejected("ACCEPTED_SOURCE_CHANGED")))
+                } catch (_: LocalSalesWireCapacityExceeded) {
+                    commerceReject("sales.return.stock.rejected", LocalReturnStockResultCodecV1.encode(LocalReturnStockResultV1.Rejected("STOCK_UNAVAILABLE")))
+                } catch (_: LocalSalesCapacityExceeded) {
+                    commerceReject("sales.return.stock.rejected", LocalReturnStockResultCodecV1.encode(LocalReturnStockResultV1.Rejected("STOCK_UNAVAILABLE")))
+                } catch (_: ArithmeticException) {
+                    commerceReject("sales.return.stock.rejected", LocalReturnStockResultCodecV1.encode(LocalReturnStockResultV1.Rejected("INVALID_SELECTION")))
                 }
             }
         }

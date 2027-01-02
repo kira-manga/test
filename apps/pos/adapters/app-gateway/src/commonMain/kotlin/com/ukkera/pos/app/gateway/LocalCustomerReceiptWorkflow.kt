@@ -224,7 +224,7 @@ internal suspend fun customerReceiptWorkflow(access: GatewayAccess, query: Local
         },
         listOf(recordValue(fieldLabel(LocalField.EXPECTED_CUSTOMER_RECEIPT_REVISION), literal(cut.revision.value.toString())),
             recordValue(text("Observation count", "عدد الملاحظات"), literal(cut.eventCount.toString())),
-            recordValue(text("Original paid Finalize, UTC", "تثبيت الدفع الأصلي بتوقيت UTC"), literal(cut.original.paidFinalizeAt.canonicalString()))),
+            recordValue(text("Original paid finalize time", "وقت تثبيت الدفع الأصلي"), formatInstantText(cut.original.paidFinalizeAt))),
         selectable = false)
     fun portionRecord(sold: LocalRetailCustomerReceiptPortionV1): LocalRecord {
         val recorded = cut.recorded.singleOrNull { it.portionId == sold.portionId }?.quantity
@@ -402,7 +402,7 @@ private suspend fun customerReceiptEvent(access: GatewayAccess, query: LocalWork
     return LocalWorkflowPage(query.workflow, listOf(LocalRecord(ref, text("Original counter observation", "ملاحظة المنضدة الأصلية"),
         values = listOf(recordValue(fieldLabel(LocalField.CUSTOMER_RECEIVED_AT), literal(event.receivedAt.canonicalString())),
             recordValue(fieldLabel(LocalField.CUSTOMER_RECEIPT_TIME_ZONE), literal(event.receiptTimeZoneId)),
-            recordValue(text("Master commit time, UTC", "وقت تسجيل الجهاز الرئيسي بتوقيت UTC"), literal(event.recordedAt.canonicalString())),
+            recordValue(text("Master commit time", "وقت تسجيل الجهاز الرئيسي"), formatInstantText(event.recordedAt)),
             recordValue(text("Observing employee", "الموظف الراصد"), literal(event.observingActorId.value))), selectable = false)) +
         event.portions.map { portion -> LocalRecord(LocalRecordReference(LocalRecordKind.CUSTOMER_RECEIPT_PORTION,
             portion.portionId, event.headRevision, saleId), text("Originally observed portion", "الجزء المرصود أصليًا"),
@@ -417,9 +417,12 @@ internal fun customerReceiptRecorded(entry: StoredClientIntentV1, reply: Mutatio
         throw GatewayFailure(LocalServiceProblem.STORAGE_UNCERTAIN)
     val result = customerReceiptOutcome(entry.operationId, request, reply.committed, reply.code, reply.recordedAt, reply.result)
     if (result is LocalRetailCustomerReceiptResultV1.Refused) {
+        val reasonText = customerReceiptRefusalText(result.reason)
         return LocalOperationResult.Recorded(reply.operationId, LocalRecordedDecision.REJECTED,
-            text("Counter receipt observation refused: ${result.reason}. Existing observations, stock, money and rights are unchanged.",
-                "رُفضت ملاحظة استلام العميل: ${result.reason}. لم تتغير الملاحظات السابقة أو المخزون أو المال أو الحقوق."), replayed = reply.replayed)
+            text("Counter receipt observation refused: ${reasonText.english} Existing observations, stock, money and rights are unchanged.",
+                "رُفضت ملاحظة استلام العميل: ${reasonText.arabic} لم تتغير الملاحظات السابقة أو المخزون أو المال أو الحقوق."),
+            replayed = reply.replayed,
+            rejectionCode = result.reason.name)
     }
     val value = result as? LocalRetailCustomerReceiptResultV1.Applied ?: unavailable()
     return LocalOperationResult.Recorded(reply.operationId, LocalRecordedDecision.RECORDED_ONLY,

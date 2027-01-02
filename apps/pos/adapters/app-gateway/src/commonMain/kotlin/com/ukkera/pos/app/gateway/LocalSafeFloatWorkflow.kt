@@ -76,15 +76,15 @@ internal suspend fun safeFloatSessionContent(access: GatewayAccess, sessionId: D
 
 private fun safeFloatRecord(float: LocalSafeFloatViewV1): LocalRecord = LocalRecord(
     LocalRecordReference(LocalRecordKind.SAFE_FLOAT, float.id, float.revision),
-    text("Safe float to drawer", "عهدة من الخزنة إلى الدرج"), literal(float.status.name), buildList {
+    text("Safe float to drawer", "عهدة من الخزنة إلى الدرج"), localSafeFloatStatusLabel(float.status), buildList {
         add(recordValue(fieldLabel(LocalField.AMOUNT), moneyText(float.amount)))
         add(recordValue(fieldLabel(LocalField.CUSTODY_ID), literal(float.safeId.value)))
         add(recordValue(fieldLabel(LocalField.SESSION_ID), literal(float.sessionId.value)))
         add(recordValue(text("Issued by", "صرفها"), literal(float.safeCustodianId.value)))
         add(recordValue(text("Receiving cashier", "الكاشير المستلم"), literal(float.receivingCustodianId.value)))
-        add(recordValue(text("Issued at", "صُرفت في"), literal(float.issue.occurredAt.canonicalString())))
-        float.receipt?.let { add(recordValue(text("Counted receipt at", "استُلمت معدودة في"), literal(it.occurredAt.canonicalString()))) }
-        float.recall?.let { add(recordValue(text("Recalled at", "استُردت في"), literal(it.occurredAt.canonicalString()))) }
+        add(recordValue(text("Issued at", "صُرفت في"), formatInstantText(float.issue.occurredAt)))
+        float.receipt?.let { add(recordValue(text("Counted receipt at", "استُلمت معدودة في"), formatInstantText(it.occurredAt))) }
+        float.recall?.let { add(recordValue(text("Recalled at", "استُردت في"), formatInstantText(it.occurredAt))) }
         float.recallReason?.let { add(recordValue(fieldLabel(LocalField.REASON), literal(it))) }
     }, selectable = false)
 
@@ -133,16 +133,16 @@ internal fun safeFloatSummary(request: MutationRequest): List<LocalRecordValue> 
             recordValue(fieldLabel(LocalField.TRANSFER_ID), literal(value.floatId.value)),
             recordValue(fieldLabel(LocalField.AMOUNT), moneyText(value.amount)),
             recordValue(fieldLabel(LocalField.EVIDENCE_ID), literal(value.evidence.evidenceId.value)),
-            recordValue(fieldLabel(LocalField.OCCURRED_AT), literal(value.evidence.occurredAt.canonicalString())), effect)
+            recordValue(fieldLabel(LocalField.OCCURRED_AT), formatInstantText(value.evidence.occurredAt)), effect)
         is LocalSafeFloatRequestV1.Receive -> listOf(
             recordValue(fieldLabel(LocalField.TRANSFER_ID), literal(value.floatId.value)),
             recordValue(text("Counted", "المعدود"), moneyText(value.counted)),
             recordValue(fieldLabel(LocalField.EVIDENCE_ID), literal(value.evidence.evidenceId.value)),
-            recordValue(fieldLabel(LocalField.OCCURRED_AT), literal(value.evidence.occurredAt.canonicalString())), effect)
+            recordValue(fieldLabel(LocalField.OCCURRED_AT), formatInstantText(value.evidence.occurredAt)), effect)
         is LocalSafeFloatRequestV1.Recall -> listOf(
             recordValue(fieldLabel(LocalField.TRANSFER_ID), literal(value.floatId.value)),
             recordValue(fieldLabel(LocalField.EVIDENCE_ID), literal(value.evidence.evidenceId.value)),
-            recordValue(fieldLabel(LocalField.OCCURRED_AT), literal(value.evidence.occurredAt.canonicalString())),
+            recordValue(fieldLabel(LocalField.OCCURRED_AT), formatInstantText(value.evidence.occurredAt)),
             recordValue(fieldLabel(LocalField.REASON), literal(value.reason)), effect)
     }
 }

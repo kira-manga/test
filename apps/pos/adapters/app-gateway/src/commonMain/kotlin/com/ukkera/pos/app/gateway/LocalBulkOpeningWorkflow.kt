@@ -111,23 +111,26 @@ internal suspend fun bulkOpeningBatchWorkflow(
 internal fun bulkOpeningBatchRecord(
     batch: LocalBulkOpeningBatchV1,
     selectable: Boolean = true,
-): LocalRecord = LocalRecord(
-    LocalRecordReference(LocalRecordKind.OPENING_BULK_BATCH, batch.batchId, batch.revision, parentId = batch.basisId),
-    text("Resumable bulk opening batch (${batch.status.name})", "دفعة افتتاحي مجمّعة قابلة للاستئناف (${batch.status.name})"),
-    text("${batch.committedChunks.size}/${batch.chunks.size} chunks committed · ${batch.totalPositiveSlices} slices", "${batch.committedChunks.size}/${batch.chunks.size} دفعات فرعية · ${batch.totalPositiveSlices} أجزاء"),
-    buildList {
-        add(recordValue(fieldLabel(LocalField.BATCH_ID), literal(batch.batchId.value)))
-        add(recordValue(fieldLabel(LocalField.BASIS_ID), literal(batch.basisId.value)))
-        add(recordValue(fieldLabel(LocalField.STATUS), literal(batch.status.name)))
-        add(recordValue(text("Committed / total chunks", "الدفعات المرحلة / الإجمالي"), literal("${batch.committedChunks.size}/${batch.chunks.size}")))
-        add(recordValue(text("Next chunk index", "فهرس الدفعة التالية"), literal(batch.nextChunkIndex.toString())))
-        add(recordValue(text("Total positive slices", "إجمالي الأجزاء الموجبة"), literal(batch.totalPositiveSlices.toString())))
-        add(recordValue(text("Explicit ZERO allocations", "التخصيصات الصفرية الصريحة"), literal(batch.explicitZeroAllocations.size.toString())))
-        batch.totalOwnedValue?.let { add(recordValue(text("Total planned owned value", "إجمالي القيمة المملوكة المخططة"), moneyText(it))) }
-        add(recordValue(text("Plan digest", "بصمة الخطة"), literal(batch.planDigest)))
-    },
-    selectable = selectable,
-)
+): LocalRecord {
+    val statusText = bulkOpeningStatusLabel(batch.status)
+    return LocalRecord(
+        LocalRecordReference(LocalRecordKind.OPENING_BULK_BATCH, batch.batchId, batch.revision, parentId = batch.basisId),
+        text("Resumable bulk opening batch (${statusText.english})", "دفعة افتتاحي مجمّعة قابلة للاستئناف (${statusText.arabic})"),
+        text("${batch.committedChunks.size}/${batch.chunks.size} chunks committed · ${batch.totalPositiveSlices} slices", "${batch.committedChunks.size}/${batch.chunks.size} دفعات فرعية · ${batch.totalPositiveSlices} أجزاء"),
+        buildList {
+            add(recordValue(fieldLabel(LocalField.BATCH_ID), literal(batch.batchId.value)))
+            add(recordValue(fieldLabel(LocalField.BASIS_ID), literal(batch.basisId.value)))
+            add(recordValue(fieldLabel(LocalField.STATUS), statusText))
+            add(recordValue(text("Committed / total chunks", "الدفعات المرحلة / الإجمالي"), literal("${batch.committedChunks.size}/${batch.chunks.size}")))
+            add(recordValue(text("Next chunk index", "فهرس الدفعة التالية"), literal(batch.nextChunkIndex.toString())))
+            add(recordValue(text("Total positive slices", "إجمالي الأجزاء الموجبة"), literal(batch.totalPositiveSlices.toString())))
+            add(recordValue(text("Explicit ZERO allocations", "التخصيصات الصفرية الصريحة"), literal(batch.explicitZeroAllocations.size.toString())))
+            batch.totalOwnedValue?.let { add(recordValue(text("Total planned owned value", "إجمالي القيمة المملوكة المخططة"), moneyText(it))) }
+            add(recordValue(text("Plan digest", "بصمة الخطة"), literal(batch.planDigest)))
+        },
+        selectable = selectable,
+    )
+}
 
 private fun bulkOpeningChunkRecord(
     batchId: DomainId,
@@ -145,7 +148,7 @@ private fun bulkOpeningChunkRecord(
         add(recordValue(text("Chunk digest", "بصمة الدفعة الفرعية"), literal(chunk.chunkDigest)))
         committed?.let {
             add(recordValue(text("Committed operation ID", "معرف العملية المرحلة"), literal(it.operationId.value)))
-            add(recordValue(text("Committed at", "وقت الترحيل"), literal(it.committedAt.canonicalString())))
+            add(recordValue(text("Committed at", "وقت الترحيل"), formatInstantText(it.committedAt)))
         }
     },
     selectable = committed != null,
@@ -449,12 +452,13 @@ internal fun bulkOpeningRecorded(
         is LocalBulkOpeningResultV1.Recorded -> {
             if (!reply.committed) unavailable()
             val batch = parsed.batch
+            val statusText = bulkOpeningStatusLabel(batch.status)
             LocalOperationResult.Recorded(
                 reply.operationId,
                 decision,
                 text(
-                    "Resumable bulk opening batch recorded: ${batch.status.name} (${batch.committedChunks.size}/${batch.chunks.size} chunks committed).",
-                    "تم تسجيل دفعة الافتتاحي المجمّعة: ${batch.status.name} (${batch.committedChunks.size}/${batch.chunks.size} دفعات فرعية مرحلة).",
+                    "Resumable bulk opening batch recorded: ${statusText.english} (${batch.committedChunks.size}/${batch.chunks.size} chunks committed).",
+                    "تم تسجيل دفعة الافتتاحي المجمّعة: ${statusText.arabic} (${batch.committedChunks.size}/${batch.chunks.size} دفعات فرعية مرحلة).",
                 ),
                 result = bulkOpeningBatchRecord(batch, selectable = true),
                 replayed = reply.replayed,
@@ -462,21 +466,19 @@ internal fun bulkOpeningRecorded(
         }
         is LocalBulkOpeningResultV1.Refused -> {
             if (reply.committed) unavailable()
-            val suffix = parsed.detail?.let { " ($it)" }.orEmpty()
+            val reasonText = bulkOpeningRefusalText(parsed.reason)
             LocalOperationResult.Recorded(
                 reply.operationId,
                 decision,
-                text(
-                    "Bulk opening batch refused: ${parsed.reason.name}$suffix.",
-                    "رُفضت دفعة الافتتاحي المجمّعة: ${parsed.reason.name}$suffix.",
-                ),
+                reasonText,
                 result = LocalRecord(
                     LocalRecordReference(LocalRecordKind.OPENING_BULK_BATCH, parsed.batchId),
                     text("Bulk opening refusal", "رفض دفعة افتتاحي"),
-                    values = listOf(recordValue(text("Refusal", "الرفض"), literal(parsed.reason.name))),
+                    values = listOf(recordValue(text("Refusal", "الرفض"), reasonText)),
                     selectable = false,
                 ),
                 replayed = reply.replayed,
+                rejectionCode = parsed.reason.name,
             )
         }
     }

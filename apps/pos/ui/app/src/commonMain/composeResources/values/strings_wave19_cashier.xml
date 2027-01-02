@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Wave 19D: Cashier register concurrency, stock visibility & localized fallbacks -->
+    <string name="pos_w19_reg_cash_shift_refresh_failed_en">Could not check cash shift readiness. Try again.</string>
+    <string name="pos_w19_reg_cash_shift_refresh_failed_ar">تعذّر التحقق من جاهزية وردية الصندوق. حاول مرة أخرى.</string>
+    <string name="pos_w19_reg_insufficient_stock_sku_detail_en">Insufficient stock on hand for: %1$s. Receive stock in Inventory before selling.</string>
+    <string name="pos_w19_reg_insufficient_stock_sku_detail_ar">الرصيد المتاح غير كافٍ للأصناف: %1$s. أضف رصيدًا في المخزون قبل البيع.</string>
+    <string name="pos_w19_reg_stock_remaining_entry_en">%1$s (on hand: %2$s)</string>
+    <string name="pos_w19_reg_stock_remaining_entry_ar">%1$s (المتاح: %2$s)</string>
+    <string name="pos_w19_reg_sku_stock_zero_badge_en">Out of stock</string>
+    <string name="pos_w19_reg_sku_stock_zero_badge_ar">نفد المخزون</string>
+    <string name="pos_w19_reg_sku_stock_qty_badge_en">%1$s in stock</string>
+    <string name="pos_w19_reg_sku_stock_qty_badge_ar">المتاح %1$s</string>
+    <string name="pos_w19_reg_default_branch_name_en">Ukkera POS</string>
+    <string name="pos_w19_reg_default_branch_name_ar">نقطة بيع يوكيرا</string>
+    <string name="pos_w19_reg_default_cashier_name_en">Cashier</string>
+    <string name="pos_w19_reg_default_cashier_name_ar">الكاشير</string>
+
+    <!-- Wave 19D: Food, Floor & KDS navigation & list-card labels -->
+    <string name="pos_w19_food_table_detail_title_en">Table details</string>
+    <string name="pos_w19_food_table_detail_title_ar">تفاصيل الطاولة</string>
+    <string name="pos_w19_food_check_detail_title_en">Check details</string>
+    <string name="pos_w19_food_check_detail_title_ar">تفاصيل الفاتورة</string>
+    <string name="pos_w19_food_task_detail_title_en">Kitchen task</string>
+    <string name="pos_w19_food_task_detail_title_ar">مهمة المطبخ</string>
+    <string name="pos_w19_food_station_queue_title_en">Station queue</string>
+    <string name="pos_w19_food_station_queue_title_ar">قائمة المحطة</string>
+    <string name="pos_w19_food_floor_tables_title_en">Floor tables</string>
+    <string name="pos_w19_food_floor_tables_title_ar">طاولات الصالة</string>
+    <string name="pos_w19_food_incoming_handoff_sub_en">Offered %1$s</string>
+    <string name="pos_w19_food_incoming_handoff_sub_ar">عُرضت %1$s</string>
+    <string name="pos_w19_food_menu_title_en">Menu</string>
+    <string name="pos_w19_food_menu_title_ar">القائمة</string>
+    <string name="pos_w19_food_financial_detail_title_en">Payment &amp; receipt</string>
+    <string name="pos_w19_food_financial_detail_title_ar">الدفع والإيصال</string>
+</resources>

@@ -139,7 +139,7 @@
     <string name="pos_food_arabic_name_en">Arabic name</string>
     <string name="pos_food_arabic_name_ar">الاسم بالعربية</string>
     <string name="pos_food_existing_modes_retirement_require_dr_en">Existing modes/retirement require draining and reconciliation; this template only creates stations or changes existing names. PAPER does not qualify a printer or assert physical printing.</string>
-    <string name="pos_food_existing_modes_retirement_require_dr_ar">يتطلب تغيير الوضع أو إيقاف محطة قائمة تفريغ العمل والمعالجة؛ ينشئ هذا القالب المحطات أو يغير أسماء القائمة فقط. PAPER لا يعتمد طابعة أو يؤكد طباعة فعلية.</string>
+    <string name="pos_food_existing_modes_retirement_require_dr_ar">يتطلب تغيير الوضع أو إيقاف محطة قائمة تفريغ العمل والمعالجة؛ ينشئ هذا القالب المحطات أو يغير أسماء القائمة فقط. التذاكر الورقية لا تعتمد طابعة أو تؤكد طباعة فعلية.</string>
     <string name="pos_food_i_confirm_this_station_name_mode_bra_en">I confirm this station name and mode. Kitchen station access is rechecked.</string>
     <string name="pos_food_i_confirm_this_station_name_mode_bra_ar">أؤكد اسم المحطة ووضعها. تُراجع صلاحية محطة المطبخ الحالية.</string>
     <string name="pos_food_complete_recipe_station_warehouse_ro_en">Complete recipe → station / warehouse routing</string>

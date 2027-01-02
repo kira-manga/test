@@ -403,6 +403,8 @@ internal suspend fun receiptPlan(inputs: StockReceivingInputs, read: StockReceip
         .mapNotNull { it.serialId }
         .toSet()
     if (incomingSerialIds.isNotEmpty() && read.enforcesGlobalSerialPositionScan()) {
+        // Preserved for PR539 cross-SKU serial uniqueness compatibility with legacy pre-539
+        // supplier-return serial positions that did not write SERIAL_ORIGIN / serialClaim rows.
         var duplicateSerial = false
         read.range(StockQueryV2.AllPositions) { row ->
             val candidate = (row.body as? StockRelationalBody.Position)?.value ?: inconsistentStock()
@@ -419,7 +421,8 @@ internal suspend fun receiptPlan(inputs: StockReceivingInputs, read: StockReceip
     }
     inputs.purchase?.let { purchase ->
         requireApprovedPoSource(purchase, read.scope, input.basisId)
-        localStockCheck(purchase.approval.recordedAt <= read.now && purchase.approval.operationId != read.operationId)
+        localStockCheck(purchase.approval.recordedAt <= read.now && purchase.approval.operationId != read.operationId,
+            LocalStockFailure.BASIS_EXPIRED)
     }
     for (observation in inputs.authority.receivingClaims(basis, inputs.purchase)) localStockCheck(read.claim(observation.key) == observation.ownerId)
     val (request, poProof) = input.resolve(inputs.purchase, basis, allowances)

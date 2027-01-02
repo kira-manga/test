@@ -58,6 +58,7 @@ import platform.Foundation.NSProcessInfo
 import platform.Security.SecAccessControlCreateWithFlags
 import platform.Security.SecAccessControlGetTypeID
 import platform.Security.SecItemCopyMatching
+import platform.Security.SecItemDelete
 import platform.Security.SecKeyCopyAttributes
 import platform.Security.SecKeyCopyExternalRepresentation
 import platform.Security.SecKeyCopyPublicKey
@@ -486,6 +487,36 @@ public class IosSelfOwnedSigningKey private constructor(
                     protection = protection,
                     expectedPublicPoint = expectedPublicPoint,
                 )
+            } finally {
+                tag.fill(0)
+            }
+        }
+
+        /**
+         * Deletes an unlinked Keychain P-256 signing key if present (`errSecSuccess` or
+         * `errSecItemNotFound`). Used exclusively when purging unlinked/failed fresh pairing slots.
+         */
+        internal fun deleteExistingIfPresent(
+            binding: IosSelfOwnedSigningKeyBinding,
+        ) {
+            val tag = binding.applicationTag()
+            try {
+                CfDict().use { q ->
+                    q.set(kSecClass, kSecClassKey)
+                    q.set(kSecAttrKeyType, kSecAttrKeyTypeECSECPrimeRandom)
+                    q.set(kSecAttrKeyClass, kSecAttrKeyClassPrivate)
+                    q.setData(kSecAttrApplicationTag, tag)
+                    q.set(kSecAttrSynchronizable, kCFBooleanFalse)
+                    binding.appIdGroup?.let { q.setString(kSecAttrAccessGroup, it) }
+                    val status = SecItemDelete(q.dict)
+                    throwIfMissingKeychainEntitlement("iOS P-256 signing key deletion", status)
+                    if (status != errSecSuccess && status != errSecItemNotFound) {
+                        throw IosSelfOwnedSigningKeyRefusalException(
+                            SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN,
+                            "iOS P-256 signing key deletion failed: status=$status",
+                        )
+                    }
+                }
             } finally {
                 tag.fill(0)
             }

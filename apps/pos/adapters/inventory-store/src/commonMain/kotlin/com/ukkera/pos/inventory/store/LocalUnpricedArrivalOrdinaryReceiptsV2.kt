@@ -10,69 +10,102 @@ import com.ukkera.pos.types.DomainId
 internal data class ArrivalOrdinaryReceiptIdentityV2(val sourceId: DomainId, val lineId: DomainId?)
 internal data class ArrivalOrdinaryReceiptCutV2(val used: Boolean, val resources: Set<RecoveryResourceKey>)
 
-private const val MAX_ARRIVAL_RECEIPT_CENSUS_V2 = 512
-private const val MAX_ARRIVAL_RECEIPT_BYTES_V2 = 16_777_216L
-
-/** Ordinary receiving's historical receiptLineClaim is keyed by sourceId. It cannot
- * establish absence of an actual lineId with a different source. Use the complete
- * genuine receipt-document membership instead; never add fabricated legacy claims. */
+/**
+ * Bounded point claim lookups for ordinary receiving collisions on candidate `sourceId`/`lineId`.
+ * Avoids scanning the entire branch's `RECEIPT_DOCUMENT` table (which previously created a
+ * permanent 512-receipt branch capacity cliff). When a `receiptLineClaim` hits, the owning
+ * receipt document is loaded, validated fail-closed, and its custody resources are attached.
+ */
 internal suspend fun observeArrivalOrdinaryReceiptsV2(stock: LocalStockRepository, view: CommandReadView,
     identities: List<ArrivalOrdinaryReceiptIdentityV2>): ArrivalOrdinaryReceiptCutV2 {
     require(identities.isNotEmpty())
-    val rows = mutableListOf<StockReceiptWire>()
+    val loadedReceipts = linkedMapOf<DomainId, StockReceiptWire>()
     val resources = linkedSetOf<RecoveryResourceKey>()
-    var bytes = 0L
-    StoreCursorPaginator.scanAggregateKeys(view, LocalStockStoreProfile.RECEIPT_DOCUMENT, pageSize = 32) { key ->
-        if (rows.size >= MAX_ARRIVAL_RECEIPT_CENSUS_V2) throw ArrivalHydrationCapacityUnavailableV2()
-        val receipt = checkNotNull(stock.record(view, key, StockReceiptWire.serializer())) { "Receipt census lost a member" }
-        bytes += receipt.row.payload.size
-        if (bytes > MAX_ARRIVAL_RECEIPT_BYTES_V2) throw ArrivalHydrationCapacityUnavailableV2()
+    suspend fun loadReceiptByClaim(candidateId: DomainId): StockReceiptWire? {
+        val owner = view.claim(LocalStockStoreProfile.receiptLineClaim(candidateId)) ?: return null
+        loadedReceipts[owner]?.let { return it }
+        val key = AggregateKey(LocalStockStoreProfile.RECEIPT_DOCUMENT, owner)
+        val receipt = checkNotNull(stock.record(view, key, StockReceiptWire.serializer())) {
+            "Selected receipt source has no genuine receipt document"
+        }
         requireArrivalReceiptIdentityV2(key, receipt.value)
         check(view.claim(LocalStockStoreProfile.documentClaim(key.id)) == key.id)
-        for (line in receipt.value.lines)
+        for (line in receipt.value.lines) {
             check(view.claim(LocalStockStoreProfile.receiptLineClaim(line.request.sourceId)) == key.id)
-        rows += receipt.value
+        }
+        loadedReceipts[owner] = receipt.value
         resources += arrivalOrdinaryReceiptResourcesV2(receipt.value)
-        true
+        return receipt.value
     }
+    var used = false
     for (identity in identities) {
-        val owner = view.claim(LocalStockStoreProfile.receiptLineClaim(identity.sourceId))
-        check(owner == null || rows.singleOrNull { it.receiptId == owner }?.lines?.any {
-            it.request.sourceId == identity.sourceId
-        } == true) { "Selected receipt source has no genuine census owner" }
+        val sourceOwner = loadReceiptByClaim(identity.sourceId)
+        if (sourceOwner != null) {
+            check(sourceOwner.lines.any { it.request.sourceId == identity.sourceId }) {
+                "Selected receipt source has no genuine receipt line owner"
+            }
+            used = true
+        }
+        identity.lineId?.let { lineId ->
+            if (lineId != identity.sourceId) {
+                val lineOwner = loadReceiptByClaim(lineId)
+                if (lineOwner != null) {
+                    used = true
+                }
+            }
+        }
     }
-    return arrivalOrdinaryReceiptCutV2(identities, rows, resources)
+    return ArrivalOrdinaryReceiptCutV2(used, resources.toSet())
 }
 
-/** Core-authenticated complete native BEFORE membership. Present sources must already
- * have completed their own whole stock producer join; no historical CommandReadView. */
+/**
+ * Core-authenticated bounded native BEFORE claim verification matching [observeArrivalOrdinaryReceiptsV2].
+ * Present sources must already have completed their own whole stock producer join; no historical
+ * `CommandReadView` or branch-wide receipt scan is performed.
+ */
 internal suspend fun observeArrivalOrdinaryReceiptsBeforeV2(command: RuntimeHistoricalCommand,
     identities: List<ArrivalOrdinaryReceiptIdentityV2>): ArrivalOrdinaryReceiptCutV2 {
     require(identities.isNotEmpty())
-    val rows = command.aggregates(LocalStockStoreProfile.RECEIPT_DOCUMENT)
-    if (rows.size > MAX_ARRIVAL_RECEIPT_CENSUS_V2 || rows.sumOf { it.payload.size.toLong() } > MAX_ARRIVAL_RECEIPT_BYTES_V2)
-        throw ArrivalHydrationCapacityUnavailableV2()
+    val loadedReceipts = linkedMapOf<DomainId, StockReceiptWire>()
     val resources = linkedSetOf<RecoveryResourceKey>()
-    val receipts = rows.map { row ->
-        val source = checkNotNull(command.aggregateSource(row.key)) { "Original receipt census lost a member" }
-        check(source.row.key == row.key && source.row.revision == row.revision && source.row.schema == row.schema &&
-            source.row.payload == row.payload && source.row.digest == row.digest && sha256(row.payload.copyBytes()) == row.digest)
+    suspend fun loadReceiptByClaim(candidateId: DomainId): StockReceiptWire? {
+        val owner = command.claim(LocalStockStoreProfile.receiptLineClaim(candidateId)) ?: return null
+        loadedReceipts[owner]?.let { return it }
+        val key = AggregateKey(LocalStockStoreProfile.RECEIPT_DOCUMENT, owner)
+        val source = checkNotNull(command.aggregateSource(key)) {
+            "Original selected receipt source has no genuine receipt document"
+        }
+        check(sha256(source.row.payload.copyBytes()) == source.row.digest)
         val envelope = stockRecord(source.row, command.scope)
         val receipt = stockBody(envelope.body, StockReceiptWire.serializer())
-        requireArrivalReceiptIdentityV2(row.key, receipt)
-        check(command.claim(LocalStockStoreProfile.documentClaim(row.key.id)) == row.key.id)
-        for (line in receipt.lines)
-            check(command.claim(LocalStockStoreProfile.receiptLineClaim(line.request.sourceId)) == row.key.id)
+        requireArrivalReceiptIdentityV2(key, receipt)
+        check(command.claim(LocalStockStoreProfile.documentClaim(key.id)) == key.id)
+        for (line in receipt.lines) {
+            check(command.claim(LocalStockStoreProfile.receiptLineClaim(line.request.sourceId)) == key.id)
+        }
+        loadedReceipts[owner] = receipt
         resources += arrivalOrdinaryReceiptResourcesV2(receipt)
-        receipt
+        return receipt
     }
+    var used = false
     for (identity in identities) {
-        val owner = command.claim(LocalStockStoreProfile.receiptLineClaim(identity.sourceId))
-        check(owner == null || receipts.singleOrNull { it.receiptId == owner }?.lines?.any {
-            it.request.sourceId == identity.sourceId
-        } == true) { "Original selected receipt source has no genuine census owner" }
+        val sourceOwner = loadReceiptByClaim(identity.sourceId)
+        if (sourceOwner != null) {
+            check(sourceOwner.lines.any { it.request.sourceId == identity.sourceId }) {
+                "Original selected receipt source has no genuine receipt line owner"
+            }
+            used = true
+        }
+        identity.lineId?.let { lineId ->
+            if (lineId != identity.sourceId) {
+                val lineOwner = loadReceiptByClaim(lineId)
+                if (lineOwner != null) {
+                    used = true
+                }
+            }
+        }
     }
-    return arrivalOrdinaryReceiptCutV2(identities, receipts, resources)
+    return ArrivalOrdinaryReceiptCutV2(used, resources.toSet())
 }
 
 private fun requireArrivalReceiptIdentityV2(key: AggregateKey, receipt: StockReceiptWire) {
@@ -90,13 +123,4 @@ private fun arrivalOrdinaryReceiptResourcesV2(receipt: StockReceiptWire): Set<Re
         add(RecoveryResourceKey(RecoveryResourceKind.PURCHASE_CUSTODY, line.request.lineId))
         add(RecoveryResourceKey(RecoveryResourceKind.PURCHASE_CUSTODY, line.request.sourceId))
     }
-}
-
-private fun arrivalOrdinaryReceiptCutV2(identities: List<ArrivalOrdinaryReceiptIdentityV2>, receipts: List<StockReceiptWire>,
-    resources: Set<RecoveryResourceKey>): ArrivalOrdinaryReceiptCutV2 {
-    val sources = identities.map { it.sourceId }.toSet()
-    val lines = identities.mapNotNull { it.lineId }.toSet()
-    return ArrivalOrdinaryReceiptCutV2(receipts.any { receipt -> receipt.lines.any {
-        it.request.sourceId in sources || it.request.lineId in lines
-    } }, resources.toSet())
 }

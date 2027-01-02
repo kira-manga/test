@@ -6,6 +6,10 @@ import com.ukkera.pos.database.CommandContext
 import com.ukkera.pos.database.CommandReadView
 import com.ukkera.pos.database.PreparedMutation
 import com.ukkera.pos.database.ProposedOutcome
+import com.ukkera.pos.inventory.InventoryRejection
+import com.ukkera.pos.inventory.store.LocalStockFailure
+import com.ukkera.pos.inventory.store.LocalStockHydrationCapacityUnavailable
+import com.ukkera.pos.inventory.store.LocalStockRejected
 import com.ukkera.pos.recovery.RecoveryResourceKey
 import com.ukkera.pos.recovery.RecoveryResourceKind
 import com.ukkera.pos.sales.AttemptStatus
@@ -63,6 +67,17 @@ internal suspend fun preparePhysicalApplicationV2(kind: SalesRecordingKind, reco
             LocalObservationPendingReasonV2.FINANCIAL_SOURCE_MISSING else LocalObservationPendingReasonV2.FINANCIAL_SOURCE_INVALID)
     } catch (_: SalesSnapshotRejectedException) {
         pendingPhysicalPreparationV2(context, fact, LocalObservationPendingReasonV2.FINANCIAL_SOURCE_INVALID)
+    } catch (_: LocalStockHydrationCapacityUnavailable) {
+        pendingPhysicalPreparationV2(context, fact, LocalObservationPendingReasonV2.STORAGE_CAPACITY_REQUIRED)
+    } catch (_: LocalSalesWireCapacityExceeded) {
+        pendingPhysicalPreparationV2(context, fact, LocalObservationPendingReasonV2.STORAGE_CAPACITY_REQUIRED)
+    } catch (rejected: LocalStockRejected) {
+        if (rejected.failure.isStorageCorruption()) throw rejected
+        pendingPhysicalPreparationV2(context, fact,
+            if (rejected.failure == LocalStockFailure.BOUND_EXCEEDED) LocalObservationPendingReasonV2.STORAGE_CAPACITY_REQUIRED
+            else LocalObservationPendingReasonV2.FINANCIAL_STATE_REQUIRES_RECONCILIATION)
+    } catch (_: InventoryRejection) {
+        pendingPhysicalPreparationV2(context, fact, LocalObservationPendingReasonV2.FINANCIAL_STATE_REQUIRES_RECONCILIATION)
     }
 }
 
@@ -238,6 +253,17 @@ private inline fun physicalFinancialProposalV2(context: CommandContext, fact: Lo
     pendingPhysicalProposalV2(context, fact, now, LocalObservationPendingReasonV2.STORAGE_CAPACITY_REQUIRED)
 } catch (_: LocalSalesWireCapacityExceeded) {
     pendingPhysicalProposalV2(context, fact, now, LocalObservationPendingReasonV2.STORAGE_CAPACITY_REQUIRED)
+} catch (_: LocalStockHydrationCapacityUnavailable) {
+    pendingPhysicalProposalV2(context, fact, now, LocalObservationPendingReasonV2.STORAGE_CAPACITY_REQUIRED)
+} catch (_: LocalSalesSourceUnavailable) {
+    pendingPhysicalProposalV2(context, fact, now, LocalObservationPendingReasonV2.FINANCIAL_SOURCE_MISSING)
+} catch (rejected: LocalStockRejected) {
+    if (rejected.failure.isStorageCorruption()) throw rejected
+    pendingPhysicalProposalV2(context, fact, now,
+        if (rejected.failure == LocalStockFailure.BOUND_EXCEEDED) LocalObservationPendingReasonV2.STORAGE_CAPACITY_REQUIRED
+        else LocalObservationPendingReasonV2.FINANCIAL_STATE_REQUIRES_RECONCILIATION)
+} catch (_: InventoryRejection) {
+    pendingPhysicalProposalV2(context, fact, now, LocalObservationPendingReasonV2.FINANCIAL_STATE_REQUIRES_RECONCILIATION)
 } catch (rejected: SalesSnapshotRejectedException) {
     if (rejected.failure == SalesSnapshotFailure.TOO_LARGE)
         pendingPhysicalProposalV2(context, fact, now, LocalObservationPendingReasonV2.STORAGE_CAPACITY_REQUIRED)

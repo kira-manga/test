@@ -529,17 +529,8 @@ private inline fun <T> mapCostCorrectionFailure(block: () -> T): T = try {
     block()
 } catch (rejected: InventoryRejection) {
     val mapped = when (rejected.failure) {
-        InventoryFailure.WRONG_SCOPE -> LocalStockFailure.WRONG_SCOPE
-        InventoryFailure.STALE_REVISION -> LocalStockFailure.STALE_REVISION
-        InventoryFailure.DUPLICATE_SOURCE -> LocalStockFailure.SOURCE_ALREADY_USED
-        InventoryFailure.INVALID_QUANTITY, InventoryFailure.NEGATIVE_VALUE -> LocalStockFailure.INVALID_QUANTITY
-        InventoryFailure.UNIT_OR_SCALE_MISMATCH -> LocalStockFailure.INVALID_UNIT
-        InventoryFailure.UNSUPPORTED_LINEAGE, InventoryFailure.WRONG_OWNERSHIP -> LocalStockFailure.UNSUPPORTED_VALUE_LINEAGE
         InventoryFailure.INVALID_ORIGINAL_ALLOCATION -> LocalStockFailure.ORIGINAL_RECEIPT_REQUIRED
-        InventoryFailure.BOUND_EXCEEDED -> LocalStockFailure.BOUND_EXCEEDED
-        InventoryFailure.UNSAFE_STOCK -> LocalStockFailure.UNSAFE_STOCK
-        InventoryFailure.INSUFFICIENT_STOCK -> LocalStockFailure.INSUFFICIENT_STOCK
-        else -> LocalStockFailure.STORAGE_INCONSISTENT
+        else -> mapInventoryRejection(rejected)
     }
     throw LocalStockRejected(mapped)
 }

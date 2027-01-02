@@ -704,7 +704,7 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
      * WITHOUT rotating credentials, denying physical terminals, or tripping `POS-OPS-042` on idle tabs.
      */
     internal fun refreshActiveWorkspace(token: NavigationToken) {
-        if (closed || !navigator.isCurrent(token) || presentation.value.refreshingSession) return
+        if (closed || !navigator.isStructurallyCurrent(token) || presentation.value.refreshingSession) return
         if (presentation.value.sessionReconnecting) {
             retryConnection(token)
             return
@@ -722,9 +722,9 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
                         branchSession === session &&
                         requestedAttachment == session.attachmentKey &&
                         !presentation.value.sessionReconnecting &&
-                        navigator.isCurrent(token)
+                        navigator.isStructurallyCurrent(token)
                     ) {
-                        rootScope.refreshActiveEntry(token)
+                        rootScope.refreshActiveEntry(navigator.token())
                         notifyPendingChanged()
                     }
                 }

@@ -203,7 +203,7 @@ internal class DesktopDevicePairingTargetNative(private val platform: DesktopCli
 internal class DesktopDevicePairingTarget private constructor(private val native: DesktopDevicePairingTargetNative) : AutoCloseable {
     private val core get() = native.core
     @Volatile private var denied = false
-    private var closed = false
+    @Volatile private var closed = false
 
     @Synchronized private fun <T> run(body: () -> T): T {
         if (closed || denied) selfOwnedFail(SelfOwnedInstallationFailureV1.UNAVAILABLE)

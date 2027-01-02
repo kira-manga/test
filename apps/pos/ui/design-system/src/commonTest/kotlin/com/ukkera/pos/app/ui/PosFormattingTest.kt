@@ -66,7 +66,10 @@ class PosFormattingTest {
         assertEquals("512 B", formatStorageBytes(512L, AppLanguage.ENGLISH))
         assertEquals("2.0 KB", formatStorageBytes(2_048L, AppLanguage.ENGLISH))
         assertEquals("1.5 MB", formatStorageBytes(1_572_864L, AppLanguage.ENGLISH))
-        assertEquals("\u20662.0 KB\u2069", formatStorageBytes(2_048L, AppLanguage.ARABIC))
+        assertEquals("\u2066٥١٢\u2069 بايت", formatStorageBytes(512L, AppLanguage.ARABIC))
+        assertEquals("\u2066٢٫٠\u2069 ك.ب", formatStorageBytes(2_048L, AppLanguage.ARABIC))
+        assertEquals("\u2066١٫٥\u2069 م.ب", formatStorageBytes(1_572_864L, AppLanguage.ARABIC))
+        assertEquals("\u2066١٫٠\u2069 ج.ب", formatStorageBytes(1_073_741_824L, AppLanguage.ARABIC))
 
         assertEquals("9100", normalizeAsciiDigits("٩١٠٠"))
         assertEquals("12345", normalizeAsciiDigits("۱۲۳۴۵"))

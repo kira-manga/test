@@ -181,7 +181,7 @@ internal suspend fun orderWorkflow(access: GatewayAccess, query: LocalWorkflowQu
                     add(recordValue(text("Quantity precision", "دقة الكمية"), literal(detail.quantityScale.toString())))
                     add(recordValue(text("Fulfillment", "التنفيذ"), literal(detail.fulfillment.name)))
                     if (detail.tracking == LocalTrackingV1.SERIAL) {
-                        add(recordValue(fieldLabel(LocalField.TRACKING), literal(detail.tracking.name)))
+                        add(recordValue(fieldLabel(LocalField.TRACKING), text("Serial", "تتبع بالرقم التسلسلي")))
                     }
                     if (detail.conversions.isNotEmpty()) {
                         add(recordValue(fieldLabel(LocalField.CONVERSION_ID), literal(
@@ -198,7 +198,7 @@ internal suspend fun orderWorkflow(access: GatewayAccess, query: LocalWorkflowQu
                     row.fulfillment?.let { add(recordValue(text("Fulfillment", "التنفيذ"), literal(it.name))) }
                     val tracking = row.tracking
                     if (tracking == LocalTrackingV1.SERIAL) {
-                        add(recordValue(fieldLabel(LocalField.TRACKING), literal(tracking.name)))
+                        add(recordValue(fieldLabel(LocalField.TRACKING), text("Serial", "تتبع بالرقم التسلسلي")))
                     }
                     if (row.conversions.isNotEmpty()) {
                         add(recordValue(fieldLabel(LocalField.CONVERSION_ID), literal(
@@ -513,8 +513,8 @@ internal fun orderRecord(order: LocalOrderViewV1): LocalRecord = LocalRecord(Loc
         order.handoffId != null -> text("Handoff offered", "تم عرض التسليم")
         else -> text("Unlocked", "غير مقفل")
     }, buildList {
-        add(recordValue(fieldLabel(LocalField.ACTIVITY), literal(order.selection.activity.name)))
-        add(recordValue(fieldLabel(LocalField.CHANNEL), literal(order.selection.channel.name)))
+        add(recordValue(fieldLabel(LocalField.ACTIVITY), salesActivityLabel(order.selection.activity)))
+        add(recordValue(fieldLabel(LocalField.CHANNEL), salesChannelLabel(order.selection.channel)))
         add(recordValue(text("Before discount", "قبل الخصم"), moneyText(order.beforeDiscount)))
         add(recordValue(text("Advertised discount", "الخصم المعلن"), moneyText(order.discount)))
         add(recordValue(text("Exact payable", "المستحق الدقيق"), moneyText(order.payable)))

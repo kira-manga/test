@@ -64,15 +64,18 @@ internal class LocalRpcMasterSelfRegistrationIngress internal constructor(
     private val maxActiveScopes: Int = MAX_ACTIVE_SCOPES,
     private val scopeLifetimeSeconds: Int = SCOPE_LIFETIME_SECONDS,
     private val principal: String = PRINCIPAL,
+    private val isRemoteSignInAllowed: () -> Boolean = { true },
 ) {
     constructor(
         registration: LocalMasterRpcPeerRegistration,
         handler: LocalRpcSelfRegistrationHandler,
         isRetired: () -> Boolean,
+        isRemoteSignInAllowed: () -> Boolean = { true },
     ) : this(
         admission = RegistrationPeerAdmission(registration),
         handler = handler,
         isRetired = isRetired,
+        isRemoteSignInAllowed = isRemoteSignInAllowed,
     )
 
     private class DeviceScopeEntry(
@@ -154,8 +157,26 @@ internal class LocalRpcMasterSelfRegistrationIngress internal constructor(
                 }
             },
             handler = { context, request ->
-                withCallback({ RpcReply.ApplicationError(LocalRpcSelfRegistrationError.UNAVAILABLE) }) {
-                    handleSubmit(context, request)
+                if (!request.claimForCallback()) {
+                    request.destroy()
+                    withContext(NonCancellable) {
+                        context.authorizationScope?.session?.let { revokeMatchingScope(it) }
+                        request.awaitCleanup()
+                        submitRequestCustody.reap()
+                    }
+                    PosDiag.warn("LocalRpcSelfReg", "submit_claim_failed", "Failed to claim submit request in handler")
+                    RpcReply.ApplicationError(LocalRpcSelfRegistrationError.UNAVAILABLE)
+                } else {
+                    withCallback(
+                        onRetired = { RpcReply.ApplicationError(LocalRpcSelfRegistrationError.UNAVAILABLE) },
+                        cleanup = {
+                            request.destroy()
+                            request.awaitCleanup()
+                            submitRequestCustody.reap()
+                        },
+                    ) {
+                        handleSubmit(context, request)
+                    }
                 }
             },
         )
@@ -181,8 +202,11 @@ internal class LocalRpcMasterSelfRegistrationIngress internal constructor(
         PosDiag.info("LocalRpcSelfReg", "installed", "Registered self-registration RPC procedures")
     }
 
-    private suspend fun <T> withCallback(onRetired: () -> T, body: suspend () -> T): T =
-        callbackGate.withCallback(refuse = onRetired, work = body)
+    private suspend fun <T> withCallback(
+        onRetired: () -> T,
+        cleanup: suspend () -> Unit = {},
+        body: suspend () -> T,
+    ): T = callbackGate.withCallback(refuse = onRetired, cleanup = cleanup, work = body)
 
     internal suspend fun activeScopeCountForTest(): Int = gate.withLock { activeScopes.size }
 
@@ -257,6 +281,14 @@ internal class LocalRpcMasterSelfRegistrationIngress internal constructor(
                 PosDiag.warn("LocalRpcSelfReg", "auth_rejected_retired_or_peer", "procedure=$procedureName retired=${isEffectivelyRetired()}")
                 return null
             }
+            if (!isRemoteSignInAllowed()) {
+                PosDiag.info(
+                    component = "LocalRpcSelfReg",
+                    event = "self_reg_blocked_solo_mode",
+                    fields = mapOf("procedure" to procedureName),
+                )
+                return null
+            }
             val fingerprint = context.peer.fingerprint ?: run {
                 PosDiag.warn("LocalRpcSelfReg", "auth_rejected_no_fingerprint", "procedure=$procedureName")
                 return null
@@ -325,51 +357,65 @@ internal class LocalRpcMasterSelfRegistrationIngress internal constructor(
         expectedProcedure: String,
     ): Boolean {
         val mark = TimeSource.Monotonic.markNow()
-        currentCoroutineContext().ensureActive()
-        if (isEffectivelyRetired() ||
-            context.procedureName != expectedProcedure ||
-            context.procedureVersion != 1 ||
-            context.scope.resource != RESOURCE
-        ) {
-            revokeMatchingScope(context.scope.session)
-            return false
-        }
-        val entry = gate.withLock {
-            activeScopes.firstOrNull { it.scope.session === context.scope.session }
-        } ?: return false
-        val valid = entry.procedureName == expectedProcedure &&
-            context.scope === entry.scope &&
-            context.originalPhysicalSession === entry.physical &&
-            context.physicalSession === entry.physical &&
-            context.peer == entry.physical.peer &&
-            entry.physical.isConnected &&
-            entry.peer.isCurrent() &&
-            entry.scope.session.isActive
-        if (!valid) {
-            revokeMatchingScope(entry.scope.session)
-        } else if (context.operation == RpcAuthorizationOperation.Receipt ||
-            context.operation == RpcAuthorizationOperation.Cancel ||
-            context.operation == RpcAuthorizationOperation.Failure
-        ) {
-            // Terminal SDK reply delivery/cancellation observed; once the handler has finished,
-            // this one-shot scope can be reclaimed immediately instead of waiting 2s (#901).
-            gate.withLock { entry.receiptObserved = true }
-        }
-        val elapsedMs = mark.elapsedNow().inWholeMilliseconds
-        if (elapsedMs >= 200L) {
+        return try {
+            currentCoroutineContext().ensureActive()
+            if (isEffectivelyRetired() ||
+                !isRemoteSignInAllowed() ||
+                context.procedureName != expectedProcedure ||
+                context.procedureVersion != 1 ||
+                context.scope.resource != RESOURCE
+            ) {
+                revokeMatchingScope(context.scope.session)
+                return false
+            }
+            val entry = gate.withLock {
+                activeScopes.firstOrNull { it.scope.session === context.scope.session }
+            } ?: return false
+            val valid = entry.procedureName == expectedProcedure &&
+                context.scope === entry.scope &&
+                context.originalPhysicalSession === entry.physical &&
+                context.physicalSession === entry.physical &&
+                context.peer == entry.physical.peer &&
+                entry.physical.isConnected &&
+                entry.peer.isCurrent() &&
+                entry.scope.session.isActive
+            if (!valid) {
+                revokeMatchingScope(entry.scope.session)
+            } else if (context.operation == RpcAuthorizationOperation.Receipt ||
+                context.operation == RpcAuthorizationOperation.Cancel ||
+                context.operation == RpcAuthorizationOperation.Failure
+            ) {
+                // Terminal SDK reply delivery/cancellation observed; once the handler has finished,
+                // this one-shot scope can be reclaimed immediately instead of waiting 2s (#901).
+                gate.withLock { entry.receiptObserved = true }
+            }
+            val elapsedMs = mark.elapsedNow().inWholeMilliseconds
+            if (elapsedMs >= 200L) {
+                PosDiag.warn(
+                    component = "rpc.master.ingress",
+                    event = "slow_stage",
+                    latencyMs = elapsedMs,
+                    fields = mapOf(
+                        "stage" to "authorize_paired_device",
+                        "procedure" to expectedProcedure,
+                        "operation" to context.operation.name,
+                        "valid" to valid.toString(),
+                    ),
+                )
+            }
+            valid
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            currentCoroutineContext().ensureActive()
             PosDiag.warn(
-                component = "rpc.master.ingress",
-                event = "slow_stage",
-                latencyMs = elapsedMs,
-                fields = mapOf(
-                    "stage" to "authorize_paired_device",
-                    "procedure" to expectedProcedure,
-                    "operation" to context.operation.name,
-                    "valid" to valid.toString(),
-                ),
+                component = "LocalRpcSelfReg",
+                event = "authorize_failed",
+                fields = mapOf("procedure" to expectedProcedure),
+                error = failure,
             )
+            false
         }
-        return valid
     }
 
     private suspend fun revokeMatchingScope(session: RpcApplicationSession) {
@@ -433,6 +479,10 @@ internal class LocalRpcMasterSelfRegistrationIngress internal constructor(
             ?: return RpcReply.ApplicationError(LocalRpcSelfRegistrationError.UNAVAILABLE)
         return try {
             currentCoroutineContext().ensureActive()
+            if (!isRemoteSignInAllowed()) {
+                PosDiag.info("LocalRpcSelfReg", "branch_info_blocked_solo_mode")
+                return RpcReply.ApplicationError(LocalRpcSelfRegistrationError.UNAVAILABLE)
+            }
             if (!request.validateShape()) return RpcReply.ApplicationError(LocalRpcSelfRegistrationError.INVALID_INPUT)
             val info = withContext(Dispatchers.IO) { handler.branchInfo(entry.peer.deviceId) }
             if (info == null) {
@@ -445,6 +495,18 @@ internal class LocalRpcMasterSelfRegistrationIngress internal constructor(
                 fields = mapOf("deviceId" to entry.peer.deviceId.value, "branch" to info.branchName),
                 latencyMs = mark.elapsedNow().inWholeMilliseconds)
             RpcReply.Success(info)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            currentCoroutineContext().ensureActive()
+            PosDiag.warn(
+                component = "LocalRpcSelfReg",
+                event = "branch_info_handler_failed",
+                fields = mapOf("deviceId" to entry.peer.deviceId.value),
+                latencyMs = mark.elapsedNow().inWholeMilliseconds,
+                error = failure,
+            )
+            RpcReply.ApplicationError(LocalRpcSelfRegistrationError.UNAVAILABLE)
         } finally {
             markHandlerCompleted(entry)
         }
@@ -454,18 +516,10 @@ internal class LocalRpcMasterSelfRegistrationIngress internal constructor(
         context: RpcCallContext,
         request: LocalRpcSelfRegistrationSubmitRequest,
     ): RpcReply<LocalRpcSelfRegistrationStatusResponse, LocalRpcSelfRegistrationError> {
-        if (!request.claimForCallback()) {
-            request.destroy()
-            withContext(NonCancellable) {
-                context.authorizationScope?.session?.let { revokeMatchingScope(it) }
-            }
-            PosDiag.warn("LocalRpcSelfReg", "submit_claim_failed", "Failed to claim submit request in handler")
-            return RpcReply.ApplicationError(LocalRpcSelfRegistrationError.UNAVAILABLE)
-        }
         val mark = TimeSource.Monotonic.markNow()
         var passwordCopy: CharArray? = null
         var claimedEntry: DeviceScopeEntry? = null
-        try {
+        return try {
             val activeEntry = claimHandlerEntry(context, selfRegistrationSubmitProcedure.name)
                 ?: run {
                     PosDiag.warn("LocalRpcSelfReg", "submit_scope_missing", "No active scope in handleSubmit")
@@ -473,22 +527,25 @@ internal class LocalRpcMasterSelfRegistrationIngress internal constructor(
                 }
             claimedEntry = activeEntry
             currentCoroutineContext().ensureActive()
+            if (!isRemoteSignInAllowed()) {
+                PosDiag.info("LocalRpcSelfReg", "submit_blocked_solo_mode", fields = mapOf("requestId" to request.requestId))
+                return RpcReply.ApplicationError(LocalRpcSelfRegistrationError.UNAVAILABLE)
+            }
             if (!request.validateShape()) {
                 PosDiag.warn("LocalRpcSelfReg", "submit_invalid_shape", "Invalid shape in handleSubmit", mapOf("requestId" to request.requestId))
                 return RpcReply.ApplicationError(LocalRpcSelfRegistrationError.INVALID_INPUT)
             }
-            passwordCopy = request.copyPassword()
+            val copied = request.copyPassword()
                 ?: return RpcReply.ApplicationError(LocalRpcSelfRegistrationError.INVALID_INPUT)
+            passwordCopy = copied
             val requestId = DomainId(request.requestId)
-            val handedOff = passwordCopy
-            passwordCopy = null // ownership transfers to handler
             val response = withContext(Dispatchers.IO) {
                 handler.submitRegistration(
                     sourceDeviceId = activeEntry.peer.deviceId,
                     requestId = requestId,
                     displayName = request.displayName,
                     login = request.login,
-                    passwordCopy = handedOff,
+                    passwordCopy = copied,
                     requestedRole = request.requestedRole,
                     requestedActions = request.requestedActions,
                     sourceDeviceName = request.sourceDeviceName,
@@ -503,8 +560,21 @@ internal class LocalRpcMasterSelfRegistrationIngress internal constructor(
             PosDiag.info("LocalRpcSelfReg", "submit_ok", "Accepted client self-registration",
                 fields = mapOf("requestId" to request.requestId, "status" to response.status, "role" to request.requestedRole, "deviceId" to activeEntry.peer.deviceId.value),
                 latencyMs = mark.elapsedNow().inWholeMilliseconds)
-            return RpcReply.Success(response)
+            RpcReply.Success(response)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            currentCoroutineContext().ensureActive()
+            PosDiag.warn(
+                component = "LocalRpcSelfReg",
+                event = "submit_handler_failed",
+                fields = mapOf("requestId" to request.requestId),
+                latencyMs = mark.elapsedNow().inWholeMilliseconds,
+                error = failure,
+            )
+            RpcReply.ApplicationError(LocalRpcSelfRegistrationError.UNAVAILABLE)
         } finally {
+            // Always wipe passwordCopy even if cancelled while dispatching to Dispatchers.IO.
             passwordCopy?.fill('\u0000')
             request.destroy()
             withContext(NonCancellable) {
@@ -524,6 +594,10 @@ internal class LocalRpcMasterSelfRegistrationIngress internal constructor(
             ?: return RpcReply.ApplicationError(LocalRpcSelfRegistrationError.UNAVAILABLE)
         return try {
             currentCoroutineContext().ensureActive()
+            if (!isRemoteSignInAllowed()) {
+                PosDiag.info("LocalRpcSelfReg", "status_blocked_solo_mode", fields = mapOf("requestId" to request.requestId))
+                return RpcReply.ApplicationError(LocalRpcSelfRegistrationError.UNAVAILABLE)
+            }
             if (!request.validateShape()) return RpcReply.ApplicationError(LocalRpcSelfRegistrationError.INVALID_INPUT)
             val status = withContext(Dispatchers.IO) {
                 handler.queryRegistrationStatus(entry.peer.deviceId, DomainId(request.requestId))
@@ -535,6 +609,18 @@ internal class LocalRpcMasterSelfRegistrationIngress internal constructor(
                     latencyMs = elapsedMs)
             }
             RpcReply.Success(status)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            currentCoroutineContext().ensureActive()
+            PosDiag.warn(
+                component = "LocalRpcSelfReg",
+                event = "status_handler_failed",
+                fields = mapOf("requestId" to request.requestId, "deviceId" to entry.peer.deviceId.value),
+                latencyMs = mark.elapsedNow().inWholeMilliseconds,
+                error = failure,
+            )
+            RpcReply.ApplicationError(LocalRpcSelfRegistrationError.UNAVAILABLE)
         } finally {
             markHandlerCompleted(entry)
         }
@@ -578,7 +664,9 @@ internal class LocalRpcMasterSelfRegistrationIngress internal constructor(
             }
         }
 
-        override suspend fun revoke(session: RpcApplicationSession) = Unit
+        override suspend fun revoke(session: RpcApplicationSession) {
+            session.revoke()
+        }
     }
 
     internal companion object {
@@ -596,6 +684,7 @@ internal class LocalRpcMasterSelfRegistrationIngress internal constructor(
             deviceIdForFingerprint: ((PeerFingerprint) -> DomainId?)?,
             handler: LocalRpcSelfRegistrationHandler,
             isRetired: () -> Boolean,
+            isRemoteSignInAllowed: () -> Boolean = { true },
         ): LocalRpcMasterSelfRegistrationIngress = LocalRpcMasterSelfRegistrationIngress(
             admission = PinnedTrustedPeerAdmission(trustedClientsProvider, deviceIdForFingerprint, isRetired),
             handler = handler,
@@ -603,6 +692,7 @@ internal class LocalRpcMasterSelfRegistrationIngress internal constructor(
             maxActiveScopes = FALLBACK_MAX_ACTIVE_SCOPES,
             scopeLifetimeSeconds = FALLBACK_SCOPE_LIFETIME_SECONDS,
             principal = "pinned-reg",
+            isRemoteSignInAllowed = isRemoteSignInAllowed,
         )
     }
 }

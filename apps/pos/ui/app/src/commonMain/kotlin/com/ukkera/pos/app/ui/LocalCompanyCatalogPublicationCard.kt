@@ -34,6 +34,8 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.*
@@ -133,6 +135,7 @@ internal fun LocalCompanyCatalogPublicationCard(
         mutableStateOf<LocalServiceProblem?>(LocalServiceProblem.DENIED.takeIf { drafts.lifetime.accessDenied })
     }
     var nativeProblem by remember(session, token.entryId, attachmentKey, presentationIdentity) { mutableStateOf<SelfOwnedInstallationFailureV1?>(null) }
+    var rejectionNotice by remember(session, token.entryId, attachmentKey, presentationIdentity) { mutableStateOf<LocalText?>(null) }
     var notice by drafts.notice
     var page by remember(session, token.entryId, attachmentKey, presentationIdentity) { mutableIntStateOf(0) }
     var stagedNeedsPending by remember(session, token.entryId, attachmentKey, presentationIdentity) { mutableStateOf(false) }
@@ -174,11 +177,12 @@ internal fun LocalCompanyCatalogPublicationCard(
                 retainedActionId = result.review.displayAction.originalActionId
                 review = result.review; completed = null; editor = null
                 headLogin = result.review.displayAction.headLogin; headSecret = ""; approvedExact = false
-                notice = null
+                notice = null; rejectionNotice = null
             }
             is LocalCompanyCatalogReviewResult.Completed -> {
                 retainedActionId = result.publication.originalActionId
                 completed = result.publication; review = null; editor = null; headSecret = ""; approvedExact = false
+                rejectionNotice = null
                 notice = posLocalText(Res.string.pos_admin_the_original_company_signing_complet_en, Res.string.pos_admin_the_original_company_signing_complet_ar)
             }
             is LocalCompanyCatalogReviewResult.Unavailable -> unavailable(result.problem, result.nativeReason)
@@ -187,7 +191,7 @@ internal fun LocalCompanyCatalogPublicationCard(
     fun runAction(requireParentReady: Boolean = true, isRead: Boolean = false, secret: CharArray? = null, body: suspend (markStaged: () -> Unit) -> Unit): Boolean {
         if (!(if (isRead) owns() && runtime.navigator.isStructurallyCurrent(latestToken) else callbackCurrent()) || working || requireParentReady && !latestParentReady) { secret?.fill('\u0000'); return false }
         workingIsRead = isRead
-        localWorking = true; problem = null; nativeProblem = null
+        localWorking = true; problem = null; nativeProblem = null; rejectionNotice = null
         val ticket = ++generation
         var stagedCompleted = false
         syncGuard()
@@ -234,7 +238,7 @@ internal fun LocalCompanyCatalogPublicationCard(
         alive = false; generation++
         val retiringWork = work; work = null
         headSecret = ""; headLogin = ""; approvedExact = false
-        review = null; completed = null; status = null; pendingRefreshRequested = false
+        review = null; completed = null; status = null; rejectionNotice = null; pendingRefreshRequested = false
         localWorking = false
         effectiveWorkHost.cancel(cardWorkKey)
         retiringWork?.cancel()
@@ -242,7 +246,7 @@ internal fun LocalCompanyCatalogPublicationCard(
     fun detachPresentationOnScroll() {
         alive = false; generation++
         headSecret = ""; headLogin = ""; approvedExact = false
-        review = null; completed = null; status = null; pendingRefreshRequested = false
+        review = null; completed = null; status = null; rejectionNotice = null; pendingRefreshRequested = false
         localWorking = false
     }
     DisposableEffect(session, token.entryId, attachmentKey, presentationIdentity) {
@@ -308,6 +312,15 @@ internal fun LocalCompanyCatalogPublicationCard(
                     caution = true,
                     code = "POS-CAT-028",
                     screen = "catalog.full_form",
+                )
+            }
+            rejectionNotice?.let {
+                Notice(
+                    language.text(it),
+                    caution = true,
+                    code = "POS-CAT-031",
+                    screen = "catalog.full_form",
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
                 )
             }
             notice?.let { Notice(language.text(it), info = true, screen = "catalog.full_form") }
@@ -508,7 +521,7 @@ internal fun LocalCompanyCatalogPublicationCard(
                             )
                         },
                     )
-                    CompanySkuPreview(exact.preview)
+                    CompanySkuPreview(exact.preview, session.display.branchCurrency)
                     Wave17ResponsivePair(
                         first = {
                             OutlinedTextField(
@@ -567,22 +580,53 @@ internal fun LocalCompanyCatalogPublicationCard(
                                                     is LocalStageResult.Staged -> {
                                                         val submitted = session.workflows.submit(staged.operation.operationId)
                                                         currentCoroutineContext().ensureActive()
-                                                        val liveDone = submitted is LocalOperationResult.Recorded &&
-                                                            session.workflows.acknowledgeRecorded(submitted.operationId) is LocalAcknowledgementResult.Acknowledged &&
-                                                            submitted.decision == LocalRecordedDecision.APPLIED
-                                                        runtime.notifyPendingChanged()
-                                                        if (entryOwns()) {
-                                                            notice = if (liveDone) {
-                                                                posLocalText(Res.string.pos_w12_b3_activated_live_en, Res.string.pos_w12_b3_activated_live_ar)
-                                                            } else {
-                                                                posLocalText(Res.string.pos_w12_b3_activation_pending_notice_en, Res.string.pos_w12_b3_activation_pending_notice_ar)
+                                                        when (submitted) {
+                                                            is LocalOperationResult.Recorded -> {
+                                                                val acked = session.workflows.acknowledgeRecorded(submitted.operationId) is LocalAcknowledgementResult.Acknowledged
+                                                                runtime.notifyPendingChanged()
+                                                                if (submitted.decision == LocalRecordedDecision.APPLIED) {
+                                                                    if (entryOwns()) {
+                                                                        notice = if (acked) {
+                                                                            posLocalText(Res.string.pos_w12_b3_activated_live_en, Res.string.pos_w12_b3_activated_live_ar)
+                                                                        } else {
+                                                                            posLocalText(Res.string.pos_w12_b3_activation_pending_notice_en, Res.string.pos_w12_b3_activation_pending_notice_ar)
+                                                                        }
+                                                                        markStaged()
+                                                                    }
+                                                                    if (owns()) {
+                                                                        rejectionNotice = null
+                                                                        review = null; completed = null
+                                                                        stagedNeedsPending = !acked
+                                                                        pendingRefreshRequested = true
+                                                                    }
+                                                                } else {
+                                                                    if (entryOwns()) {
+                                                                        notice = null
+                                                                        markStaged()
+                                                                    }
+                                                                    if (owns()) {
+                                                                        rejectionNotice = submitted.message
+                                                                        review = null; completed = null
+                                                                        stagedNeedsPending = !acked
+                                                                        pendingRefreshRequested = true
+                                                                    }
+                                                                }
                                                             }
-                                                            markStaged()
-                                                        }
-                                                        if (owns()) {
-                                                            review = null; completed = null
-                                                            stagedNeedsPending = !liveDone
-                                                            pendingRefreshRequested = true
+                                                            is LocalOperationResult.Pending,
+                                                            is LocalOperationResult.Unresolved,
+                                                            -> {
+                                                                runtime.notifyPendingChanged()
+                                                                if (entryOwns()) {
+                                                                    notice = posLocalText(Res.string.pos_w12_b3_activation_pending_notice_en, Res.string.pos_w12_b3_activation_pending_notice_ar)
+                                                                    markStaged()
+                                                                }
+                                                                if (owns()) {
+                                                                    rejectionNotice = null
+                                                                    review = null; completed = null
+                                                                    stagedNeedsPending = true
+                                                                    pendingRefreshRequested = true
+                                                                }
+                                                            }
                                                         }
                                                     }
                                                     is LocalStageResult.Uncertain -> {
@@ -652,7 +696,7 @@ internal fun LocalCompanyCatalogPublicationCard(
                         title = posResolvedText(language, Res.string.pos_admin_signed_ready_to_activate_in_branch_en, Res.string.pos_admin_signed_ready_to_activate_in_branch_ar),
                         subtitle = posResolvedText(language, Res.string.pos_admin_stage_branch_activation_below_to_mak_en, Res.string.pos_admin_stage_branch_activation_below_to_mak_ar),
                     )
-                    CompanySkuPreview(signed.preview)
+                    CompanySkuPreview(signed.preview, session.display.branchCurrency)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         PosPrimaryButton(
                             text = posText(Res.string.pos_w12_b3_activate_now_en, Res.string.pos_w12_b3_activate_now_ar),
@@ -666,22 +710,53 @@ internal fun LocalCompanyCatalogPublicationCard(
                                         is LocalStageResult.Staged -> {
                                             val submitted = session.workflows.submit(result.operation.operationId)
                                             currentCoroutineContext().ensureActive()
-                                            val liveDone = submitted is LocalOperationResult.Recorded &&
-                                                session.workflows.acknowledgeRecorded(submitted.operationId) is LocalAcknowledgementResult.Acknowledged &&
-                                                submitted.decision == LocalRecordedDecision.APPLIED
-                                            runtime.notifyPendingChanged()
-                                            if (entryOwned) {
-                                                notice = if (liveDone) {
-                                                    posLocalText(Res.string.pos_w12_b3_activated_live_en, Res.string.pos_w12_b3_activated_live_ar)
-                                                } else {
-                                                    posLocalText(Res.string.pos_w12_b3_activation_pending_notice_en, Res.string.pos_w12_b3_activation_pending_notice_ar)
+                                            when (submitted) {
+                                                is LocalOperationResult.Recorded -> {
+                                                    val acked = session.workflows.acknowledgeRecorded(submitted.operationId) is LocalAcknowledgementResult.Acknowledged
+                                                    runtime.notifyPendingChanged()
+                                                    if (submitted.decision == LocalRecordedDecision.APPLIED) {
+                                                        if (entryOwned) {
+                                                            notice = if (acked) {
+                                                                posLocalText(Res.string.pos_w12_b3_activated_live_en, Res.string.pos_w12_b3_activated_live_ar)
+                                                            } else {
+                                                                posLocalText(Res.string.pos_w12_b3_activation_pending_notice_en, Res.string.pos_w12_b3_activation_pending_notice_ar)
+                                                            }
+                                                            markStaged()
+                                                        }
+                                                        if (owns()) {
+                                                            rejectionNotice = null
+                                                            completed = null
+                                                            stagedNeedsPending = !acked
+                                                            pendingRefreshRequested = true
+                                                        }
+                                                    } else {
+                                                        if (entryOwned) {
+                                                            notice = null
+                                                            markStaged()
+                                                        }
+                                                        if (owns()) {
+                                                            rejectionNotice = submitted.message
+                                                            completed = null
+                                                            stagedNeedsPending = !acked
+                                                            pendingRefreshRequested = true
+                                                        }
+                                                    }
                                                 }
-                                                markStaged()
-                                            }
-                                            if (owns()) {
-                                                completed = null
-                                                stagedNeedsPending = !liveDone
-                                                pendingRefreshRequested = true
+                                                is LocalOperationResult.Pending,
+                                                is LocalOperationResult.Unresolved,
+                                                -> {
+                                                    runtime.notifyPendingChanged()
+                                                    if (entryOwned) {
+                                                        notice = posLocalText(Res.string.pos_w12_b3_activation_pending_notice_en, Res.string.pos_w12_b3_activation_pending_notice_ar)
+                                                        markStaged()
+                                                    }
+                                                    if (owns()) {
+                                                        rejectionNotice = null
+                                                        completed = null
+                                                        stagedNeedsPending = true
+                                                        pendingRefreshRequested = true
+                                                    }
+                                                }
                                             }
                                         }
                                         is LocalStageResult.NotStaged -> if (owns()) unavailable(result.problem)
@@ -762,36 +837,34 @@ internal fun LocalCompanyCatalogPublicationCard(
                         Res.string.pos_w18_cp_proposal_item_ar,
                         numberText,
                     )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(proposalLabel, style = MaterialTheme.typography.titleSmall)
-                            StatusPill(language.text(reference.phase.authoringLabel()), caution = reference.phase == CompanyBusinessPublicationPhase.SIGNING_INTENT, info = reference.phase != CompanyBusinessPublicationPhase.SIGNING_INTENT)
-                        }
-                        Wave18InfoDetailsButton(
-                            title = proposalLabel,
-                            entries = listOf(
-                                PosTechnicalDetailEntry(posText(Res.string.pos_w18_cp_publication_ref_label_en, Res.string.pos_w18_cp_publication_ref_label_ar), reference.publicationId.value),
-                                PosTechnicalDetailEntry(posText(Res.string.pos_w18_cp_action_ref_label_en, Res.string.pos_w18_cp_action_ref_label_ar), reference.originalActionId.value),
-                            ),
-                        )
-                        if (reference.phase != CompanyBusinessPublicationPhase.SIGNING_INTENT) {
-                            PosSecondaryButton(
-                                text = posResolvedText(language, Res.string.pos_admin_open_en, Res.string.pos_admin_open_ar),
-                                onClick = {
-                                    runAction(isRead = true) {
-                                        val result = gateway.review(reference.originalActionId)
-                                        currentCoroutineContext().ensureActive()
-                                        if (owns()) adopt(result)
-                                    }
-                                },
-                                enabled = ready && (editor == null || editor?.frozen == true && editor?.publicationId == reference.publicationId),
+                    val canOpen = reference.phase != CompanyBusinessPublicationPhase.SIGNING_INTENT
+                    val openEnabled = ready && (editor == null || editor?.frozen == true && editor?.publicationId == reference.publicationId)
+                    PosListCard(
+                        title = proposalLabel,
+                        leadingGlyph = Glyph.BOX,
+                        onClick = if (canOpen) {
+                            {
+                                runAction(isRead = true) {
+                                    val result = gateway.review(reference.originalActionId)
+                                    currentCoroutineContext().ensureActive()
+                                    if (owns()) adopt(result)
+                                }
+                            }
+                        } else null,
+                        enabled = if (canOpen) openEnabled else true,
+                        statusPill = {
+                            StatusPill(
+                                language.text(reference.phase.authoringLabel()),
+                                caution = reference.phase == CompanyBusinessPublicationPhase.SIGNING_INTENT,
+                                info = reference.phase != CompanyBusinessPublicationPhase.SIGNING_INTENT,
                             )
-                        }
-                    }
+                        },
+                        infoDetailsTitle = proposalLabel,
+                        infoDetailsEntries = listOf(
+                            PosTechnicalDetailEntry(posText(Res.string.pos_w18_cp_publication_ref_label_en, Res.string.pos_w18_cp_publication_ref_label_ar), reference.publicationId.value),
+                            PosTechnicalDetailEntry(posText(Res.string.pos_w18_cp_action_ref_label_en, Res.string.pos_w18_cp_action_ref_label_ar), reference.originalActionId.value),
+                        ),
+                    )
                 }
                 if (retained.references.size > 8) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     PosSecondaryButton(text = posResolvedText(language, Res.string.pos_admin_previous_en, Res.string.pos_admin_previous_ar), onClick = { if (callbackCurrent()) page-- }, enabled = ready && page > 0)
@@ -996,11 +1069,12 @@ internal data class CompanySkuEditor(
 }
 
 /** Empty is unspecified; signs, spaces, leading zeroes and overflow never become a day value. */
-private fun optionalReturnPromiseDays(content: String): Int? {
+internal fun optionalReturnPromiseDays(content: String): Int? {
     if (content.isEmpty()) return null
-    require(content.all { it in '0'..'9' }) { "Invalid commercial period" }
-    val days = content.toIntOrNull()
-    require(days != null && days.toString() == content) { "Invalid commercial period" }
+    val normalized = normalizeLocalDigits(content)
+    require(normalized.all { it in '0'..'9' }) { "Invalid commercial period" }
+    val days = normalized.toIntOrNull()
+    require(days != null && days.toString() == normalized) { "Invalid commercial period" }
     return days
 }
 
@@ -1291,7 +1365,12 @@ private fun CompanySkuEditorForm(
                     selected = value.baseMaximumScale == scale,
                     onClick = { edit(value.copy(baseMaximumScale = scale)) },
                     enabled = enabled && scale >= value.quantityScale,
-                    label = scale.toString(),
+                    label = language.digits(scale.toString()),
+                    modifier = if (language == AppLanguage.ARABIC && initiallyAdvanced) {
+                        Modifier.semantics { text = AnnotatedString(scale.toString()) }
+                    } else {
+                        Modifier
+                    },
                 )
             }
         }
@@ -1323,7 +1402,12 @@ private fun CompanySkuEditorForm(
                                         selected = value.packMaximumScale == scale,
                                         onClick = { edit(value.copy(packMaximumScale = scale)) },
                                         enabled = enabled,
-                                        label = scale.toString(),
+                                        label = language.digits(scale.toString()),
+                                        modifier = if (language == AppLanguage.ARABIC && initiallyAdvanced) {
+                                            Modifier.semantics { text = AnnotatedString(scale.toString()) }
+                                        } else {
+                                            Modifier
+                                        },
                                     )
                                 }
                             }
@@ -1422,7 +1506,7 @@ private fun CompanySkuEditorForm(
                     onClick = { edit(value.copy(quantityScale = scale)) },
                     enabled = enabled && value.baseMaximumScale?.let { scale <= it } == true &&
                         (!(value.tracking == LocalCompanyStockTracking.SERIAL || value.containerDepositEnabled) || scale == 0),
-                    label = scale.toString(),
+                    label = language.digits(scale.toString()),
                 )
             }
         }
@@ -1693,7 +1777,11 @@ private fun CompanySkuEditorForm(
                 PosMoneyField(
                     value = value.depositAmount,
                     onValueChange = { if (it.length <= 32) edit(value.copy(depositAmount = it)) },
-                    label = posText(Res.string.pos_admin_deposit_per_container_egp_en, Res.string.pos_admin_deposit_per_container_egp_ar),
+                    label = posText(
+                        Res.string.pos_w19_cat_deposit_per_container_en,
+                        Res.string.pos_w19_cat_deposit_per_container_ar,
+                        language.currencyLabel(branchCurrency),
+                    ),
                     currency = branchCurrency,
                     enabled = enabled,
                 )
@@ -1789,8 +1877,13 @@ private fun CompanySkuEditorForm(
 }
 
 @Composable
-private fun CompanySkuPreview(value: LocalCompanySkuPreview) {
+private fun CompanySkuPreview(
+    value: LocalCompanySkuPreview,
+    branchCurrency: Currency = Currency.EGP,
+) {
     val language = LocalAppLanguage.current
+    val yesText = posText(Res.string.pos_w18_cp_bool_yes_en, Res.string.pos_w18_cp_bool_yes_ar)
+    val noText = posText(Res.string.pos_w18_cp_bool_no_en, Res.string.pos_w18_cp_bool_no_ar)
     val tracking = when (value.tracking) {
         LocalCompanyStockTracking.QUANTITY -> posText(Res.string.pos_admin_quantity_en, Res.string.pos_admin_quantity_ar)
         LocalCompanyStockTracking.LOT -> posText(Res.string.pos_admin_lot_batch_en, Res.string.pos_admin_lot_batch_ar)
@@ -1841,7 +1934,7 @@ private fun CompanySkuPreview(value: LocalCompanySkuPreview) {
                             val exact = when (val body = attribute.value) {
                                 is CatalogAttributeValue.Text -> body.value.original
                                 is CatalogAttributeValue.Decimal -> body.value.canonicalString()
-                                is CatalogAttributeValue.Flag -> body.value.toString()
+                                is CatalogAttributeValue.Flag -> if (body.value) yesText else noText
                             }
                             Text("${attribute.key.original}: $exact", style = MaterialTheme.typography.bodySmall)
                         }
@@ -1855,8 +1948,6 @@ private fun CompanySkuPreview(value: LocalCompanySkuPreview) {
             )
         }
     }
-    val yesText = posText(Res.string.pos_w18_cp_bool_yes_en, Res.string.pos_w18_cp_bool_yes_ar)
-    val noText = posText(Res.string.pos_w18_cp_bool_no_en, Res.string.pos_w18_cp_bool_no_ar)
     val taxInclusionLabel = when (value.taxInclusion) {
         LocalCompanyPriceTaxInclusion.INCLUDED -> posText(Res.string.pos_admin_price_includes_tax_en, Res.string.pos_admin_price_includes_tax_ar)
         LocalCompanyPriceTaxInclusion.EXCLUDED -> posText(Res.string.pos_admin_price_excludes_tax_en, Res.string.pos_admin_price_excludes_tax_ar)
@@ -1865,7 +1956,12 @@ private fun CompanySkuPreview(value: LocalCompanySkuPreview) {
         LocalCompanySkuFulfillment.RETAIL -> posText(Res.string.pos_w12_b3_food_fulfillment_retail_en, Res.string.pos_w12_b3_food_fulfillment_retail_ar)
         LocalCompanySkuFulfillment.MADE_TO_ORDER -> posText(Res.string.pos_w12_b3_food_fulfillment_mto_en, Res.string.pos_w12_b3_food_fulfillment_mto_ar)
     }
-    Text(posText(Res.string.pos_admin_code_egp_per_base_unit_purchasable_en, Res.string.pos_admin_code_egp_per_base_unit_purchasable_ar, value.code, value.unitPriceEgp, if (value.canPurchase) yesText else noText))
+    val displayCode = isolateIdentifiersInRtl(value.code, language)
+    if (branchCurrency == Currency.EGP) {
+        Text(posText(Res.string.pos_admin_code_egp_per_base_unit_purchasable_en, Res.string.pos_admin_code_egp_per_base_unit_purchasable_ar, displayCode, value.unitPriceEgp, if (value.canPurchase) yesText else noText))
+    } else {
+        Text(posText(Res.string.pos_w19_cat_code_currency_per_base_unit_en, Res.string.pos_w19_cat_code_currency_per_base_unit_ar, displayCode, language.currencyLabel(branchCurrency), value.unitPriceEgp, if (value.canPurchase) yesText else noText))
+    }
     Text(posText(Res.string.pos_admin_tax_category_effective_from_master_o_en, Res.string.pos_admin_tax_category_effective_from_master_o_ar, value.taxCategory, value.taxPercent, taxInclusionLabel, formatDisplayDateTime(value.effectiveFrom.canonicalString(), language)))
     if (value.barcodes.isEmpty()) Text(posText(Res.string.pos_admin_barcodes_none_en, Res.string.pos_admin_barcodes_none_ar), style = MaterialTheme.typography.bodySmall, color = Muted)
     else if (value.conversions.isEmpty()) value.barcodes.forEach { ReviewField(posResolvedText(language, Res.string.pos_admin_barcode_en, Res.string.pos_admin_barcode_ar), it, code = false) }
@@ -1920,7 +2016,7 @@ private fun CompanySkuPreview(value: LocalCompanySkuPreview) {
                 val exact = when (val body = attribute.value) {
                     is CatalogAttributeValue.Text -> body.value.original
                     is CatalogAttributeValue.Decimal -> body.value.canonicalString()
-                    is CatalogAttributeValue.Flag -> body.value.toString()
+                    is CatalogAttributeValue.Flag -> if (body.value) yesText else noText
                 }
                 Text("${attribute.key.original}: $exact")
             }

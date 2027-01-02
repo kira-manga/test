@@ -1,6 +1,9 @@
 package com.ukkera.pos.sales.store
 
 import com.ukkera.pos.database.*
+import com.ukkera.pos.inventory.store.LocalStockFailure
+import com.ukkera.pos.inventory.store.LocalStockHydrationCapacityUnavailable
+import com.ukkera.pos.inventory.store.LocalStockRejected
 import com.ukkera.pos.recovery.RecoveryResourceKey
 import com.ukkera.pos.recovery.RecoveryResourceKind
 import com.ukkera.pos.sales.CashMovement
@@ -231,13 +234,24 @@ internal fun depositRuleRefusal(rule: SalesRule): LocalDepositRefusalV1 = when (
     else -> LocalDepositRefusalV1.INVALID
 }
 
-private fun refuse(reason: LocalDepositRefusalV1): ProposedOutcome =
+private fun refuse(reason: LocalDepositRefusalV1): ProposedOutcome.Reject =
     ProposedOutcome.Reject("sales.deposit.refused", LocalDepositCodec.result(LocalDepositResultV1.Refused(reason)))
+
+private fun depositUnavailableRefusal(reason: LocalSalesUnavailable): LocalDepositRefusalV1 = when (reason) {
+    LocalSalesUnavailable.CAPACITY_REQUIRED, LocalSalesUnavailable.REVISION_EXHAUSTED -> LocalDepositRefusalV1.CAPACITY_REQUIRED
+    else -> LocalDepositRefusalV1.NOT_AVAILABLE
+}
 
 private inline fun domainOutcome(block: () -> ProposedOutcome): ProposedOutcome = try {
     block()
 } catch (violation: SalesRuleViolation) {
     refuse(depositRuleRefusal(violation.rule))
+} catch (_: LocalSalesWireCapacityExceeded) {
+    refuse(LocalDepositRefusalV1.CAPACITY_REQUIRED)
+} catch (_: LocalSalesCapacityExceeded) {
+    refuse(LocalDepositRefusalV1.CAPACITY_REQUIRED)
+} catch (_: ArithmeticException) {
+    refuse(LocalDepositRefusalV1.INVALID)
 }
 
 /**
@@ -305,7 +319,9 @@ public class LocalDepositHandler(
     private fun unavailable(context: CommandContext, action: SecurityAction, target: DomainId, revision: Revision,
         reason: LocalDepositRefusalV1 = LocalDepositRefusalV1.NOT_AVAILABLE): PreparedMutation =
         LocalSalesPrepared(context, action, target, revision, context.originalActorId, "sales.deposit.unavailable",
-            resources = setOf(cashResource(target))) { _, _ -> refuse(reason) }
+            resources = setOf(cashResource(target)),
+            mapRule = { refuse(depositRuleRefusal(it)) },
+            mapUnavailable = { refuse(depositUnavailableRefusal(it)) }) { _, _ -> refuse(reason) }
 
     private fun sourceUnavailable(context: CommandContext, request: LocalDepositRequestV1.Collect,
         cut: LocalCashCut): PreparedMutation =
@@ -323,9 +339,16 @@ public class LocalDepositHandler(
         if (view.aggregate(saleKey) == null || !localSalesSourcePresent(view, CashNonSaleStoreProfile.sessionKey(request.sessionId),
                 listOf(LocalSalesStoreProfile.unique("cash_session", request.sessionId))))
             return unavailable(context, SecurityAction.CASH_MOVE, request.sessionId, request.expectedSessionRevision)
-        val cut = LocalSalesStorage.cash(view, request.sessionId)
+        val cut = try { LocalSalesStorage.cash(view, request.sessionId) }
+            catch (_: LocalSalesSourceUnavailable) { return unavailable(context, SecurityAction.CASH_MOVE, request.sessionId, request.expectedSessionRevision) }
         val sale = try { readReturnSaleSource(view, request.saleId) }
             catch (_: LocalSalesSourceUnavailable) { return unavailable(context, SecurityAction.CASH_MOVE, request.sessionId, request.expectedSessionRevision) }
+            catch (_: LocalStockHydrationCapacityUnavailable) { return unavailable(context, SecurityAction.CASH_MOVE, request.sessionId, request.expectedSessionRevision, LocalDepositRefusalV1.CAPACITY_REQUIRED) }
+            catch (rejected: LocalStockRejected) {
+                if (rejected.failure.isStorageCorruption()) throw rejected
+                return unavailable(context, SecurityAction.CASH_MOVE, request.sessionId, request.expectedSessionRevision,
+                    if (rejected.failure == LocalStockFailure.BOUND_EXCEEDED) LocalDepositRefusalV1.CAPACITY_REQUIRED else LocalDepositRefusalV1.NOT_AVAILABLE)
+            }
             catch (unavailable: LocalSalesQuoteUnavailable) {
                 if (unavailable.reason != LocalSalesQuoteUnavailableReason.ORIGINAL_PUBLICATION_UNAVAILABLE) throw unavailable
                 return sourceUnavailable(context, request, cut)
@@ -344,7 +367,9 @@ public class LocalDepositHandler(
             // it cannot enter the collection path with a fabricated zero deposit amount.
             return LocalSalesPrepared(context, SecurityAction.CASH_MOVE, request.sessionId, request.expectedSessionRevision,
                 cut.session.value.custodianId, "sales.deposit.no_terms", Money(cut.session.value.expectedCash.currency, 0L),
-                cashResources(cut), setOf(RecoveryResourceKind.CASH_CUSTODY)) { _, _ ->
+                cashResources(cut), setOf(RecoveryResourceKind.CASH_CUSTODY),
+                mapRule = { refuse(depositRuleRefusal(it)) },
+                mapUnavailable = { refuse(depositUnavailableRefusal(it)) }) { _, _ ->
                 refuse(LocalDepositRefusalV1.NO_DEPOSIT_TERMS)
             }
         }
@@ -361,7 +386,9 @@ public class LocalDepositHandler(
         return LocalSalesPrepared(context, SecurityAction.CASH_MOVE, session.id, request.expectedSessionRevision,
             session.custodianId, "sales.deposit.collect", amount,
             cashResources(cut) + setOf(entitlementResource(paid.id), entitlementResource(request.depositId)) + prepared.recoveryResources,
-            setOf(RecoveryResourceKind.CASH_CUSTODY)) { command, now ->
+            setOf(RecoveryResourceKind.CASH_CUSTODY),
+            mapRule = { refuse(depositRuleRefusal(it)) },
+            mapUnavailable = { refuse(depositUnavailableRefusal(it)) }) { command, now ->
             when {
                 duplicate -> refuse(LocalDepositRefusalV1.DUPLICATE)
                 amount == null || request.containers > line.quantity.scaled -> refuse(LocalDepositRefusalV1.CONTAINERS_EXCEEDED)
@@ -400,9 +427,11 @@ public class LocalDepositHandler(
             !localSalesSourcePresent(view, CashNonSaleStoreProfile.sessionKey(request.sessionId),
                 listOf(LocalSalesStoreProfile.unique("cash_session", request.sessionId))))
             return unavailable(context, SecurityAction.REFUND_RECORD, request.depositId, request.expectedDepositRevision)
-        val stored = storedDeposit(view, request.depositId)
+        val stored = try { storedDeposit(view, request.depositId) }
+            catch (_: LocalSalesSourceUnavailable) { return unavailable(context, SecurityAction.REFUND_RECORD, request.depositId, request.expectedDepositRevision) }
         val deposit = stored.value
-        val cut = LocalSalesStorage.cash(view, request.sessionId)
+        val cut = try { LocalSalesStorage.cash(view, request.sessionId) }
+            catch (_: LocalSalesSourceUnavailable) { return unavailable(context, SecurityAction.REFUND_RECORD, request.depositId, request.expectedDepositRevision) }
         val session = cut.session.value
         val duplicate = claimed(view, listOf(LocalDepositCodec.refundClaim(request.refundId))) || financialSourceAllocated(view, request.refundId)
         // Bind the requested cash amount even for an exhausted entitlement, then reject the
@@ -413,7 +442,9 @@ public class LocalDepositHandler(
         return LocalSalesPrepared(context, SecurityAction.REFUND_RECORD, deposit.id, request.expectedDepositRevision,
             context.originalActorId, "sales.deposit.refund", amount,
             cashResources(cut) + setOf(entitlementResource(deposit.saleId), entitlementResource(deposit.id), entitlementResource(request.refundId)),
-            setOf(RecoveryResourceKind.CASH_CUSTODY, RecoveryResourceKind.REFUND_ENTITLEMENT)) { command, now ->
+            setOf(RecoveryResourceKind.CASH_CUSTODY, RecoveryResourceKind.REFUND_ENTITLEMENT),
+            mapRule = { refuse(depositRuleRefusal(it)) },
+            mapUnavailable = { refuse(depositUnavailableRefusal(it)) }) { command, now ->
             when {
                 duplicate -> refuse(LocalDepositRefusalV1.DUPLICATE)
                 amount == null || request.containers > deposit.containers - deposit.returned ->

@@ -221,6 +221,13 @@ public class IosSelfOwnedMasterService private constructor(
     @Volatile private var denied = false
     @Volatile private var closed = false
 
+    internal fun onEndpointRetired() {
+        denied = true
+        modeFlow.value = LocalMasterLifecycleMode.UNRESOLVED
+        runCatching { custody.denyNewCeremonies() }
+        runCatching { rpcPeerRegistry.retireAll() }
+    }
+
     internal fun bindLocalDisplayDeliveryIfOperational() {
         if (localDisplayBound || !isOperationalForRuntime()) return
         val composition = activeComposition ?: return
@@ -741,6 +748,7 @@ public class IosSelfOwnedMasterService private constructor(
         peerLock.lock()
         try { dynamicPeers[connectionId] = peer } finally { peerLock.unlock() }
         admissionInvalidations.tryEmit(Unit)
+        activeComposition?.endpoint?.notifyCommittedChange()
         peer
     }
 
@@ -1316,6 +1324,7 @@ public class IosSelfOwnedMasterService private constructor(
             if (!applied) return@withLock LocalCredentialAdministrationResult.Denied
             devicePairings.markAdmitted(approval.originalActionId, requestId, admission.deviceId, event.eventId)
             admissionInvalidations.tryEmit(Unit)
+            activeComposition?.endpoint?.notifyCommittedChange()
             LocalCredentialAdministrationResult.Applied(event.eventId)
         } catch (cancelled: CancellationException) {
             throw cancelled
@@ -1566,6 +1575,7 @@ public class IosSelfOwnedMasterService private constructor(
                         actorId = def.actorId,
                         eventId = originalRequestId,
                     )
+                    activeComposition?.endpoint?.notifyCommittedChange()
                     LocalCredentialAdministrationResult.Applied(originalRequestId)
                 } else {
                     employeeEnrollments.markRejected(
@@ -1808,6 +1818,7 @@ public class IosSelfOwnedMasterService private constructor(
             }
             if (applied) {
                 employeePolicies.markConsumed(approval.originalActionId, requestId, nextPolicy.actorId, requestId)
+                activeComposition?.endpoint?.notifyCommittedChange()
                 LocalCredentialAdministrationResult.Applied(requestId)
             } else {
                 employeePolicies.markRejected(approval.originalActionId, requestId, nextPolicy.actorId)
@@ -2222,6 +2233,9 @@ public class IosSelfOwnedMasterService private constructor(
                         clock = { UtcInstant(Clock.System.now()) },
                         retirement = { _ ->
                             runtimeState.active = false
+                            modeFlow.value = LocalMasterLifecycleMode.UNRESOLVED
+                            runCatching { custody.denyNewCeremonies() }
+                            runtimeState.service?.onEndpointRetired()
                         },
                         watchdogDispatcher = Dispatchers.Default,
                         dispatcher = dispatcher,
@@ -2283,6 +2297,7 @@ public class IosSelfOwnedMasterService private constructor(
                     initialReceipt = existingReceipt,
                 )
                 runtimeState.service = service
+                if (!runtimeState.active) service.onEndpointRetired()
                 service.bindLocalDisplayDeliveryIfOperational()
                 return IosSelfOwnedMasterOpenResult.Opened(service)
             } catch (cancelled: CancellationException) {

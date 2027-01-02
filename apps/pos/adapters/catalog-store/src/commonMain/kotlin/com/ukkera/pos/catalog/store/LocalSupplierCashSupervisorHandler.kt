@@ -1,6 +1,7 @@
 package com.ukkera.pos.catalog.store
 
 import com.ukkera.pos.database.*
+import com.ukkera.pos.inventory.store.LocalStockHydrationCapacityUnavailable
 import com.ukkera.pos.inventory.store.LocalStockRepository
 import com.ukkera.pos.recovery.*
 import com.ukkera.pos.sales.salesAuthorizationRequirement
@@ -37,9 +38,18 @@ public class LocalSupplierCashSupervisorHandler(private val stock: LocalStockRep
             is LocalSupplierCashSupervisorRequest.Apply -> applications.prepareSupervisedApplication(request, normalized, view, context)
             is LocalSupplierCashSupervisorRequest.Review -> {
                 val reader = PurchasingReader(view)
-                val original = supplierCashFact(view, request.originalRecordingOperationId, LocalSupplierCashPhase.ORIGINAL, reader)
-                    ?: return supplierUnavailable(context, DomainId(request.originalRecordingOperationId.value))
-                val resolution = supplierCashFact(view, original.value.target.resolutionOperationId, LocalSupplierCashPhase.RESOLUTION, reader)
+                val (original, resolution) = try {
+                    val orig = supplierCashFact(view, request.originalRecordingOperationId, LocalSupplierCashPhase.ORIGINAL, reader)
+                        ?: return supplierUnavailable(context, DomainId(request.originalRecordingOperationId.value))
+                    val res = supplierCashFact(view, orig.value.target.resolutionOperationId, LocalSupplierCashPhase.RESOLUTION, reader)
+                    orig to res
+                } catch (_: PurchasingHydrationCapacityUnavailable) {
+                    return supplierUnavailable(context, DomainId(request.originalRecordingOperationId.value))
+                } catch (_: LocalStockHydrationCapacityUnavailable) {
+                    return supplierUnavailable(context, DomainId(request.originalRecordingOperationId.value))
+                } catch (_: PurchasingInvoiceCaptureUnqualified) {
+                    return supplierUnavailable(context, DomainId(request.originalRecordingOperationId.value))
+                }
                 val result = supplierCashSupervisorReview(original, resolution)
                 val requirement = supplierCashSupervisorReviewRequirement(context.scope, context.operationId, context.semanticDigest, original.slot.value)
                 object : PreparedMutation() {

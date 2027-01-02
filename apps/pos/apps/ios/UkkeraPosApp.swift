@@ -25,6 +25,7 @@ final class AppBridge: ObservableObject {
     private var activeSceneIds: Set<UUID> = []
     private var scenePhases: [UUID: ScenePhase] = [:]
     private var hostLifecycle: HostLifecycleState = .initial
+    private var primaryTransferInFlight: Bool = false
 
     private static func makeSceneHost() -> IosPosSceneHost {
         #if targetEnvironment(simulator)
@@ -66,14 +67,38 @@ final class AppBridge: ObservableObject {
 
     func claimPrimaryScene(_ sceneId: UUID) {
         let changed = primarySceneId != sceneId
-        primarySceneId = sceneId
+        if changed {
+            // Defer resumeForForeground() until the newly primary scene mounts its
+            // NativePosView so an outgoing scene's dismantleUIViewController cannot race
+            // and lock/detach the newly claimed primary scene.
+            primaryTransferInFlight = true
+            primarySceneId = sceneId
+            return
+        }
         if activeSceneIds.contains(sceneId) {
-            if hostLifecycle != .foreground || changed {
+            if hostLifecycle != .foreground {
                 hostLifecycle = .foreground
                 host.resumeForForeground()
             }
             UIApplication.shared.isIdleTimerDisabled = isHostingForeground
         }
+    }
+
+    func makeViewController() -> UIViewController {
+        let vc = host.makeViewController()
+        if primaryTransferInFlight {
+            primaryTransferInFlight = false
+            if let currentPrimary = primarySceneId, activeSceneIds.contains(currentPrimary) {
+                hostLifecycle = .foreground
+                host.resumeForForeground()
+                UIApplication.shared.isIdleTimerDisabled = isHostingForeground
+            }
+        }
+        return vc
+    }
+
+    func releaseViewController(retiring: UIViewController) {
+        host.releaseViewController(retiring: retiring)
     }
 
     func unregisterScene(_ sceneId: UUID) {
@@ -108,13 +133,13 @@ final class AppBridge: ObservableObject {
             }
         case .background:
             activeSceneIds.remove(sceneId)
-            if activeSceneIds.isEmpty {
+            if primarySceneId == sceneId || activeSceneIds.isEmpty {
                 UIApplication.shared.isIdleTimerDisabled = false
                 if hostLifecycle != .background {
                     hostLifecycle = .background
                     host.pauseForBackground()
                 }
-            } else if primarySceneId == sceneId && previousPhase != .background {
+            } else if previousPhase != .background {
                 host.flushDiagnostics()
             }
         case .inactive:
@@ -126,7 +151,7 @@ final class AppBridge: ObservableObject {
             }
         @unknown default:
             activeSceneIds.remove(sceneId)
-            if activeSceneIds.isEmpty {
+            if primarySceneId == sceneId || activeSceneIds.isEmpty {
                 UIApplication.shared.isIdleTimerDisabled = false
                 if hostLifecycle != .background {
                     hostLifecycle = .background
@@ -154,10 +179,10 @@ struct NativePosView: UIViewControllerRepresentable {
     }
 
     func makeCoordinator() -> Coordinator { Coordinator(bridge) }
-    func makeUIViewController(context: Context) -> UIViewController { bridge.host.makeViewController() }
+    func makeUIViewController(context: Context) -> UIViewController { bridge.makeViewController() }
     func updateUIViewController(_ uiViewController: UIViewController, context: Context) {}
     static func dismantleUIViewController(_ uiViewController: UIViewController, coordinator: Coordinator) {
-        coordinator.bridge.host.releaseViewController(retiring: uiViewController)
+        coordinator.bridge.releaseViewController(retiring: uiViewController)
     }
 }
 

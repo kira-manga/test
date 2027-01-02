@@ -17,8 +17,10 @@ import com.ukkera.pos.database.ProposedOutcome
 import com.ukkera.pos.database.ReservedOperations
 import com.ukkera.pos.database.StoredBytes
 import com.ukkera.pos.database.semanticDigest
+import com.ukkera.pos.inventory.InventoryRejection
 import com.ukkera.pos.inventory.store.LocalStockRepository
 import com.ukkera.pos.inventory.store.LocalStockFailure
+import com.ukkera.pos.inventory.store.LocalStockHydrationCapacityUnavailable
 import com.ukkera.pos.inventory.store.LocalStockRejected
 import com.ukkera.pos.inventory.store.LocalStockStoreProfile
 import com.ukkera.pos.recovery.RecoveryResourceKey
@@ -200,11 +202,22 @@ internal class LocalJournalPrepared(
         retailUnavailable(LocalJournalUnavailableV3.CAPACITY_REQUIRED)
     } catch (_: LocalSalesWireCapacityExceeded) {
         retailUnavailable(LocalJournalUnavailableV3.CAPACITY_REQUIRED)
-    } catch (rejected: LocalStockRejected) {
-        // The trusted stock project/compose producer enforces its own framed-byte
-        // cap. A known size refusal cannot leave a Start/held proposal half-built.
-        if (rejected.failure != LocalStockFailure.BOUND_EXCEEDED) throw rejected
+    } catch (_: LocalStockHydrationCapacityUnavailable) {
         retailUnavailable(LocalJournalUnavailableV3.CAPACITY_REQUIRED)
+    } catch (_: LocalSalesSourceUnavailable) {
+        retailUnavailable(LocalJournalUnavailableV3.SOURCE_REQUIRED)
+    } catch (rejected: LocalStockRejected) {
+        when (rejected.failure) {
+            LocalStockFailure.STORAGE_INCONSISTENT -> throw rejected
+            LocalStockFailure.BOUND_EXCEEDED -> retailUnavailable(LocalJournalUnavailableV3.CAPACITY_REQUIRED)
+            LocalStockFailure.SOURCE_ALREADY_USED -> retailRejected(SalesRule.DUPLICATE_SOURCE_ALLOCATION)
+            LocalStockFailure.STALE_REVISION -> retailRejected(SalesRule.REVISION_CONFLICT)
+            else -> retailUnavailable(LocalJournalUnavailableV3.SOURCE_REQUIRED)
+        }
+    } catch (_: InventoryRejection) {
+        retailRejected(SalesRule.STOCK_PROOF_MISMATCH)
+    } catch (_: ArithmeticException) {
+        retailRejected(SalesRule.INVALID_AMOUNT)
     }
 }
 

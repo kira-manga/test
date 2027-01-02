@@ -161,7 +161,7 @@ internal fun requireFoodAttemptRecording(entry: StoredClientIntentV1, started: L
 }
 
 internal fun requireFoodSummary(summary: LocalFoodPaymentOriginalSummary) {
-    require(summary.originalActorId == summary.recordingActorId && summary.amount.currency == Currency.EGP && summary.amount.minor > 0L)
+    require(summary.originalActorId == summary.recordingActorId && summary.amount.minor > 0L)
     val applied = summary.applicationState == LocalFoodPaymentApplicationState.APPLIED
     require(if (applied) summary.appliedAction != null && summary.pendingReason == null && summary.lastApplicationOperationId != null
         else summary.appliedAction == null && summary.pendingReason != null)
@@ -296,9 +296,12 @@ private fun foodProgressMessage(state: LocalRetailDurableState, reason: LocalFoo
     LocalRetailDurableState.START_RECORDED_NO_INSTRUCTION -> text(
         "FOOD CASH Start is saved. This progress display is not an instruction. Recover its original observation; do not start again.",
         "سُجل بدء تحصيل نقدية الطعام بشكل دائم. عرض التقدم ليس تعليمات حركة. استرد الإفادة الأصلية ولا تكرر البدء.")
-    LocalRetailDurableState.SQL_ORIGINAL_PENDING -> text(
-        "Locked FOOD observation retained; accounting/reconciliation remains pending: ${reason?.name ?: "PENDING"}. Do not repeat the physical action.",
-        "حُفظت إفادة الطعام الثابتة؛ المحاسبة أو التسوية معلقة: ${reason?.name ?: "PENDING"}. لا تكرر الحركة الفعلية.")
+    LocalRetailDurableState.SQL_ORIGINAL_PENDING -> {
+        val reasonText = reason?.let(::foodPaymentPendingReasonText) ?: text("Pending reconciliation.", "التسوية معلقة.")
+        text(
+            "Locked FOOD observation retained; accounting/reconciliation remains pending: ${reasonText.english} Do not repeat the physical action.",
+            "حُفظت إفادة الطعام الثابتة؛ المحاسبة أو التسوية معلقة: ${reasonText.arabic} لا تكرر الحركة الفعلية.")
+    }
     LocalRetailDurableState.OBSERVATION_APPLIED_UNRESOLVED -> text(
         "UNKNOWN FOOD observation applied to the ledger. The physical outcome remains unresolved; preserve evidence and do not collect again.",
         "طُبقت إفادة الطعام مجهولة النتيجة في الدفتر. ما زالت الحركة الفعلية غير محسومة؛ احتفظ بالدليل ولا تكرر التحصيل.")

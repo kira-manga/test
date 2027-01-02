@@ -21,7 +21,7 @@ internal class AndroidSelfOwnedInstallationSigning(
 
     // Pure verification of immutable document bytes only. Never a currentness,
     // origin, private-key possession, native metadata or journal-state cache.
-    private var verifiedOriginalSource: SelfOwnedNativeSourceV1? = null
+    @Volatile private var verifiedOriginalSource: SelfOwnedNativeSourceV1? = null
 
     // Pure signature/encoding verification of one immutable binding tuple. No
     // decrypted journal state, native key, lifetime, currentness or permission is cached.
@@ -52,6 +52,7 @@ internal class AndroidSelfOwnedInstallationSigning(
     override fun clearVerifiedObservations() {
         synchronized(cacheGate) {
             clearGeneration.incrementAndGet()
+            verifiedOriginalSource = null
             verifiedJournalObservation = null
             verifiedOriginalBinding = null
             verifiedSigningKey = null
@@ -124,6 +125,7 @@ internal class AndroidSelfOwnedInstallationSigning(
     /** Crypto consistency alone is NOT imported-root origin; actual P1/journal origin is separate. */
     override fun verifyOriginalSource() {
         // intent() still performs the real namespace check on every invocation.
+        val genBefore = clearGeneration.get()
         val source = journal.intent().source
         if (!source.preparationBody.target.same(environment.target)) keyFailure()
         if (verifiedOriginalSource !== source) {
@@ -145,7 +147,11 @@ internal class AndroidSelfOwnedInstallationSigning(
         // admitted-work deadline are still observed on the cached path. Fresh
         // signing/storage/pepper possession is enforced by the unchanged callers.
         guard()
-        verifiedOriginalSource = source // Publish only after every check returned.
+        synchronized(cacheGate) {
+            if (clearGeneration.get() == genBefore) {
+                verifiedOriginalSource = source // Publish only after every check returned.
+            }
+        }
     }
 
     override fun createOriginalBinding(): SelfOwnedNativeBindingV1 {

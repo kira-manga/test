@@ -23,7 +23,11 @@ import com.ukkera.pos.app.LocalStageResult
 import com.ukkera.pos.app.LocalWorkflowGateway
 import com.ukkera.pos.app.*
 import com.ukkera.pos.catalog.store.*
+import com.ukkera.pos.inventory.store.LocalStockCommands
+import com.ukkera.pos.inventory.store.LocalStockRelationalCommandsV2
 import com.ukkera.pos.inventory.store.LocalStockRelationalProfileV2
+import com.ukkera.pos.inventory.store.LocalStockStoreProfile
+import com.ukkera.pos.sales.store.*
 import com.ukkera.pos.security.sha256
 import com.ukkera.pos.security.LocalAuthenticationService
 import com.ukkera.pos.app.LocalWorkflowQuery
@@ -831,9 +835,8 @@ public class LocalEndpointWorkflowGateway(
         // Defer background polling while this view owns an active form or foreground operation.
         fun canPoll(): Boolean = pollingAllowed()
         if (query.workflow == LocalWorkflow.EXCEPTIONS) return@flow
-        val views = readViews
-        if (views == null) {
-            val changeSignal = endpoint as? LocalMasterChangeSignal ?: return@flow
+        val changeSignal = endpoint as? LocalMasterChangeSignal
+        if (changeSignal != null) {
             if (query.workflow == LocalWorkflow.REPORTS && query.branchReport?.after != null) return@flow
             var lastObserved = changeSignal.commitSequence.value
             var pendingChange = false
@@ -882,18 +885,26 @@ public class LocalEndpointWorkflowGateway(
             }
             return@flow
         }
+        val views = readViews ?: return@flow
         // Bounded adaptive repair polling: 1s while actively changing, exponentially backing off
         // 1s -> 2s -> 4s -> 8s -> 15s when idle so background tabs do not saturate Master locks.
+        // Local mutex contention retries quickly (250ms) without increasing idle backoff.
         // Resets immediately to 1s whenever an update arrives or foreground actions resume polling.
         var pollDelayMs = 1_000L
+        var retryDelayOverrideMs: Long? = null
         while (currentCoroutineContext().isActive) {
-            delay(pollDelayMs)
+            delay(retryDelayOverrideMs ?: pollDelayMs)
+            retryDelayOverrideMs = null
             if (!canPoll()) {
                 pollDelayMs = 1_000L
                 continue
             }
+            var lockContended = false
             val update = com.ukkera.pos.diagnostics.PosActionTrace.trace("BACKGROUND_POLL", detail = query.workflow.name) {
-                if (!journal.requests.tryLock()) return@trace null
+                if (!journal.requests.tryLock()) {
+                    lockContended = true
+                    return@trace null
+                }
                 try {
                     if (!canPoll()) return@trace null
                     try { withAccess { access -> views.poll(access, query, ::readPage, ::canPoll) } }
@@ -916,6 +927,10 @@ public class LocalEndpointWorkflowGateway(
                 }
             }
             currentCoroutineContext().ensureActive()
+            if (lockContended) {
+                retryDelayOverrideMs = 250L
+                continue
+            }
             if (update != null) {
                 pollDelayMs = 1_000L
                 emit(update)
@@ -1368,20 +1383,10 @@ public class LocalEndpointWorkflowGateway(
             recordRecentlyVerified(access, entry, stored)
         }
         if (!reply.committed) {
-            val decodedSales = runCatching { LocalSalesResultCodec.decode(reply.result) }.getOrNull()
-            val fields = buildMap {
-                put("action", entry.localAction.name)
-                put("command", entry.commandName)
-                when (decodedSales) {
-                    is LocalSalesResultV1.Rejected -> put("salesRule", decodedSales.rule.name)
-                    is LocalSalesResultV1.Unavailable -> put("salesUnavailable", decodedSales.reason.name)
-                    else -> Unit
-                }
-            }
             PosDiag.warn(
                 component = "gateway.workflow",
                 event = "publish_recorded_rejected",
-                fields = fields,
+                fields = extractRecordedRejectionFields(entry, reply),
             )
         }
         val result = if (installed.isFoodCashFinancialOnly) foodCashFinancialRecordedUi(entry, reply)
@@ -1444,13 +1449,13 @@ public class LocalEndpointWorkflowGateway(
         val stored = StoredKernelResultV1.from(reply)
         if (entry.recorded != null && entry.recorded != stored)
             throw GatewayFailure(LocalServiceProblem.STORAGE_UNCERTAIN)
-        if (journal.remember(entry.operationId, stored) != JournalWrite.DURABLE)
+        if (withContext(NonCancellable) { journal.remember(entry.operationId, stored) } != JournalWrite.DURABLE)
             throw GatewayFailure(LocalServiceProblem.STORAGE_UNCERTAIN)
         access.checkCurrent()
     }
 
     private suspend fun rememberRecorded(entry: StoredClientIntentV1, result: StoredKernelResultV1): JournalWrite {
-        val retained = journal.remember(entry.operationId, result)
+        val retained = withContext(NonCancellable) { journal.remember(entry.operationId, result) }
         // Restricted mutation result presentation/ACK requires a genuinely retained terminal result.
         // A failed receipt write leaves its original outstanding and cannot become success.
         if ((entry.localAction == LocalAction.WAREHOUSE_CONFIGURE || entry.localAction in supplierConfigurationActions || installed.isStockTransfersOnly ||
@@ -1532,6 +1537,129 @@ public class LocalEndpointWorkflowGateway(
         useTakeAcquired = true,
         body = block,
     )
+}
+
+internal fun extractRecordedRejectionFields(
+    entry: StoredClientIntentV1,
+    reply: MutationReply.Recorded,
+): Map<String, String> = buildMap {
+    put("action", entry.localAction.name)
+    put("command", entry.commandName)
+    put("replyCode", reply.code)
+    val key = CommandKey(entry.commandName, entry.commandVersion)
+    val decoded = runCatching {
+        when (key) {
+            LocalSalesStoreProfile.ORDER_COMMAND,
+            LocalSalesStoreProfile.COLLECTION_COMMAND,
+            LocalSalesStoreProfile.RETURN_COMMAND,
+            LocalSalesStoreProfile.CASH_COMMAND,
+            LocalCollectionStockCodecV2.COMMAND,
+            -> when (val v = LocalSalesResultCodec.decode(reply.result)) {
+                is LocalSalesResultV1.Rejected -> put("salesRule", v.rule.name)
+                is LocalSalesResultV1.Unavailable -> put("salesUnavailable", v.reason.name)
+                is LocalSalesResultV1.StockResolutionRequired -> put("salesResolution", "STOCK_RESOLUTION_REQUIRED")
+                is LocalSalesResultV1.Applied -> Unit
+            }
+            LocalSafeFloatCodec.COMMAND -> when (val v = LocalSafeFloatCodec.result(reply.result)) {
+                is LocalSafeFloatResultV1.Refused -> put("safeFloatRefusal", v.reason.name)
+                is LocalSafeFloatResultV1.Recorded -> Unit
+            }
+            LocalDepositCodec.COMMAND -> when (val v = LocalDepositCodec.result(reply.result)) {
+                is LocalDepositResultV1.Refused -> put("depositRefusal", v.reason.name)
+                is LocalDepositResultV1.Recorded -> Unit
+            }
+            LocalExchangeCodec.COMMAND -> when (val v = LocalExchangeCodec.result(reply.result)) {
+                is LocalExchangeResultV1.Refused -> put("exchangeRefusal", v.reason.name)
+                is LocalExchangeResultV1.Applied -> Unit
+            }
+            LocalCashCloseNoteCodec.COMMAND -> when (val v = LocalCashCloseNoteCodec.result(reply.result)) {
+                is LocalCashCloseNoteResultV1.Refused -> put("cashCloseNoteRefusal", v.reason.name)
+                is LocalCashCloseNoteResultV1.Recorded -> Unit
+            }
+            LocalPaymentCorrectionCodec.COMMAND,
+            LocalPaymentCorrectionCodecV2.COMMAND,
+            -> when (val v = LocalPaymentCorrectionCodec.result(reply.result)) {
+                is LocalPaymentCorrectionResultV1.Refused -> put("paymentCorrectionRefusal", v.reason.name)
+                is LocalPaymentCorrectionResultV1.Recorded -> Unit
+            }
+            LocalReturnStockProfileV1.COMMAND -> when (val v = LocalReturnStockResultCodecV1.decode(reply.result)) {
+                is LocalReturnStockResultV1.Rejected -> put("returnStockReason", v.reason)
+                is LocalReturnStockResultV1.Applied -> Unit
+            }
+            LocalBulkOpeningCodec.COMMAND -> when (val v = LocalBulkOpeningCodec.decodeResult(reply.result)) {
+                is LocalBulkOpeningResultV1.Refused -> {
+                    put("bulkOpeningRefusal", v.reason.name)
+                    v.detail?.takeIf { it.isNotBlank() }?.let { put("detail", it.take(120)) }
+                }
+                is LocalBulkOpeningResultV1.Recorded -> Unit
+            }
+            LocalSupplierReturnCodec.COMMAND -> when (val v = LocalSupplierReturnCodec.decodeResult(reply.result)) {
+                is LocalSupplierReturnResultV1.Refused -> put("supplierReturnRefusal", v.reason.name)
+                is LocalSupplierReturnResultV1.Recorded -> Unit
+            }
+            LocalProductionBatchCodec.COMMAND -> when (val v = LocalProductionBatchCodec.decodeResult(reply.result)) {
+                is LocalProductionBatchResultV1.Refused -> put("productionBatchRefusal", v.reason.name)
+                is LocalProductionBatchResultV1.Recorded -> Unit
+            }
+            LocalStockRelationalProfileV2.COMMAND -> {
+                val stock = runCatching { LocalStockRelationalCommandsV2.decodeResult(entry.request().payload, reply.result) }
+                    .getOrElse { LocalStockCommands.decodeResult(reply.result) }
+                stock.failure?.let { put("stockFailure", it.name) }
+                    ?: put("stockResultKind", stock.kind.name)
+            }
+            LocalConfigurationProfile.COMMAND,
+            LocalFoodConfigurationProfileV1.COMMAND,
+            -> put("configurationCode", LocalConfigurationCodec.decodeResult(reply.result).code)
+            LocalPricingProfile.COMMAND -> put("pricingCode", LocalPricingCodec.decodeResult(reply.result).code)
+            in purchasingKeys -> put("purchasingCode", LocalPurchasingCodec.result(reply.result).code)
+            LocalPurchaseRequisitionCodec.COMMAND -> when (val v = LocalPurchaseRequisitionCodec.decodeResult(reply.result)) {
+                is LocalPurchaseRequisitionResultV1.Refused -> put("requisitionRefusal", v.reason.name)
+                is LocalPurchaseRequisitionResultV1.Recorded,
+                is LocalPurchaseRequisitionResultV1.PlanningRuleRecorded,
+                -> Unit
+            }
+            LocalFoodProfileV1.COMMAND,
+            LocalFoodStockCodecV2.COMMAND,
+            -> put("foodCode", LocalFoodCodecV1.result(reply.result).code)
+            LocalFoodFinancialProfileV1.COMMAND -> {
+                val v = LocalFoodFinancialCodecV1.result(reply.result)
+                put("foodFinancialCode", v.code)
+                v.pendingReason?.takeIf { it.isNotBlank() }?.let { put("pendingReason", it) }
+            }
+            LocalFoodPaymentProfile.COMMAND -> when (val v = LocalFoodPaymentCodec.result(reply.result)) {
+                is LocalFoodPaymentResult.Unavailable -> put("foodPaymentCode", v.code)
+                is LocalFoodPaymentResult.Pending -> put("foodPaymentPending", v.reason.name)
+                is LocalFoodPaymentResult.AlreadyApplied -> put("foodPaymentCode", "ALREADY_APPLIED")
+                is LocalFoodPaymentResult.AttemptStarted,
+                is LocalFoodPaymentResult.RawRetained,
+                is LocalFoodPaymentResult.Applied,
+                -> Unit
+            }
+            LocalFoodRefundProfile.COMMAND -> when (val v = LocalFoodRefundCodec.result(reply.result)) {
+                is LocalFoodRefundResult.Unavailable -> put("foodRefundCode", v.code)
+                is LocalFoodRefundResult.Pending -> put("foodRefundPending", v.reason.name)
+                is LocalFoodRefundResult.AlreadyApplied -> put("foodRefundCode", "ALREADY_APPLIED")
+                is LocalFoodRefundResult.AttemptStarted,
+                is LocalFoodRefundResult.RawRetained,
+                is LocalFoodRefundResult.Applied,
+                -> Unit
+            }
+            LocalReturnCaseProfileV1.COMMAND -> when (val v = LocalReturnCaseCommandCodecV1.decodeResult(reply.result)) {
+                is LocalReturnCaseResultV1.Refused -> put("returnCaseReason", v.reason)
+                is LocalReturnCaseResultV1.Applied -> Unit
+            }
+            else -> {
+                if (entry.localAction in stockActions || entry.commandName.startsWith("stock.")) {
+                    val stock = LocalStockCommands.decodeResult(reply.result)
+                    stock.failure?.let { put("stockFailure", it.name) }
+                        ?: put("stockResultKind", stock.kind.name)
+                }
+            }
+        }
+    }
+    if (decoded.isFailure) {
+        put("decodeFallback", "true")
+    }
 }
 
 internal class GatewayAccess(

@@ -5,14 +5,20 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -77,14 +83,26 @@ public fun PosMasterDetailLayout(
     emptyDetailPane: (@Composable () -> Unit)? = null,
     onBack: (() -> Unit)? = null,
     backLabel: String? = null,
+    detailTitle: String? = null,
+    parentTitle: String? = null,
     listWeight: Float = 0.42f,
     wideBreakpoint: Dp = 840.dp,
 ) {
     val tokens = LocalUkkeraTokens.current
     val language = LocalAppLanguage.current
+    val topBarRegistry = LocalTopBarOverrideRegistry.current
     val clampedListWeight = listWeight.coerceIn(0.30f, 0.55f)
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        if (maxWidth >= wideBreakpoint) {
+        val isCompact = maxWidth < wideBreakpoint
+        val registerTopBarBack = isCompact && hasDetail && onBack != null && topBarRegistry != null
+        RegisterPosTopBarOverride(
+            active = registerTopBarBack,
+            title = detailTitle?.takeIf { it.isNotBlank() } ?: backLabel.orEmpty(),
+            parentTitle = parentTitle,
+            onNavigateUp = { onBack?.invoke() },
+        )
+
+        if (!isCompact) {
             Row(modifier = Modifier.fillMaxSize()) {
                 Box(
                     modifier = Modifier
@@ -123,7 +141,10 @@ public fun PosMasterDetailLayout(
         } else {
             if (hasDetail) {
                 Column(modifier = Modifier.fillMaxSize()) {
-                    if (onBack != null) {
+                    // When mounted inside UkkeraApp (LocalTopBarOverrideRegistry != null),
+                    // the shell renders ONE Back icon in PosTopAppBar. Keep the inline fallback
+                    // only when mounted standalone outside the app shell.
+                    if (onBack != null && topBarRegistry == null) {
                         Surface(
                             color = tokens.surface.card,
                             modifier = Modifier.fillMaxWidth(),
@@ -158,6 +179,135 @@ public fun PosMasterDetailLayout(
                 Box(modifier = Modifier.fillMaxSize()) {
                     listPane()
                 }
+            }
+        }
+    }
+}
+
+/**
+ * Pure responsive column-count calculator for [PosResponsiveGrid].
+ * Ensures at least [minColumns] and at most [maxColumns] columns fit within [availableWidthDp].
+ */
+public fun computeResponsiveGridColumns(
+    availableWidthDp: Float,
+    minItemWidthDp: Float,
+    minColumns: Int = 1,
+    maxColumns: Int = 4,
+    horizontalSpacingDp: Float = 12f,
+): Int {
+    val safeMin = minColumns.coerceAtLeast(1)
+    val safeMax = maxColumns.coerceAtLeast(safeMin)
+    if (availableWidthDp <= 0f || minItemWidthDp <= 0f) return safeMin
+    val safeSpacing = horizontalSpacingDp.coerceAtLeast(0f)
+    val fit = ((availableWidthDp + safeSpacing) / (minItemWidthDp + safeSpacing)).toInt()
+    return fit.coerceIn(safeMin, safeMax)
+}
+
+/**
+ * Responsive multi-column grid helper that computes its column count from available width and
+ * renders equal-height rows (`IntrinsicSize.Max`), replacing tall single-column vertical dumps
+ * cleanly inside both scrollable and non-scrollable containers.
+ */
+@Composable
+public fun <T> PosResponsiveGrid(
+    items: List<T>,
+    modifier: Modifier = Modifier,
+    minItemWidth: Dp = 280.dp,
+    minColumns: Int = 1,
+    maxColumns: Int = 4,
+    horizontalSpacing: Dp = 12.dp,
+    verticalSpacing: Dp = 12.dp,
+    itemContent: @Composable BoxScope.(T) -> Unit,
+) {
+    if (items.isEmpty()) return
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        val columns = computeResponsiveGridColumns(
+            availableWidthDp = maxWidth.value,
+            minItemWidthDp = minItemWidth.value,
+            minColumns = minColumns,
+            maxColumns = maxColumns,
+            horizontalSpacingDp = horizontalSpacing.value,
+        )
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(verticalSpacing),
+        ) {
+            if (columns == 1) {
+                items.forEach { item ->
+                    Box(modifier = Modifier.fillMaxWidth()) {
+                        itemContent(item)
+                    }
+                }
+            } else {
+                items.chunked(columns).forEach { rowItems ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(IntrinsicSize.Max),
+                        horizontalArrangement = Arrangement.spacedBy(horizontalSpacing),
+                    ) {
+                        rowItems.forEach { item ->
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight(),
+                            ) {
+                                itemContent(item)
+                            }
+                        }
+                        repeat(columns - rowItems.size) {
+                            Spacer(modifier = Modifier.weight(1f))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Clean chip group container supporting either multi-line wrapping ([FlowRow], default) or a
+ * single-row horizontally scrollable strip ([scrollable] = true), with optional section label.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+public fun PosChipGroup(
+    modifier: Modifier = Modifier,
+    title: String? = null,
+    scrollable: Boolean = false,
+    horizontalSpacing: Dp = 8.dp,
+    verticalSpacing: Dp = 8.dp,
+    content: @Composable () -> Unit,
+) {
+    val tokens = LocalUkkeraTokens.current
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        if (!title.isNullOrBlank()) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.labelMedium,
+                color = tokens.text.secondary,
+            )
+        }
+        if (scrollable) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(horizontalSpacing),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                content()
+            }
+        } else {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(horizontalSpacing),
+                verticalArrangement = Arrangement.spacedBy(verticalSpacing),
+            ) {
+                content()
             }
         }
     }

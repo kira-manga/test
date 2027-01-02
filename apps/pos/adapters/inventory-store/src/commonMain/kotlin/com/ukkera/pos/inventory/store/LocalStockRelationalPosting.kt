@@ -5,6 +5,7 @@ import com.ukkera.pos.inventory.*
 import com.ukkera.pos.security.PayloadDigest
 import com.ukkera.pos.security.sha256
 import com.ukkera.pos.types.*
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.serialization.Serializable
@@ -448,8 +449,15 @@ public class LocalStockRelationalInspection internal constructor(
     }
 
     private suspend fun refuseReplay(failure: Throwable): Nothing {
-        try { original.frames { throw failure } }
-        catch (checked: Throwable) {
+        // Keep the caller's exact coroutineContext so StockSqlLoan.requireOwner
+        // (currentCoroutineContext() == ownerContext) holds while poisoning the loan.
+        try {
+            original.frames { throw failure }
+        } catch (checked: Throwable) {
+            if (failure is CancellationException) {
+                if (checked !== failure) failure.addSuppressed(checked)
+                throw failure
+            }
             if (checked !== failure) checked.addSuppressed(failure)
             throw checked
         }

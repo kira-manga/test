@@ -11,12 +11,12 @@ internal fun returnCaseSummaryRecord(value: LocalReturnCaseSummaryV1): LocalReco
     LocalRecordReference(LocalRecordKind.RETURN_CASE, value.caseId), text("Retained remedy case", "مطالبة معالجة محفوظة"),
     returnCaseStage(value.stage), buildList {
         add(recordValue(fieldLabel(LocalField.EXPECTED_CASE_REVISION), literal(value.revision.value.toString())))
-        add(recordValue(text("Recorded at master", "وقت التسجيل بالجهاز الرئيسي"), literal(value.recordedAt.canonicalString())))
+        add(recordValue(text("Recorded at master", "وقت التسجيل بالجهاز الرئيسي"), formatInstantText(value.recordedAt)))
         value.saleId?.let { add(recordValue(fieldLabel(LocalField.SALE_ID), literal(it.value))) }
         value.portionId?.let { add(recordValue(fieldLabel(LocalField.PORTION_ID), literal(it.value))) }
         value.ordinaryAssessment?.let { add(recordValue(text("Requested ordinary remedy assessment", "تقييم المعالجة العادية المطلوبة"), literal(it.name))) }
         value.route?.let { add(recordValue(text("Required review route", "مسار المراجعة المطلوب"), literal(it))) }
-        value.remedyDueAt?.let { add(recordValue(text("Verified remedy due at", "موعد المعالجة المتحقق منه"), literal(it.canonicalString()))) }
+        value.remedyDueAt?.let { add(recordValue(text("Verified remedy due at", "موعد المعالجة المتحقق منه"), formatInstantText(it))) }
         value.acceptedReturnId?.let { add(recordValue(fieldLabel(LocalField.RETURN_ID), literal(it.value))) }
     })
 
@@ -102,16 +102,19 @@ private fun returnFactsValues(value: LocalReturnClaimFactsV1): List<LocalRecordV
     recordValue(text("Originally asserted sale", "البيع المذكور في الإفادة الأصلية"), optionalReturnText(value.saleId?.value)),
     recordValue(text("Originally asserted portion", "الجزء المذكور في الإفادة الأصلية"), optionalReturnText(value.portionId?.value)),
     recordValue(text("Originally asserted quantity", "الكمية المذكورة في الإفادة الأصلية"), value.quantity?.let(::quantityText) ?: optionalReturnText(null)),
-    recordValue(fieldLabel(LocalField.ASSERTED_RECEIVED_AT), optionalReturnText(value.assertedReceivedAt?.canonicalString())),
-    recordValue(fieldLabel(LocalField.CLAIMED_AT), literal(value.claimedAt.canonicalString())),
+    recordValue(fieldLabel(LocalField.ASSERTED_RECEIVED_AT), value.assertedReceivedAt?.let(::formatInstantText) ?: optionalReturnText(null)),
+    recordValue(fieldLabel(LocalField.CLAIMED_AT), formatInstantText(value.claimedAt)),
     recordValue(fieldLabel(LocalField.REASON), literal(value.reason)),
     recordValue(fieldLabel(LocalField.EVIDENCE_ID), literal(value.evidence.evidenceId.value)),
-    recordValue(fieldLabel(LocalField.OCCURRED_AT), literal(value.evidence.occurredAt.canonicalString())))
+    recordValue(fieldLabel(LocalField.OCCURRED_AT), formatInstantText(value.evidence.occurredAt)))
 
-private fun returnBindingValue(value: LocalReturnCaseReceiptBindingV1): LocalRecordValue = recordValue(
-    text("Appended receipt evidence — not delivery proof", "إثبات الإيصال المضاف — ليس إثبات تسليم"), text(
-        "Sale ${value.saleId.value}\nPortion ${value.portionId.value}\nQuantity ${quantityText(value.quantity).english}\nEvidence ${value.evidence.evidenceId.value}\nOccurred ${value.evidence.occurredAt.canonicalString()}",
-        "البيع ${value.saleId.value}\nالجزء ${value.portionId.value}\nالكمية ${quantityText(value.quantity).arabic}\nالإثبات ${value.evidence.evidenceId.value}\nوقت الحدث ${value.evidence.occurredAt.canonicalString()}"))
+private fun returnBindingValue(value: LocalReturnCaseReceiptBindingV1): LocalRecordValue {
+    val occurred = formatInstantText(value.evidence.occurredAt)
+    return recordValue(
+        text("Appended receipt evidence — not delivery proof", "إثبات الإيصال المضاف — ليس إثبات تسليم"), text(
+            "Sale ${value.saleId.value}\nPortion ${value.portionId.value}\nQuantity ${quantityText(value.quantity).english}\nEvidence ${value.evidence.evidenceId.value}\nOccurred ${occurred.english}",
+            "البيع ${value.saleId.value}\nالجزء ${value.portionId.value}\nالكمية ${quantityText(value.quantity).arabic}\nالإثبات ${value.evidence.evidenceId.value}\nوقت الحدث ${occurred.arabic}"))
+}
 
 private fun returnIdsText(ids: List<DomainId>): LocalText = if (ids.isEmpty()) optionalReturnText(null) else literal(ids.joinToString("\n") { it.value })
 private fun optionalReturnText(value: String?): LocalText = value?.let(::literal) ?: text("Not supplied / not established", "غير مقدم أو غير متحقق منه")
@@ -163,7 +166,7 @@ internal fun returnCaseIntentSummary(request: MutationRequest): List<LocalRecord
             add(recordValue(fieldLabel(LocalField.RETURN_ID), literal(value.returnId.value)))
             add(recordValue(fieldLabel(LocalField.DISPOSITION), returnDispositionLabel(value.disposition)))
             add(recordValue(fieldLabel(LocalField.EVIDENCE_ID), literal(value.inspectionEvidence.evidenceId.value)))
-            add(recordValue(fieldLabel(LocalField.OCCURRED_AT), literal(value.inspectionEvidence.occurredAt.canonicalString())))
+            add(recordValue(fieldLabel(LocalField.OCCURRED_AT), formatInstantText(value.inspectionEvidence.occurredAt)))
         }
         is LocalReturnCaseRequestV1.Reassign -> {
             add(returnRevisionValue(LocalField.EXPECTED_CASE_REVISION, value.expectedCaseRevision))
@@ -171,7 +174,7 @@ internal fun returnCaseIntentSummary(request: MutationRequest): List<LocalRecord
             add(recordValue(fieldLabel(LocalField.RECIPIENT_ID), literal(value.recipientId.value)))
             add(recordValue(fieldLabel(LocalField.REASON), literal(value.reasonCode)))
             add(recordValue(fieldLabel(LocalField.EVIDENCE_ID), literal(value.evidence.evidenceId.value)))
-            add(recordValue(fieldLabel(LocalField.OCCURRED_AT), literal(value.evidence.occurredAt.canonicalString())))
+            add(recordValue(fieldLabel(LocalField.OCCURRED_AT), formatInstantText(value.evidence.occurredAt)))
         }
     }
 }

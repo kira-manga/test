@@ -59,6 +59,24 @@ public data class PosTechnicalDetailEntry(
     public val monospace: Boolean = true,
 )
 
+@Composable
+private fun defaultTechnicalCloseLabel(): String = when (LocalAppLanguage.current) {
+    AppLanguage.ARABIC -> "إغلاق"
+    AppLanguage.ENGLISH -> "Close"
+}
+
+@Composable
+private fun defaultTechnicalCopyLabel(): String = when (LocalAppLanguage.current) {
+    AppLanguage.ARABIC -> "نسخ"
+    AppLanguage.ENGLISH -> "Copy"
+}
+
+@Composable
+private fun defaultTechnicalCopiedLabel(): String = when (LocalAppLanguage.current) {
+    AppLanguage.ARABIC -> "تم النسخ"
+    AppLanguage.ENGLISH -> "Copied"
+}
+
 /**
  * Quiet, accessible info-icon trigger that keeps technical IDs, hashes, UUIDs, and audit references
  * out of everyday cashier/manager surfaces while keeping them 1-tap inspectable and copyable.
@@ -70,9 +88,9 @@ public fun PosInfoDetailsButton(
     title: String,
     entries: List<PosTechnicalDetailEntry>,
     subtitle: String? = null,
-    closeLabel: String = "Close",
-    copyLabel: String = "Copy",
-    copiedLabel: String = "Copied",
+    closeLabel: String = defaultTechnicalCloseLabel(),
+    copyLabel: String = defaultTechnicalCopyLabel(),
+    copiedLabel: String = defaultTechnicalCopiedLabel(),
     modifier: Modifier = Modifier,
     testTag: String? = null,
     contentDescription: String? = null,
@@ -150,9 +168,9 @@ public fun PosTechnicalDetailsDialog(
     entries: List<PosTechnicalDetailEntry>,
     onDismissRequest: () -> Unit,
     subtitle: String? = null,
-    closeLabel: String = "Close",
-    copyLabel: String = "Copy",
-    copiedLabel: String = "Copied",
+    closeLabel: String = defaultTechnicalCloseLabel(),
+    copyLabel: String = defaultTechnicalCopyLabel(),
+    copiedLabel: String = defaultTechnicalCopiedLabel(),
     extraContent: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     val tokens = LocalUkkeraTokens.current
@@ -385,7 +403,7 @@ private fun TechnicalDetailRow(
 }
 
 private fun containsArabicScript(value: String): Boolean =
-    value.any { ch -> ch in '\u0600'..'\u06FF' || ch in '\u0750'..'\u077F' || ch in '\u08A0'..'\u08FF' }
+    containsArabicCharacters(value)
 
 // ---------------------------------------------------------------------------
 // Pure Display Title Sanitizer & Raw Technical ID Detector

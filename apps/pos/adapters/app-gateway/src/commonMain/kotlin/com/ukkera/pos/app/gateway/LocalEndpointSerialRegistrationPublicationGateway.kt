@@ -177,12 +177,24 @@ internal class LocalEndpointSerialRegistrationPublicationGateway(
                         LocalScalarInput(LocalField.DOCUMENT_ID, LocalScalarValue.Identifier(definition.registrationId)),
                         LocalScalarInput(LocalField.SOURCE_ID, LocalScalarValue.Identifier(definition.publicationId)),
                         LocalScalarInput(LocalField.CONFIRMED, LocalScalarValue.Flag(true))))
+                val validFromText = definition.validFrom.canonicalString().let { iso ->
+                    if (iso.length >= 16) "${iso.substring(0, 10)} ${iso.substring(11, 16)} UTC" else iso
+                }
+                val validUntilText = definition.validUntil?.canonicalString()?.let { iso ->
+                    val clean = if (iso.length >= 16) "${iso.substring(0, 10)} ${iso.substring(11, 16)} UTC" else iso
+                    literal(clean)
+                } ?: text("No expiry", "دون انتهاء")
+                val expectedRevisionText = active.activeStorageRevision?.value?.toString()?.let(::literal)
+                    ?: text("None (new)", "لا يوجد (جديد)")
                 val entry = StoredClientIntentV1.staged(journal.owner, intent, request,
                     text("Activate exact serial registration", "تفعيل تسجيل المسلسل الدقيق"), listOf(
                         recordValue(text("Exact serial / code / SKU", "المسلسل / الرمز / الصنف الدقيق"), literal("${definition.serialId.value} / ${definition.serialCode} / ${definition.skuId.value}")),
                         recordValue(text("Registration / publication / revision", "التسجيل / المنشور / المراجعة"), literal("${definition.registrationId.value} / ${definition.publicationId.value} / ${definition.revision.value}")),
-                        recordValue(text("Validity (exclusive end)", "الصلاحية (نهاية غير شاملة)"), literal("${definition.validFrom.value.toEpochMilliseconds()} / ${definition.validUntil?.value?.toEpochMilliseconds() ?: "none"}")),
-                        recordValue(text("Expected active storage revision", "مراجعة التخزين النشط المتوقعة"), literal(active.activeStorageRevision?.value?.toString() ?: "absent")),
+                        recordValue(
+                            text("Validity (exclusive end)", "الصلاحية (نهاية غير شاملة)"),
+                            text("$validFromText / ${validUntilText.english}", "$validFromText / ${validUntilText.arabic}"),
+                        ),
+                        recordValue(text("Expected active storage revision", "مراجعة التخزين النشط المتوقعة"), expectedRevisionText),
                         recordValue(text("Qualification", "التأهيل"), text("Master must independently qualify time, native originals, current SKU and permissions. Saving does not activate or release stock.", "يجب على الرئيسي تأهيل الوقت والأصول الأصلية والصنف الحالي والصلاحيات مستقلاً. الحفظ لا يفعل التسجيل ولا يتيح المخزون."))))
                 val fresh = current(access.lease)
                 fresh.requireAction(LocalAction.SERIAL_REGISTRATION_ACTIVATE, definition.registrationId)

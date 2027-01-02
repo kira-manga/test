@@ -222,7 +222,9 @@ internal class LocalWorkflowController(
         if (active) {
             if (!paused) return
             paused = false
-            if (publicationOnly && workflow == LocalWorkflow.CATALOG && state.value.page != null) return
+            if (publicationOnly && workflow == LocalWorkflow.CATALOG && state.value.page != null &&
+                !liveReads.isStaleFor(runtime.branchDataVersion.value)
+            ) return
             if (modePolicy.workspaceCompatible(this)) {
                 if (!nonphysicalOnly && !state.value.managerOrderContext) {
                     activateRetailPhysical(state.value.workflow, state.value.reference, state.value.foodQuery)
@@ -319,6 +321,7 @@ internal class LocalWorkflowController(
         if (publicationOnly && workflow == LocalWorkflow.CATALOG && resumed == null) {
             val inherited = catalogParent?.catalogPageFor(this)
             if (inherited != null) {
+                liveReads.recordAcceptedVersion(runtime.branchDataVersion.value)
                 mutableState.update { it.copy(page = inherited, pendingLoaded = catalogParent.state.value.pendingLoaded) }
                 return
             }
@@ -633,32 +636,38 @@ internal class LocalWorkflowController(
             !state.value.formFrozen && session.display.uiHints.canReceiveDelivery
         val unavailable = ReceivingChoices(problem = LocalServiceProblem.UNAVAILABLE)
         if (!available()) return unavailable
-        val result = if (kind == LocalRecordKind.PURCHASING_DOCUMENT) {
-            if (!session.display.uiHints.canViewPurchasingDocuments || supplier == null) return unavailable
-            val query = LocalWorkflowQuery(
-                workflow = LocalWorkflow.PURCHASING, cursor = cursor, search = supplier.value,
-                purchasing = LocalPurchasingUiQuery(LocalPurchasingSection.DOCUMENTS),
-            )
-            when (val read = gateway.read(query)) {
-                is LocalReadResult.Unavailable -> ReceivingChoices(problem = read.problem)
-                is LocalReadResult.Available -> {
-                    if (read.page.workflow != query.workflow) return unavailable
-                    ReceivingChoices(
-                        read.page.records.filter { it.reference.kind == kind && it.supplierId == supplier && it.reference.parentId == null }
-                            .map { LocalReferenceChoice(it.reference, it.title) },
-                        read.page.nextCursor,
-                    )
+        val result = try {
+            if (kind == LocalRecordKind.PURCHASING_DOCUMENT) {
+                if (!session.display.uiHints.canViewPurchasingDocuments || supplier == null) return unavailable
+                val query = LocalWorkflowQuery(
+                    workflow = LocalWorkflow.PURCHASING, cursor = cursor, search = supplier.value,
+                    purchasing = LocalPurchasingUiQuery(LocalPurchasingSection.DOCUMENTS),
+                )
+                when (val read = gateway.read(query)) {
+                    is LocalReadResult.Unavailable -> ReceivingChoices(problem = read.problem)
+                    is LocalReadResult.Available -> {
+                        if (read.page.workflow != query.workflow) return unavailable
+                        ReceivingChoices(
+                            read.page.records.filter { it.reference.kind == kind && it.supplierId == supplier && it.reference.parentId == null }
+                                .map { LocalReferenceChoice(it.reference, it.title) },
+                            read.page.nextCursor,
+                        )
+                    }
+                }
+            } else {
+                val query = LocalReferenceQuery(LocalReferenceSource(kind), after = cursor?.let { DomainId(it) })
+                when (val read = gateway.references(query)) {
+                    is LocalReferenceResult.Unavailable -> ReceivingChoices(problem = read.problem)
+                    is LocalReferenceResult.Available -> {
+                        if (read.page.query != query) return unavailable
+                        ReceivingChoices(read.page.choices, read.page.nextAfter?.value)
+                    }
                 }
             }
-        } else {
-            val query = LocalReferenceQuery(LocalReferenceSource(kind), after = cursor?.let { DomainId(it) })
-            when (val read = gateway.references(query)) {
-                is LocalReferenceResult.Unavailable -> ReceivingChoices(problem = read.problem)
-                is LocalReferenceResult.Available -> {
-                    if (read.page.query != query) return unavailable
-                    ReceivingChoices(read.page.choices, read.page.nextAfter?.value)
-                }
-            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            unavailable
         }
         currentCoroutineContext().ensureActive()
         return if (available()) result else unavailable

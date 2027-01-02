@@ -36,23 +36,24 @@ public class ScopedSessionMediaCache(
         require(maxBytes >= 1 && maxEntryBytes in 1..maxBytes)
     }
 
+    private val lock = createRouteCheckpointLock()
     private var activeScope: ScopedMediaScope? = null
     private val entries = LinkedHashMap<String, ScopedMediaEntry>()
     private var totalBytes: Int = 0
     private var wipedByteCountTotal: Long = 0L
 
-    public val entryCount: Int get() = entries.size
-    public val usedBytes: Int get() = totalBytes
-    public val wipedBytesTotal: Long get() = wipedByteCountTotal
+    public val entryCount: Int get() = lock.withLock { entries.size }
+    public val usedBytes: Int get() = lock.withLock { totalBytes }
+    public val wipedBytesTotal: Long get() = lock.withLock { wipedByteCountTotal }
 
     /** Rebinds cache ownership to [scope], wiping all prior entries if scope changed. */
-    public fun bind(scope: ScopedMediaScope): SessionFenceTicket {
+    public fun bind(scope: ScopedMediaScope): SessionFenceTicket = lock.withLock {
         if (activeScope != scope) {
             wipeAllLocked()
             fence.invalidate()
             activeScope = scope
         }
-        return fence.capture()
+        fence.capture()
     }
 
     public fun put(
@@ -61,11 +62,11 @@ public class ScopedSessionMediaCache(
         mediaKey: String,
         mimeType: String,
         payload: ByteArray,
-    ): Boolean {
-        if (!fence.isCurrent(ticket) || activeScope != scope) return false
-        if (mediaKey.isBlank() || mediaKey.length > 256) return false
-        if (mimeType !in ALLOWED_MIME_TYPES) return false
-        if (payload.isEmpty() || payload.size > maxEntryBytes) return false
+    ): Boolean = lock.withLock {
+        if (!fence.isCurrent(ticket) || activeScope != scope) return@withLock false
+        if (mediaKey.isBlank() || mediaKey.length > 256) return@withLock false
+        if (mimeType !in ALLOWED_MIME_TYPES) return@withLock false
+        if (payload.isEmpty() || payload.size > maxEntryBytes) return@withLock false
 
         removeEntry(mediaKey)
         while (entries.isNotEmpty() && (entries.size >= maxEntries || totalBytes + payload.size > maxBytes)) {
@@ -75,7 +76,7 @@ public class ScopedSessionMediaCache(
         val copy = payload.copyOf()
         entries[mediaKey] = ScopedMediaEntry(mediaKey, scope, mimeType, copy)
         totalBytes += copy.size
-        return true
+        true
     }
 
     public fun get(
@@ -88,33 +89,37 @@ public class ScopedSessionMediaCache(
         ticket: SessionFenceTicket,
         scope: ScopedMediaScope,
         mediaKey: String,
-    ): ScopedMediaAsset? {
-        if (!fence.isCurrent(ticket) || activeScope != scope) return null
-        val entry = entries.remove(mediaKey) ?: return null
+    ): ScopedMediaAsset? = lock.withLock {
+        if (!fence.isCurrent(ticket) || activeScope != scope) return@withLock null
+        val entry = entries.remove(mediaKey) ?: return@withLock null
         if (entry.scope != scope) {
             entry.bytes.fill(0)
             totalBytes -= entry.bytes.size
             wipedByteCountTotal += entry.bytes.size
-            return null
+            return@withLock null
         }
         // Re-insert at tail for LRU ordering.
         entries[mediaKey] = entry
-        return ScopedMediaAsset(entry.key, entry.mimeType, entry.bytes.copyOf())
+        ScopedMediaAsset(entry.key, entry.mimeType, entry.bytes.copyOf())
     }
 
     /** Negative cleanup hook: wipes every cached buffer and invalidates the session fence. */
     internal fun evictAllOnSessionEnd(cleanup: LocalSessionCleanup) {
         cleanup.attempt {
-            fence.invalidate()
-            activeScope = null
-            wipeAllLocked()
+            lock.withLock {
+                fence.invalidate()
+                activeScope = null
+                wipeAllLocked()
+            }
         }
     }
 
     public fun clearAndInvalidate() {
-        fence.invalidate()
-        activeScope = null
-        wipeAllLocked()
+        lock.withLock {
+            fence.invalidate()
+            activeScope = null
+            wipeAllLocked()
+        }
     }
 
     private fun removeEntry(key: String) {

@@ -97,22 +97,6 @@ internal fun LocalActionApprovalDialog(
             state.approverId?.let { id ->
                 add(PosTechnicalDetailEntry(posText(Res.string.pos_workflow_actual_approver_en, Res.string.pos_workflow_actual_approver_ar), id.value))
             }
-            state.issuedAt?.let { time ->
-                add(
-                    PosTechnicalDetailEntry(
-                        posText(Res.string.pos_workflow_issuing_boot_elapsed_milliseconds_en, Res.string.pos_workflow_issuing_boot_elapsed_milliseconds_ar),
-                        "${time.bootId.value} / ${time.elapsedMillis}",
-                    ),
-                )
-            }
-            state.expiresAt?.let { time ->
-                add(
-                    PosTechnicalDetailEntry(
-                        posText(Res.string.pos_workflow_expiry_boot_elapsed_milliseconds_en, Res.string.pos_workflow_expiry_boot_elapsed_milliseconds_ar),
-                        "${time.bootId.value} / ${time.elapsedMillis}",
-                    ),
-                )
-            }
             state.retirementAttempt?.let { attempt ->
                 add(
                     PosTechnicalDetailEntry(
@@ -204,11 +188,35 @@ internal fun LocalActionApprovalDialog(
                 copyLabel = posText(Res.string.pos_w18_adm_copy_en, Res.string.pos_w18_adm_copy_ar),
                 copiedLabel = posText(Res.string.pos_w18_adm_copied_en, Res.string.pos_w18_adm_copied_ar),
                 testTag = "action-approval-technical-details",
-                extraContent = review?.let { rev ->
+                extraContent = if (review != null || approval?.issuedAt != null || approval?.expiresAt != null) {
                     {
-                        ArrivalApprovalRule(rev.rule)
+                        review?.let { rev ->
+                            ArrivalApprovalRule(rev.rule)
+                        }
+                        if (approval.issuedAt != null || approval.expiresAt != null) {
+                            ExpandableDetailsSection(
+                                title = posText(
+                                    Res.string.pos_w19_shared_approval_clock_diagnostics_en,
+                                    Res.string.pos_w19_shared_approval_clock_diagnostics_ar,
+                                ),
+                                initiallyExpanded = false,
+                            ) {
+                                approval.issuedAt?.let { time ->
+                                    IdentifierText(
+                                        posText(Res.string.pos_workflow_issuing_boot_elapsed_milliseconds_en, Res.string.pos_workflow_issuing_boot_elapsed_milliseconds_ar),
+                                        "${time.bootId.value} / ${time.elapsedMillis}",
+                                    )
+                                }
+                                approval.expiresAt?.let { time ->
+                                    IdentifierText(
+                                        posText(Res.string.pos_workflow_expiry_boot_elapsed_milliseconds_en, Res.string.pos_workflow_expiry_boot_elapsed_milliseconds_ar),
+                                        "${time.bootId.value} / ${time.elapsedMillis}",
+                                    )
+                                }
+                            }
+                        }
                     }
-                },
+                } else null,
             )
         },
         footer = {
@@ -472,7 +480,11 @@ private fun ArrivalApprovalRule(rule: LocalArrivalRuleOptionV2) {
         posText(Res.string.pos_workflow_named_equality_exception_en, Res.string.pos_workflow_named_equality_exception_ar),
         route.namedEmployeeIds.joinToString { it.value },
     )
-    Text(posText(Res.string.pos_workflow_document_count_en, Res.string.pos_workflow_document_count_ar) + ": ${rule.minimumDocuments}–${rule.maximumDocuments}")
+    val language = LocalAppLanguage.current
+    Text(
+        posText(Res.string.pos_workflow_document_count_en, Res.string.pos_workflow_document_count_ar) +
+            ": ${language.digits(rule.minimumDocuments.toString())}–${language.digits(rule.maximumDocuments.toString())}",
+    )
     val mediaLabels = rule.media.map { evidenceMediaText(it) }.joinToString(", ")
     val purposeLabels = rule.purposes.map { evidencePurposeText(it) }.joinToString(", ")
     Text(

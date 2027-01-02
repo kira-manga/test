@@ -101,7 +101,9 @@ internal fun requireRetailPublicationProducer(producer: RetainedCommandEvidence,
         (producer.command == LocalConfigurationProfile.COMMAND || producer.command == LocalConfigurationProfile.BATCH_COMMAND) &&
         producer.jobs.isEmpty() && producer.nativeOriginalProvenance == null &&
         semanticDigest(scope, producer.originalActorId, producer.command, producer.normalized) == producer.semanticDigest)
+    val batchSize: Int?
     val signed = if (producer.command == LocalConfigurationProfile.COMMAND) {
+        batchSize = null
         check(LocalConfigurationCodec.encode(LocalConfigurationCodec.decode(producer.normalized)) == producer.normalized)
         val request = LocalConfigurationCodec.decode(producer.normalized) as? LocalConfigurationRequestV1.InstallCompanySku
             ?: error("Return promise publication producer is not an installation")
@@ -109,6 +111,7 @@ internal fun requireRetailPublicationProducer(producer: RetainedCommandEvidence,
     } else {
         check(LocalConfigurationBatchCodec.encode(LocalConfigurationBatchCodec.decode(producer.normalized)) == producer.normalized)
         val request = LocalConfigurationBatchCodec.decode(producer.normalized)
+        batchSize = request.publications.size
         request.publications.singleOrNull { it.definition.publicationId == key.id }
             ?: error("Return promise batch producer lacks publication")
     }
@@ -144,7 +147,21 @@ internal fun requireRetailPublicationProducer(producer: RetainedCommandEvidence,
     check(skuWrite.storageGeneration.value >= 1 && skuWrite.schema == LocalConfigurationProfile.schema(skuKey.kind) &&
         skuWrite.payload == encodeValue(record.copy(kind = skuKey.kind, id = skuKey.id,
             revision = Revision(skuWrite.storageGeneration.value - 1)), ConfigurationRecord.serializer()))
-    check(producer.result == encodeValue(LocalConfigurationResultV1("configuration.applied", sku.skuId,
-        Revision(skuWrite.storageGeneration.value - 1)), LocalConfigurationResultV1.serializer()) &&
-        producer.resultHash == sha256(producer.result.copyBytes()))
+    if (producer.command == LocalConfigurationProfile.BATCH_COMMAND) {
+        val cursorKey = LocalConfigurationProfile.key(LocalConfigurationProfile.CATALOG_CURSOR, scope.branchId)
+        val cursorWrite = write(cursorKey)
+        check(cursorWrite.storageGeneration.value >= 1 && cursorWrite.schema == LocalConfigurationProfile.schema(cursorKey.kind))
+        val cursorRecord = decodeValue(cursorWrite.payload, ConfigurationRecord.serializer())
+        val expectedCatalogRevision = Revision(cursorWrite.storageGeneration.value - 1)
+        check(cursorRecord.scope == scope && cursorRecord.kind == cursorKey.kind && cursorRecord.id == cursorKey.id &&
+            cursorRecord.revision == expectedCatalogRevision && cursorRecord.body is ConfigurationBody.CatalogCursor &&
+            encodeValue(cursorRecord, ConfigurationRecord.serializer()) == cursorWrite.payload)
+        check(producer.result == encodeValue(LocalConfigurationBatchResultV1("configuration.batch.applied",
+            checkNotNull(batchSize), expectedCatalogRevision), LocalConfigurationBatchResultV1.serializer()) &&
+            producer.resultHash == sha256(producer.result.copyBytes()))
+    } else {
+        check(producer.result == encodeValue(LocalConfigurationResultV1("configuration.applied", sku.skuId,
+            Revision(skuWrite.storageGeneration.value - 1)), LocalConfigurationResultV1.serializer()) &&
+            producer.resultHash == sha256(producer.result.copyBytes()))
+    }
 }

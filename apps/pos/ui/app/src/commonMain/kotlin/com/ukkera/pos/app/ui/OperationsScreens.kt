@@ -2,6 +2,7 @@ package com.ukkera.pos.app.ui
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -28,6 +29,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -35,7 +37,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -43,16 +48,23 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.EntryPresentation
-import com.ukkera.pos.app.LocalText
 import com.ukkera.pos.app.PlatformCapabilities
 import com.ukkera.pos.app.PlatformFamily
 import com.ukkera.pos.app.navigation.AppArea
+import com.ukkera.pos.app.resources.*
+import com.ukkera.pos.app.training.SimulatedMasterAndPairingPanel
 import com.ukkera.pos.app.training.TrainingAnchorIds
+import com.ukkera.pos.app.training.TrainingCategory
+import com.ukkera.pos.app.training.TrainingKitchenStage
+import com.ukkera.pos.app.training.TrainingOperatingMode
+import com.ukkera.pos.app.training.TrainingOrderChannel
+import com.ukkera.pos.app.training.TrainingOrderStatus
+import com.ukkera.pos.app.training.TrainingReportRange
+import com.ukkera.pos.app.training.TrainingSandboxTestTags
+import com.ukkera.pos.app.training.TrainingStaffRole
 import com.ukkera.pos.app.training.TrainingWorkspace
-import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Money
-import com.ukkera.pos.app.resources.*
 
 @Composable
 private fun Page(content: @Composable ColumnScope.() -> Unit) {
@@ -89,25 +101,57 @@ internal fun LiveUnavailableScreen(area: AppArea) {
     }
 }
 
-private val exampleOrders = listOf(
-    DomainId("00000000-0000-4000-8000-000000000101"),
-    DomainId("00000000-0000-4000-8000-000000000102"),
-    DomainId("00000000-0000-4000-8000-000000000103"),
+@Composable
+private fun kitchenStageLabel(stage: TrainingKitchenStage): String = when (stage) {
+    TrainingKitchenStage.WAITING -> posText(Res.string.pos_w19_trns_kitchen_waiting_en, Res.string.pos_w19_trns_kitchen_waiting_ar)
+    TrainingKitchenStage.PREPARING -> posText(Res.string.pos_w19_trns_kitchen_preparing_en, Res.string.pos_w19_trns_kitchen_preparing_ar)
+    TrainingKitchenStage.READY -> posText(Res.string.pos_w19_trns_kitchen_ready_en, Res.string.pos_w19_trns_kitchen_ready_ar)
+    TrainingKitchenStage.SERVED -> posText(Res.string.pos_w19_trns_kitchen_served_en, Res.string.pos_w19_trns_kitchen_served_ar)
+}
+
+@Composable
+private fun channelLabel(channel: TrainingOrderChannel): String = copy(
+    when (channel) {
+        TrainingOrderChannel.COUNTER_SALE -> Copy.COUNTER_SALE
+        TrainingOrderChannel.TABLE_ORDER -> Copy.TABLE_ORDER
+        TrainingOrderChannel.DELIVERY_ORDER -> Copy.DELIVERY_ORDER
+    },
 )
+
+@Composable
+private fun staffRoleLabel(role: TrainingStaffRole): String = when (role) {
+    TrainingStaffRole.MANAGER -> posText(Res.string.pos_w19_trns_staff_role_manager_en, Res.string.pos_w19_trns_staff_role_manager_ar)
+    TrainingStaffRole.CASHIER -> posText(Res.string.pos_w19_trns_staff_role_cashier_en, Res.string.pos_w19_trns_staff_role_cashier_ar)
+    TrainingStaffRole.KITCHEN -> posText(Res.string.pos_w19_trns_staff_role_kitchen_en, Res.string.pos_w19_trns_staff_role_kitchen_ar)
+}
 
 @Composable
 internal fun OrdersScreen(open: (DomainId) -> Unit) {
     val language = LocalAppLanguage.current
+    val sandbox = remember { TrainingWorkspace.currentSandbox() }
+    val state by sandbox.state.collectAsState()
+    val onAnchorInteracted = LocalOnTrainingAnchorInteracted.current
+    var feedback by remember { mutableStateOf<String?>(null) }
+
+    val nextKitchenOrder = state.orders.firstOrNull {
+        it.status != TrainingOrderStatus.REFUNDED && it.kitchenStage != TrainingKitchenStage.SERVED
+    }
+    val nextRefundableOrder = state.orders.firstOrNull { it.status != TrainingOrderStatus.REFUNDED }
+
     Page {
         SectionHeading(copy(Copy.ORDERS_TITLE), copy(Copy.ORDERS_HELP))
-        StatusPill(copy(Copy.SAMPLE_OVERVIEW), caution = true)
+        StatusPill(copy(Copy.INTERACTIVE_TRAINING), caution = true)
+        feedback?.let { msg ->
+            Notice(msg, info = true, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        }
         Column(
             modifier = Modifier.fillMaxWidth().spotlightAnchor(TrainingAnchorIds.ORDERS_LIST),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            exampleOrders.forEachIndexed { index, id ->
+            state.orders.forEach { order ->
+                val numText = language.digits(order.number.toString().padStart(3, '0'))
                 Surface(
-                    onClick = { open(id) },
+                    onClick = { open(order.id) },
                     modifier = Modifier.fillMaxWidth().visibleKeyboardFocus(),
                     color = SurfaceWhite,
                     shape = RoundedCornerShape(16.dp),
@@ -123,20 +167,39 @@ internal fun OrdersScreen(open: (DomainId) -> Unit) {
                             PosIcon(Glyph.ORDER, tint = Forest, modifier = Modifier.padding(10.dp).size(20.dp))
                         }
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(
+                                Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    copy(Copy.EXAMPLE_ORDER, numText),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = TextPrimary,
+                                )
+                                Text(
+                                    language.money(order.total),
+                                    style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
+                                    fontWeight = FontWeight.Bold,
+                                    color = Forest,
+                                )
+                            }
                             Text(
-                                copy(Copy.EXAMPLE_ORDER, language.digits((index + 1).toString().padStart(3, '0'))),
-                                style = MaterialTheme.typography.titleMedium,
-                                color = TextPrimary,
-                            )
-                            Text(
-                                copy(listOf(Copy.COUNTER_SALE, Copy.TABLE_ORDER, Copy.DELIVERY_ORDER)[index]),
+                                channelLabel(order.channel),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = Muted,
                             )
-                            StatusPill(
-                                copy(listOf(Copy.DRAFT_STATUS, Copy.WAITING_STATUS, Copy.OUTCOME_STATUS)[index]),
-                                caution = index != 0,
-                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                StatusPill(
+                                    text = when (order.status) {
+                                        TrainingOrderStatus.REFUNDED -> posText(Res.string.pos_w19_trns_order_refunded_en, Res.string.pos_w19_trns_order_refunded_ar)
+                                        TrainingOrderStatus.COMPLETED -> posText(Res.string.pos_w19_trns_order_completed_en, Res.string.pos_w19_trns_order_completed_ar)
+                                        TrainingOrderStatus.ACTIVE -> kitchenStageLabel(order.kitchenStage)
+                                    },
+                                    caution = order.status == TrainingOrderStatus.REFUNDED || order.kitchenStage == TrainingKitchenStage.WAITING,
+                                    info = order.kitchenStage == TrainingKitchenStage.PREPARING,
+                                )
+                            }
                         }
                         PosIcon(Glyph.CHEVRON_RIGHT, tint = Muted)
                     }
@@ -147,7 +210,29 @@ internal fun OrdersScreen(open: (DomainId) -> Unit) {
             CardHeading(posText(Res.string.pos_w17_trn_sandbox_kitchen_title_en, Res.string.pos_w17_trn_sandbox_kitchen_title_ar))
             PosSecondaryButton(
                 text = posText(Res.string.pos_w17_trn_sandbox_kitchen_bump_en, Res.string.pos_w17_trn_sandbox_kitchen_bump_ar),
-                onClick = { open(exampleOrders[1]) },
+                onClick = {
+                    val target = nextKitchenOrder
+                    if (target != null) {
+                        val bumped = sandbox.bumpKitchenOrder(target.id)
+                        onAnchorInteracted?.invoke(TrainingAnchorIds.ORDERS_KITCHEN_BUMP)
+                        if (bumped != null) {
+                            val stageName = when (bumped) {
+                                TrainingKitchenStage.WAITING -> posResolvedText(language, Res.string.pos_w19_trns_kitchen_waiting_en, Res.string.pos_w19_trns_kitchen_waiting_ar)
+                                TrainingKitchenStage.PREPARING -> posResolvedText(language, Res.string.pos_w19_trns_kitchen_preparing_en, Res.string.pos_w19_trns_kitchen_preparing_ar)
+                                TrainingKitchenStage.READY -> posResolvedText(language, Res.string.pos_w19_trns_kitchen_ready_en, Res.string.pos_w19_trns_kitchen_ready_ar)
+                                TrainingKitchenStage.SERVED -> posResolvedText(language, Res.string.pos_w19_trns_kitchen_served_en, Res.string.pos_w19_trns_kitchen_served_ar)
+                            }
+                            feedback = posResolvedText(
+                                language,
+                                Res.string.pos_w19_trns_kitchen_bumped_msg_en,
+                                Res.string.pos_w19_trns_kitchen_bumped_msg_ar,
+                                language.digits(target.number.toString().padStart(3, '0')),
+                                stageName,
+                            )
+                        }
+                    }
+                },
+                enabled = nextKitchenOrder != null,
                 glyph = Glyph.CHECK_CIRCLE,
                 modifier = Modifier.spotlightAnchor(TrainingAnchorIds.ORDERS_KITCHEN_BUMP),
             )
@@ -156,7 +241,19 @@ internal fun OrdersScreen(open: (DomainId) -> Unit) {
             CardHeading(posText(Res.string.pos_w17_trn_sandbox_returns_title_en, Res.string.pos_w17_trn_sandbox_returns_title_ar))
             PosSecondaryButton(
                 text = posText(Res.string.pos_w17_trn_sandbox_returns_btn_en, Res.string.pos_w17_trn_sandbox_returns_btn_ar),
-                onClick = { open(exampleOrders[0]) },
+                onClick = {
+                    val target = nextRefundableOrder
+                    if (target != null && sandbox.refundOrder(target.id)) {
+                        onAnchorInteracted?.invoke(TrainingAnchorIds.ORDERS_RETURNS)
+                        feedback = posResolvedText(
+                            language,
+                            Res.string.pos_w19_trns_refund_done_msg_en,
+                            Res.string.pos_w19_trns_refund_done_msg_ar,
+                            language.digits(target.number.toString().padStart(3, '0')),
+                        )
+                    }
+                },
+                enabled = nextRefundableOrder != null,
                 glyph = Glyph.ORDER,
                 modifier = Modifier.spotlightAnchor(TrainingAnchorIds.ORDERS_RETURNS),
             )
@@ -167,23 +264,82 @@ internal fun OrdersScreen(open: (DomainId) -> Unit) {
 
 @Composable
 internal fun OrderDetailScreen(id: DomainId) {
-    val index = exampleOrders.indexOf(id)
-    if (index < 0) { LiveUnavailableScreen(AppArea.ORDERS); return }
+    val sandbox = remember { TrainingWorkspace.currentSandbox() }
+    val state by sandbox.state.collectAsState()
+    val order = state.orders.firstOrNull { it.id == id }
+    if (order == null) { LiveUnavailableScreen(AppArea.ORDERS); return }
     val language = LocalAppLanguage.current
+    val numText = language.digits(order.number.toString().padStart(3, '0'))
+    var actionNotice by remember { mutableStateOf<String?>(null) }
+
     Page {
-        SectionHeading(copy(Copy.EXAMPLE_ORDER, language.digits((index + 1).toString().padStart(3, '0'))), copy(Copy.ORDERS_HELP))
-        StatusPill(copy(listOf(Copy.DRAFT_STATUS, Copy.WAITING_STATUS, Copy.OUTCOME_STATUS)[index]), caution = true)
+        SectionHeading(copy(Copy.EXAMPLE_ORDER, numText), channelLabel(order.channel))
+        StatusPill(
+            text = if (order.status == TrainingOrderStatus.REFUNDED) {
+                posText(Res.string.pos_w19_trns_order_refunded_en, Res.string.pos_w19_trns_order_refunded_ar)
+            } else {
+                kitchenStageLabel(order.kitchenStage)
+            },
+            caution = order.status == TrainingOrderStatus.REFUNDED || order.kitchenStage == TrainingKitchenStage.WAITING,
+        )
+        actionNotice?.let { Notice(it, info = true) }
         Notice(copy(Copy.QUOTE_NOT_RECEIPT))
         PosCard {
             CardHeading(copy(Copy.ORDER_BASKET))
-            TrainingWorkspace.products.take(2).forEach { product ->
-                TotalRow(language.text(product.name), language.money(product.unitPrice))
+            order.lines.forEach { line ->
+                TotalRow(
+                    "${language.text(line.product.name)} × ${language.digits(line.quantity.toString())}",
+                    language.money(line.total),
+                )
             }
             HorizontalDivider(color = Outline)
-            TotalRow(copy(Copy.TOTAL), language.money(Money(Currency.EGP, 12050)), prominent = true)
+            TotalRow(copy(Copy.TOTAL), language.money(order.total), prominent = true)
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (order.status != TrainingOrderStatus.REFUNDED && order.kitchenStage != TrainingKitchenStage.SERVED) {
+                PosPrimaryButton(
+                    text = posText(Res.string.pos_w19_trns_bump_stage_btn_en, Res.string.pos_w19_trns_bump_stage_btn_ar),
+                    onClick = {
+                        val bumped = sandbox.bumpKitchenOrder(order.id)
+                        if (bumped != null) {
+                            val stageName = when (bumped) {
+                                TrainingKitchenStage.WAITING -> posResolvedText(language, Res.string.pos_w19_trns_kitchen_waiting_en, Res.string.pos_w19_trns_kitchen_waiting_ar)
+                                TrainingKitchenStage.PREPARING -> posResolvedText(language, Res.string.pos_w19_trns_kitchen_preparing_en, Res.string.pos_w19_trns_kitchen_preparing_ar)
+                                TrainingKitchenStage.READY -> posResolvedText(language, Res.string.pos_w19_trns_kitchen_ready_en, Res.string.pos_w19_trns_kitchen_ready_ar)
+                                TrainingKitchenStage.SERVED -> posResolvedText(language, Res.string.pos_w19_trns_kitchen_served_en, Res.string.pos_w19_trns_kitchen_served_ar)
+                            }
+                            actionNotice = posResolvedText(
+                                language,
+                                Res.string.pos_w19_trns_kitchen_bumped_msg_en,
+                                Res.string.pos_w19_trns_kitchen_bumped_msg_ar,
+                                numText,
+                                stageName,
+                            )
+                        }
+                    },
+                    glyph = Glyph.CHECK_CIRCLE,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            if (order.status != TrainingOrderStatus.REFUNDED) {
+                PosSecondaryButton(
+                    text = posText(Res.string.pos_w19_trns_refund_btn_en, Res.string.pos_w19_trns_refund_btn_ar),
+                    onClick = {
+                        if (sandbox.refundOrder(order.id)) {
+                            actionNotice = posResolvedText(
+                                language,
+                                Res.string.pos_w19_trns_refund_done_msg_en,
+                                Res.string.pos_w19_trns_refund_done_msg_ar,
+                                numText,
+                            )
+                        }
+                    },
+                    glyph = Glyph.ORDER,
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
         Notice(copy(Copy.RECOVER_BEFORE_RETRY), info = true)
-        PosPrimaryButton(text = copy(Copy.CHECK_OUTCOME), onClick = {}, enabled = false)
     }
 }
 
@@ -191,11 +347,29 @@ internal fun OrderDetailScreen(id: DomainId) {
 @Composable
 internal fun DrawerScreen(state: EntryPresentation, change: ((EntryPresentation) -> EntryPresentation) -> Unit) {
     val language = LocalAppLanguage.current
+    val sandbox = remember { TrainingWorkspace.currentSandbox() }
+    val sandboxState by sandbox.state.collectAsState()
+    val onAnchorInteracted = LocalOnTrainingAnchorInteracted.current
     val count = parseTrainingCash(state.countedCash)
     var selectedDrawerTab by remember { mutableIntStateOf(0) }
+    val currency = sandboxState.currency
+
     Page {
-        SectionHeading(copy(Copy.DRAWER_TITLE), copy(Copy.DRAWER_HELP))
-        StatusPill(copy(Copy.INTERACTIVE_TRAINING), caution = true)
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            SectionHeading(copy(Copy.DRAWER_TITLE), copy(Copy.DRAWER_HELP), modifier = Modifier.weight(1f))
+            StatusPill(
+                text = if (sandboxState.drawerShiftOpen) {
+                    posText(Res.string.pos_w19_trns_shift_open_pill_en, Res.string.pos_w19_trns_shift_open_pill_ar)
+                } else {
+                    posText(Res.string.pos_w19_trns_shift_closed_pill_en, Res.string.pos_w19_trns_shift_closed_pill_ar)
+                },
+                caution = !sandboxState.drawerShiftOpen,
+            )
+        }
         PosTabBar(
             tabs = listOf(
                 PosTabItem("shift", copy(Copy.DRAWER_TITLE), glyph = Glyph.WALLET),
@@ -203,141 +377,241 @@ internal fun DrawerScreen(state: EntryPresentation, change: ((EntryPresentation)
                 PosTabItem("history", posText(Res.string.pos_w17_trn_m08_s03_title_en, Res.string.pos_w17_trn_m08_s03_title_ar), glyph = Glyph.CLOCK),
             ),
             selectedIndex = selectedDrawerTab,
-            onSelect = { selectedDrawerTab = it },
-            modifier = Modifier
-                .spotlightAnchor(TrainingAnchorIds.DRAWER_TABS)
-                .spotlightAnchor(TrainingAnchorIds.DRAWER_SAFES_TAB),
+            onSelect = { idx ->
+                selectedDrawerTab = idx
+                onAnchorInteracted?.invoke(TrainingAnchorIds.DRAWER_TABS)
+                if (idx == 1) onAnchorInteracted?.invoke(TrainingAnchorIds.DRAWER_SAFES_TAB)
+            },
+            modifier = Modifier.spotlightAnchor(TrainingAnchorIds.DRAWER_TABS),
         )
-        BoxWithConstraints(
-            Modifier
-                .fillMaxWidth()
-                .spotlightAnchor(TrainingAnchorIds.DRAWER_HERO),
-        ) {
-            if (maxWidth >= 680.dp) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    KpiMetricTile(
-                        label = copy(Copy.OPENING_FLOAT),
-                        value = language.money(Money(Currency.EGP, 50000)),
-                        modifier = Modifier.weight(1f),
-                    )
-                    KpiMetricTile(
-                        label = copy(Copy.CASH_RECEIVED),
-                        value = language.money(Money(Currency.EGP, 124000)),
-                        modifier = Modifier.weight(1f),
-                    )
-                    KpiMetricTile(
-                        label = copy(Copy.CASH_PAID_OUT),
-                        value = language.money(Money(Currency.EGP, 15000)),
-                        modifier = Modifier.weight(1f),
-                    )
-                    KpiMetricTile(
-                        label = copy(Copy.EXPECTED_CASH),
-                        value = language.money(Money(Currency.EGP, 159000)),
-                        accent = true,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            } else {
-                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        KpiMetricTile(
-                            label = copy(Copy.OPENING_FLOAT),
-                            value = language.money(Money(Currency.EGP, 50000)),
-                            modifier = Modifier.weight(1f),
-                        )
-                        KpiMetricTile(
-                            label = copy(Copy.CASH_RECEIVED),
-                            value = language.money(Money(Currency.EGP, 124000)),
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        KpiMetricTile(
-                            label = copy(Copy.CASH_PAID_OUT),
-                            value = language.money(Money(Currency.EGP, 15000)),
-                            modifier = Modifier.weight(1f),
-                        )
-                        KpiMetricTile(
-                            label = copy(Copy.EXPECTED_CASH),
-                            value = language.money(Money(Currency.EGP, 159000)),
-                            accent = true,
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                }
-            }
-        }
-        PosCard {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                PosSecondaryButton(
-                    text = posText(Res.string.pos_w17_trn_sandbox_drawer_open_btn_en, Res.string.pos_w17_trn_sandbox_drawer_open_btn_ar),
-                    onClick = {},
-                    glyph = Glyph.WALLET,
-                    modifier = Modifier.spotlightAnchor(TrainingAnchorIds.DRAWER_OPEN_SHIFT),
-                )
-                PosSecondaryButton(
-                    text = posText(Res.string.pos_w17_trn_sandbox_drawer_pop_btn_en, Res.string.pos_w17_trn_sandbox_drawer_pop_btn_ar),
-                    onClick = {},
-                    glyph = Glyph.PLAY,
-                    modifier = Modifier.spotlightAnchor(TrainingAnchorIds.DRAWER_ACTION_POP),
-                )
-                PosSecondaryButton(
-                    text = posText(Res.string.pos_w17_trn_sandbox_drawer_in_btn_en, Res.string.pos_w17_trn_sandbox_drawer_in_btn_ar),
-                    onClick = {},
-                    glyph = Glyph.PLUS,
-                    modifier = Modifier.spotlightAnchor(TrainingAnchorIds.DRAWER_ACTION_CASH_IN),
-                )
-                PosSecondaryButton(
-                    text = posText(Res.string.pos_w17_trn_sandbox_drawer_out_btn_en, Res.string.pos_w17_trn_sandbox_drawer_out_btn_ar),
-                    onClick = {},
-                    glyph = Glyph.MINUS,
-                    modifier = Modifier.spotlightAnchor(TrainingAnchorIds.DRAWER_ACTION_CASH_OUT),
-                )
-            }
-        }
-        PosCard(modifier = Modifier.spotlightAnchor(TrainingAnchorIds.DRAWER_HISTORY_REVIEWS)) {
-            CardHeading(copy(Copy.COUNTED_CASH), copy(Copy.COUNT_HELP))
-            OutlinedTextField(
-                value = state.countedCash,
-                onValueChange = { input -> change { it.copy(countedCash = input.take(16)) } },
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = SurfaceWhite,
-                    unfocusedContainerColor = SurfaceWhite,
-                    focusedBorderColor = PrimaryEmerald,
-                    unfocusedBorderColor = Outline,
-                ),
-                label = { Text(copy(Copy.COUNTED_CASH)) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                singleLine = true,
-                isError = state.countedCash.isNotBlank() && count == null,
-                supportingText = { Text(copy(Copy.COUNT_HELP)) },
-            )
-            if (count != null) {
-                val variance = count - 159000
-                Surface(
-                    color = if (variance == 0L) Mint else AmberSurface,
-                    shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, if (variance == 0L) PrimaryEmerald else AmberBorder),
+
+        when (selectedDrawerTab) {
+            0 -> {
+                BoxWithConstraints(
+                    Modifier
+                        .fillMaxWidth()
+                        .spotlightAnchor(TrainingAnchorIds.DRAWER_HERO),
                 ) {
-                    Column(Modifier.fillMaxWidth().padding(14.dp)) {
-                        TotalRow(copy(Copy.VARIANCE), language.money(Money(Currency.EGP, variance)), prominent = true)
+                    val expectedMoney = Money(currency, sandboxState.expectedDrawerCashMinor)
+                    if (maxWidth >= 680.dp) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            KpiMetricTile(
+                                label = copy(Copy.OPENING_FLOAT),
+                                value = language.money(Money(currency, sandboxState.openingFloatMinor)),
+                                modifier = Modifier.weight(1f),
+                            )
+                            KpiMetricTile(
+                                label = copy(Copy.CASH_RECEIVED),
+                                value = language.money(Money(currency, sandboxState.cashReceivedMinor)),
+                                modifier = Modifier.weight(1f),
+                            )
+                            KpiMetricTile(
+                                label = copy(Copy.CASH_PAID_OUT),
+                                value = language.money(Money(currency, sandboxState.cashPaidOutMinor)),
+                                modifier = Modifier.weight(1f),
+                            )
+                            KpiMetricTile(
+                                label = copy(Copy.EXPECTED_CASH),
+                                value = language.money(expectedMoney),
+                                accent = true,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    } else {
+                        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                KpiMetricTile(
+                                    label = copy(Copy.OPENING_FLOAT),
+                                    value = language.money(Money(currency, sandboxState.openingFloatMinor)),
+                                    modifier = Modifier.weight(1f),
+                                )
+                                KpiMetricTile(
+                                    label = copy(Copy.CASH_RECEIVED),
+                                    value = language.money(Money(currency, sandboxState.cashReceivedMinor)),
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                KpiMetricTile(
+                                    label = copy(Copy.CASH_PAID_OUT),
+                                    value = language.money(Money(currency, sandboxState.cashPaidOutMinor)),
+                                    modifier = Modifier.weight(1f),
+                                )
+                                KpiMetricTile(
+                                    label = copy(Copy.EXPECTED_CASH),
+                                    value = language.money(expectedMoney),
+                                    accent = true,
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                        }
+                    }
+                }
+                PosCard {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        PosSecondaryButton(
+                            text = posText(Res.string.pos_w17_trn_sandbox_drawer_open_btn_en, Res.string.pos_w17_trn_sandbox_drawer_open_btn_ar),
+                            onClick = {
+                                sandbox.openShift(50_000L)
+                                onAnchorInteracted?.invoke(TrainingAnchorIds.DRAWER_OPEN_SHIFT)
+                            },
+                            enabled = !sandboxState.drawerShiftOpen,
+                            glyph = Glyph.WALLET,
+                            modifier = Modifier.spotlightAnchor(TrainingAnchorIds.DRAWER_OPEN_SHIFT),
+                        )
+                        PosSecondaryButton(
+                            text = posText(Res.string.pos_w17_trn_sandbox_drawer_pop_btn_en, Res.string.pos_w17_trn_sandbox_drawer_pop_btn_ar),
+                            onClick = {
+                                sandbox.popDrawer()
+                                onAnchorInteracted?.invoke(TrainingAnchorIds.DRAWER_ACTION_POP)
+                            },
+                            enabled = sandboxState.drawerShiftOpen,
+                            glyph = Glyph.PLAY,
+                            modifier = Modifier.spotlightAnchor(TrainingAnchorIds.DRAWER_ACTION_POP),
+                        )
+                        PosSecondaryButton(
+                            text = posText(Res.string.pos_w17_trn_sandbox_drawer_in_btn_en, Res.string.pos_w17_trn_sandbox_drawer_in_btn_ar),
+                            onClick = {
+                                sandbox.recordCashIn(10_000L)
+                                onAnchorInteracted?.invoke(TrainingAnchorIds.DRAWER_ACTION_CASH_IN)
+                            },
+                            enabled = sandboxState.drawerShiftOpen,
+                            glyph = Glyph.PLUS,
+                            modifier = Modifier.spotlightAnchor(TrainingAnchorIds.DRAWER_ACTION_CASH_IN),
+                        )
+                        PosSecondaryButton(
+                            text = posText(Res.string.pos_w17_trn_sandbox_drawer_out_btn_en, Res.string.pos_w17_trn_sandbox_drawer_out_btn_ar),
+                            onClick = {
+                                sandbox.recordCashOut(5_000L)
+                                onAnchorInteracted?.invoke(TrainingAnchorIds.DRAWER_ACTION_CASH_OUT)
+                            },
+                            enabled = sandboxState.drawerShiftOpen,
+                            glyph = Glyph.MINUS,
+                            modifier = Modifier.spotlightAnchor(TrainingAnchorIds.DRAWER_ACTION_CASH_OUT),
+                        )
+                        PosSecondaryButton(
+                            text = posText(Res.string.pos_w19_trns_safe_drop_btn_en, Res.string.pos_w19_trns_safe_drop_btn_ar),
+                            onClick = {
+                                sandbox.recordSafeDrop(20_000L)
+                                onAnchorInteracted?.invoke(TrainingAnchorIds.DRAWER_SAFES_TAB)
+                            },
+                            enabled = sandboxState.drawerShiftOpen && sandboxState.expectedDrawerCashMinor > 0L,
+                            glyph = Glyph.SHIELD,
+                            modifier = Modifier.spotlightAnchor(TrainingAnchorIds.DRAWER_SAFES_TAB),
+                        )
+                    }
+                }
+                PosCard(modifier = Modifier.spotlightAnchor(TrainingAnchorIds.DRAWER_HISTORY_REVIEWS)) {
+                    CardHeading(copy(Copy.COUNTED_CASH), copy(Copy.COUNT_HELP))
+                    OutlinedTextField(
+                        value = state.countedCash,
+                        onValueChange = { input -> change { it.copy(countedCash = input.take(16)) } },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = SurfaceWhite,
+                            unfocusedContainerColor = SurfaceWhite,
+                            focusedBorderColor = PrimaryEmerald,
+                            unfocusedBorderColor = Outline,
+                        ),
+                        label = { Text(copy(Copy.COUNTED_CASH)) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        singleLine = true,
+                        isError = state.countedCash.isNotBlank() && count == null,
+                        supportingText = { Text(copy(Copy.COUNT_HELP)) },
+                    )
+                    if (count != null) {
+                        val variance = count - sandboxState.expectedDrawerCashMinor
+                        Surface(
+                            color = if (variance == 0L) Mint else AmberSurface,
+                            shape = RoundedCornerShape(12.dp),
+                            border = BorderStroke(1.dp, if (variance == 0L) PrimaryEmerald else AmberBorder),
+                        ) {
+                            Column(Modifier.fillMaxWidth().padding(14.dp)) {
+                                TotalRow(copy(Copy.VARIANCE), language.money(Money(currency, variance)), prominent = true)
+                            }
+                        }
+                    }
+                    PosPrimaryButton(
+                        text = copy(Copy.SUBMIT_CLOSE),
+                        onClick = {
+                            val countedMinor = count ?: sandboxState.expectedDrawerCashMinor
+                            sandbox.closeShift(countedMinor)
+                            change { it.copy(countedCash = "") }
+                            onAnchorInteracted?.invoke(TrainingAnchorIds.DRAWER_ACTION_CLOSE)
+                        },
+                        enabled = sandboxState.drawerShiftOpen && (state.countedCash.isBlank() || count != null),
+                        glyph = Glyph.CHECK_CIRCLE,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .spotlightAnchor(TrainingAnchorIds.DRAWER_ACTION_CLOSE),
+                    )
+                }
+            }
+            1 -> {
+                PosCard(modifier = Modifier.spotlightAnchor(TrainingAnchorIds.DRAWER_SAFES_TAB)) {
+                    CardHeading(
+                        posText(Res.string.pos_w19_trns_safe_balance_label_en, Res.string.pos_w19_trns_safe_balance_label_ar),
+                        posText(Res.string.pos_w19_trns_safe_help_en, Res.string.pos_w19_trns_safe_help_ar),
+                    )
+                    KpiMetricTile(
+                        label = posText(Res.string.pos_w19_trns_safe_balance_label_en, Res.string.pos_w19_trns_safe_balance_label_ar),
+                        value = language.money(Money(currency, sandboxState.safeBalanceMinor)),
+                        accent = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        PosPrimaryButton(
+                            text = posText(Res.string.pos_w19_trns_safe_drop_btn_en, Res.string.pos_w19_trns_safe_drop_btn_ar),
+                            onClick = { sandbox.recordSafeDrop(20_000L) },
+                            enabled = sandboxState.drawerShiftOpen && sandboxState.expectedDrawerCashMinor > 0L,
+                            glyph = Glyph.SHIELD,
+                        )
+                        PosSecondaryButton(
+                            text = posText(Res.string.pos_w19_trns_safe_withdraw_btn_en, Res.string.pos_w19_trns_safe_withdraw_btn_ar),
+                            onClick = { sandbox.withdrawFromSafe(20_000L) },
+                            enabled = sandboxState.safeBalanceMinor > 0L,
+                            glyph = Glyph.WALLET,
+                        )
                     }
                 }
             }
-            PosPrimaryButton(
-                text = copy(Copy.SUBMIT_CLOSE),
-                onClick = {},
-                enabled = false,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .spotlightAnchor(TrainingAnchorIds.DRAWER_ACTION_CLOSE),
-            )
-            Text(copy(Copy.LIVE_FEATURE_NOTICE), style = MaterialTheme.typography.bodySmall, color = Muted)
+            else -> {
+                PosCard(modifier = Modifier.spotlightAnchor(TrainingAnchorIds.DRAWER_HISTORY_REVIEWS)) {
+                    CardHeading(
+                        posText(Res.string.pos_w19_trns_drawer_history_title_en, Res.string.pos_w19_trns_drawer_history_title_ar),
+                    )
+                    sandboxState.drawerEvents.forEachIndexed { idx, event ->
+                        if (idx > 0) HorizontalDivider(color = Outline)
+                        Row(
+                            Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = language.text(event.summary),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = TextPrimary,
+                                modifier = Modifier.weight(1f),
+                            )
+                            event.amountDeltaMinor?.let { delta ->
+                                Text(
+                                    text = language.money(Money(event.currency, delta)),
+                                    style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
+                                    color = if (delta >= 0L) PrimaryEmerald else ErrorText,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -345,8 +619,15 @@ internal fun DrawerScreen(state: EntryPresentation, change: ((EntryPresentation)
 @Composable
 internal fun StockScreen(training: TrainingWorkspace, state: EntryPresentation, change: ((EntryPresentation) -> EntryPresentation) -> Unit) {
     val language = LocalAppLanguage.current
-    val products = training.search(state.query, null)
+    val sandbox = training.sandbox
+    val sandboxState by sandbox.state.collectAsState()
+    val onAnchorInteracted = LocalOnTrainingAnchorInteracted.current
+    val products = remember(training, sandboxState.products, state.query) {
+        training.search(state.query, null)
+    }
     val totalUnits = remember(products) { products.sumOf { it.available } }
+    var feedback by remember { mutableStateOf<String?>(null) }
+
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         val pagePadding = if (maxWidth < 600.dp) 12.dp else 24.dp
         LazyColumn(
@@ -354,6 +635,9 @@ internal fun StockScreen(training: TrainingWorkspace, state: EntryPresentation, 
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             item { SectionHeading(copy(Copy.STOCK_TITLE), copy(Copy.STOCK_HELP)) }
+            feedback?.let { msg ->
+                item { Notice(msg, info = true, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
+            }
             item {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     KpiMetricTile(
@@ -372,7 +656,10 @@ internal fun StockScreen(training: TrainingWorkspace, state: EntryPresentation, 
             item {
                 OutlinedTextField(
                     value = state.query,
-                    onValueChange = { input -> change { it.copy(query = input.take(80)) } },
+                    onValueChange = { input ->
+                        change { it.copy(query = input.take(80)) }
+                        onAnchorInteracted?.invoke(TrainingAnchorIds.STOCK_SEARCH)
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
                         .spotlightAnchor(TrainingAnchorIds.STOCK_SEARCH),
@@ -422,15 +709,39 @@ internal fun StockScreen(training: TrainingWorkspace, state: EntryPresentation, 
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         StatusPill(copy(Copy.AVAILABLE, language.digits(product.available.toString())))
-                        Text(categoryTitle(product.category), style = MaterialTheme.typography.labelMedium, color = Muted)
+                        PosSecondaryButton(
+                            text = posText(Res.string.pos_w19_trns_quick_stock_in_btn_en, Res.string.pos_w19_trns_quick_stock_in_btn_ar),
+                            onClick = {
+                                if (sandbox.quickStockIn(product.id, 10)) {
+                                    onAnchorInteracted?.invoke(TrainingAnchorIds.STOCK_QUICK_IN)
+                                    feedback = posResolvedText(
+                                        language,
+                                        Res.string.pos_w19_trns_stock_adjusted_msg_en,
+                                        Res.string.pos_w19_trns_stock_adjusted_msg_ar,
+                                        language.digits("10"),
+                                        language.text(product.name),
+                                    )
+                                }
+                            },
+                            glyph = Glyph.PLUS,
+                        )
                     }
                 }
             }
             item {
                 PosPrimaryButton(
                     text = copy(Copy.COUNT_STOCK),
-                    onClick = {},
-                    enabled = false,
+                    onClick = {
+                        products.firstOrNull()?.let { sandbox.quickStockIn(it.id, 10) }
+                        onAnchorInteracted?.invoke(TrainingAnchorIds.STOCK_QUICK_IN)
+                        feedback = posResolvedText(
+                            language,
+                            Res.string.pos_w19_trns_stock_count_done_msg_en,
+                            Res.string.pos_w19_trns_stock_count_done_msg_ar,
+                            language.digits(products.size.toString()),
+                        )
+                    },
+                    glyph = Glyph.CHECK_CIRCLE,
                     modifier = Modifier
                         .fillMaxWidth()
                         .spotlightAnchor(TrainingAnchorIds.STOCK_QUICK_IN),
@@ -440,9 +751,21 @@ internal fun StockScreen(training: TrainingWorkspace, state: EntryPresentation, 
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ReportsScreen() {
+    val language = LocalAppLanguage.current
+    val sandbox = remember { TrainingWorkspace.currentSandbox() }
+    val sandboxState by sandbox.state.collectAsState()
+    val onAnchorInteracted = LocalOnTrainingAnchorInteracted.current
     var selectedTab by remember { mutableIntStateOf(0) }
+    val rangeMultiplier = when (sandboxState.reportRange) {
+        TrainingReportRange.TODAY -> 1L
+        TrainingReportRange.WEEK -> 7L
+        TrainingReportRange.MONTH -> 30L
+    }
+    val currency = sandboxState.currency
+
     Page {
         SectionHeading(copy(Copy.REPORTS_TITLE), copy(Copy.REPORTS_HELP))
         PosTabBar(
@@ -452,23 +775,90 @@ internal fun ReportsScreen() {
                 PosTabItem("stock", copy(Copy.STOCK_REPORT), glyph = Glyph.BOX),
             ),
             selectedIndex = selectedTab,
-            onSelect = { selectedTab = it },
-            modifier = Modifier
-                .spotlightAnchor(TrainingAnchorIds.REPORTS_TABS)
-                .spotlightAnchor(TrainingAnchorIds.REPORTS_DATE_RANGE),
+            onSelect = { idx ->
+                selectedTab = idx
+                onAnchorInteracted?.invoke(TrainingAnchorIds.REPORTS_TABS)
+            },
+            modifier = Modifier.spotlightAnchor(TrainingAnchorIds.REPORTS_TABS),
         )
-        listOf(
-            Copy.SALES_REPORT to Copy.SALES_REPORT_BODY,
-            Copy.CASH_REPORT to Copy.CASH_REPORT_BODY,
-            Copy.STOCK_REPORT to Copy.STOCK_REPORT_BODY,
-            Copy.COMPANY_REPORT to Copy.COMPANY_REPORT_BODY,
-        ).forEach { (title, body) ->
-            CapabilityCard(title, body, Glyph.CHART)
+        FlowRow(
+            modifier = Modifier
+                .fillMaxWidth()
+                .spotlightAnchor(TrainingAnchorIds.REPORTS_DATE_RANGE),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            PosChip(
+                selected = sandboxState.reportRange == TrainingReportRange.TODAY,
+                onClick = {
+                    sandbox.setReportRange(TrainingReportRange.TODAY)
+                    onAnchorInteracted?.invoke(TrainingAnchorIds.REPORTS_DATE_RANGE)
+                },
+                label = posText(Res.string.pos_w19_trns_range_today_en, Res.string.pos_w19_trns_range_today_ar),
+            )
+            PosChip(
+                selected = sandboxState.reportRange == TrainingReportRange.WEEK,
+                onClick = {
+                    sandbox.setReportRange(TrainingReportRange.WEEK)
+                    onAnchorInteracted?.invoke(TrainingAnchorIds.REPORTS_DATE_RANGE)
+                },
+                label = posText(Res.string.pos_w19_trns_range_week_en, Res.string.pos_w19_trns_range_week_ar),
+            )
+            PosChip(
+                selected = sandboxState.reportRange == TrainingReportRange.MONTH,
+                onClick = {
+                    sandbox.setReportRange(TrainingReportRange.MONTH)
+                    onAnchorInteracted?.invoke(TrainingAnchorIds.REPORTS_DATE_RANGE)
+                },
+                label = posText(Res.string.pos_w19_trns_range_month_en, Res.string.pos_w19_trns_range_month_ar),
+            )
         }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            KpiMetricTile(
+                label = posText(Res.string.pos_w19_trns_kpi_gross_sales_en, Res.string.pos_w19_trns_kpi_gross_sales_ar),
+                value = language.money(Money(currency, sandboxState.grossSalesMinor * rangeMultiplier)),
+                accent = true,
+                modifier = Modifier.weight(1f),
+            )
+            KpiMetricTile(
+                label = posText(Res.string.pos_w19_trns_kpi_orders_count_en, Res.string.pos_w19_trns_kpi_orders_count_ar),
+                value = language.digits((sandboxState.orders.size * rangeMultiplier.toInt()).toString()),
+                modifier = Modifier.weight(1f),
+            )
+            KpiMetricTile(
+                label = posText(Res.string.pos_w19_trns_kpi_low_stock_en, Res.string.pos_w19_trns_kpi_low_stock_ar),
+                value = language.digits(sandboxState.lowStockCount.toString()),
+                modifier = Modifier.weight(1f),
+            )
+        }
+        sandboxState.lastExportReportLabel?.let { exported ->
+            Notice(
+                posText(
+                    Res.string.pos_w19_trns_export_done_msg_en,
+                    Res.string.pos_w19_trns_export_done_msg_ar,
+                    language.text(exported),
+                ),
+                info = true,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
+        val activeReportCard = when (selectedTab) {
+            0 -> Copy.SALES_REPORT to Copy.SALES_REPORT_BODY
+            1 -> Copy.CASH_REPORT to Copy.CASH_REPORT_BODY
+            else -> Copy.STOCK_REPORT to Copy.STOCK_REPORT_BODY
+        }
+        CapabilityCard(activeReportCard.first, activeReportCard.second, Glyph.CHART)
         PosPrimaryButton(
             text = copy(Copy.EXPORT_REPORT),
-            onClick = {},
-            enabled = false,
+            onClick = {
+                val reportLabel = when (selectedTab) {
+                    0 -> posBilingualText(Res.string.sales_report_en, Res.string.sales_report_ar)
+                    1 -> posBilingualText(Res.string.cash_report_en, Res.string.cash_report_ar)
+                    else -> posBilingualText(Res.string.stock_report_en, Res.string.stock_report_ar)
+                }
+                sandbox.simulateReportExport(reportLabel)
+                onAnchorInteracted?.invoke(TrainingAnchorIds.REPORTS_EXPORT)
+            },
             glyph = Glyph.DOWNLOAD,
             modifier = Modifier.spotlightAnchor(TrainingAnchorIds.REPORTS_EXPORT),
         )
@@ -481,16 +871,26 @@ private val setupBodies = listOf(Copy.SETUP_0_BODY, Copy.SETUP_1_BODY, Copy.SETU
 @Composable
 internal fun SetupScreen(platform: PlatformCapabilities, open: (Int) -> Unit) {
     val language = LocalAppLanguage.current
-    var sandboxTeamMode by remember { mutableStateOf(false) }
+    val sandbox = remember { TrainingWorkspace.currentSandbox() }
+    val sandboxState by sandbox.state.collectAsState()
+    val onAnchorInteracted = LocalOnTrainingAnchorInteracted.current
+    var resetNotice by remember { mutableStateOf(false) }
+
     Page {
         SectionHeading(copy(Copy.SETUP_TITLE), copy(Copy.SETUP_HELP))
         SandboxHeaderMetaRow()
+        if (resetNotice) {
+            Notice(
+                posText(Res.string.pos_w19_trns_reset_demo_done_en, Res.string.pos_w19_trns_reset_demo_done_ar),
+                info = true,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
         Notice(copy(if (platform.family == PlatformFamily.IOS) Copy.IOS_HOST_NOTICE else Copy.PLATFORM_NOTICE), info = true, screen = "training.setup")
-        PosCard(
-            modifier = Modifier
-                .spotlightAnchor(TrainingAnchorIds.ONBOARDING_WIZARD_CARD)
-                .spotlightAnchor(TrainingAnchorIds.SETTINGS_STORE_MODE),
-        ) {
+
+        // Separate spotlight anchors cleanly: SETTINGS_STORE_MODE on the Store Mode card,
+        // ONBOARDING_WIZARD_CARD on the Master & Onboarding Simulation card.
+        PosCard(modifier = Modifier.spotlightAnchor(TrainingAnchorIds.SETTINGS_STORE_MODE)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -504,12 +904,12 @@ internal fun SetupScreen(platform: PlatformCapabilities, open: (Int) -> Unit) {
                     modifier = Modifier.weight(1f),
                 )
                 StatusPill(
-                    text = if (sandboxTeamMode) {
+                    text = if (sandboxState.operatingMode == TrainingOperatingMode.TEAM) {
                         posText(Res.string.pos_w18_trn_sandbox_team_chip_en, Res.string.pos_w18_trn_sandbox_team_chip_ar)
                     } else {
                         posText(Res.string.pos_w18_trn_sandbox_solo_chip_en, Res.string.pos_w18_trn_sandbox_solo_chip_ar)
                     },
-                    info = !sandboxTeamMode,
+                    info = sandboxState.operatingMode == TrainingOperatingMode.SOLO,
                 )
             }
             Text(
@@ -527,13 +927,19 @@ internal fun SetupScreen(platform: PlatformCapabilities, open: (Int) -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 PosChip(
-                    selected = !sandboxTeamMode,
-                    onClick = { sandboxTeamMode = false },
+                    selected = sandboxState.operatingMode == TrainingOperatingMode.SOLO,
+                    onClick = {
+                        sandbox.setOperatingMode(TrainingOperatingMode.SOLO)
+                        onAnchorInteracted?.invoke(TrainingAnchorIds.SETTINGS_STORE_MODE)
+                    },
                     label = posText(Res.string.pos_w18_trn_sandbox_solo_chip_en, Res.string.pos_w18_trn_sandbox_solo_chip_ar),
                 )
                 PosChip(
-                    selected = sandboxTeamMode,
-                    onClick = { sandboxTeamMode = true },
+                    selected = sandboxState.operatingMode == TrainingOperatingMode.TEAM,
+                    onClick = {
+                        sandbox.setOperatingMode(TrainingOperatingMode.TEAM)
+                        onAnchorInteracted?.invoke(TrainingAnchorIds.SETTINGS_STORE_MODE)
+                    },
                     label = posText(Res.string.pos_w18_trn_sandbox_team_chip_en, Res.string.pos_w18_trn_sandbox_team_chip_ar),
                 )
             }
@@ -542,11 +948,26 @@ internal fun SetupScreen(platform: PlatformCapabilities, open: (Int) -> Unit) {
                     Res.string.pos_w18_trn_sandbox_reopen_wizard_en,
                     Res.string.pos_w18_trn_sandbox_reopen_wizard_ar,
                 ),
-                onClick = { open(0) },
+                onClick = {
+                    sandbox.reopenIntro()
+                    onAnchorInteracted?.invoke(TrainingAnchorIds.SETTINGS_REOPEN_ONBOARDING)
+                },
                 glyph = Glyph.COMPASS,
                 modifier = Modifier.spotlightAnchor(TrainingAnchorIds.SETTINGS_REOPEN_ONBOARDING),
             )
         }
+
+        Box(Modifier.fillMaxWidth().spotlightAnchor(TrainingAnchorIds.ONBOARDING_WIZARD_CARD)) {
+            SimulatedMasterAndPairingPanel(
+                sandbox = sandbox,
+                onAnchorInteracted = onAnchorInteracted,
+                onResetDemo = {
+                    TrainingWorkspace.currentWorkspace()?.resetDemoData() ?: sandbox.resetDemoData(keepIntroDismissed = true)
+                    resetNotice = true
+                },
+            )
+        }
+
         setupTitles.forEachIndexed { index, title ->
             val stepAnchor = when (index) {
                 0 -> TrainingAnchorIds.SETUP_CREATE_STORE
@@ -558,7 +979,10 @@ internal fun SetupScreen(platform: PlatformCapabilities, open: (Int) -> Unit) {
                 else -> null
             }
             Surface(
-                onClick = { open(index) },
+                onClick = {
+                    stepAnchor?.let { onAnchorInteracted?.invoke(it) }
+                    open(index)
+                },
                 modifier = Modifier
                     .fillMaxWidth()
                     .visibleKeyboardFocus()
@@ -584,16 +1008,19 @@ internal fun SetupScreen(platform: PlatformCapabilities, open: (Int) -> Unit) {
                     }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(copy(title), style = MaterialTheme.typography.titleMedium, color = TextPrimary)
-                        Text(copy(Copy.SAMPLE_OVERVIEW), color = Muted, style = MaterialTheme.typography.bodySmall)
+                        Text(copy(Copy.INTERACTIVE_TRAINING), color = Muted, style = MaterialTheme.typography.bodySmall)
                     }
                     PosIcon(Glyph.CHEVRON_RIGHT, tint = Muted)
                 }
             }
         }
         PosPrimaryButton(
-            text = copy(Copy.GO_LIVE),
-            onClick = {},
-            enabled = false,
+            text = posText(Res.string.pos_w19_trns_recreate_store_btn_en, Res.string.pos_w19_trns_recreate_store_btn_ar),
+            onClick = {
+                sandbox.simulateMasterLaunch()
+                onAnchorInteracted?.invoke(TrainingAnchorIds.SETUP_OPEN_REGISTER)
+            },
+            glyph = Glyph.CHECK_CIRCLE,
             modifier = Modifier
                 .fillMaxWidth()
                 .spotlightAnchor(TrainingAnchorIds.SETUP_OPEN_REGISTER),
@@ -634,97 +1061,345 @@ internal fun SetupStepScreen(step: Int, training: Boolean, state: EntryPresentat
             }
         }
         Notice(copy(Copy.SETUP_HELP))
-        PosPrimaryButton(text = copy(Copy.GO_LIVE), onClick = {}, enabled = false)
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun CompanyScreen(area: AppArea, training: TrainingWorkspace?) {
-    val language = LocalAppLanguage.current
-    val body = when (area) {
-        AppArea.CATALOG -> Copy.CATALOG_BODY
-        AppArea.PEOPLE -> Copy.PEOPLE_BODY
-        AppArea.PURCHASING -> Copy.PURCHASING_BODY
-        AppArea.DEVICES -> Copy.DEVICES_BODY
-        else -> Copy.COMPANY_SETTINGS_BODY
+    if (training == null) {
+        LiveUnavailableScreen(area)
+        return
     }
+    val language = LocalAppLanguage.current
+    val sandbox = training.sandbox
+    val state by sandbox.state.collectAsState()
+    val onAnchorInteracted = LocalOnTrainingAnchorInteracted.current
+
     Page {
-        SectionHeading(areaTitle(area), copy(Copy.COMPANY_TITLE))
+        SectionHeading(areaTitle(area), language.text(state.storeName))
         SandboxHeaderMetaRow()
-        Notice(copy(if (training != null) Copy.COMPANY_PREVIEW_NOTICE else Copy.LIVE_FEATURE_NOTICE))
-        val primaryCardAnchor = when (area) {
-            AppArea.CATALOG -> TrainingAnchorIds.CATALOG_QUICK_ADD
-            AppArea.PEOPLE -> TrainingAnchorIds.PEOPLE_STAFF_TAB
-            AppArea.PURCHASING -> TrainingAnchorIds.PURCHASING_TABS
-            AppArea.DEVICES -> TrainingAnchorIds.DEVICES_PAIR_NEW
-            else -> TrainingAnchorIds.SETTINGS_STORE_MODE
-        }
-        val secondaryAnchor = when (area) {
-            AppArea.PEOPLE -> TrainingAnchorIds.PEOPLE_ROLES_TAB
-            AppArea.PURCHASING -> TrainingAnchorIds.PURCHASING_ADD_SUPPLIER
-            AppArea.DEVICES -> TrainingAnchorIds.SETUP_MANAGE_DEVICES
-            AppArea.CATALOG -> TrainingAnchorIds.CATALOG_DETAILED_ADD
-            else -> TrainingAnchorIds.SETTINGS_REOPEN_ONBOARDING
-        }
-        PosCard(
-            modifier = Modifier
-                .spotlightAnchor(primaryCardAnchor)
-                .let { mod ->
-                    if (area == AppArea.COMPANY_SETTINGS) mod.spotlightAnchor(TrainingAnchorIds.SETTINGS_BACKGROUND_GRACE) else mod
-                },
-        ) {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Surface(color = Mint, shape = RoundedCornerShape(10.dp)) {
-                    PosIcon(areaGlyph(area), tint = OnMint, modifier = Modifier.padding(10.dp).size(22.dp))
+        when (area) {
+            AppArea.CATALOG -> {
+                var newName by remember { mutableStateOf("") }
+                var newPrice by remember { mutableStateOf("45.00") }
+                var addedMsg by remember { mutableStateOf<String?>(null) }
+                addedMsg?.let { Notice(it, info = true) }
+                PosCard(modifier = Modifier.spotlightAnchor(TrainingAnchorIds.CATALOG_QUICK_ADD)) {
+                    CardHeading(
+                        posText(Res.string.pos_w19_trns_catalog_add_title_en, Res.string.pos_w19_trns_catalog_add_title_ar),
+                    )
+                    OutlinedTextField(
+                        value = newName,
+                        onValueChange = { newName = it.take(80) },
+                        label = { Text(posText(Res.string.pos_w19_trns_product_name_label_en, Res.string.pos_w19_trns_product_name_label_ar)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    OutlinedTextField(
+                        value = newPrice,
+                        onValueChange = { newPrice = it.take(12) },
+                        label = { Text(posText(Res.string.pos_w19_trns_product_price_label_en, Res.string.pos_w19_trns_product_price_label_ar)) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    val parsedMinor = parseTrainingCash(newPrice)
+                    PosPrimaryButton(
+                        text = posText(Res.string.pos_w19_trns_add_product_btn_en, Res.string.pos_w19_trns_add_product_btn_ar),
+                        onClick = {
+                            val minor = parsedMinor ?: return@PosPrimaryButton
+                            val created = sandbox.addProduct(newName, minor, TrainingCategory.CAFE)
+                            if (created != null) {
+                                onAnchorInteracted?.invoke(TrainingAnchorIds.CATALOG_QUICK_ADD)
+                                onAnchorInteracted?.invoke(TrainingAnchorIds.CATALOG_DETAILED_ADD)
+                                addedMsg = posResolvedText(
+                                    language,
+                                    Res.string.pos_w19_trns_product_added_msg_en,
+                                    Res.string.pos_w19_trns_product_added_msg_ar,
+                                    language.text(created.name),
+                                )
+                                newName = ""
+                            }
+                        },
+                        enabled = newName.isNotBlank() && parsedMinor != null,
+                        glyph = Glyph.PLUS,
+                        modifier = Modifier.fillMaxWidth().spotlightAnchor(TrainingAnchorIds.CATALOG_DETAILED_ADD),
+                    )
                 }
-                CardHeading(areaTitle(area), modifier = Modifier.weight(1f))
-                StatusPill(
-                    if (training != null) copy(Copy.SAMPLE_OVERVIEW)
-                    else posText(Res.string.pos_ops_area_unavailable_en, Res.string.pos_ops_area_unavailable_ar),
-                    caution = true,
-                )
-            }
-            Text(copy(body), style = MaterialTheme.typography.bodyMedium, color = TextPrimary)
-            PosPrimaryButton(
-                text = copy(if (area == AppArea.CATALOG) Copy.PUBLISH_CATALOG else Copy.EDIT_COMPANY),
-                onClick = {},
-                enabled = false,
-                modifier = Modifier
-                    .spotlightAnchor(secondaryAnchor)
-                    .let { mod ->
-                        when (area) {
-                            AppArea.PURCHASING -> mod.spotlightAnchor(TrainingAnchorIds.PURCHASING_RECEIVING)
-                            AppArea.COMPANY_SETTINGS -> mod.spotlightAnchor(TrainingAnchorIds.SETTINGS_HARDWARE)
-                            else -> mod
+                state.products.take(8).forEach { product ->
+                    PosCard(padding = PaddingValues(16.dp)) {
+                        TotalRow(language.text(product.name), language.money(product.unitPrice))
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(language.text(product.detail), style = MaterialTheme.typography.bodySmall, color = Muted)
+                            StatusPill(copy(Copy.AVAILABLE, language.digits(product.available.toString())))
                         }
-                    },
-            )
-            if (area == AppArea.DEVICES && training != null) {
-                PosSecondaryButton(
-                    text = posText(
-                        Res.string.pos_w18_trn_sandbox_switch_team_btn_en,
-                        Res.string.pos_w18_trn_sandbox_switch_team_btn_ar,
+                    }
+                }
+            }
+            AppArea.PURCHASING -> {
+                var tabIndex by remember { mutableIntStateOf(0) }
+                var supplierInput by remember { mutableStateOf("") }
+                var feedback by remember { mutableStateOf<String?>(null) }
+                PosTabBar(
+                    tabs = listOf(
+                        PosTabItem("suppliers", posText(Res.string.pos_w19_trns_suppliers_tab_en, Res.string.pos_w19_trns_suppliers_tab_ar), glyph = Glyph.PERSON),
+                        PosTabItem("receiving", posText(Res.string.pos_w19_trns_receiving_tab_en, Res.string.pos_w19_trns_receiving_tab_ar), glyph = Glyph.BOX),
                     ),
-                    onClick = {},
-                    glyph = Glyph.DEVICES,
-                    modifier = Modifier.spotlightAnchor(TrainingAnchorIds.DEVICES_SOLO_MODE_SWITCH),
+                    selectedIndex = tabIndex,
+                    onSelect = { idx ->
+                        tabIndex = idx
+                        onAnchorInteracted?.invoke(TrainingAnchorIds.PURCHASING_TABS)
+                    },
+                    modifier = Modifier.spotlightAnchor(TrainingAnchorIds.PURCHASING_TABS),
+                )
+                feedback?.let { Notice(it, info = true) }
+                if (tabIndex == 0) {
+                    PosCard(modifier = Modifier.spotlightAnchor(TrainingAnchorIds.PURCHASING_ADD_SUPPLIER)) {
+                        CardHeading(posText(Res.string.pos_w19_trns_add_supplier_btn_en, Res.string.pos_w19_trns_add_supplier_btn_ar))
+                        OutlinedTextField(
+                            value = supplierInput,
+                            onValueChange = { supplierInput = it.take(80) },
+                            label = { Text(posText(Res.string.pos_w19_trns_supplier_name_label_en, Res.string.pos_w19_trns_supplier_name_label_ar)) },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        PosPrimaryButton(
+                            text = posText(Res.string.pos_w19_trns_add_supplier_btn_en, Res.string.pos_w19_trns_add_supplier_btn_ar),
+                            onClick = {
+                                val created = sandbox.addSupplier(supplierInput)
+                                if (created != null) {
+                                    onAnchorInteracted?.invoke(TrainingAnchorIds.PURCHASING_ADD_SUPPLIER)
+                                    feedback = posResolvedText(
+                                        language,
+                                        Res.string.pos_w19_trns_supplier_added_msg_en,
+                                        Res.string.pos_w19_trns_supplier_added_msg_ar,
+                                        language.text(created.name),
+                                    )
+                                    supplierInput = ""
+                                }
+                            },
+                            enabled = supplierInput.isNotBlank(),
+                            glyph = Glyph.PLUS,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                    state.suppliers.forEach { supplier ->
+                        PosCard(padding = PaddingValues(16.dp)) {
+                            Text(language.text(supplier.name), style = MaterialTheme.typography.titleSmall, color = TextPrimary)
+                        }
+                    }
+                } else {
+                    Column(
+                        Modifier.fillMaxWidth().spotlightAnchor(TrainingAnchorIds.PURCHASING_RECEIVING),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        state.purchaseOrders.forEach { po ->
+                            PosCard(padding = PaddingValues(16.dp)) {
+                                Row(
+                                    Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text(
+                                            "#${language.digits(po.number.toString())} · ${language.text(po.supplierName)}",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            color = TextPrimary,
+                                        )
+                                    }
+                                    StatusPill(
+                                        text = if (po.received) {
+                                            posText(Res.string.pos_w19_trns_po_received_pill_en, Res.string.pos_w19_trns_po_received_pill_ar)
+                                        } else {
+                                            posText(Res.string.pos_w19_trns_po_pending_pill_en, Res.string.pos_w19_trns_po_pending_pill_ar)
+                                        },
+                                        caution = !po.received,
+                                    )
+                                }
+                                if (!po.received) {
+                                    PosPrimaryButton(
+                                        text = posText(Res.string.pos_w19_trns_receive_po_btn_en, Res.string.pos_w19_trns_receive_po_btn_ar),
+                                        onClick = {
+                                            sandbox.receivePurchaseOrder(po.id)
+                                            onAnchorInteracted?.invoke(TrainingAnchorIds.PURCHASING_RECEIVING)
+                                        },
+                                        glyph = Glyph.CHECK_CIRCLE,
+                                        modifier = Modifier.fillMaxWidth(),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            AppArea.PEOPLE -> {
+                var tabIndex by remember { mutableIntStateOf(0) }
+                var empName by remember { mutableStateOf("") }
+                var feedback by remember { mutableStateOf<String?>(null) }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PosChip(
+                        selected = tabIndex == 0,
+                        onClick = {
+                            tabIndex = 0
+                            onAnchorInteracted?.invoke(TrainingAnchorIds.PEOPLE_STAFF_TAB)
+                        },
+                        label = posText(Res.string.pos_w19_trns_staff_tab_en, Res.string.pos_w19_trns_staff_tab_ar),
+                        modifier = Modifier.spotlightAnchor(TrainingAnchorIds.PEOPLE_STAFF_TAB),
+                    )
+                    PosChip(
+                        selected = tabIndex == 1,
+                        onClick = {
+                            tabIndex = 1
+                            onAnchorInteracted?.invoke(TrainingAnchorIds.PEOPLE_ROLES_TAB)
+                        },
+                        label = posText(Res.string.pos_w19_trns_roles_tab_en, Res.string.pos_w19_trns_roles_tab_ar),
+                        modifier = Modifier.spotlightAnchor(TrainingAnchorIds.PEOPLE_ROLES_TAB),
+                    )
+                }
+                feedback?.let { Notice(it, info = true) }
+                if (tabIndex == 0) {
+                    PosCard {
+                        CardHeading(posText(Res.string.pos_w19_trns_add_employee_btn_en, Res.string.pos_w19_trns_add_employee_btn_ar))
+                        OutlinedTextField(
+                            value = empName,
+                            onValueChange = { empName = it.take(80) },
+                            label = { Text(posText(Res.string.pos_w19_trns_employee_name_label_en, Res.string.pos_w19_trns_employee_name_label_ar)) },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        PosPrimaryButton(
+                            text = posText(Res.string.pos_w19_trns_add_employee_btn_en, Res.string.pos_w19_trns_add_employee_btn_ar),
+                            onClick = {
+                                val created = sandbox.addStaffMember(empName, TrainingStaffRole.CASHIER)
+                                if (created != null) {
+                                    feedback = posResolvedText(
+                                        language,
+                                        Res.string.pos_w19_trns_employee_added_msg_en,
+                                        Res.string.pos_w19_trns_employee_added_msg_ar,
+                                        language.text(created.name),
+                                    )
+                                    empName = ""
+                                }
+                            },
+                            enabled = empName.isNotBlank(),
+                            glyph = Glyph.PERSON,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                    state.staff.forEach { member ->
+                        PosCard(padding = PaddingValues(14.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                Text(language.text(member.name), style = MaterialTheme.typography.titleSmall, color = TextPrimary)
+                                StatusPill(staffRoleLabel(member.role), info = true)
+                            }
+                        }
+                    }
+                } else {
+                    TrainingStaffRole.entries.forEach { role ->
+                        PosCard(padding = PaddingValues(16.dp)) {
+                            Text(staffRoleLabel(role), style = MaterialTheme.typography.titleSmall, color = TextPrimary)
+                            Text(copy(Copy.PEOPLE_BODY), style = MaterialTheme.typography.bodySmall, color = Muted)
+                        }
+                    }
+                }
+                HorizontalDivider(color = Outline)
+                SimulatedMasterAndPairingPanel(
+                    sandbox = sandbox,
+                    onAnchorInteracted = onAnchorInteracted,
+                    onResetDemo = { training.resetDemoData() },
+                )
+            }
+            AppArea.DEVICES -> {
+                PosCard(modifier = Modifier.spotlightAnchor(TrainingAnchorIds.DEVICES_SOLO_MODE_SWITCH)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        CardHeading(
+                            posText(Res.string.pos_w18_trn_sandbox_store_mode_title_en, Res.string.pos_w18_trn_sandbox_store_mode_title_ar),
+                            modifier = Modifier.weight(1f),
+                        )
+                        StatusPill(
+                            text = if (state.operatingMode == TrainingOperatingMode.TEAM) {
+                                posText(Res.string.pos_w18_trn_sandbox_team_chip_en, Res.string.pos_w18_trn_sandbox_team_chip_ar)
+                            } else {
+                                posText(Res.string.pos_w18_trn_sandbox_solo_chip_en, Res.string.pos_w18_trn_sandbox_solo_chip_ar)
+                            },
+                            info = state.operatingMode == TrainingOperatingMode.SOLO,
+                        )
+                    }
+                    PosSecondaryButton(
+                        text = if (state.operatingMode == TrainingOperatingMode.SOLO) {
+                            posText(Res.string.pos_w18_trn_sandbox_switch_team_btn_en, Res.string.pos_w18_trn_sandbox_switch_team_btn_ar)
+                        } else {
+                            posText(Res.string.pos_w18_trn_sandbox_solo_chip_en, Res.string.pos_w18_trn_sandbox_solo_chip_ar)
+                        },
+                        onClick = {
+                            sandbox.toggleOperatingMode()
+                            onAnchorInteracted?.invoke(TrainingAnchorIds.DEVICES_SOLO_MODE_SWITCH)
+                        },
+                        glyph = Glyph.DEVICES,
+                    )
+                }
+                Box(Modifier.fillMaxWidth().spotlightAnchor(TrainingAnchorIds.DEVICES_PAIR_NEW)) {
+                    SimulatedMasterAndPairingPanel(
+                        sandbox = sandbox,
+                        modifier = Modifier.spotlightAnchor(TrainingAnchorIds.SETUP_MANAGE_DEVICES),
+                        onAnchorInteracted = onAnchorInteracted,
+                        onResetDemo = { training.resetDemoData() },
+                    )
+                }
+            }
+            else -> {
+                PosCard(modifier = Modifier.spotlightAnchor(TrainingAnchorIds.SETTINGS_STORE_MODE)) {
+                    CardHeading(posText(Res.string.pos_w18_trn_sandbox_store_mode_title_en, Res.string.pos_w18_trn_sandbox_store_mode_title_ar))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        PosChip(
+                            selected = state.operatingMode == TrainingOperatingMode.SOLO,
+                            onClick = { sandbox.setOperatingMode(TrainingOperatingMode.SOLO) },
+                            label = posText(Res.string.pos_w18_trn_sandbox_solo_chip_en, Res.string.pos_w18_trn_sandbox_solo_chip_ar),
+                        )
+                        PosChip(
+                            selected = state.operatingMode == TrainingOperatingMode.TEAM,
+                            onClick = { sandbox.setOperatingMode(TrainingOperatingMode.TEAM) },
+                            label = posText(Res.string.pos_w18_trn_sandbox_team_chip_en, Res.string.pos_w18_trn_sandbox_team_chip_ar),
+                        )
+                    }
+                    PosSecondaryButton(
+                        text = posText(Res.string.pos_w18_trn_sandbox_reopen_wizard_en, Res.string.pos_w18_trn_sandbox_reopen_wizard_ar),
+                        onClick = { sandbox.reopenIntro() },
+                        glyph = Glyph.COMPASS,
+                        modifier = Modifier.spotlightAnchor(TrainingAnchorIds.SETTINGS_REOPEN_ONBOARDING),
+                    )
+                }
+                PosCard(modifier = Modifier.spotlightAnchor(TrainingAnchorIds.SETTINGS_BACKGROUND_GRACE)) {
+                    CardHeading(posText(Res.string.pos_w19_trns_grace_label_en, Res.string.pos_w19_trns_grace_label_ar))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        PosChip(
+                            selected = state.backgroundGraceMinutes == 5,
+                            onClick = { sandbox.setBackgroundGraceMinutes(5) },
+                            label = posText(Res.string.pos_w19_trns_grace_5m_en, Res.string.pos_w19_trns_grace_5m_ar),
+                        )
+                        PosChip(
+                            selected = state.backgroundGraceMinutes == 15,
+                            onClick = { sandbox.setBackgroundGraceMinutes(15) },
+                            label = posText(Res.string.pos_w19_trns_grace_15m_en, Res.string.pos_w19_trns_grace_15m_ar),
+                        )
+                    }
+                }
+                PosCard(modifier = Modifier.spotlightAnchor(TrainingAnchorIds.SETTINGS_HARDWARE)) {
+                    Text(
+                        posText(Res.string.pos_w19_trns_hardware_demo_msg_en, Res.string.pos_w19_trns_hardware_demo_msg_ar),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Muted,
+                    )
+                }
+                PosSecondaryButton(
+                    text = posText(Res.string.pos_w19_trns_reset_demo_btn_en, Res.string.pos_w19_trns_reset_demo_btn_ar),
+                    onClick = { training.resetDemoData() },
+                    glyph = Glyph.REFRESH,
+                    modifier = Modifier.fillMaxWidth().testTag(TrainingSandboxTestTags.RESET_DEMO_BUTTON),
                 )
             }
         }
-        if (area == AppArea.CATALOG && training != null) {
-            StatusPill(copy(Copy.SAMPLE_OVERVIEW), caution = true)
-            TrainingWorkspace.products.take(4).forEach { product ->
-                PosCard(padding = PaddingValues(16.dp)) {
-                    TotalRow(language.text(product.name), language.money(product.unitPrice))
-                    Text(language.text(product.detail), style = MaterialTheme.typography.bodySmall, color = Muted)
-                }
-            }
-        }
-        CapabilityCard(Copy.PENDING_ACTIVATION, Copy.PENDING_ACTIVATION_BODY, Glyph.INFO)
     }
 }
 
@@ -795,7 +1470,7 @@ private fun CapabilityCard(title: Copy, body: Copy, glyph: Glyph) {
                 PosIcon(glyph, tint = Forest, modifier = Modifier.padding(10.dp).size(20.dp))
             }
             CardHeading(copy(title), modifier = Modifier.weight(1f))
-            StatusPill(copy(Copy.SAMPLE_OVERVIEW), caution = true)
+            StatusPill(copy(Copy.INTERACTIVE_TRAINING), caution = true)
         }
         Text(copy(body), style = MaterialTheme.typography.bodyMedium, color = Muted)
     }

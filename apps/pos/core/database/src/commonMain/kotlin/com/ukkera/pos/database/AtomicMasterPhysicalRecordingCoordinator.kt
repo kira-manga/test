@@ -482,6 +482,7 @@ internal class AtomicMasterPhysicalRecordingCoordinator(
         var replyForTransfer: MutationReply.Recorded? = null
         var startEligibleForTransfer = false
         var startTransferred = false
+        var sqlCommittedFresh = false
         try {
             var nativeLease: PhysicalRecordingNativeLease? = null
             var cleanupUncertain = false
@@ -514,6 +515,9 @@ internal class AtomicMasterPhysicalRecordingCoordinator(
                             val stored = store.executeTransaction(
                                 actualCaller, request, handler, normalized, physicalAction, false, ticket,
                             )
+                            if (stored is KernelReply.Recorded && !stored.replayed) {
+                                sqlCommittedFresh = true
+                            }
                             if (physicalAction.isStart()) reportRuntimeHistoryStage(RuntimeHistoryDiagnosticStage.PHYSICAL_START_COMMIT_RETURNED)
                             if (physicalAction.isStart() && stored is KernelReply.Deferred &&
                                 stored.reason == DeferredReason.STORAGE_UNCERTAIN
@@ -622,11 +626,20 @@ internal class AtomicMasterPhysicalRecordingCoordinator(
             currentCoroutineContext().ensureActive()
             // Preserve all original Deferred reasons (especially storage uncertainty).
             // A previously selected but withdrawn carrier cannot be transferred.
-            if (issuedStart != null && result === replyForTransfer && !startEligibleForTransfer)
-                return deferred(DeferredReason.PHYSICAL_RECORDING_HELD)
-            startTransferred = startEligibleForTransfer && result === replyForTransfer &&
-                (result as? MutationReply.Recorded)?.physicalStart === issuedStart
-            return result
+            val finalReply = if (issuedStart != null && result === replyForTransfer && !startEligibleForTransfer) {
+                deferred(DeferredReason.PHYSICAL_RECORDING_HELD)
+            } else {
+                result
+            }
+            if (sqlCommittedFresh && (finalReply !is MutationReply.Recorded || finalReply.replayed)) {
+                val reason = (finalReply as? MutationReply.Deferred)?.reason
+                if (reason != DeferredReason.STORAGE_UNCERTAIN) {
+                    endpointFlow.value?.notifyCommittedChange()
+                }
+            }
+            startTransferred = startEligibleForTransfer && finalReply === replyForTransfer &&
+                replyForTransfer != null && replyForTransfer.physicalStart === issuedStart
+            return finalReply
         } finally {
             // Covers every exception/Throwable/cancellation, cleanup failure, and ordinary
             // Deferred/replay path. Only the exact successful response carrier takes custody.

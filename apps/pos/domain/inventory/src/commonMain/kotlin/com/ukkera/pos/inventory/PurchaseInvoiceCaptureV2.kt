@@ -63,7 +63,7 @@ public data class PurchaseInvoiceCaptureV2(
     }
 
     public fun total(): Money = (lines.map { it.goods.total() } + charges.map { it.total() })
-        .fold(purchaseZero(), Money::plus)
+        .fold(purchaseZero(lines.first().goods.net.currency), Money::plus)
 }
 
 /** Literal documentary strings have no lookup/foreign-key or Unicode normalization semantics. */

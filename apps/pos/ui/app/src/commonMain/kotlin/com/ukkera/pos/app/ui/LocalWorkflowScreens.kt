@@ -46,10 +46,12 @@ import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.EntryViewModel
 import com.ukkera.pos.app.LocalAction
 import com.ukkera.pos.app.LocalFoodUiQuery
+import com.ukkera.pos.app.LocalInventorySection
 import com.ukkera.pos.app.LocalPendingOperation
 import com.ukkera.pos.app.LocalPurchasingSection
 import com.ukkera.pos.app.LocalRecordKind
 import com.ukkera.pos.app.LocalRecordReference
+import com.ukkera.pos.app.LocalReturnSection
 import com.ukkera.pos.app.LocalSessionWorkspaceMode
 import com.ukkera.pos.app.LocalText
 import com.ukkera.pos.app.LocalWorkBusy
@@ -129,6 +131,18 @@ internal fun LocalWorkflowScreen(
     val workflows = remember(area, workspaceMode, uiHints.allowedWorkflows) {
         localWorkflows(area, workspaceMode, uiHints.allowedWorkflows)
     }
+    val owner = remember(route) { WorkflowPresentationOwner(route) }
+    val ownerWorkflow = owner.workflow
+    val allowedWorkflows = uiHints.allowedWorkflows
+    val resolvedInitialWorkflow = when {
+        workspaceMode == LocalSessionWorkspaceMode.KITCHEN_ONLY -> LocalWorkflow.KITCHEN
+        ownerWorkflow != null && (allowedWorkflows == null || ownerWorkflow in allowedWorkflows) -> ownerWorkflow
+        else -> workflows.firstOrNull()
+    }
+    if (resolvedInitialWorkflow == null) {
+        LiveUnavailableScreen(area)
+        return
+    }
     val active = runtime.navigator.isActiveEntry(token)
     // Only destructive departure, attachment retirement and denial clear entry-owned drafts.
     val controller = model.localWorkflows(runtime, token, runtimePresentation.localAttachment)
@@ -150,7 +164,6 @@ internal fun LocalWorkflowScreen(
         supplier.working || supplier.instruction != null || supplier.preview != null
     val localBusy = otherBusy || catalogGuards.anyBusy || state.attachmentReviewRequired ||
         state.purchasingDocuments.hasDraft || state.actionApproval != null
-    val owner = remember(route) { WorkflowPresentationOwner(route) }
     val catalogStep = owner.catalogStep
     val initialFood = remember(route) {
         when (route) {
@@ -169,7 +182,7 @@ internal fun LocalWorkflowScreen(
             controller.activate(
                 if (workspaceMode == LocalSessionWorkspaceMode.KITCHEN_ONLY) LocalWorkflow.KITCHEN
                 else if (initialFood != null) LocalWorkflow.FOOD
-                else owner.workflow ?: workflows.first(),
+                else resolvedInitialWorkflow,
                 (route as? AppRoute.Order)?.let { LocalRecordReference(LocalRecordKind.ORDER, it.orderId) },
                 food = initialFood,
                 destination = route,
@@ -252,23 +265,112 @@ internal fun LocalWorkflowScreen(
         supplierCreateForm != null
     var discardForm by remember(controller, catalogGuards.presentationIdentityKey) { mutableStateOf(false) }
     var review by remember(controller, catalogGuards.presentationIdentityKey) { mutableStateOf<LocalPendingOperation?>(null) }
-    // Back closes what is open in this destination first: quick stock-in/supplier modal, the form, then the selected record or food page.
+    // Back closes what is open in this destination first: quick stock-in/supplier modal, the form, then the selected record, sub-section, or food page.
     val formOpen = state.form != null && !state.formFrozen && !state.working
     val recordOpen = state.reference != null && route !is AppRoute.Order && !state.workflow.usesFoodQueries &&
         state.form == null && !state.formFrozen && (state.working || !localBusy) &&
         (state.operationId == null || state.recordedAcknowledged)
+    val returnsReceiptsSubView = state.workflow == LocalWorkflow.RETURNS &&
+        state.returnQuery.section == LocalReturnSection.RECEIPTS &&
+        uiHints.canViewReturnCases &&
+        modePolicy.mode != LocalSessionWorkspaceMode.CUSTOMER_RECEIPTS_ONLY &&
+        state.reference == null && state.form == null && !state.formFrozen
+    val purchasingDocumentsSubView = state.workflow == LocalWorkflow.PURCHASING &&
+        state.purchasingQuery.section == LocalPurchasingSection.DOCUMENTS &&
+        !modePolicy.isInvoiceOnly &&
+        modePolicy.mode != LocalSessionWorkspaceMode.SUPPLIER_ONLY &&
+        state.reference == null && state.form == null && !state.formFrozen
+    val inventorySetupSubView = state.workflow == LocalWorkflow.INVENTORY &&
+        state.inventorySection == LocalInventorySection.SETUP &&
+        state.reference == null && state.form == null && !state.formFrozen
     val foodBack = if (state.workflow.usesFoodQueries && state.form == null && !state.formFrozen &&
         (state.working || !localBusy) && workspaceMode in setOf(
             LocalSessionWorkspaceMode.POLICY_FILTERED, LocalSessionWorkspaceMode.KITCHEN_ONLY)
     ) state.foodQuery.backTarget(initialFood ?: state.workflow.defaultFoodQuery(), state.workflow) else null
-    WorkspaceBackHandler(runtime, enabled = quickStockInOpen || quickAddSupplierOpen || formOpen || recordOpen || foodBack != null) {
+
+    val topBarLanguage = LocalAppLanguage.current
+    val currentWorkflowTitle = workflowTitle(state.workflow)
+    val activeFormTitle = state.form?.let { topBarLanguage.text(it.descriptor.title) }
+    val selectedRecordTitle = state.reference?.let { ref ->
+        state.page?.records?.firstOrNull { it.reference == ref }?.title
+            ?.let { sanitizeDisplayTitle(topBarLanguage.text(it), "") }
+            ?.takeIf { it.isNotBlank() }
+    }
+    val selectedRecordSubtitle = when {
+        modePolicy.mode == LocalSessionWorkspaceMode.PAYMENT_CORRECTIONS_ONLY ->
+            posText(Res.string.pos_workflow_clear_selection_en, Res.string.pos_workflow_clear_selection_ar)
+        state.managerOrderContext ->
+            posText(Res.string.pos_workflow_clear_target_en, Res.string.pos_workflow_clear_target_ar)
+        else -> copy(Copy.ALL_RECORDS)
+    }
+    val inPlaceTopBarActive = !catalogDedicatedSubViewOpen && state.workflow != LocalWorkflow.CASH && (
+        state.form != null ||
+            (state.reference != null && route !is AppRoute.Order && !state.workflow.usesFoodQueries) ||
+            returnsReceiptsSubView ||
+            purchasingDocumentsSubView ||
+            inventorySetupSubView
+        )
+    val inPlaceTopBarTitle = when {
+        activeFormTitle != null -> activeFormTitle
+        state.reference != null && route !is AppRoute.Order -> selectedRecordTitle ?: currentWorkflowTitle
+        returnsReceiptsSubView -> posText(Res.string.pos_w18_returns_find_receipt_title_en, Res.string.pos_w18_returns_find_receipt_title_ar)
+        purchasingDocumentsSubView -> purchasingSectionTitle(LocalPurchasingSection.DOCUMENTS)
+        inventorySetupSubView -> inventorySectionTitle(LocalInventorySection.SETUP)
+        else -> currentWorkflowTitle
+    }
+    val inPlaceTopBarParent = when {
+        activeFormTitle != null -> currentWorkflowTitle
+        state.reference != null && route !is AppRoute.Order -> currentWorkflowTitle
+        returnsReceiptsSubView -> workflowTitle(LocalWorkflow.RETURNS)
+        purchasingDocumentsSubView -> purchasingSectionTitle(LocalPurchasingSection.INVOICES)
+        inventorySetupSubView -> workflowTitle(LocalWorkflow.INVENTORY)
+        else -> null
+    }
+    val inPlaceTopBarSubtitle = if (activeFormTitle == null && state.reference != null && route !is AppRoute.Order) {
+        selectedRecordSubtitle
+    } else {
+        null
+    }
+    RegisterPosTopBarOverride(
+        active = inPlaceTopBarActive,
+        title = inPlaceTopBarTitle,
+        parentTitle = inPlaceTopBarParent,
+        subtitle = inPlaceTopBarSubtitle,
+        onNavigateUp = {
+            if (localBusy || state.formFrozen) return@RegisterPosTopBarOverride
+            val activeForm = state.form
+            when {
+                activeForm != null && activeForm.dirty -> discardForm = true
+                activeForm != null -> controller.discardForm(token)
+                state.reference != null && route !is AppRoute.Order -> controller.selectRecord(null, token)
+                returnsReceiptsSubView -> {
+                    searchUiState.pendingReturnReceiptLookup = null
+                    controller.selectReturns(state.returnQuery.copy(section = LocalReturnSection.CASES), token)
+                }
+                purchasingDocumentsSubView -> controller.selectPurchasing(state.purchasingQuery.copy(section = LocalPurchasingSection.INVOICES), token)
+                inventorySetupSubView -> controller.selectInventory(LocalInventorySection.QUANTITIES, token)
+            }
+        },
+    )
+
+    WorkspaceBackHandler(
+        runtime,
+        enabled = quickStockInOpen || quickAddSupplierOpen || formOpen || recordOpen ||
+            returnsReceiptsSubView || purchasingDocumentsSubView || inventorySetupSubView || foodBack != null,
+    ) {
         when {
             quickStockInOpen -> quickStockInOpen = false
             quickAddSupplierOpen -> quickAddSupplierOpen = false
             foodBack != null -> controller.selectFood(foodBack, token)
             formOpen && state.form?.dirty == true -> discardForm = true
             formOpen -> controller.discardForm(token)
-            else -> controller.selectRecord(null, token)
+            recordOpen -> controller.selectRecord(null, token)
+            returnsReceiptsSubView -> {
+                searchUiState.pendingReturnReceiptLookup = null
+                controller.selectReturns(state.returnQuery.copy(section = LocalReturnSection.CASES), token)
+            }
+            purchasingDocumentsSubView -> controller.selectPurchasing(state.purchasingQuery.copy(section = LocalPurchasingSection.INVOICES), token)
+            inventorySetupSubView -> controller.selectInventory(LocalInventorySection.QUANTITIES, token)
         }
     }
     fun employeeConfigurationAccessDenied() {
@@ -329,6 +431,8 @@ internal fun LocalWorkflowScreen(
         contentAlignment = Alignment.TopCenter,
     ) {
         val compact = maxWidth < 600.dp
+        val contentWidth = minOf(maxWidth, 1100.dp) - (if (compact) 24.dp else 40.dp)
+        val gridColumns = if (contentWidth >= 720.dp) 2 else 1
         val initialRead = initialPageLoading(state, controller)
         PosContentTransition(targetState = initialRead && state.form == null && !catalogDedicatedSubViewOpen && state.reference == null) { loading ->
             if (loading) {
@@ -663,6 +767,7 @@ internal fun LocalWorkflowScreen(
                         localBusy,
                         onRequestDiscardForm = { discardForm = true },
                         remoteMasterClient = runtimePresentation.remoteMasterClient,
+                        gridColumns = gridColumns,
                     )
                 } else if (!catalogDedicatedSubViewOpen && setupShowStoreDirectory) {
                     val hideReturnRightsInStoreTab = isDedicatedSetupHub &&
@@ -689,6 +794,7 @@ internal fun LocalWorkflowScreen(
                         } else null,
                         hideDefaultActionsCard = isDedicatedSetupHub ||
                             (showQuickAddSupplierEntry && state.page?.forms?.all { it.action == LocalAction.SUPPLIER_CREATE } == true),
+                        gridColumns = gridColumns,
                     )
                 }
                 if (!catalogDedicatedSubViewOpen) {
@@ -843,12 +949,12 @@ internal fun shouldShowInitialPageSkeleton(
 /** A refresh clears the authorized page too. Keep the search field and local drafts mounted then. */
 @Composable
 internal fun initialPageLoading(state: LocalWorkspaceState, owner: Any): Boolean {
-    var loaded by remember(owner, state.workflow) { mutableStateOf(false) }
+    val loaded = remember(owner, state.workflow) { booleanArrayOf(false) }
     val resolved = state.page != null ||
         state.readProblem != null ||
         state.foodUnavailable != null ||
         state.attachmentReviewRequired ||
         state.operation != null
-    if (resolved && !loaded) SideEffect { loaded = true }
-    return shouldShowInitialPageSkeleton(loaded, state)
+    if (resolved) loaded[0] = true
+    return shouldShowInitialPageSkeleton(loaded[0], state)
 }

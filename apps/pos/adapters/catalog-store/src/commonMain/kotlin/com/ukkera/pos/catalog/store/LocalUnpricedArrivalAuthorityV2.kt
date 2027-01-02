@@ -172,7 +172,11 @@ public class LocalCatalogUnpricedArrivalAuthorityV2(
         val snapshot = if (originalWriter) view.originalNativeBusinessPublications() else publications.currentCompletedSnapshot()
         if (snapshot == null) return null
         val policyReader = CurrentPurchasingPolicyReader(view, policyTrust)
-        val policy = policyReader.active() ?: return null
+        val policy = try {
+            policyReader.active()
+        } catch (_: PurchasingPolicyRefusal) {
+            null
+        } ?: return null
         val native = CatalogReleaseNativeCut.current(view.scope, publications, snapshot)
         val catalogReader = CurrentCatalogReleaseReader(view, publications, native)
         val catalog = catalogReader.active() ?: return null

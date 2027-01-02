@@ -50,7 +50,7 @@ internal fun cashCountedClosingPage(access: GatewayAccess, counts: LocalCashCoun
     val records = mutableListOf(if (current != null) cashSessionRecord(session) else LocalRecord(
         LocalRecordReference(LocalRecordKind.CASH_SESSION, session.id, session.revision), text("Count the closing cash", "عد نقدية الإغلاق"),
         literal(session.status), listOf(recordValue(fieldLabel(LocalField.DRAWER_ID), literal(session.drawerId.value)),
-            recordValue(fieldLabel(LocalField.BUSINESS_DATE), literal(session.businessDate.canonicalString())),
+            recordValue(fieldLabel(LocalField.BUSINESS_DATE), formatBusinessDateText(session.businessDate)),
             recordValue(text("Expected total", "الإجمالي المتوقع"), text("Hidden here until a count is recorded", "مخفي هنا حتى تسجيل العد"))), selectable = false))
     current?.let { records += cashCountRecord(it, counts) }
     counts.transferId?.let { records += closingCountTransferRecord(counts, review = false) }
@@ -146,8 +146,8 @@ private fun cashCountRecord(count: LocalCashCountViewV1, cut: LocalCashCountRead
         add(recordValue(text("Ledger cut · count sequence · closing cycle", "حد السجل · تسلسل العد · دورة الإغلاق"),
             literal("${count.ledgerRevision.value} · ${count.position.value} · ${count.cycleRevision.value}")))
         add(recordValue(text("Counted by", "القائم بالعد"), literal(count.evidence.actorId.value)))
-        add(recordValue(fieldLabel(LocalField.OCCURRED_AT), literal(count.evidence.occurredAt.canonicalString())))
-        add(recordValue(text("Master recorded at", "وقت التسجيل بالجهاز الرئيسي"), literal(count.recordedAt.canonicalString())))
+        add(recordValue(fieldLabel(LocalField.OCCURRED_AT), formatInstantText(count.evidence.occurredAt)))
+        add(recordValue(text("Master recorded at", "وقت التسجيل بالجهاز الرئيسي"), formatInstantText(count.recordedAt)))
         add(recordValue(text("Original count operation", "عملية العد الأصلية"), literal(count.operationId.value)))
         count.previousCountId?.let { add(recordValue(text("Previous history record", "السجل التاريخي السابق"), literal(it.value))) }
         count.replacesCountId?.let { add(recordValue(fieldLabel(LocalField.PREVIOUS_CASH_COUNT_ID), literal(it.value))) }

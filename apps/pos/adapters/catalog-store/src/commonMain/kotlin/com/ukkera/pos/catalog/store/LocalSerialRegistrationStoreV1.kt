@@ -111,24 +111,39 @@ internal fun decodeSerialRegistrationRecord(scope: BranchScope, row: StoredAggre
     })
     return record
 }
-private fun serialRegistrationChange(scope: BranchScope, operationId: OperationId, actorId: DomainId,
+private fun boundedSerialRegistrationChange(scope: BranchScope, operationId: OperationId, actorId: DomainId,
     digest: PayloadDigest, recordedAt: UtcInstant, policyRevision: Revision, kind: String, id: DomainId,
-    before: Revision?, body: SerialRegistrationBody): AggregateChange = AggregateChange(serialRegistrationKey(kind, id), before,
-    LocalSerialRegistrationProfileV1.schema(kind), serialRegistrationEncode(SerialRegistrationRecord(scope, kind, id,
+    before: Revision?, body: SerialRegistrationBody): AggregateChange? {
+    val payload = boundedSerialRegistrationEncode(SerialRegistrationRecord(scope, kind, id,
         before?.next() ?: Revision(1), SerialRegistrationProducer(operationId, actorId, LocalSerialRegistrationProfileV1.ACTIVATE.name, digest),
-        recordedAt, policyRevision, body), SerialRegistrationRecord.serializer()))
-internal fun serialRegistrationApply(scope: BranchScope, operationId: OperationId, actorId: DomainId, digest: PayloadDigest,
-    recordedAt: UtcInstant, policyRevision: Revision, request: LocalActivateSerialRegistrationV1, before: Revision?): ProposedOutcome.Apply {
+        recordedAt, policyRevision, body), SerialRegistrationRecord.serializer()) ?: return null
+    return AggregateChange(serialRegistrationKey(kind, id), before, LocalSerialRegistrationProfileV1.schema(kind), payload)
+}
+internal fun boundedSerialRegistrationApply(scope: BranchScope, operationId: OperationId, actorId: DomainId, digest: PayloadDigest,
+    recordedAt: UtcInstant, policyRevision: Revision, request: LocalActivateSerialRegistrationV1, before: Revision?): ProposedOutcome {
     val value = request.publication.definition
     val reference = LocalSerialRegistrationPublicationCodecV1.reference(value)
-    return ProposedOutcome.Apply(serialRegistrationResult("catalog.serial_registration.activated", reference, before?.next() ?: Revision(1)),
-        listOf(serialRegistrationChange(scope, operationId, actorId, digest, recordedAt, policyRevision,
-            LocalSerialRegistrationProfileV1.ACTIVE, value.registrationId, before, SerialRegistrationBody.Active(reference)),
-            serialRegistrationChange(scope, operationId, actorId, digest, recordedAt, policyRevision,
-                LocalSerialRegistrationProfileV1.PUBLICATION, value.publicationId, null, SerialRegistrationBody.Publication(request)))
-            .sortedWith(compareBy<AggregateChange> { it.key.kind }.thenBy { it.key.id.value }),
+    fun capacityRejected(): ProposedOutcome.Reject =
+        ProposedOutcome.Reject("catalog.serial_registration.capacity_required",
+            serialRegistrationResult("catalog.serial_registration.capacity_required", reference, null))
+    val active = boundedSerialRegistrationChange(scope, operationId, actorId, digest, recordedAt, policyRevision,
+        LocalSerialRegistrationProfileV1.ACTIVE, value.registrationId, before, SerialRegistrationBody.Active(reference))
+        ?: return capacityRejected()
+    val pub = boundedSerialRegistrationChange(scope, operationId, actorId, digest, recordedAt, policyRevision,
+        LocalSerialRegistrationProfileV1.PUBLICATION, value.publicationId, null, SerialRegistrationBody.Publication(request))
+        ?: return capacityRejected()
+    val result = boundedSerialRegistrationEncode(
+        LocalSerialRegistrationResultV1("catalog.serial_registration.activated", reference.registrationId, reference.publicationId, before?.next() ?: Revision(1)),
+        LocalSerialRegistrationResultV1.serializer(),
+    ) ?: return capacityRejected()
+    return ProposedOutcome.Apply(result,
+        listOf(active, pub).sortedWith(compareBy<AggregateChange> { it.key.kind }.thenBy { it.key.id.value }),
         serialRegistrationClaims(value, before == null))
 }
+internal fun serialRegistrationApply(scope: BranchScope, operationId: OperationId, actorId: DomainId, digest: PayloadDigest,
+    recordedAt: UtcInstant, policyRevision: Revision, request: LocalActivateSerialRegistrationV1, before: Revision?): ProposedOutcome.Apply =
+    boundedSerialRegistrationApply(scope, operationId, actorId, digest, recordedAt, policyRevision, request, before) as? ProposedOutcome.Apply
+        ?: throw IllegalArgumentException("Serial registration exceeds wire capacity")
 
 /** Exact inert retained effects. Genuine native membership and original time have separate joins. */
 internal fun requireSerialRegistrationProducer(evidence: RetainedCommandEvidence, publications: LocalCompanyBusinessPublications?) {
@@ -339,7 +354,7 @@ private class SerialRegistrationActivationHandler(private val publications: Loca
                     val code = "catalog.serial_registration.outside_interval"
                     return ProposedOutcome.Reject(code, serialRegistrationResult(code, reference, null))
                 }
-                return serialRegistrationApply(context.scope, context.operationId, context.originalActorId, context.semanticDigest,
+                return boundedSerialRegistrationApply(context.scope, context.operationId, context.originalActorId, context.semanticDigest,
                     recordedAt, authorization.policyRevision, request, previous?.active?.revision)
             }
         }

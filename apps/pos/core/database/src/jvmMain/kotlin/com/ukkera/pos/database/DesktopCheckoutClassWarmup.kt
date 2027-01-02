@@ -5,6 +5,7 @@ import java.net.URI
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.zip.ZipFile
 import javax.crypto.SecretKeyFactory
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -25,7 +26,12 @@ internal suspend fun warmDesktopCheckoutClasses(anchorObjects: List<Any?>) {
         val ch = Channel<Int>(1)
         ch.trySend(1); ch.tryReceive(); ch.close()
     }
-    runCatching { withTimeoutOrNull(1_000L) { Unit } }
+    try {
+        withTimeoutOrNull(1_000L) { Unit }
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Throwable) {
+    }
     runCatching { java.util.Locale.getDefault().toLanguageTag() }
     runCatching { java.util.stream.Stream.of("a").findFirst() }
     val roots = LinkedHashSet<File>()

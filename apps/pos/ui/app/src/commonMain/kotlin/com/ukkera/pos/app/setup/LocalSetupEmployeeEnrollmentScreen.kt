@@ -443,14 +443,6 @@ internal fun LocalSetupEmployeeEnrollmentScreen(controller: LocalSetupController
                                             modifier = Modifier.fillMaxWidth(),
                                         )
                                     }
-                                    if (selected != null) {
-                                        PosSecondaryButton(
-                                            text = posText(Res.string.pos_setup_return_to_local_setup_en, Res.string.pos_setup_return_to_local_setup_ar),
-                                            onClick = controller::closeEmployeeEnrollment,
-                                            enabled = view.work == null,
-                                            glyph = Glyph.BACK,
-                                        )
-                                    }
                                 }
                             }
                         }

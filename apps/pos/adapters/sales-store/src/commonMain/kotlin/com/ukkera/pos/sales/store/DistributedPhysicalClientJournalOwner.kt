@@ -378,9 +378,13 @@ public class DistributedPhysicalClientJournalOwner internal constructor(
         } ?: return@withContext
         if (!rpc.isCurrent()) return@withContext
         withTimeoutOrNull(2_000) {
-            runCatching {
+            try {
                 rpc.exchange(credentials, LocalMasterPhysicalRpcBodyV1.Deny(invocation),
                     operation.requestorActorId, operation.operationId, operation, operation.attempt) { false }
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Throwable) {
+                // Best-effort remote deny only.
             }
         }
     }

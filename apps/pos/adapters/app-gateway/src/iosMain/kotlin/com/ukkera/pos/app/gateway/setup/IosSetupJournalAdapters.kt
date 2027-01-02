@@ -456,7 +456,7 @@ internal class IosSetupClientAdapter(
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (_: Throwable) {
+        } catch (_: Exception) {
             return@withLock false
         }
         val published = intentJournalsLock.withIosLock {

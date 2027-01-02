@@ -3,9 +3,6 @@ package com.ukkera.pos.security
 import com.ukkera.pos.types.DomainId
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
-import javax.crypto.SecretKey
-import javax.crypto.spec.PBEKeySpec
-import javax.security.auth.Destroyable
 
 /**
  * The named-head ceremonies a desktop company workflow may require. The two V1 purposes carry their
@@ -439,28 +436,10 @@ internal class SelfOwnedDesktopCompanyHeadV2(
     }
 
     private fun deriveHead(secret: CharArray, company: LocalCompanyAuthorityBootstrapV2, credentialRevision: Long,
-        salt: ByteArray): ByteArray = withDerivedMaterial(secret, salt) { derived ->
+        salt: ByteArray): ByteArray = jcaWithDerivedPbkdf2Sha256Key(work.platform.passwordKeyFactory(), secret, salt) { derived ->
         val message = SelfOwnedNativeProvisionerWireV2.headVerifierMessage(company, credentialRevision, salt, derived)
         try { companyKeys.headTag(message) } finally { message.fill(0) }
     }.also { if (it.size != 32) { it.fill(0); selfOwnedFail(SelfOwnedInstallationFailureV1.UNAVAILABLE) } }
-
-    /** Mechanical PBKDF2-HMAC-SHA256 (600k, 256-bit); owned copies clear, provider copies cannot be promised. */
-    private fun withDerivedMaterial(secret: CharArray, salt: ByteArray, use: (ByteArray) -> ByteArray): ByteArray {
-        val specification = PBEKeySpec(secret, salt, SelfOwnedInstallationProfileV1.PASSWORD_ITERATIONS, 256)
-        var material: SecretKey? = null
-        var derived: ByteArray? = null
-        try {
-            val created = work.platform.passwordKeyFactory().generateSecret(specification)
-            material = created
-            val bytes = requireNotNull(created.encoded)
-            derived = bytes
-            if (bytes.size != 32) selfOwnedFail(SelfOwnedInstallationFailureV1.UNAVAILABLE)
-            return use(bytes)
-        } finally {
-            specification.clearPassword(); derived?.fill(0)
-            try { (material as? Destroyable)?.destroy() } catch (_: Exception) { /* best effort provider cleanup */ }
-        }
-    }
 
     // ---- Authenticated container custody (same rules as SelfOwnedDesktopProvisionerV2) ----
 

@@ -116,8 +116,8 @@ internal suspend fun collectionWorkflow(access: GatewayAccess, query: LocalWorkf
         normalizedCut?.nextAfterHold != null -> "collection-stock-holds:${normalizedCut.reservationId.value}:${normalizedCut.reservationRevision.value}:${normalizedCut.nextAfterHold}"
         else -> null
     }
-    val unavailableStock = stockProblem?.let { " Stock refresh unavailable: ${it.name}." }.orEmpty()
-    val unavailableStockArabic = stockProblem?.let { " تحديث المخزون غير متاح: ${it.name}." }.orEmpty()
+    val unavailableStock = stockProblem?.let { " Stock refresh unavailable: ${serviceProblemText(it).english}" }.orEmpty()
+    val unavailableStockArabic = stockProblem?.let { " تحديث المخزون غير متاح: ${serviceProblemText(it).arabic}" }.orEmpty()
     return LocalWorkflowPage(query.workflow, records, forms,
         text("Showing ${attempts.size} of ${collection.attempts.size} original attempts; up to 16 stock holds per page. This client cannot initiate physical payment/refund without qualified protected outcome capacity. Unresolved attempts keep their original identities; never create a new physical attempt to bypass recovery.$unavailableStock ${readCut(reply).english}",
             "تُعرض ${attempts.size} من ${collection.attempts.size} محاولات أصلية؛ وحتى 16 قيد مخزون في الصفحة. لا يستطيع هذا العميل بدء دفع أو رد فعلي دون سعة محمية مؤهلة لتسجيل النتيجة. تحتفظ المحاولات غير المحسومة بمعرفاتها الأصلية؛ لا تنشئ محاولة فعلية جديدة لتجاوز الاسترداد.$unavailableStockArabic ${readCut(reply).arabic}"), next)

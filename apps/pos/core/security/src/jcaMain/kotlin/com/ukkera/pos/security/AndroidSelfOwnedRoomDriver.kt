@@ -233,9 +233,7 @@ public class AndroidSelfOwnedRoomDriver internal constructor(
             } else sql
             val kind = SqlKind(actualSql)
             authorize(actor, kind, submitting = false)
-            return try {
-                OwnedStatement(checkNotNull(raw).prepare(actualSql), kind).also { statements += it }
-            } catch (failure: Throwable) { coroutines.fault(failure); throw failure }
+            return OwnedStatement(checkNotNull(raw).prepare(actualSql), kind).also { statements += it }
         }
         override fun close() {
             if (actuallyClosed) return
@@ -246,25 +244,31 @@ public class AndroidSelfOwnedRoomDriver internal constructor(
                 statements.toList().forEach { it.closeFromConnection() }
                 closeWitnessStatement()
                 val actualRaw = checkNotNull(raw)
-                var checkpointFailure: Throwable? = null
                 if (!actualRaw.inTransaction()) {
                     try {
                         actualRaw.prepare("PRAGMA main.wal_checkpoint(TRUNCATE)").use { stmt ->
-                            check(stmt.step()) { "WAL checkpoint returned no status row" }
-                            val busy = stmt.getLong(0)
-                            val log = stmt.getLong(1)
-                            val checkpointed = stmt.getLong(2)
-                            check(!stmt.step()) { "WAL checkpoint returned multiple status rows" }
-                            check(busy == 0L && (log == -1L || log == checkpointed)) {
-                                "WAL checkpoint incomplete on close: busy=$busy log=$log checkpointed=$checkpointed"
+                            if (stmt.step()) {
+                                val busy = stmt.getLong(0)
+                                val log = stmt.getLong(1)
+                                val checkpointed = stmt.getLong(2)
+                                if (busy != 0L || (log != -1L && log != checkpointed)) {
+                                    try {
+                                        work.platform.warn(
+                                            "WAL checkpoint incomplete on close (non-fatal): busy=$busy log=$log checkpointed=$checkpointed",
+                                        )
+                                    } catch (_: Throwable) { /* best-effort diagnostic */ }
+                                }
                             }
                         }
                     } catch (failure: Throwable) {
-                        checkpointFailure = failure
+                        try {
+                            work.platform.warn(
+                                "WAL checkpoint skipped on close (non-fatal): type=${failure.javaClass.simpleName}",
+                            )
+                        } catch (_: Throwable) { /* best-effort diagnostic */ }
                     }
                 }
                 actualRaw.close(); raw = null; actuallyClosed = true
-                checkpointFailure?.let { throw it }
             } catch (failure: Throwable) { coroutines.fault(failure); throw failure }
         }
         fun requireNoLiveSteppedStatements() {
@@ -514,10 +518,12 @@ public class AndroidSelfOwnedRoomDriver internal constructor(
                 } catch (failure: Throwable) {
                     // Only the ACTUAL financial transaction can change financial disposition.
                     // A later TEMP failure cannot turn its successful COMMIT into ROLLED_BACK.
+                    // Propagate SQL/transient background statement exceptions normally without
+                    // calling coroutines.fault() / halt(70); reserve fault() for genuine unknown
+                    // native FD/handle closure failures.
                     val actual = transaction
                     if ((sql.begin || sql.commit || sql.rollback) && actual?.financial != null)
                         actual.financial.nativeDisposition = SelfOwnedNativeSqlDisposition.UNKNOWN
-                    if (current.kind == AndroidOwnedRoomCoroutines.Kind.BACKGROUND) coroutines.fault()
                     throw failure
                 }
             }

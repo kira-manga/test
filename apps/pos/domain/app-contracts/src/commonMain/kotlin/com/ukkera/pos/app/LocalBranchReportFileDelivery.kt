@@ -558,7 +558,9 @@ abstract class LocalReportReceiptDisk {
         check(it.size <= MAX_LOCAL_REPORT_RETAINED_RECEIPTS)
     }.map { receipt(DomainId(it)) }
 
-    fun receipt(id: DomainId): LocalBranchReportFileReceipt {
+    fun receipt(id: DomainId): LocalBranchReportFileReceipt = readReceiptChain(id, forceDirectories = false)
+
+    private fun readReceiptChain(id: DomainId, forceDirectories: Boolean): LocalBranchReportFileReceipt {
         val names = entries(directory(id), MAX_LOCAL_REPORT_SNAPSHOTS + 2)
         check(names.all { it == "content.csv" || Regex("[0-9]{2}\\.json").matches(it) })
         val snapshots = names.filter { it != "content.csv" }.sorted()
@@ -573,8 +575,10 @@ abstract class LocalReportReceiptDisk {
             if (previous != null) validateSuccessor(checkNotNull(previous), current)
             previous = current
         }
-        forceDirectory(directory(id))
-        forceDirectory("receipts")
+        if (forceDirectories) {
+            forceDirectory(directory(id))
+            forceDirectory("receipts")
+        }
         return checkNotNull(previous)
     }
 
@@ -607,7 +611,7 @@ abstract class LocalReportReceiptDisk {
     }
 
     private fun prepareSuccessor(previous: LocalBranchReportFileReceipt, next: LocalBranchReportFileReceipt): LocalBranchReportFileReceipt {
-        check(receipt(previous.exportId) == previous)
+        check(readReceiptChain(previous.exportId, forceDirectories = true) == previous)
         val stamped = next.copy(sequence = previous.sequence + 1,
             previousSha256 = encodeLocalReportReceipt(previous).useCleared { sha256(it).value })
         validateSuccessor(previous, stamped)

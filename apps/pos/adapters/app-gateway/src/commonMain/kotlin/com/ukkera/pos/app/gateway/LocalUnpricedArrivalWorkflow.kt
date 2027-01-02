@@ -91,8 +91,8 @@ internal suspend fun unpricedArrivalWorkflow(access: GatewayAccess, query: Local
             values = listOf(recordValue(fieldLabel(LocalField.SERIAL_ID), literal(serial.serialId.value)),
                 recordValue(fieldLabel(LocalField.SERIAL_CODE), literal(serial.serialCode)),
                 recordValue(fieldLabel(LocalField.EXPECTED_SERIAL_REGISTRATION_REVISION), literal(serial.registrationRevision.value.toString())),
-                recordValue(fieldLabel(LocalField.VALID_FROM), literal(serial.validFrom.canonicalString())),
-                recordValue(fieldLabel(LocalField.VALID_UNTIL), serial.validUntil?.let { literal(it.canonicalString()) } ?: text("No end supplied", "لم يُحدد انتهاء"))), selectable = false)
+                recordValue(fieldLabel(LocalField.VALID_FROM), formatInstantText(serial.validFrom)),
+                recordValue(fieldLabel(LocalField.VALID_UNTIL), serial.validUntil?.let(::formatInstantText) ?: text("No end supplied", "لم يُحدد انتهاء"))), selectable = false)
         }, emptyList(), text("Only a real qualified source can supply a serial ID. No result means no registration authority; an exact observed code may remain unresolved held-stock. ${readCut(cut.reply).english}",
             "مصدر فعلي مؤهل وحده يوفر معرفًا مسلسلًا. غياب النتيجة يعني عدم توفر صلاحية تسجيل؛ يمكن حفظ الرمز المرصود الدقيق كعهدة غير مكتملة الهوية. ${readCut(cut.reply).arabic}"))
     }
@@ -294,7 +294,7 @@ private fun arrivalHeaderRecord(header: LocalArrivalHeaderV1): LocalRecord = Loc
     else text("Held; unpriced, nonsellable and financially unresolved", "في العهدة؛ غير مسعر وغير قابل للبيع وغير محسوم ماليًا"), buildList {
         add(recordValue(fieldLabel(LocalField.SUPPLIER_ID), literal(header.supplierId.value)))
         add(recordValue(fieldLabel(LocalField.EXPECTED_ARRIVAL_REVISION), literal(header.arrivalRevision.value.toString())))
-        add(recordValue(text("Recorded at master", "وقت التسجيل لدى الجهاز الرئيسي"), literal(header.recordedAt.canonicalString())))
+        add(recordValue(text("Recorded at master", "وقت التسجيل لدى الجهاز الرئيسي"), formatInstantText(header.recordedAt)))
         add(recordValue(text("Currently held slices (not units)", "الأجزاء الحالية في العهدة (ليست عدد الوحدات)"), literal(header.heldSlices.toString())))
         header.supplierDeliveryReference?.let { add(recordValue(fieldLabel(LocalField.SUPPLIER_DELIVERY_REFERENCE), literal(it))) }
         header.localIntakeTag?.let { add(recordValue(fieldLabel(LocalField.LOCAL_INTAKE_TAG), literal(it.value))) }
@@ -323,7 +323,7 @@ private suspend fun arrivalDetailWorkflow(access: GatewayAccess, query: LocalWor
             add(recordValue(fieldLabel(LocalField.OWNERSHIP), arrivalOwnership(slice.ownership)))
             add(recordValue(fieldLabel(LocalField.TRACKING), arrivalTrackingLabel(slice.tracking)))
             add(recordValue(fieldLabel(LocalField.LOT_ID), slice.lotId?.let { literal(it.value) } ?: text("Unobserved / not applicable", "غير مرصود / لا ينطبق")))
-            add(recordValue(fieldLabel(LocalField.EXPIRY_AT), slice.expiresAt?.let { literal(it.canonicalString()) }
+            add(recordValue(fieldLabel(LocalField.EXPIRY_AT), slice.expiresAt?.let(::formatInstantText)
                 ?: if (slice.requiresExpiry) text("Required for later release; UNRESOLVED", "لازم للإتاحة اللاحقة؛ غير محسوم") else text("Unobserved / not required by this SKU snapshot", "غير مرصود / لا تطلبه لقطة الصنف هذه")))
             if (slice.tracking == LocalArrivalTrackingV1.SERIAL) {
                 add(recordValue(fieldLabel(LocalField.SERIAL_CODE), slice.serialCode?.let(::literal) ?: text("Identity code UNRESOLVED", "الرمز التعريفي غير محسوم")))
@@ -340,7 +340,7 @@ private suspend fun arrivalDetailWorkflow(access: GatewayAccess, query: LocalWor
                 recordValue(text("Source hold unit", "وحدة العهدة المصدر"), literal(event.sourceCustodyUnitId.value)),
                 recordValue(text("Affected hold unit", "وحدة العهدة المتأثرة"), literal(event.affectedCustodyUnitId.value)),
                 recordValue(fieldLabel(LocalField.QUANTITY), quantityText(event.quantity)),
-                recordValue(text("Recorded at master", "وقت التسجيل لدى الجهاز الرئيسي"), literal(event.recordedAt.canonicalString()))), selectable = false) }
+                recordValue(text("Recorded at master", "وقت التسجيل لدى الجهاز الرئيسي"), formatInstantText(event.recordedAt))), selectable = false) }
     val actions = if (selected == null || !arrivalHeldUi(selected.disposition)) emptyList() else buildList {
         add(LocalAction.ARRIVAL_QUALIFY)
         if (selected.disposition != LocalArrivalDispositionV1.REJECTED_HELD) add(LocalAction.ARRIVAL_REJECT)
@@ -566,10 +566,13 @@ internal fun renderUnpricedArrivalRecorded(entry: StoredClientIntentV1, reply: M
         reply.committed && (value.arrivalRevision != expected.beforeRevision.next() || value.affectedCustodyUnitId != expected.affectedUnit)) unavailable()
     val failure = value.failure
     if (failure != null) return (if (failure == LocalArrivalFailureV1.UNSUPPORTED_POLICY) text(
-        "Recorded UNSUPPORTED_POLICY rejection: the authoritative evidence-policy source is unavailable. No held stock was recorded or changed. Required policy/attachment integration remains incomplete.",
-        "رفض مسجل UNSUPPORTED_POLICY: مصدر سياسة الإثبات المعتمد غير متاح. لم تُسجل عهدة ولم تتغير. يبقى ربط السياسة والمرفقات المطلوبة غير مكتمل.") else text(
-        "Recorded unpriced-arrival rejection: ${failure.name}. No held-stock changes were applied.",
-        "رفض وصول غير مسعر مسجل: ${failure.name}. لم تُنفذ آثار على العهدة.")) to null
+        "The authoritative evidence-policy source is unavailable. No held stock was recorded or changed. Required policy/attachment integration remains incomplete.",
+        "مصدر سياسة الإثبات المعتمد غير متاح. لم تُسجل عهدة ولم تتغير. يبقى ربط السياسة والمرفقات المطلوبة غير مكتمل.") else {
+        val reasonText = localizedBackendCodeText(failure.name)
+        text(
+            "Unpriced arrival rejected: ${reasonText.english} No held-stock changes were applied.",
+            "رُفض الوصول غير المسعر: ${reasonText.arabic} لم تُنفذ آثار على العهدة.")
+    }) to null
     val message = if (value.action == LocalArrivalActionV1.DISPATCH) text(
         "Actual rejected held-stock dispatch recorded. Financial responsibility remains unresolved; no credit, loss amount, payment or settlement was created.",
         "سُجلت المغادرة الفعلية للعهدة المرفوضة. تبقى المسؤولية المالية غير محسومة؛ لم يُنشأ إشعار دائن أو مبلغ خسارة أو دفع أو تسوية.") else text(

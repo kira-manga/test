@@ -471,27 +471,42 @@ public object CashSessions {
         requireCashHistoryImage(after, closingValue(before, work, expectedWorkRevision))
     }
 
-    public fun requireHistoricalCancelClosing(before: CashSession, after: CashSession, actorId: DomainId,
-        expectedRevision: Revision): Unit {
-        requireHistoricalCancelClosingBefore(before, actorId, expectedRevision)
+    public fun requireHistoricalCancelClosing(
+        before: CashSession,
+        after: CashSession,
+        actorId: DomainId,
+        expectedRevision: Revision,
+        hasClosingSafeTransfer: Boolean = false,
+    ): Unit {
+        requireHistoricalCancelClosingBefore(before, actorId, expectedRevision, hasClosingSafeTransfer)
         requireCashHistoryImage(after, before.update(status = CashSessionStatus.OPEN, closingCut = null))
     }
 
-    public fun requireHistoricalCancelClosingBefore(before: CashSession, actorId: DomainId,
-        expectedRevision: Revision): Unit {
+    public fun requireHistoricalCancelClosingBefore(
+        before: CashSession,
+        actorId: DomainId,
+        expectedRevision: Revision,
+        hasClosingSafeTransfer: Boolean = false,
+    ): Unit {
         requireRevision(before.revision, expectedRevision)
-        requireCancelledClosing(before, actorId)
+        requireCancelledClosing(before, actorId, hasClosingSafeTransfer)
     }
 
-    private fun requireCancelledClosing(session: CashSession, actorId: DomainId) {
+    private fun requireCancelledClosing(session: CashSession, actorId: DomainId, hasClosingSafeTransfer: Boolean = false) {
         requireSales(actorId == session.custodianId, SalesRule.OWNER_REQUIRED)
         requireSales(session.status == CashSessionStatus.CLOSING, SalesRule.IMMUTABLE_RECORD)
+        requireSales(!hasClosingSafeTransfer, SalesRule.CLOSING_TRANSFER_PENDING)
     }
 
-    public fun cancelClosing(command: SalesCommand, session: CashSession, expectedRevision: Revision): SalesTransition<CashSession> {
+    public fun cancelClosing(
+        command: SalesCommand,
+        session: CashSession,
+        expectedRevision: Revision,
+        hasClosingSafeTransfer: Boolean = false,
+    ): SalesTransition<CashSession> {
         requireRevision(session.revision, expectedRevision)
         val actor = authorize(command, "cash.close", session.scope, session.id, expectedRevision)
-        requireCancelledClosing(session, actor)
+        requireCancelledClosing(session, actor, hasClosingSafeTransfer)
         return cashTransition(command, session, session.update(status = CashSessionStatus.OPEN, closingCut = null))
     }
 

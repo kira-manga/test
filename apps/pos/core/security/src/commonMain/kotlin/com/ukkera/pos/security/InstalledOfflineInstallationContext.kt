@@ -29,6 +29,7 @@ public class InstalledOfflineInstallationContext private constructor(
 ) {
     private val retired = MutableStateFlow(false)
     private val observing = MutableStateFlow(false)
+    private val observeLock = OfflineContextLock()
     public val scope: BranchScope = artifacts.request.identity.scope
     public val storageKey: ProtectedStorageKeyReference = ProtectedStorageKeyReference(artifacts.request.identity.storageKeyId)
     public val pepperReference: ProtectedPepperReference = ProtectedPepperReference(artifacts.request.identity.pepperKeyId)
@@ -53,18 +54,19 @@ public class InstalledOfflineInstallationContext private constructor(
      * callback: only immutable comparisons/local latch state follow it. The writer retains its
      * existing single authorization source/high-water; this creates no competing writer clock.
      */
-    internal fun sampleCurrent(minimumElapsedMillis: Long = installedAt.moment.elapsedMillis): OfflineInstallationNativeObservation? {
-        if (retired.value) return null
-        if (!observing.compareAndSet(false, true)) { retire(); return null }
-        return try {
-            if (retired.value) return null
-            val observed = readCurrent(owner, protection, pepper, artifacts,
-                maxOf(minimumElapsedMillis, installedAt.moment.elapsedMillis))
-            if (observed == null || retired.value) { retire(); null } else observed
-        } catch (cancelled: CancellationException) { retire(); throw cancelled }
-        catch (_: Exception) { retire(); null }
-        finally { observing.value = false }
-    }
+    internal fun sampleCurrent(minimumElapsedMillis: Long = installedAt.moment.elapsedMillis): OfflineInstallationNativeObservation? =
+        observeLock.withLock {
+            if (retired.value) return@withLock null
+            if (!observing.compareAndSet(false, true)) { retire(); return@withLock null }
+            try {
+                if (retired.value) return@withLock null
+                val observed = readCurrent(owner, protection, pepper, artifacts,
+                    maxOf(minimumElapsedMillis, installedAt.moment.elapsedMillis))
+                if (observed == null || retired.value) { retire(); null } else observed
+            } catch (cancelled: CancellationException) { retire(); throw cancelled }
+            catch (_: Exception) { retire(); null }
+            finally { observing.value = false }
+        }
 
     internal fun ceremonyCurrent(request: LocalBranchInstallationRequest, validFrom: Long, expiresAt: Long): Boolean {
         if (request != artifacts.request) return false

@@ -105,7 +105,7 @@ internal fun requireFoodRefundAttemptRecording(entry: StoredClientIntentV1, star
 }
 
 internal fun requireFoodRefundSummary(value: LocalFoodRefundOriginalSummary) {
-    require(value.originalActorId == value.recordingActorId && value.amount.currency == Currency.EGP && value.amount.minor > 0L)
+    require(value.originalActorId == value.recordingActorId && value.amount.minor > 0L)
     val applied = value.applicationState == LocalFoodRefundApplicationState.APPLIED
     require(if (applied) value.appliedAction != null && value.pendingReason == null && value.lastApplicationOperationId != null
         else value.appliedAction == null && value.pendingReason != null)
@@ -139,7 +139,7 @@ internal fun requireSameFoodRefundOriginal(previous: LocalFoodRefundOriginalSumm
 }
 
 internal fun requireFoodRefundResolutionSummary(value: LocalFoodRefundResolutionSummary) {
-    require(value.amount.currency == Currency.EGP && value.amount.minor > 0L)
+    require(value.amount.minor > 0L)
     val applied = value.applicationState == LocalFoodRefundApplicationState.APPLIED
     require(if (applied) value.appliedAction != null && value.appliedAction != LocalFoodRefundAction.UNKNOWN &&
         value.pendingReason == null && value.lastApplicationOperationId != null
@@ -327,9 +327,12 @@ private fun foodRefundProgressMessage(state: LocalRetailDurableState, reason: Lo
     LocalRetailDurableState.START_RECORDED_NO_INSTRUCTION -> text(
         "FOOD CASH refund Start is saved. This display is not an instruction. Recover the original IDs; do not pay again.",
         "سُجل بدء رد نقدية الطعام بشكل دائم. هذا العرض ليس تعليمات حركة. استرد المعرفات الأصلية ولا تدفع مجددًا.")
-    LocalRetailDurableState.SQL_ORIGINAL_PENDING, LocalRetailDurableState.SQL_RESOLUTION_PENDING -> text(
-        "Locked food payout record kept; financial application/reconciliation remains pending: ${reason?.name ?: "PENDING"}. Do not pay again.",
-        "حُفظ دليل رد الطعام الثابت؛ التطبيق المالي أو التسوية معلق: ${reason?.name ?: "PENDING"}. لا تدفع مجددًا.")
+    LocalRetailDurableState.SQL_ORIGINAL_PENDING, LocalRetailDurableState.SQL_RESOLUTION_PENDING -> {
+        val reasonText = reason?.let(::foodRefundPendingReasonText) ?: text("Pending reconciliation.", "التسوية معلقة.")
+        text(
+            "Locked food payout record kept; financial application/reconciliation remains pending: ${reasonText.english} Do not pay again.",
+            "حُفظ دليل رد الطعام الثابت؛ التطبيق المالي أو التسوية معلق: ${reasonText.arabic} لا تدفع مجددًا.")
+    }
     LocalRetailDurableState.OBSERVATION_APPLIED_UNRESOLVED -> text(
         "UNKNOWN payout observation applied. The physical outcome and reserved cash remain unresolved; preserve the original evidence and do not pay again.",
         "طُبقت إفادة الرد مجهولة النتيجة. ما زالت الحركة الفعلية والنقدية المحجوزة غير محسومتين؛ احتفظ بالدليل الأصلي ولا تدفع مجددًا.")

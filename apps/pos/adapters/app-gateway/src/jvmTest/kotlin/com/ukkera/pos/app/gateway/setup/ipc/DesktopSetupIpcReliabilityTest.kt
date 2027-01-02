@@ -276,14 +276,14 @@ class DesktopSetupIpcReliabilityTest {
 
                 val reader = DataInputStream(wireIn)
                 val methods = buildList {
-                    repeat(4) {
+                    repeat(5) {
                         val f = DesktopSetupIpcWire.read(reader)
                         add((f.message as IpcMessage.Command).method)
                         f.clear()
                     }
                 }
                 assertEquals(
-                    listOf("observeLanDiscoveryV2", "refreshOriginalStatus", "refreshLanNetworks", "refreshMasterBackups"),
+                    listOf("observeLanDiscoveryV2", "observeEmployeeChangesV1", "refreshOriginalStatus", "refreshLanNetworks", "refreshMasterBackups"),
                     methods,
                 )
             } finally {
@@ -329,17 +329,18 @@ class DesktopSetupIpcReliabilityTest {
                 connection = connection,
                 documents = null,
                 scope = scope,
-                maxPendingFrames = 2,
+                maxPendingFrames = 3,
                 maxPendingBytes = 8 * 1024L,
             )
             try {
-                // First frame ("observeLanDiscoveryV2") is dequeued and stalls the writer.
+                // First frame ("observeLanDiscoveryV2") is dequeued and stalls the writer;
+                // "observeEmployeeChangesV1" occupies queue slot 1.
                 assertTrue(writerBlocked.await(5, TimeUnit.SECONDS))
-                // Queue slots 1 and 2 fit.
+                // Queue slots 2 and 3 fit.
                 remote.refreshOriginalStatus()
                 remote.refreshLanNetworks()
                 assertTrue(remote.connected.value)
-                assertEquals(2, remote.pendingFrameCountForTesting())
+                assertEquals(3, remote.pendingFrameCountForTesting())
 
                 // 3rd queued frame (secret-bearing account op) hits saturation -> fails closed!
                 val secret = "synthetic-head-secret".toCharArray()

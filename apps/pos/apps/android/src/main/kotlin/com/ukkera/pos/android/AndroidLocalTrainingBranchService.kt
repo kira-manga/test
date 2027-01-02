@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.IBinder
+import com.ukkera.pos.diagnostics.PosDiag
 import com.ukkera.pos.security.LocalTrainingCompositionSlot
 import kotlinx.coroutines.Deferred
 
@@ -36,7 +37,27 @@ public class AndroidLocalTrainingBranchService : Service() {
             return START_NOT_STICKY
         }
         owned[slot] = owner
-        startNotice()
+        try {
+            startNotice()
+        } catch (failure: IllegalStateException) {
+            PosDiag.warn(
+                component = "android.training.service",
+                event = "foreground_service_start_not_allowed",
+                fields = mapOf("slot" to slot.name, "sdkInt" to Build.VERSION.SDK_INT.toString()),
+                error = failure,
+            )
+            owned.remove(slot)
+            if (owned.isEmpty()) stopSelf(startId)
+        } catch (failure: SecurityException) {
+            PosDiag.warn(
+                component = "android.training.service",
+                event = "foreground_service_security_denied",
+                fields = mapOf("slot" to slot.name, "sdkInt" to Build.VERSION.SDK_INT.toString()),
+                error = failure,
+            )
+            owned.remove(slot)
+            if (owned.isEmpty()) stopSelf(startId)
+        }
         return START_NOT_STICKY
     }
 

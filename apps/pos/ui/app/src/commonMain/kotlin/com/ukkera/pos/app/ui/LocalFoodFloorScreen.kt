@@ -1,6 +1,7 @@
 package com.ukkera.pos.app.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -16,7 +17,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -27,8 +30,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -41,15 +44,64 @@ import com.ukkera.pos.app.resources.*
 import com.ukkera.pos.types.DomainId
 
 /**
- * Ephemeral UI-only floor map navigation context (read-only display cache; never authority).
- * Keeps floor-selector pills available inline when switching between floors and enables a 1-step
- * table/check modal sheet when opening a table from the floor grid, while preserving direct
- * deep-link routes (`AppRoute.FoodTable`) when opened without a prior floor grid.
+ * Standalone adaptive table modal sheet hoisted outside [LazyListScope] so tapping tables on
+ * arbitrarily large floors always opens the modal regardless of scroll position.
  */
-private object FloorMapUiContext {
-    var knownFloors: List<LocalFoodUiFloor> = emptyList()
-    var cachedTables: LocalFoodUiBody.Tables? = null
-    var modalTableId: DomainId? = null
+@Composable
+internal fun FoodFloorTableModalHost(
+    body: LocalFoodUiBody.Table,
+    cachedTables: LocalFoodUiBody.Tables,
+    knownFloors: List<LocalFoodUiFloor>,
+    foodTableAssignmentsOnly: Boolean,
+    browse: Boolean,
+    assignment: LocalFoodUiTableTarget?,
+    onDismiss: () -> Unit,
+    onSelectFood: (LocalFoodUiQuery) -> Unit,
+) {
+    val language = LocalAppLanguage.current
+    if (LocalNavigationEventDispatcherOwner.current != null) {
+        PosBackHandler(if (browse) onDismiss else null)
+    }
+    val tableDisplayName = cleanTableDisplayName(
+        table = body.table,
+        allTables = cachedTables.tables,
+        index = cachedTables.tables.indexOfFirst { it.id == body.table.id }.coerceAtLeast(0),
+        language = language,
+    )
+    val floorDisplayName = cleanFloorDisplayName(body.floor, knownFloors, 0, language)
+    PosModalSheet(
+        visible = true,
+        onDismissRequest = onDismiss,
+        title = tableDisplayName,
+        subtitle = floorDisplayName,
+        headerActions = {
+            PosLocalizedInfoButton(
+                title = posResolvedText(language, Res.string.pos_w18_food_info_table_details_en, Res.string.pos_w18_food_info_table_details_ar),
+                entries = tableDetailEntries(body.floor, body.table, body.tableState, language),
+            )
+        },
+        footer = {
+            Spacer(Modifier.weight(1f))
+            PosSecondaryButton(
+                text = posResolvedText(language, Res.string.pos_w18_food_table_sheet_close_en, Res.string.pos_w18_food_table_sheet_close_ar),
+                onClick = onDismiss,
+                enabled = browse,
+            )
+        },
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            TableStatusAndChecksBody(
+                body = body,
+                foodTableAssignmentsOnly = foodTableAssignmentsOnly,
+                browse = browse,
+                assignment = assignment,
+                onSelectFood = onSelectFood,
+            )
+        }
+    }
 }
 
 /** Read-only table selection uses the existing controller and attachment lifetime. */
@@ -59,58 +111,122 @@ internal fun LazyListScope.localFoodFloorContent(
     token: NavigationToken,
     browse: Boolean,
     assignment: LocalFoodUiTableTarget? = null,
+    sessionScopeKey: String? = null,
 ): Unit =
     localFoodFloorContent(
         body = body,
         foodTableAssignmentsOnly = controller.foodTableAssignmentsOnly,
         browse = browse,
         assignment = assignment,
+        floorSession = controller.retailPhysical.foodUiSession,
+        sessionScopeKey = sessionScopeKey,
         onSelectFood = { controller.browseFood(it, token) },
     )
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 internal fun LazyListScope.localFoodFloorContent(
     body: LocalFoodUiBody,
     foodTableAssignmentsOnly: Boolean,
     browse: Boolean,
     assignment: LocalFoodUiTableTarget? = null,
     onSelectFood: (LocalFoodUiQuery) -> Unit,
+    floorSession: FoodUiSessionStateHolder? = null,
+    sessionScopeKey: String? = null,
 ) {
+    val floorSnapshot = floorSession?.floorSnapshot ?: FoodFloorUiState()
+    val effectiveScopeMatches = sessionScopeKey == null ||
+        floorSnapshot.sessionScopeKey == null ||
+        floorSnapshot.sessionScopeKey == sessionScopeKey
+    val knownFloors = if (effectiveScopeMatches) floorSnapshot.knownFloors else emptyList()
+    val cachedTables = if (effectiveScopeMatches) floorSnapshot.cachedTables else null
+    val modalTableId = if (effectiveScopeMatches) floorSnapshot.modalTableId else null
+    val gridWidthDp = floorSession?.gridWidthDp ?: 960f
+
+    // Hoist PosModalSheet into a pinned zero-height stickyHeader BEFORE any table rows so tapping
+    // tables on large floors always mounts and displays the modal regardless of scroll position.
+    if (body is LocalFoodUiBody.Table &&
+        modalTableId == body.table.id &&
+        cachedTables != null &&
+        cachedTables.floor.id == body.floor.id
+    ) {
+        stickyHeader(key = "food-selected-table-sheet") {
+            Box(modifier = Modifier.size(0.dp)) {
+                FoodFloorTableModalHost(
+                    body = body,
+                    cachedTables = cachedTables,
+                    knownFloors = knownFloors,
+                    foodTableAssignmentsOnly = foodTableAssignmentsOnly,
+                    browse = browse,
+                    assignment = assignment,
+                    onDismiss = {
+                        floorSession?.clearTableModal()
+                        onSelectFood(LocalFoodUiQuery.FloorTables(body.floor.id, assignment = assignment))
+                    },
+                    onSelectFood = { query ->
+                        floorSession?.clearTableModal()
+                        onSelectFood(query)
+                    },
+                )
+            }
+        }
+    }
+
     item("food-floor-scope") {
         val language = LocalAppLanguage.current
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(
-                language.text(
-                    if (assignment == null && foodTableAssignmentsOnly) posLocalText(Res.string.pos_food_browse_configured_floors_and_tables_en, Res.string.pos_food_browse_configured_floors_and_tables_ar)
-                    else if (assignment == null) posLocalText(Res.string.pos_food_open_a_floor_or_table_to_view_your_a_en, Res.string.pos_food_open_a_floor_or_table_to_view_your_a_ar)
-                    else posLocalText(Res.string.pos_food_choose_an_active_destination_table_b_en, Res.string.pos_food_choose_an_active_destination_table_b_ar),
-                ),
-                style = MaterialTheme.typography.bodySmall,
-                color = Muted,
-            )
-            if (assignment != null) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(
-                        onClick = {
-                            FloorMapUiContext.modalTableId = null
-                            onSelectFood(LocalFoodUiQuery.TableAssignment(assignment.orderId, assignment.expectedOrderStorageRevision))
-                        },
-                        enabled = browse,
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.touchTarget(),
-                    ) {
-                        Text(posResolvedText(language, Res.string.pos_food_review_current_assignment_again_en, Res.string.pos_food_review_current_assignment_again_ar))
-                    }
-                    OutlinedButton(
-                        onClick = {
-                            FloorMapUiContext.modalTableId = null
-                            onSelectFood(LocalFoodUiQuery.Check(assignment.orderId))
-                        },
-                        enabled = browse,
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.touchTarget(),
-                    ) {
-                        Text(posResolvedText(language, Res.string.pos_food_back_to_check_en, Res.string.pos_food_back_to_check_ar))
+        val hasShellTopBar = LocalTopBarOverrideRegistry.current != null
+        LaunchedEffect(floorSession, sessionScopeKey, body) {
+            if (floorSession != null) {
+                floorSession.ensureSessionScope(sessionScopeKey)
+                when (body) {
+                    is LocalFoodUiBody.Floors -> floorSession.syncFloors(sessionScopeKey, body.floors)
+                    is LocalFoodUiBody.Tables -> floorSession.syncTables(sessionScopeKey, body)
+                    else -> Unit
+                }
+            }
+        }
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val widthDp = maxWidth.value
+            LaunchedEffect(floorSession, widthDp) {
+                if (floorSession != null && widthDp > 0f) {
+                    floorSession.gridWidthDp = widthDp
+                }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    language.text(
+                        if (assignment == null && foodTableAssignmentsOnly) posLocalText(Res.string.pos_food_browse_configured_floors_and_tables_en, Res.string.pos_food_browse_configured_floors_and_tables_ar)
+                        else if (assignment == null) posLocalText(Res.string.pos_food_open_a_floor_or_table_to_view_your_a_en, Res.string.pos_food_open_a_floor_or_table_to_view_your_a_ar)
+                        else posLocalText(Res.string.pos_food_choose_an_active_destination_table_b_en, Res.string.pos_food_choose_an_active_destination_table_b_ar),
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Muted,
+                )
+                if (assignment != null) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            onClick = {
+                                floorSession?.clearTableModal()
+                                onSelectFood(LocalFoodUiQuery.TableAssignment(assignment.orderId, assignment.expectedOrderStorageRevision))
+                            },
+                            enabled = browse,
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.touchTarget(),
+                        ) {
+                            Text(posResolvedText(language, Res.string.pos_food_review_current_assignment_again_en, Res.string.pos_food_review_current_assignment_again_ar))
+                        }
+                        if (!hasShellTopBar) {
+                            OutlinedButton(
+                                onClick = {
+                                    floorSession?.clearTableModal()
+                                    onSelectFood(LocalFoodUiQuery.Check(assignment.orderId))
+                                },
+                                enabled = browse,
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier.touchTarget(),
+                            ) {
+                                Text(posResolvedText(language, Res.string.pos_food_back_to_check_en, Res.string.pos_food_back_to_check_ar))
+                            }
+                        }
                     }
                 }
             }
@@ -118,8 +234,6 @@ internal fun LazyListScope.localFoodFloorContent(
     }
     when (body) {
         is LocalFoodUiBody.Floors -> {
-            FloorMapUiContext.knownFloors = body.floors
-            FloorMapUiContext.modalTableId = null
             if (body.floors.isEmpty()) item("food-floor-empty") {
                 PosEmptyState(
                     glyph = Glyph.GRID,
@@ -135,7 +249,7 @@ internal fun LazyListScope.localFoodFloorContent(
                         browse = browse,
                         assignment = assignment,
                         onSelectFloor = { floorId ->
-                            FloorMapUiContext.modalTableId = null
+                            floorSession?.clearTableModal()
                             onSelectFood(LocalFoodUiQuery.FloorTables(floorId, assignment = assignment))
                         },
                         onShowAllFloors = null,
@@ -145,120 +259,84 @@ internal fun LazyListScope.localFoodFloorContent(
             itemsIndexed(body.floors, key = { _, floor -> "food-floor-${floor.id.value}" }, contentType = { _, _ -> "food-floor" }) { idx, floor ->
                 val language = LocalAppLanguage.current
                 val displayName = cleanFloorDisplayName(floor, body.floors, idx, language)
-                PosCard(padding = PaddingValues(16.dp)) {
-                    FloorHeader(floor, displayName = displayName)
-                    OutlinedButton(
-                        onClick = {
-                            FloorMapUiContext.modalTableId = null
-                            onSelectFood(LocalFoodUiQuery.FloorTables(floor.id, assignment = assignment))
-                        },
-                        enabled = browse && (assignment == null || floor.active),
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.touchTarget(),
-                    ) {
-                        Text(
-                            language.text(
-                                if (assignment == null && foodTableAssignmentsOnly)
-                                    posLocalText(Res.string.pos_food_browse_tables_in_en, Res.string.pos_food_browse_tables_in_ar, displayName)
-                                else if (assignment == null)
-                                    posLocalText(Res.string.pos_food_open_configuration_and_tables_en, Res.string.pos_food_open_configuration_and_tables_ar, displayName)
-                                else
-                                    posLocalText(Res.string.pos_food_choose_a_table_in_en, Res.string.pos_food_choose_a_table_in_ar, displayName),
-                            ),
-                        )
-                    }
-                }
+                val actionSubtitle = language.text(
+                    if (assignment == null && foodTableAssignmentsOnly)
+                        posLocalText(Res.string.pos_food_browse_tables_in_en, Res.string.pos_food_browse_tables_in_ar, displayName)
+                    else if (assignment == null)
+                        posLocalText(Res.string.pos_food_open_configuration_and_tables_en, Res.string.pos_food_open_configuration_and_tables_ar, displayName)
+                    else
+                        posLocalText(Res.string.pos_food_choose_a_table_in_en, Res.string.pos_food_choose_a_table_in_ar, displayName),
+                )
+                PosListCard(
+                    title = displayName,
+                    subtitle = actionSubtitle,
+                    leadingGlyph = Glyph.GRID,
+                    status = HumanizedStatus(
+                        label = language.text(
+                            if (floor.active) posLocalText(Res.string.pos_food_active_en, Res.string.pos_food_active_ar)
+                            else posLocalText(Res.string.pos_food_disabled_en, Res.string.pos_food_disabled_ar),
+                        ),
+                        caution = !floor.active,
+                    ),
+                    infoDetailsTitle = posResolvedText(language, Res.string.pos_w18_food_info_floor_details_en, Res.string.pos_w18_food_info_floor_details_ar),
+                    infoDetailsEntries = floorDetailEntries(floor, language),
+                    enabled = browse && (assignment == null || floor.active),
+                    onClick = {
+                        floorSession?.clearTableModal()
+                        onSelectFood(LocalFoodUiQuery.FloorTables(floor.id, assignment = assignment))
+                    },
+                )
             }
         }
         is LocalFoodUiBody.Tables -> {
-            FloorMapUiContext.cachedTables = body
-            FloorMapUiContext.modalTableId = null
             floorTablesItems(
                 body = body,
+                knownFloors = knownFloors,
+                gridWidthDp = gridWidthDp,
                 browse = browse,
                 assignment = assignment,
+                floorSession = floorSession,
+                sessionScopeKey = sessionScopeKey,
                 onSelectFood = onSelectFood,
             )
         }
         is LocalFoodUiBody.Table -> {
-            val cachedTables = FloorMapUiContext.cachedTables
-            val openInSheet = FloorMapUiContext.modalTableId == body.table.id &&
+            if (modalTableId == body.table.id &&
                 cachedTables != null &&
                 cachedTables.floor.id == body.floor.id
-
-            if (openInSheet && cachedTables != null) {
+            ) {
                 floorTablesItems(
                     body = cachedTables,
+                    knownFloors = knownFloors,
+                    gridWidthDp = gridWidthDp,
                     browse = browse,
                     assignment = assignment,
+                    floorSession = floorSession,
+                    sessionScopeKey = sessionScopeKey,
                     onSelectFood = onSelectFood,
                 )
-                item("food-selected-table-sheet") {
-                    val language = LocalAppLanguage.current
-                    val dismissSheet: () -> Unit = {
-                        FloorMapUiContext.modalTableId = null
-                        onSelectFood(LocalFoodUiQuery.FloorTables(body.floor.id, assignment = assignment))
-                    }
-                    if (LocalNavigationEventDispatcherOwner.current != null) {
-                        PosBackHandler(if (browse) dismissSheet else null)
-                    }
-                    val tableDisplayName = cleanTableDisplayName(
-                        table = body.table,
-                        allTables = cachedTables.tables,
-                        index = cachedTables.tables.indexOfFirst { it.id == body.table.id }.coerceAtLeast(0),
-                        language = language,
-                    )
-                    val floorDisplayName = cleanFloorDisplayName(body.floor, FloorMapUiContext.knownFloors, 0, language)
-                    PosModalSheet(
-                        visible = true,
-                        onDismissRequest = dismissSheet,
-                        title = tableDisplayName,
-                        subtitle = floorDisplayName,
-                        headerActions = {
-                            PosLocalizedInfoButton(
-                                title = posResolvedText(language, Res.string.pos_w18_food_info_table_details_en, Res.string.pos_w18_food_info_table_details_ar),
-                                entries = tableDetailEntries(body.floor, body.table, body.tableState, language),
-                            )
-                        },
-                        footer = {
-                            Spacer(Modifier.weight(1f))
-                            PosSecondaryButton(
-                                text = posResolvedText(language, Res.string.pos_w18_food_table_sheet_close_en, Res.string.pos_w18_food_table_sheet_close_ar),
-                                onClick = dismissSheet,
-                                enabled = browse,
-                            )
-                        },
-                    ) {
-                        Column(
-                            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            TableStatusAndChecksBody(
-                                body = body,
-                                foodTableAssignmentsOnly = foodTableAssignmentsOnly,
-                                browse = browse,
-                                assignment = assignment,
-                                onSelectFood = { query ->
-                                    FloorMapUiContext.modalTableId = null
-                                    onSelectFood(query)
-                                },
-                            )
-                        }
-                    }
-                }
             } else {
                 // Direct deep-link route (`AppRoute.FoodTable`) preserved cleanly.
                 item("food-selected-table") {
                     val language = LocalAppLanguage.current
-                    if (LocalNavigationEventDispatcherOwner.current != null && (assignment != null || foodTableAssignmentsOnly)) {
-                        PosBackHandler(
-                            if (browse) {
-                                { onSelectFood(LocalFoodUiQuery.FloorTables(body.floor.id, assignment = assignment)) }
-                            } else null,
-                        )
-                    }
-                    val cleanFloorName = cleanFloorDisplayName(body.floor, FloorMapUiContext.knownFloors, 0, language)
+                    val hasShellTopBar = LocalTopBarOverrideRegistry.current != null
+                    val cleanFloorName = cleanFloorDisplayName(body.floor, knownFloors, 0, language)
                     val cleanTableName = cleanTableDisplayName(body.table, listOf(body.table), 0, language)
+                    val navigateUpToFloorTables: () -> Unit = {
+                        if (browse) {
+                            floorSession?.clearTableModal()
+                            onSelectFood(LocalFoodUiQuery.FloorTables(body.floor.id, assignment = assignment))
+                        }
+                    }
+                    RegisterPosTopBarOverride(
+                        active = true,
+                        title = cleanTableName,
+                        parentTitle = cleanFloorName,
+                        onNavigateUp = navigateUpToFloorTables,
+                    )
+                    if (LocalNavigationEventDispatcherOwner.current != null && (assignment != null || foodTableAssignmentsOnly)) {
+                        PosBackHandler(if (browse) navigateUpToFloorTables else null)
+                    }
                     PosCard(padding = PaddingValues(18.dp)) {
                         FloorHeader(
                             floor = body.floor,
@@ -274,13 +352,15 @@ internal fun LazyListScope.localFoodFloorContent(
                             assignment = assignment,
                             onSelectFood = onSelectFood,
                         )
-                        OutlinedButton(
-                            onClick = { onSelectFood(LocalFoodUiQuery.FloorTables(body.floor.id, assignment = assignment)) },
-                            enabled = browse,
-                            shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.touchTarget(),
-                        ) {
-                            Text(posResolvedText(language, Res.string.pos_food_back_to_floor_tables_en, Res.string.pos_food_back_to_floor_tables_ar))
+                        if (!hasShellTopBar) {
+                            OutlinedButton(
+                                onClick = navigateUpToFloorTables,
+                                enabled = browse,
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier.touchTarget(),
+                            ) {
+                                Text(posResolvedText(language, Res.string.pos_food_back_to_floor_tables_en, Res.string.pos_food_back_to_floor_tables_ar))
+                            }
                         }
                     }
                 }
@@ -292,11 +372,15 @@ internal fun LazyListScope.localFoodFloorContent(
 
 private fun LazyListScope.floorTablesItems(
     body: LocalFoodUiBody.Tables,
+    knownFloors: List<LocalFoodUiFloor>,
+    gridWidthDp: Float,
     browse: Boolean,
     assignment: LocalFoodUiTableTarget?,
+    floorSession: FoodUiSessionStateHolder?,
+    sessionScopeKey: String?,
     onSelectFood: (LocalFoodUiQuery) -> Unit,
 ) {
-    val switcherFloors = FloorMapUiContext.knownFloors.takeIf { floors ->
+    val switcherFloors = knownFloors.takeIf { floors ->
         floors.size > 1 && floors.any { it.id == body.floor.id }
     }
     if (switcherFloors != null) {
@@ -308,12 +392,12 @@ private fun LazyListScope.floorTablesItems(
                 assignment = assignment,
                 onSelectFloor = { floorId ->
                     if (floorId != body.floor.id) {
-                        FloorMapUiContext.modalTableId = null
+                        floorSession?.clearTableModal()
                         onSelectFood(LocalFoodUiQuery.FloorTables(floorId, assignment = assignment))
                     }
                 },
                 onShowAllFloors = {
-                    FloorMapUiContext.modalTableId = null
+                    floorSession?.clearTableModal()
                     onSelectFood(LocalFoodUiQuery.FloorDirectory(assignment = assignment))
                 },
             )
@@ -322,7 +406,7 @@ private fun LazyListScope.floorTablesItems(
     item("food-floor-definition") {
         val language = LocalAppLanguage.current
         val tokens = LocalUkkeraTokens.current
-        val floorDisplayName = cleanFloorDisplayName(body.floor, FloorMapUiContext.knownFloors, 0, language)
+        val floorDisplayName = cleanFloorDisplayName(body.floor, knownFloors, 0, language)
         val floorAndTableEntries = buildList {
             addAll(floorDetailEntries(body.floor, language))
             body.tables.forEachIndexed { idx, table ->
@@ -358,93 +442,90 @@ private fun LazyListScope.floorTablesItems(
         )
     }
     if (body.tables.isNotEmpty()) {
-        item("food-tables-visual-grid") {
+        val columns = when {
+            gridWidthDp >= 960f -> 4
+            gridWidthDp >= 680f -> 3
+            gridWidthDp >= 420f -> 2
+            else -> 1
+        }
+        val indexedTables = body.tables.withIndex().toList()
+        val tableRows = indexedTables.chunked(columns)
+        items(
+            tableRows,
+            key = { row -> "food-table-row-${row.joinToString(",") { it.value.id.value }}" },
+            contentType = { "food-table-row" },
+        ) { rowTables ->
             val language = LocalAppLanguage.current
-            val indexedTables = remember(body.tables) { body.tables.withIndex().toList() }
-            BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val columns = when {
-                    maxWidth >= 960.dp -> 4
-                    maxWidth >= 680.dp -> 3
-                    maxWidth >= 420.dp -> 2
-                    else -> 1
-                }
-                val tableRows = remember(indexedTables, columns) { indexedTables.chunked(columns) }
-                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    tableRows.forEach { rowTables ->
-                        Row(
-                            Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                rowTables.forEach { (idx, table) ->
+                    key("food-table-${table.id.value}") {
+                        val displayName = cleanTableDisplayName(table, body.tables, idx, language)
+                        val tileEnabled = browse && (assignment == null || body.floor.active && table.active)
+                        val actionLabel = language.text(
+                            if (assignment == null)
+                                posLocalText(Res.string.pos_food_open_table_definition_en, Res.string.pos_food_open_table_definition_ar, displayName)
+                            else
+                                posLocalText(Res.string.pos_food_review_destination_table_en, Res.string.pos_food_review_destination_table_ar, displayName),
+                        )
+                        Surface(
+                            onClick = {
+                                floorSession?.openTableModal(sessionScopeKey, body, table.id)
+                                onSelectFood(LocalFoodUiQuery.TableDefinition(table.id, assignment))
+                            },
+                            enabled = tileEnabled,
+                            modifier = Modifier.weight(1f).heightIn(min = 132.dp),
+                            color = SurfaceWhite,
+                            shape = RoundedCornerShape(16.dp),
+                            border = BorderStroke(1.dp, if (table.active) Outline else AmberBorder),
+                            shadowElevation = if (tileEnabled) 1.dp else 0.dp,
                         ) {
-                            rowTables.forEach { (idx, table) ->
-                                key("food-table-${table.id.value}") {
-                                    val displayName = cleanTableDisplayName(table, body.tables, idx, language)
-                                    val tileEnabled = browse && (assignment == null || body.floor.active && table.active)
-                                    val actionLabel = language.text(
-                                        if (assignment == null)
-                                            posLocalText(Res.string.pos_food_open_table_definition_en, Res.string.pos_food_open_table_definition_ar, displayName)
-                                        else
-                                            posLocalText(Res.string.pos_food_review_destination_table_en, Res.string.pos_food_review_destination_table_ar, displayName),
-                                    )
-                                    Surface(
-                                        onClick = {
-                                            FloorMapUiContext.cachedTables = body
-                                            FloorMapUiContext.modalTableId = table.id
-                                            onSelectFood(LocalFoodUiQuery.TableDefinition(table.id, assignment))
-                                        },
-                                        enabled = tileEnabled,
-                                        modifier = Modifier.weight(1f).heightIn(min = 132.dp),
-                                        color = SurfaceWhite,
-                                        shape = RoundedCornerShape(16.dp),
-                                        border = BorderStroke(1.dp, if (table.active) Outline else AmberBorder),
-                                        shadowElevation = if (tileEnabled) 1.dp else 0.dp,
+                            Column(Modifier.fillMaxWidth()) {
+                                Box(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .height(4.dp)
+                                        .background(if (table.active) PrimaryEmerald else AmberText),
+                                )
+                                Column(
+                                    Modifier.fillMaxWidth().padding(14.dp),
+                                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    Row(
+                                        Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
                                     ) {
-                                        Column(Modifier.fillMaxWidth()) {
-                                            Box(
-                                                Modifier
-                                                    .fillMaxWidth()
-                                                    .height(4.dp)
-                                                    .background(if (table.active) PrimaryEmerald else AmberText),
-                                            )
-                                            Column(
-                                                Modifier.fillMaxWidth().padding(14.dp),
-                                                verticalArrangement = Arrangement.spacedBy(10.dp),
-                                            ) {
-                                                Row(
-                                                    Modifier.fillMaxWidth(),
-                                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                ) {
-                                                    PosIcon(Glyph.GRID, tint = if (table.active) PrimaryEmerald else Muted, size = 18.dp)
-                                                    Text(
-                                                        displayName,
-                                                        style = MaterialTheme.typography.titleMedium,
-                                                        fontWeight = FontWeight.SemiBold,
-                                                        color = TextPrimary,
-                                                        maxLines = 2,
-                                                        overflow = TextOverflow.Ellipsis,
-                                                        modifier = Modifier.weight(1f),
-                                                    )
-                                                }
-                                                StatusPill(
-                                                    text = language.text(if (table.active) posLocalText(Res.string.pos_food_active_en, Res.string.pos_food_active_ar) else posLocalText(Res.string.pos_food_disabled_en, Res.string.pos_food_disabled_ar)),
-                                                    caution = !table.active,
-                                                )
-                                                Text(
-                                                    actionLabel,
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    color = PrimaryEmerald,
-                                                    maxLines = 2,
-                                                    overflow = TextOverflow.Ellipsis,
-                                                )
-                                            }
-                                        }
+                                        PosIcon(Glyph.GRID, tint = if (table.active) PrimaryEmerald else Muted, size = 18.dp)
+                                        Text(
+                                            displayName,
+                                            style = MaterialTheme.typography.titleMedium,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = TextPrimary,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f),
+                                        )
                                     }
+                                    StatusPill(
+                                        text = language.text(if (table.active) posLocalText(Res.string.pos_food_active_en, Res.string.pos_food_active_ar) else posLocalText(Res.string.pos_food_disabled_en, Res.string.pos_food_disabled_ar)),
+                                        caution = !table.active,
+                                    )
+                                    Text(
+                                        actionLabel,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = PrimaryEmerald,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
                                 }
                             }
-                            repeat(columns - rowTables.size) { Spacer(Modifier.weight(1f)) }
                         }
                     }
                 }
+                repeat(columns - rowTables.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
@@ -496,11 +577,10 @@ private fun TableStatusAndChecksBody(
     onSelectFood: (LocalFoodUiQuery) -> Unit,
 ) {
     val language = LocalAppLanguage.current
-    val tokens = LocalUkkeraTokens.current
     if (assignment != null || foodTableAssignmentsOnly) return
     val state = body.tableState
     if (state != null) {
-        val guestsIso = BilingualRtlFormatting.isolateCode(state.guestCount.toString())
+        val guestsIso = BilingualRtlFormatting.isolateCode(language.digits(state.guestCount.toString()))
         val occupancyLabel = when (state.occupancy.uppercase()) {
             "AVAILABLE" -> posResolvedText(language, Res.string.pos_food_occupancy_available_en, Res.string.pos_food_occupancy_available_ar)
             "SEATED" -> posResolvedText(language, Res.string.pos_food_occupancy_seated_en, Res.string.pos_food_occupancy_seated_ar)
@@ -521,83 +601,50 @@ private fun TableStatusAndChecksBody(
         }
         state.checks.forEachIndexed { idx, check ->
             val seqNumber = language.digits((idx + 1).toString())
-            val portionsIso = BilingualRtlFormatting.isolateCode(check.portionIds.size.toString())
+            val portionsIso = BilingualRtlFormatting.isolateCode(language.digits(check.portionIds.size.toString()))
             val currencyIso = BilingualRtlFormatting.isolateCode(check.currencyCode)
-            Surface(
-                color = tokens.surface.sunken,
-                shape = RoundedCornerShape(tokens.radius.xl),
-                border = BorderStroke(1.dp, tokens.border.subtle),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            posResolvedText(language, Res.string.pos_w18_food_check_seq_en, Res.string.pos_w18_food_check_seq_ar, seqNumber),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = TextPrimary,
-                            modifier = Modifier.weight(1f),
-                        )
-                        StatusPill(
-                            text = language.text(
-                                if (check.paymentLocked) posLocalText(Res.string.pos_food_payment_locked_en, Res.string.pos_food_payment_locked_ar)
-                                else posLocalText(Res.string.pos_food_unlocked_en, Res.string.pos_food_unlocked_ar),
-                            ),
-                            caution = check.paymentLocked,
-                        )
-                        PosLocalizedInfoButton(
-                            title = posResolvedText(language, Res.string.pos_w18_food_info_check_details_en, Res.string.pos_w18_food_info_check_details_ar),
-                            entries = buildList {
-                                add(PosTechnicalDetailEntry(posResolvedText(language, Res.string.pos_food_check_id_en, Res.string.pos_food_check_id_ar), check.orderId.value))
-                                check.orderStorageRevision?.let { rev ->
-                                    add(PosTechnicalDetailEntry(foodCopy(FoodCopy.ORDER_STORAGE), rev.value.toString()))
-                                }
-                            },
-                        )
+            val seatLine = if (check.seats.isNotEmpty()) {
+                posResolvedText(
+                    language,
+                    Res.string.pos_food_seats_en,
+                    Res.string.pos_food_seats_ar,
+                    check.seats.joinToString { "${BilingualRtlFormatting.isolateCode("#${language.digits(it.seatNumber.toString())}")} ${it.guestLabel}" },
+                )
+            } else null
+            PosListCard(
+                title = posResolvedText(language, Res.string.pos_w18_food_check_seq_en, Res.string.pos_w18_food_check_seq_ar, seqNumber),
+                subtitle = posResolvedText(language, Res.string.pos_food_portions_en, Res.string.pos_food_portions_ar, check.currencyCode, check.portionIds.size, currencyIso, portionsIso),
+                leadingGlyph = Glyph.ORDER,
+                metadataChips = listOfNotNull(seatLine),
+                status = HumanizedStatus(
+                    label = language.text(
+                        if (check.paymentLocked) posLocalText(Res.string.pos_food_payment_locked_en, Res.string.pos_food_payment_locked_ar)
+                        else posLocalText(Res.string.pos_food_unlocked_en, Res.string.pos_food_unlocked_ar),
+                    ),
+                    caution = check.paymentLocked,
+                ),
+                infoDetailsTitle = posResolvedText(language, Res.string.pos_w18_food_info_check_details_en, Res.string.pos_w18_food_info_check_details_ar),
+                infoDetailsEntries = buildList {
+                    add(PosTechnicalDetailEntry(posResolvedText(language, Res.string.pos_food_check_id_en, Res.string.pos_food_check_id_ar), check.orderId.value))
+                    check.orderStorageRevision?.let { rev ->
+                        add(PosTechnicalDetailEntry(foodCopy(FoodCopy.ORDER_STORAGE), rev.value.toString()))
                     }
-                    Text(
-                        posResolvedText(language, Res.string.pos_food_portions_en, Res.string.pos_food_portions_ar, check.currencyCode, check.portionIds.size, currencyIso, portionsIso),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Muted,
-                    )
-                    if (check.seats.isNotEmpty()) {
-                        Text(
-                            posResolvedText(
-                                language,
-                                Res.string.pos_food_seats_en,
-                                Res.string.pos_food_seats_ar,
-                                check.seats.joinToString { "${BilingualRtlFormatting.isolateCode("#${it.seatNumber}")} ${it.guestLabel}" },
-                            ),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = TextPrimary,
-                        )
-                    }
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        PosPrimaryButton(
-                            text = posResolvedText(language, Res.string.pos_food_open_check_decfcf_en, Res.string.pos_food_open_check_decfcf_ar),
-                            onClick = { onSelectFood(LocalFoodUiQuery.Check(check.orderId)) },
-                            enabled = browse,
-                        )
-                        check.orderStorageRevision?.let { rev ->
-                            OutlinedButton(
-                                onClick = { onSelectFood(LocalFoodUiQuery.TableAssignment(check.orderId, rev)) },
-                                enabled = browse && !check.paymentLocked,
-                                shape = RoundedCornerShape(10.dp),
-                                modifier = Modifier.touchTarget(),
-                            ) {
-                                Text(posResolvedText(language, Res.string.pos_r2_food_transfer_table_en, Res.string.pos_r2_food_transfer_table_ar))
-                            }
+                },
+                enabled = browse,
+                onClick = { onSelectFood(LocalFoodUiQuery.Check(check.orderId)) },
+                supportingContent = check.orderStorageRevision?.let { rev ->
+                    {
+                        OutlinedButton(
+                            onClick = { onSelectFood(LocalFoodUiQuery.TableAssignment(check.orderId, rev)) },
+                            enabled = browse && !check.paymentLocked,
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.touchTarget(),
+                        ) {
+                            Text(posResolvedText(language, Res.string.pos_r2_food_transfer_table_en, Res.string.pos_r2_food_transfer_table_ar))
                         }
                     }
-                }
-            }
+                },
+            )
         }
     } else {
         Text(

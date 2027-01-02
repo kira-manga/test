@@ -42,18 +42,40 @@ internal fun AccountDirectoryRow(
     modifier: Modifier = Modifier,
 ) {
     val tokens = LocalUkkeraTokens.current
-    val openEmployeeLabel = posText(Res.string.pos_admin_open_employee_en, Res.string.pos_admin_open_employee_ar)
+    val language = LocalAppLanguage.current
     val staffFallback = posText(Res.string.pos_w17_adm_staff_member_fallback_en, Res.string.pos_w17_adm_staff_member_fallback_ar)
     val displayTitle = sanitizeDisplayTitle(account.login.value, staffFallback)
-    PosCard(
-        modifier = modifier,
-        padding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+    val empIdLabel = posText(Res.string.pos_admin_employee_id_en, Res.string.pos_admin_employee_id_ar)
+    val statusLabel = posText(Res.string.pos_admin_account_status_en, Res.string.pos_admin_account_status_ar)
+    val statusVal = if (account.enabled) {
+        posText(Res.string.pos_admin_enabled_en, Res.string.pos_admin_enabled_ar)
+    } else {
+        posText(Res.string.pos_admin_disabled_en, Res.string.pos_admin_disabled_ar)
+    }
+    val credLabel = posText(Res.string.pos_admin_credential_en, Res.string.pos_admin_credential_ar)
+    val credVal = if (account.credentialPresent) {
+        posText(Res.string.pos_admin_password_set_en, Res.string.pos_admin_password_set_ar)
+    } else {
+        posText(Res.string.pos_admin_activation_required_en, Res.string.pos_admin_activation_required_ar)
+    }
+    val policyRevLabel = posText(Res.string.pos_admin_policy_revision_en, Res.string.pos_admin_policy_revision_ar)
+    val infoEntries = remember(account, language, empIdLabel, statusLabel, statusVal, credLabel, credVal, policyRevLabel) {
+        listOf(
+            PosTechnicalDetailEntry(empIdLabel, account.actorId.value),
+            PosTechnicalDetailEntry(statusLabel, statusVal, monospace = false),
+            PosTechnicalDetailEntry(credLabel, credVal, monospace = false),
+            PosTechnicalDetailEntry(policyRevLabel, language.digits(account.policyRevision.value.toString()), monospace = false),
+        )
+    }
+
+    PosListCard(
+        title = displayTitle,
+        subtitle = BilingualRtlFormatting.isolateCode("@${account.login.value}"),
+        titleFallback = staffFallback,
+        onClick = onOpen,
+        enabled = enabled,
+        showChevron = true,
+        leadingContent = {
             Surface(
                 modifier = Modifier.size(40.dp),
                 shape = CircleShape,
@@ -67,33 +89,20 @@ internal fun AccountDirectoryRow(
                     )
                 }
             }
-            Column(
-                modifier = Modifier.weight(1f),
+        },
+        infoDetailsTitle = posText(Res.string.pos_w18_adm_account_info_title_en, Res.string.pos_w18_adm_account_info_title_ar),
+        infoDetailsSubtitle = displayTitle,
+        infoDetailsEntries = infoEntries,
+        supportingContent = {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Text(
-                    text = displayTitle,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = TextPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    AccountStatusPills(account)
-                }
+                AccountStatusPills(account)
             }
-        }
-        PosSecondaryButton(
-            text = openEmployeeLabel,
-            onClick = onOpen,
-            enabled = enabled,
-            glyph = Glyph.CHEVRON_RIGHT,
-            modifier = Modifier.fillMaxWidth(),
-        )
-    }
+        },
+        modifier = modifier,
+    )
 }
 
 @Composable
@@ -139,39 +148,54 @@ internal fun AccountDetailHeader(
     extraDetailContent: (@Composable ColumnScope.() -> Unit)? = null,
     trailingActions: (@Composable () -> Unit)? = null,
 ) {
+    val language = LocalAppLanguage.current
     val staffFallback = posText(Res.string.pos_w17_adm_staff_member_fallback_en, Res.string.pos_w17_adm_staff_member_fallback_ar)
     val displayName = sanitizeDisplayTitle(account.login.value, staffFallback)
     val initial = displayName.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "?"
-    val detailEntries = buildList {
-        add(PosTechnicalDetailEntry(posText(Res.string.pos_admin_employee_id_en, Res.string.pos_admin_employee_id_ar), account.actorId.value))
-        add(
-            PosTechnicalDetailEntry(
-                posText(Res.string.pos_admin_account_status_en, Res.string.pos_admin_account_status_ar),
-                if (account.enabled) {
-                    posText(Res.string.pos_admin_enabled_en, Res.string.pos_admin_enabled_ar)
-                } else {
-                    posText(Res.string.pos_admin_disabled_en, Res.string.pos_admin_disabled_ar)
-                },
-                monospace = false,
-            ),
-        )
-        add(
-            PosTechnicalDetailEntry(
-                posText(Res.string.pos_admin_credential_en, Res.string.pos_admin_credential_ar),
-                if (account.credentialPresent) {
-                    posText(Res.string.pos_admin_present_secret_never_displayed_en, Res.string.pos_admin_present_secret_never_displayed_ar)
-                } else {
-                    posText(Res.string.pos_admin_absent_activation_required_en, Res.string.pos_admin_absent_activation_required_ar)
-                },
-                monospace = false,
-            ),
-        )
-        add(PosTechnicalDetailEntry(posText(Res.string.pos_admin_account_revision_en, Res.string.pos_admin_account_revision_ar), account.accountRevision.value.toString()))
-        add(PosTechnicalDetailEntry(posText(Res.string.pos_admin_credential_revision_en, Res.string.pos_admin_credential_revision_ar), account.credentialRevision.value.toString()))
-        add(PosTechnicalDetailEntry(posText(Res.string.pos_admin_policy_revision_en, Res.string.pos_admin_policy_revision_ar), account.policyRevision.value.toString()))
-        add(PosTechnicalDetailEntry(posText(Res.string.pos_admin_authentication_configuration_revisio_en, Res.string.pos_admin_authentication_configuration_revisio_ar), account.configurationRevision.value.toString()))
-        add(PosTechnicalDetailEntry(posText(Res.string.pos_admin_retained_active_session_count_not_to_en, Res.string.pos_admin_retained_active_session_count_not_to_ar), account.activeSessionCount.toString()))
-        addAll(extraDetailEntries)
+    val empIdLabel = posText(Res.string.pos_admin_employee_id_en, Res.string.pos_admin_employee_id_ar)
+    val statusLabel = posText(Res.string.pos_admin_account_status_en, Res.string.pos_admin_account_status_ar)
+    val statusVal = if (account.enabled) {
+        posText(Res.string.pos_admin_enabled_en, Res.string.pos_admin_enabled_ar)
+    } else {
+        posText(Res.string.pos_admin_disabled_en, Res.string.pos_admin_disabled_ar)
+    }
+    val credLabel = posText(Res.string.pos_admin_credential_en, Res.string.pos_admin_credential_ar)
+    val credVal = if (account.credentialPresent) {
+        posText(Res.string.pos_admin_present_secret_never_displayed_en, Res.string.pos_admin_present_secret_never_displayed_ar)
+    } else {
+        posText(Res.string.pos_admin_absent_activation_required_en, Res.string.pos_admin_absent_activation_required_ar)
+    }
+    val accRevLabel = posText(Res.string.pos_admin_account_revision_en, Res.string.pos_admin_account_revision_ar)
+    val credRevLabel = posText(Res.string.pos_admin_credential_revision_en, Res.string.pos_admin_credential_revision_ar)
+    val polRevLabel = posText(Res.string.pos_admin_policy_revision_en, Res.string.pos_admin_policy_revision_ar)
+    val cfgRevLabel = posText(Res.string.pos_admin_authentication_configuration_revisio_en, Res.string.pos_admin_authentication_configuration_revisio_ar)
+    val sessionsCountLabel = posText(Res.string.pos_admin_retained_active_session_count_not_to_en, Res.string.pos_admin_retained_active_session_count_not_to_ar)
+    val detailEntries = remember(
+        account,
+        extraDetailEntries,
+        language,
+        empIdLabel,
+        statusLabel,
+        statusVal,
+        credLabel,
+        credVal,
+        accRevLabel,
+        credRevLabel,
+        polRevLabel,
+        cfgRevLabel,
+        sessionsCountLabel,
+    ) {
+        buildList {
+            add(PosTechnicalDetailEntry(empIdLabel, account.actorId.value))
+            add(PosTechnicalDetailEntry(statusLabel, statusVal, monospace = false))
+            add(PosTechnicalDetailEntry(credLabel, credVal, monospace = false))
+            add(PosTechnicalDetailEntry(accRevLabel, language.digits(account.accountRevision.value.toString()), monospace = false))
+            add(PosTechnicalDetailEntry(credRevLabel, language.digits(account.credentialRevision.value.toString()), monospace = false))
+            add(PosTechnicalDetailEntry(polRevLabel, language.digits(account.policyRevision.value.toString()), monospace = false))
+            add(PosTechnicalDetailEntry(cfgRevLabel, language.digits(account.configurationRevision.value.toString()), monospace = false))
+            add(PosTechnicalDetailEntry(sessionsCountLabel, language.digits(account.activeSessionCount.toString()), monospace = false))
+            addAll(extraDetailEntries)
+        }
     }
 
     Row(
@@ -248,30 +272,39 @@ internal fun DeviceSummary(
         )
     }
     val sortedCapabilities = remember(device.capabilities) { device.capabilities.sorted().joinToString("\n") }
-    val deviceDetailEntries = buildList {
-        add(PosTechnicalDetailEntry(posText(Res.string.pos_admin_device_id_en, Res.string.pos_admin_device_id_ar), device.deviceId.value))
-        add(PosTechnicalDetailEntry(posText(Res.string.pos_admin_admission_revision_en, Res.string.pos_admin_admission_revision_ar), device.revision.value.toString()))
-        if (selected) {
-            add(
-                PosTechnicalDetailEntry(
-                    posText(Res.string.pos_admin_public_key_identifier_en, Res.string.pos_admin_public_key_identifier_ar),
-                    device.publicKeyIdentifier ?: posText(Res.string.pos_admin_absent_en, Res.string.pos_admin_absent_ar),
-                ),
-            )
-            add(
-                PosTechnicalDetailEntry(
-                    posText(Res.string.pos_admin_public_fingerprint_en, Res.string.pos_admin_public_fingerprint_ar),
-                    device.publicFingerprint ?: posText(Res.string.pos_admin_absent_a50ad9_en, Res.string.pos_admin_absent_a50ad9_ar),
-                ),
-            )
-            add(
-                PosTechnicalDetailEntry(
-                    posText(Res.string.pos_admin_declared_capability_codes_en, Res.string.pos_admin_declared_capability_codes_ar),
-                    sortedCapabilities.ifEmpty { posText(Res.string.pos_admin_none_en, Res.string.pos_admin_none_ar) },
-                ),
-            )
+    val devIdLabel = posText(Res.string.pos_admin_device_id_en, Res.string.pos_admin_device_id_ar)
+    val revLabel = posText(Res.string.pos_admin_admission_revision_en, Res.string.pos_admin_admission_revision_ar)
+    val pubKeyLabel = posText(Res.string.pos_admin_public_key_identifier_en, Res.string.pos_admin_public_key_identifier_ar)
+    val absentLabel = posText(Res.string.pos_admin_absent_en, Res.string.pos_admin_absent_ar)
+    val fpLabel = posText(Res.string.pos_admin_public_fingerprint_en, Res.string.pos_admin_public_fingerprint_ar)
+    val absentFpLabel = posText(Res.string.pos_admin_absent_a50ad9_en, Res.string.pos_admin_absent_a50ad9_ar)
+    val capLabel = posText(Res.string.pos_admin_declared_capability_codes_en, Res.string.pos_admin_declared_capability_codes_ar)
+    val noneLabel = posText(Res.string.pos_admin_none_en, Res.string.pos_admin_none_ar)
+    val deviceDetailEntries = remember(
+        device,
+        selected,
+        sortedCapabilities,
+        extraDetailEntries,
+        language,
+        devIdLabel,
+        revLabel,
+        pubKeyLabel,
+        absentLabel,
+        fpLabel,
+        absentFpLabel,
+        capLabel,
+        noneLabel,
+    ) {
+        buildList {
+            add(PosTechnicalDetailEntry(devIdLabel, device.deviceId.value))
+            add(PosTechnicalDetailEntry(revLabel, language.digits(device.revision.value.toString()), monospace = false))
+            if (selected) {
+                add(PosTechnicalDetailEntry(pubKeyLabel, device.publicKeyIdentifier ?: absentLabel))
+                add(PosTechnicalDetailEntry(fpLabel, device.publicFingerprint ?: absentFpLabel))
+                add(PosTechnicalDetailEntry(capLabel, sortedCapabilities.ifEmpty { noneLabel }))
+            }
+            addAll(extraDetailEntries)
         }
-        addAll(extraDetailEntries)
     }
 
     Row(
@@ -343,17 +376,20 @@ internal fun RetainedSession(
     token: NavigationToken,
     onRevokeSession: ((DomainId) -> Unit)? = null,
 ) {
+    val language = LocalAppLanguage.current
     val sessionTitle = authenticationPurposeLabel(session.authenticationPurpose)
-    val sessionEntries = listOf(
-        PosTechnicalDetailEntry(posText(Res.string.pos_admin_session_en, Res.string.pos_admin_session_ar), session.sessionId.value),
-        PosTechnicalDetailEntry(posText(Res.string.pos_admin_device_id_en, Res.string.pos_admin_device_id_ar), session.deviceId.value),
-        PosTechnicalDetailEntry(posText(Res.string.pos_admin_original_generation_en, Res.string.pos_admin_original_generation_ar), session.generation.value.toString()),
-        PosTechnicalDetailEntry(
-            posText(Res.string.pos_admin_authentication_purpose_code_en, Res.string.pos_admin_authentication_purpose_code_ar),
-            sessionTitle,
-            monospace = false,
-        ),
-    )
+    val sessLabel = posText(Res.string.pos_admin_session_en, Res.string.pos_admin_session_ar)
+    val devLabel = posText(Res.string.pos_admin_device_id_en, Res.string.pos_admin_device_id_ar)
+    val genLabel = posText(Res.string.pos_admin_original_generation_en, Res.string.pos_admin_original_generation_ar)
+    val purposeLabel = posText(Res.string.pos_admin_authentication_purpose_code_en, Res.string.pos_admin_authentication_purpose_code_ar)
+    val sessionEntries = remember(session, sessionTitle, language, sessLabel, devLabel, genLabel, purposeLabel) {
+        listOf(
+            PosTechnicalDetailEntry(sessLabel, session.sessionId.value),
+            PosTechnicalDetailEntry(devLabel, session.deviceId.value),
+            PosTechnicalDetailEntry(genLabel, language.digits(session.generation.value.toString()), monospace = false),
+            PosTechnicalDetailEntry(purposeLabel, sessionTitle, monospace = false),
+        )
+    }
 
     PosCard(subtle = true, padding = PaddingValues(14.dp)) {
         Row(

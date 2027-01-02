@@ -544,8 +544,7 @@ public class LocalRpcFactoryOwner private constructor(
             }
             gate.withLock {
                 currentCoroutineContext().ensureActive()
-                requireSelectedClientConnected()
-                check(role === retained) { "Selected original RPC Client differs" }
+                requireSelectedClientOwnerNotClosed(retained)
             }
             return when (reply) {
                 is RpcReply.Success -> exchangeCodec.transfer(reply.value)
@@ -583,8 +582,7 @@ public class LocalRpcFactoryOwner private constructor(
             val reply = retained.identityCall(owned, request)
             gate.withLock {
                 currentCoroutineContext().ensureActive()
-                requireSelectedClientConnected()
-                check(role === retained) { "Selected original RPC Client differs" }
+                requireSelectedClientOwnerNotClosed(retained)
             }
             return when (reply) {
                 is RpcReply.Success -> reply.value
@@ -607,8 +605,7 @@ public class LocalRpcFactoryOwner private constructor(
             val reply = retained.branchInfoCall(LocalRpcBranchInfoRequest())
             gate.withLock {
                 currentCoroutineContext().ensureActive()
-                requireSelectedClientConnected()
-                check(role === retained) { "Selected original RPC Client differs" }
+                requireSelectedClientOwnerNotClosed(retained)
             }
             return when (reply) {
                 is RpcReply.Success -> reply.value
@@ -633,8 +630,7 @@ public class LocalRpcFactoryOwner private constructor(
             val reply = retained.selfRegistrationSubmitCall(request)
             gate.withLock {
                 currentCoroutineContext().ensureActive()
-                requireSelectedClientConnected()
-                check(role === retained) { "Selected original RPC Client differs" }
+                requireSelectedClientOwnerNotClosed(retained)
             }
             return when (reply) {
                 is RpcReply.Success -> reply.value
@@ -665,8 +661,7 @@ public class LocalRpcFactoryOwner private constructor(
             val reply = retained.selfRegistrationStatusCall(request)
             gate.withLock {
                 currentCoroutineContext().ensureActive()
-                requireSelectedClientConnected()
-                check(role === retained) { "Selected original RPC Client differs" }
+                requireSelectedClientOwnerNotClosed(retained)
             }
             return when (reply) {
                 is RpcReply.Success -> LocalRpcSelfRegistrationStatusOutcome.Status(reply.value)
@@ -722,8 +717,8 @@ public class LocalRpcFactoryOwner private constructor(
             val result = call(bridge)
             gate.withLock {
                 currentCoroutineContext().ensureActive()
-                requireSelectedClientConnected()
-                check(role === retained && directoryBridge === bridge && bridge.isCurrent()) { "Directory bridge owner differs" }
+                requireSelectedClientOwnerNotClosed(retained)
+                check(directoryBridge === bridge) { "Directory bridge owner differs" }
             }
             return result
         } finally {
@@ -821,6 +816,19 @@ public class LocalRpcFactoryOwner private constructor(
             connecting?.isCompleted == true && connecting?.isCancelled == false &&
             (role as? OwnedRole.Client)?.state == RpcConnectionState.Ready) {
             "Selected-original RPC Client is not connected"
+        }
+    }
+
+    /** Post-call check for an already-decoded reply on the pinned client generation: allows
+     * delivery if the link dropped after the reply arrived, while still failing closed if the
+     * owner was explicitly closed, denied, or replaced. */
+    private fun requireSelectedClientOwnerNotClosed(retained: OwnedRole.Client) {
+        requireReady()
+        check(!host && trustStore is LocalRpcSelectedMasterTrustStore &&
+            (connectionTarget != null || discoveredConnectionTarget != null) &&
+            connecting?.isCompleted == true && connecting?.isCancelled == false &&
+            closing == null && role === retained) {
+            "Selected original RPC Client is retired"
         }
     }
 

@@ -112,7 +112,7 @@ internal suspend fun foodCashFinancialWorkflow(access: GatewayAccess, query: Loc
                 recordValue(text("Reserved resolution operation — unavailable here", "عملية الحسم المحجوزة — غير متاحة هنا"), literal(attempt.target.resolutionOperationId.value)),
                 recordValue(text("Original amount — not proof of receipt", "المبلغ الأصلي — ليس إثبات استلام"), moneyText(attempt.amount)),
                 recordValue(text("Requirement digest — not a capability", "بصمة المتطلب — ليست قدرة تنفيذ"), literal(attempt.requirementDigest.value)),
-                recordValue(text("Original branch record available", "الإفادة الأصلية متاحة في سجلات الفرع"), literal((attempt.original != null).toString())),
+                recordValue(text("Original branch record available", "الإفادة الأصلية متاحة في سجلات الفرع"), yesNoText(attempt.original != null)),
                 recordValue(text("Physical boundary", "حدود الحركة الفعلية"), text(
                     "This read contains only linkage DATA. It cannot supply an instruction or native source; missing branch-record original is not proof that no human action occurred.",
                     "تحتوي القراءة على بيانات ربط فقط. لا تقدم تعليمات أو مصدرًا أصليًا؛ غياب الأصل من سجلات الفرع ليس دليلًا على عدم وقوع حركة بشرية."))))
@@ -257,11 +257,18 @@ private fun foodCashOriginalSummary(projection: FoodFinancialProjection, summary
         add(recordValue(text("Original actor", "الموظف الأصلي"), literal(summary.originalActorId.value)))
         add(recordValue(text("Recording actor", "موظف التسجيل"), literal(summary.recordingActorId.value)))
         add(recordValue(text("Locked original reference", "بصمة الإفادة الأصلية الثابتة"), literal(summary.bodyDigest.value)))
-        add(recordValue(text("Original retained at", "وقت حفظ الإفادة الأصلية"), literal(summary.recordedAt.canonicalString())))
+        add(recordValue(text("Original retained at", "وقت حفظ الإفادة الأصلية"), formatInstantText(summary.recordedAt)))
         add(recordValue(text("Original amount", "المبلغ الأصلي"), moneyText(summary.amount)))
-        add(recordValue(text("Accounting state", "حالة المحاسبة"), literal(summary.applicationState.name)))
-        summary.pendingReason?.let { add(recordValue(text("Pending reason", "سبب التعليق"), literal(it.name))) }
-        summary.appliedAction?.let { add(recordValue(text("Applied observation — UNKNOWN stays unresolved", "الإفادة المطبقة — تظل النتيجة المجهولة غير محسومة"), literal(it.name))) }
+        add(recordValue(text("Accounting state", "حالة المحاسبة"), when (summary.applicationState) {
+            LocalFoodPaymentApplicationState.APPLIED -> text("Applied", "مطبقة")
+            LocalFoodPaymentApplicationState.PENDING_RECONCILIATION -> text("Pending reconciliation", "بانتظار التسوية")
+        }))
+        summary.pendingReason?.let { add(recordValue(text("Pending reason", "سبب التعليق"), foodPaymentPendingReasonText(it))) }
+        summary.appliedAction?.let { add(recordValue(text("Applied observation — UNKNOWN stays unresolved", "الإفادة المطبقة — تظل النتيجة المجهولة غير محسومة"), when (it) {
+            LocalFoodPaymentAction.CASH_PAID -> text("Cash paid", "مدفوع نقدًا")
+            LocalFoodPaymentAction.NOT_PAID -> text("Not paid", "غير مدفوع")
+            LocalFoodPaymentAction.UNKNOWN -> text("Pending verification", "بانتظار التحقق")
+        })) }
         summary.lastApplicationOperationId?.let { add(recordValue(text("Original application operation", "عملية التطبيق الأصلية"), literal(it.value))) }
     })
 }

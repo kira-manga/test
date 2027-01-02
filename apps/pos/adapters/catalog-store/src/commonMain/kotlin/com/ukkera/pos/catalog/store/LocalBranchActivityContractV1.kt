@@ -31,6 +31,7 @@ public object LocalBranchActivityProfileV1 {
     public const val PUBLICATION_CLAIM: String = "local.branch.activity-publication"
     public const val ACTIVATED: String = "branch.activity.initial_activated"
     public const val ALREADY_ACTIVATED: String = "branch.activity.initial_already_activated"
+    public const val CAPACITY_REQUIRED: String = "branch.activity.capacity_required"
     public const val MAX_INPUT_BYTES: Int = 64 * 1024
     public const val MAX_QUERY_BYTES: Int = 1024
     public const val MAX_RECORD_BYTES: Int = 64 * 1024
@@ -151,6 +152,17 @@ internal val branchActivityJson: Json = Json {
     ignoreUnknownKeys = false
     isLenient = false
     coerceInputValues = false
+}
+
+internal fun <T> boundedBranchActivityEncode(
+    value: T,
+    serializer: KSerializer<T>,
+    maximum: Int = LocalBranchActivityProfileV1.MAX_RECORD_BYTES,
+): StoredBytes? {
+    val bytes = branchActivityJson.encodeToString(serializer, value).encodeToByteArray(throwOnInvalidSequence = true)
+    return try {
+        if (bytes.size in 1..maximum) StoredBytes(bytes) else null
+    } finally { bytes.fill(0) }
 }
 
 internal fun <T> branchActivityEncode(

@@ -142,22 +142,30 @@ internal fun returnRightsActivationClaims(scope: BranchScope, reference: LocalRe
         if (initial) listOf(ClaimChange.Acquire(returnRightsBranchClaim(scope), reference.policyId)) else emptyList())
         .sortedWith(compareBy<ClaimChange> { it.key.namespace }.thenBy { it.key.key })
 
-internal fun returnRightsChanges(scope: BranchScope, operation: OperationId, actor: DomainId,
+internal fun boundedReturnRightsChanges(scope: BranchScope, operation: OperationId, actor: DomainId,
     digest: PayloadDigest, recordedAt: UtcInstant, policyRevision: Revision,
-    request: LocalActivateReturnRightsV1, reference: LocalReturnRightsReferenceV1): List<AggregateChange> {
+    request: LocalActivateReturnRightsV1, reference: LocalReturnRightsReferenceV1): List<AggregateChange>? {
     val producer = ReturnRightsProducerV1(operation, actor, LocalReturnRightsActivationProfileV1.ACTIVATE.name,
         LocalReturnRightsActivationProfileV1.ACTIVATE.version, digest)
     val before = request.expectedActiveRevision.takeUnless { it == Revision(0) }
     fun change(kind: String, id: DomainId, expected: Revision?, generation: Revision,
-        body: ReturnRightsBodyV1): AggregateChange = AggregateChange(returnRightsKey(kind, id), expected,
-        LocalReturnRightsActivationProfileV1.schema(kind), returnRightsEncode(ReturnRightsRecordV1(scope, kind, id,
-            generation, producer, recordedAt, policyRevision, body), ReturnRightsRecordV1.serializer()))
-    return listOf(change(LocalReturnRightsActivationProfileV1.ACTIVE, scope.branchId, before,
-        returnRightsNextActive(request.expectedActiveRevision), ReturnRightsBodyV1.Active(reference)),
-        change(LocalReturnRightsActivationProfileV1.PUBLICATION, reference.publicationId, null,
-            Revision(1), ReturnRightsBodyV1.Publication(request)))
-        .sortedWith(compareBy<AggregateChange> { it.key.kind }.thenBy { it.key.id.value })
+        body: ReturnRightsBodyV1): AggregateChange? {
+        val payload = boundedReturnRightsEncode(ReturnRightsRecordV1(scope, kind, id,
+            generation, producer, recordedAt, policyRevision, body), ReturnRightsRecordV1.serializer()) ?: return null
+        return AggregateChange(returnRightsKey(kind, id), expected, LocalReturnRightsActivationProfileV1.schema(kind), payload)
+    }
+    val active = change(LocalReturnRightsActivationProfileV1.ACTIVE, scope.branchId, before,
+        returnRightsNextActive(request.expectedActiveRevision), ReturnRightsBodyV1.Active(reference)) ?: return null
+    val pub = change(LocalReturnRightsActivationProfileV1.PUBLICATION, reference.publicationId, null,
+        Revision(1), ReturnRightsBodyV1.Publication(request)) ?: return null
+    return listOf(active, pub).sortedWith(compareBy<AggregateChange> { it.key.kind }.thenBy { it.key.id.value })
 }
+
+internal fun returnRightsChanges(scope: BranchScope, operation: OperationId, actor: DomainId,
+    digest: PayloadDigest, recordedAt: UtcInstant, policyRevision: Revision,
+    request: LocalActivateReturnRightsV1, reference: LocalReturnRightsReferenceV1): List<AggregateChange> =
+    boundedReturnRightsChanges(scope, operation, actor, digest, recordedAt, policyRevision, request, reference)
+        ?: throw IllegalArgumentException("Local return rights capacity")
 
 internal fun returnRightsSuccess(reference: LocalReturnRightsReferenceV1, activeRevision: Revision): StoredBytes =
     returnRightsEncode(LocalReturnRightsActivationResultV1(LocalReturnRightsActivationProfileV1.ACTIVATED,
@@ -166,7 +174,8 @@ internal fun returnRightsSuccess(reference: LocalReturnRightsReferenceV1, active
 internal fun returnRightsRejected(reference: LocalReturnRightsReferenceV1, code: String): ProposedOutcome.Reject {
     require(code in setOf(LocalReturnRightsActivationProfileV1.REVISION_CONFLICT,
         LocalReturnRightsActivationProfileV1.PUBLICATION_ALREADY_USED,
-        LocalReturnRightsActivationProfileV1.POLICY_SEQUENCE_REQUIRED))
+        LocalReturnRightsActivationProfileV1.POLICY_SEQUENCE_REQUIRED,
+        LocalReturnRightsActivationProfileV1.CAPACITY_REQUIRED))
     return ProposedOutcome.Reject(code, returnRightsEncode(LocalReturnRightsActivationResultV1(code,
         reference.policyId, reference.publicationId, null, reference), LocalReturnRightsActivationResultV1.serializer()))
 }
@@ -417,10 +426,15 @@ private class ReturnRightsActivationHandler(private val signatures: CompanyPubli
                     authorization.isBoundTo(required, context.originalActorId))
                 requireReturnRightsSource(!unavailable && !overflow && sources.all { authenticReturnRights(signatures, context.scope, it) })
                 refusal?.let { return returnRightsRejected(reference, it) }
-                return ProposedOutcome.Apply(returnRightsSuccess(reference, returnRightsNextActive(request.expectedActiveRevision)),
-                    returnRightsChanges(context.scope, context.operationId, context.originalActorId, context.semanticDigest,
-                        recordedAt, authorization.policyRevision, request, reference),
-                    returnRightsActivationClaims(context.scope, reference, previous == null))
+                val changes = boundedReturnRightsChanges(context.scope, context.operationId, context.originalActorId,
+                    context.semanticDigest, recordedAt, authorization.policyRevision, request, reference)
+                    ?: return returnRightsRejected(reference, LocalReturnRightsActivationProfileV1.CAPACITY_REQUIRED)
+                val result = boundedReturnRightsEncode(
+                    LocalReturnRightsActivationResultV1(LocalReturnRightsActivationProfileV1.ACTIVATED,
+                        reference.policyId, reference.publicationId, returnRightsNextActive(request.expectedActiveRevision), reference),
+                    LocalReturnRightsActivationResultV1.serializer(),
+                ) ?: return returnRightsRejected(reference, LocalReturnRightsActivationProfileV1.CAPACITY_REQUIRED)
+                return ProposedOutcome.Apply(result, changes, returnRightsActivationClaims(context.scope, reference, previous == null))
             }
         }
     }

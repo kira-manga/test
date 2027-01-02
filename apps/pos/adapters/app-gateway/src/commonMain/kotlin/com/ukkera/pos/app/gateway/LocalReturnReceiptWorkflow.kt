@@ -137,7 +137,7 @@ private fun returnAttemptRecord(value: LocalRefundAttemptViewV1): LocalRecord = 
         add(recordValue(text("Original payment allocation", "تخصيص الدفعة الأصلية"), literal(value.originalPaymentId.value)))
         add(recordValue(fieldLabel(LocalField.AMOUNT), moneyText(value.amount)))
         add(recordValue(text("Tender kind", "نوع الدفع"), literal(value.tender.kind)))
-        add(recordValue(text("Current actor's attempt", "محاولة المستخدم الحالي"), literal(value.ownAttempt.toString())))
+        add(recordValue(text("Current actor's attempt", "محاولة المستخدم الحالي"), yesNoText(value.ownAttempt)))
         value.intentOperationId?.let { add(recordValue(text("Original intent operation", "عملية الطلب الأصلية"), literal(it.value))) }
         value.activeRecordingOperationId?.let { add(recordValue(text("Reserved observation operation", "عملية تسجيل الإفادة المحجوزة"), literal(it.value))) }
         value.completedRecordingOperationId?.let { add(recordValue(text("Completed observation operation", "عملية تسجيل الإفادة المكتملة"), literal(it.value))) }

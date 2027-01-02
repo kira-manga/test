@@ -126,7 +126,12 @@ fun main(args: Array<String>) {
         } finally {
             runCatching { PosDiag.flushBlockingForTest() }
         }
-        kotlin.system.exitProcess(code)
+        // Skip exitProcess() when POSIX SIGTERM/SIGINT already invoked the JVM shutdown hook,
+        // avoiding a deadlock on java.lang.Shutdown.class monitor.
+        if (!DesktopMasterServiceHost.isPosixShutdownInProgress()) {
+            kotlin.system.exitProcess(code)
+        }
+        return
     }
     PosDiag.configure(role = "desktop-ui")
     PosDiag.info("desktop.ui", "app_start")
@@ -172,9 +177,23 @@ internal suspend fun loadDesktopBootstrap(
         )
     },
 ): DesktopBootstrapResult = withContext(dispatcher) {
-    val composition = observeComposition()
+    val composition = try {
+        observeComposition()
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (failure: Exception) {
+        PosDiag.error("desktop.ui", "composition_observe_failed", error = failure)
+        null
+    }
     try {
-        val livePeripherals = createPeripherals()
+        val livePeripherals = try {
+            createPeripherals()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            PosDiag.warn("desktop.ui", "peripherals_init_failed", error = failure)
+            com.ukkera.pos.app.peripherals.UnavailableLocalPeripheralHardware
+        }
         val dependencies = AppDependencies(
             platform = PlatformCapabilities(PlatformFamily.DESKTOP),
             peripherals = livePeripherals,
@@ -189,7 +208,7 @@ internal suspend fun loadDesktopBootstrap(
     }
 }
 
-private enum class DesktopEntryRoute { CHOICE, SETUP, MASTER, EMPLOYEE }
+private enum class DesktopEntryRoute { CHOICE, SETUP, MASTER, EMPLOYEE, TRAINING }
 
 private class DesktopWindowCallbacks(
     var onCloseRequest: () -> Unit,
@@ -254,7 +273,17 @@ private fun runUkkeraDesktopShell(
         if (bootstrap == null && loadBootstrap != null) {
             LaunchedEffect(loadBootstrap) {
                 loadScope.launch {
-                    val loaded = loadBootstrap()
+                    val loaded = try {
+                        loadBootstrap()
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (failure: Exception) {
+                        PosDiag.error("desktop.ui", "bootstrap_load_failed", error = failure)
+                        DesktopBootstrapResult(
+                            dependencies = AppDependencies(platform = PlatformCapabilities(PlatformFamily.DESKTOP)),
+                            composition = null,
+                        )
+                    }
                     if (!closingBeforeReady) {
                         bootstrap = loaded
                     } else {
@@ -485,9 +514,17 @@ private fun DesktopReadyShell(
             clientOnlyMode = true,
             onMasterService = composition?.let { { trainingSlot = null; route = DesktopEntryRoute.MASTER } },
             onDemo = {
-                trainingSlot = LocalTrainingCompositionSlot.entries.first()
-                route = DesktopEntryRoute.MASTER
+                trainingSlot = null
+                route = DesktopEntryRoute.TRAINING
             })
+        DesktopEntryRoute.TRAINING -> DesktopStandaloneDemoWorkspace(
+            key = "instant-training-sandbox",
+            language = language,
+            onLanguageChange = changeLanguage,
+            window = window,
+            onRuntime = { masterRuntime = it },
+            onExitRequest = { route = DesktopEntryRoute.CHOICE },
+        )
         DesktopEntryRoute.MASTER -> DesktopMasterConsole(
             composition,
             language,

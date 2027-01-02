@@ -54,9 +54,9 @@ import com.ukkera.pos.types.Money
 import com.ukkera.pos.app.resources.*
 
 private const val TERMINAL_PRESET_NONE = "__NONE__"
-private const val TERMINAL_PRESET_MAIN = "Main Terminal"
-private const val TERMINAL_PRESET_COUNTER_2 = "Counter 2 Terminal"
-private const val TERMINAL_PRESET_MOBILE = "Mobile Card Reader"
+private const val TERMINAL_PRESET_MAIN = "__MAIN__"
+private const val TERMINAL_PRESET_COUNTER_2 = "__COUNTER_2__"
+private const val TERMINAL_PRESET_MOBILE = "__MOBILE__"
 private const val TERMINAL_PRESET_CUSTOM = "__CUSTOM__"
 private const val PAYMENT_MODE_SPLIT = "SPLIT"
 
@@ -102,9 +102,19 @@ internal fun RegisterPaymentConfirmationDialog(
     }
     var customTerminal by remember(confirm.orderId, confirm.payableMinor, confirm.initialMethod) { mutableStateOf("") }
     var externalRef by remember(confirm.orderId, confirm.payableMinor, confirm.initialMethod) { mutableStateOf("") }
+    var submitted by remember(confirm.orderId, confirm.payableMinor, confirm.initialMethod, errorBanner) { mutableStateOf(false) }
+
+    val terminalNoneLabel = posText(Res.string.pos_w12_b2_terminal_none_en, Res.string.pos_w12_b2_terminal_none_ar)
+    val terminalMainLabel = posText(Res.string.pos_w12_b2_terminal_main_en, Res.string.pos_w12_b2_terminal_main_ar)
+    val terminalCounter2Label = posText(Res.string.pos_w12_b2_terminal_counter_2_en, Res.string.pos_w12_b2_terminal_counter_2_ar)
+    val terminalMobileLabel = posText(Res.string.pos_w12_b2_terminal_mobile_en, Res.string.pos_w12_b2_terminal_mobile_ar)
+    val terminalCustomLabel = posText(Res.string.pos_w12_b2_terminal_custom_en, Res.string.pos_w12_b2_terminal_custom_ar)
 
     val effectiveTerminal = when (selectedTerminalPreset) {
         TERMINAL_PRESET_NONE -> ""
+        TERMINAL_PRESET_MAIN -> terminalMainLabel
+        TERMINAL_PRESET_COUNTER_2 -> terminalCounter2Label
+        TERMINAL_PRESET_MOBILE -> terminalMobileLabel
         TERMINAL_PRESET_CUSTOM -> customTerminal.trim()
         else -> selectedTerminalPreset
     }
@@ -127,11 +137,6 @@ internal fun RegisterPaymentConfirmationDialog(
         tenderedMinor - confirm.payableMinor
     } else 0L
 
-    val terminalNoneLabel = posText(Res.string.pos_w12_b2_terminal_none_en, Res.string.pos_w12_b2_terminal_none_ar)
-    val terminalMainLabel = posText(Res.string.pos_w12_b2_terminal_main_en, Res.string.pos_w12_b2_terminal_main_ar)
-    val terminalCounter2Label = posText(Res.string.pos_w12_b2_terminal_counter_2_en, Res.string.pos_w12_b2_terminal_counter_2_ar)
-    val terminalMobileLabel = posText(Res.string.pos_w12_b2_terminal_mobile_en, Res.string.pos_w12_b2_terminal_mobile_ar)
-    val terminalCustomLabel = posText(Res.string.pos_w12_b2_terminal_custom_en, Res.string.pos_w12_b2_terminal_custom_ar)
     val terminalOptions = remember(
         requiresTerminal,
         terminalNoneLabel,
@@ -152,7 +157,7 @@ internal fun RegisterPaymentConfirmationDialog(
     }
 
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (!submitted) onDismiss() },
         containerColor = SurfaceWhite,
         shape = RoundedCornerShape(20.dp),
         title = {
@@ -485,8 +490,12 @@ internal fun RegisterPaymentConfirmationDialog(
             if (isSplitMode) {
                 PosSuccessButton(
                     text = posText(Res.string.pos_w12_b2_continue_split_payment_en, Res.string.pos_w12_b2_continue_split_payment_ar),
-                    onClick = { onOpenAdvanced.invoke(splitCashMinor) },
-                    enabled = splitCashValid,
+                    onClick = {
+                        if (submitted) return@PosSuccessButton
+                        submitted = true
+                        onOpenAdvanced.invoke(splitCashMinor)
+                    },
+                    enabled = !submitted && splitCashValid,
                     glyph = Glyph.CHECK,
                     modifier = Modifier.heightIn(min = 52.dp).testTag(PosTestTags.REGISTER_CONFIRM_PAYMENT_BUTTON),
                 )
@@ -494,18 +503,24 @@ internal fun RegisterPaymentConfirmationDialog(
                 PosSuccessButton(
                     text = posText(Res.string.pos_register_complete_sale_en, Res.string.pos_register_complete_sale_ar),
                     onClick = {
+                        if (submitted) return@PosSuccessButton
+                        submitted = true
                         val commitMethod = if (!confirm.requiresPayment) "NONE" else method
                         val paidMinor = if (commitMethod == "CASH") (tenderedMinor ?: confirm.payableMinor) else confirm.payableMinor
                         onCommit(commitMethod, paidMinor, selectedTenderId, effectiveTerminal, externalRef)
                     },
-                    enabled = cashSufficient && externalReady,
+                    enabled = !submitted && cashSufficient && externalReady,
                     glyph = Glyph.CHECK,
                     modifier = Modifier.heightIn(min = 52.dp).testTag(PosTestTags.REGISTER_CONFIRM_PAYMENT_BUTTON),
                 )
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.touchTarget()) {
+            TextButton(
+                onClick = { if (!submitted) onDismiss() },
+                enabled = !submitted,
+                modifier = Modifier.touchTarget(),
+            ) {
                 Text(copy(Copy.CLOSE), color = Muted)
             }
         },
@@ -549,9 +564,14 @@ internal fun RegisterCompletedReceiptCard(
                     }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         StatusPill(posText(Res.string.pos_register_sale_completed_en, Res.string.pos_register_sale_completed_ar))
+                        val branchDisplay = if (language == AppLanguage.ARABIC && !receipt.branchNameAr.isNullOrBlank()) {
+                            receipt.branchNameAr
+                        } else {
+                            receipt.branchNameEn
+                        }
                         CardHeading(
                             posText(Res.string.pos_register_receipt_en, Res.string.pos_register_receipt_ar, receipt.receiptNumber, BilingualRtlFormatting.isolateCode(receipt.receiptNumber)),
-                            "${receipt.branchNameEn} · ${receipt.cashierName}",
+                            "$branchDisplay · ${receipt.cashierName}",
                         )
                     }
                 }
@@ -660,7 +680,11 @@ internal fun RegisterCompletedReceiptCard(
                     )
                     PosSecondaryButton(
                         text = if (completed.reprintCount == 0) posText(Res.string.pos_register_reprint_receipt_en, Res.string.pos_register_reprint_receipt_ar)
-                        else posText(Res.string.pos_register_reprint_receipt_b0a370_en, Res.string.pos_register_reprint_receipt_b0a370_ar, completed.reprintCount + 1),
+                        else posText(
+                            Res.string.pos_register_reprint_receipt_b0a370_en,
+                            Res.string.pos_register_reprint_receipt_b0a370_ar,
+                            language.digits((completed.reprintCount + 1).toString()),
+                        ),
                         onClick = onReprint,
                         enabled = !completed.hardwareBusy,
                         glyph = Glyph.PRINTER,
@@ -825,7 +849,7 @@ internal fun ParkedTicketsDialog(
                                     "TAKEAWAY" -> posText(Res.string.pos_register_r2_channel_takeaway_en, Res.string.pos_register_r2_channel_takeaway_ar)
                                     "DINE_IN" -> posText(Res.string.pos_register_r2_channel_dine_in_en, Res.string.pos_register_r2_channel_dine_in_ar)
                                     "DELIVERY" -> posText(Res.string.pos_register_r2_channel_delivery_en, Res.string.pos_register_r2_channel_delivery_ar)
-                                    else -> ticket.channel
+                                    else -> BilingualRtlFormatting.isolateCode(ticket.channel)
                                 }
                                 Text(
                                     displayLabel,

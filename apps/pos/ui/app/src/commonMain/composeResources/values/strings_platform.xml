@@ -237,7 +237,7 @@
     <string name="pos_diag_firewall_ok_detail_en">Private LAN discovery (UDP 47471) and terminal connections are permitted.</string>
     <string name="pos_diag_firewall_ok_detail_ar">اكتشاف الأجهزة المحلي واتصال نقاط البيع مسموح بهما.</string>
     <string name="pos_diag_app_location_title_en">Move Ukkera POS to Applications first</string>
-    <string name="pos_diag_app_location_title_ar">انقل تطبيق Ukkera POS إلى مجلد التطبيقات أولاً</string>
+    <string name="pos_diag_app_location_title_ar">انقل تطبيق عُكّرة إلى مجلد التطبيقات أولاً</string>
     <string name="pos_diag_app_location_detail_en">The app is running from a disk image or temporary folder. Drag UkkeraPOS.app into /Applications and reopen it before starting the Master service.</string>
     <string name="pos_diag_app_location_detail_ar">التطبيق يعمل من ملف تثبيت مؤقت. اسحب التطبيق إلى مجلد التطبيقات ثم أعد فتحه قبل تشغيل خدمة الماستر.</string>
     <string name="pos_diag_port_conflict_title_en">Another process is using the LAN discovery port</string>

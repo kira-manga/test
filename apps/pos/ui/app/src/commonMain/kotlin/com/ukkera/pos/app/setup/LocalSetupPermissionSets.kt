@@ -10,6 +10,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.ui.ExpandableDetailsSection
 import com.ukkera.pos.app.ui.GrantDetails
+import com.ukkera.pos.app.ui.humanSecurityActionLabel
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -185,37 +186,5 @@ internal fun GrantSwitches(actor: DomainId, grants: List<PermissionGrant>, enabl
 }
 
 @Composable
-internal fun permissionLabel(action: SecurityAction): String = when (action) {
-    SecurityAction.CATALOG_READ -> posText(Res.string.pos_setup_view_products_en, Res.string.pos_setup_view_products_ar)
-    SecurityAction.ORDER_CREATE -> posText(Res.string.pos_setup_create_orders_en, Res.string.pos_setup_create_orders_ar)
-    SecurityAction.ORDER_READ -> posText(Res.string.pos_setup_view_orders_en, Res.string.pos_setup_view_orders_ar)
-    SecurityAction.ORDER_EDIT -> posText(Res.string.pos_setup_edit_orders_en, Res.string.pos_setup_edit_orders_ar)
-    SecurityAction.CASH_READ -> posText(Res.string.pos_setup_view_drawer_en, Res.string.pos_setup_view_drawer_ar)
-    SecurityAction.CASH_OPEN -> posText(Res.string.pos_setup_open_drawer_en, Res.string.pos_setup_open_drawer_ar)
-    SecurityAction.CASH_MOVE -> posText(Res.string.pos_setup_move_cash_en, Res.string.pos_setup_move_cash_ar)
-    SecurityAction.CASH_TRANSFER -> posText(Res.string.pos_setup_transfer_cash_en, Res.string.pos_setup_transfer_cash_ar)
-    SecurityAction.CASH_RECEIVE -> posText(Res.string.pos_setup_receive_cash_en, Res.string.pos_setup_receive_cash_ar)
-    SecurityAction.CASH_CLOSE -> posText(Res.string.pos_setup_close_drawer_en, Res.string.pos_setup_close_drawer_ar)
-    SecurityAction.COLLECTION_BEGIN -> posText(Res.string.pos_setup_take_payments_en, Res.string.pos_setup_take_payments_ar)
-    SecurityAction.COLLECTION_ATTEST -> posText(Res.string.pos_register_confirm_payment_en, Res.string.pos_register_confirm_payment_ar)
-    SecurityAction.COLLECTION_FINALIZE -> posText(Res.string.pos_setup_complete_payment_en, Res.string.pos_setup_complete_payment_ar)
-    SecurityAction.COLLECTION_FINALIZE_ZERO -> posText(Res.string.pos_setup_complete_zero_balance_en, Res.string.pos_setup_complete_zero_balance_ar)
-    SecurityAction.OPERATION_RESULT_RECOVERY -> posText(Res.string.pos_setup_recover_results_en, Res.string.pos_setup_recover_results_ar)
-    SecurityAction.INVENTORY_QUANTITY_READ -> posText(Res.string.pos_setup_view_quantities_en, Res.string.pos_setup_view_quantities_ar)
-    SecurityAction.PURCHASING_READ -> posText(Res.string.pos_setup_view_purchases_en, Res.string.pos_setup_view_purchases_ar)
-    SecurityAction.INVENTORY_COST_READ -> posText(Res.string.pos_setup_view_costs_en, Res.string.pos_setup_view_costs_ar)
-    SecurityAction.INVENTORY_ADJUST -> posText(Res.string.pos_setup_adjust_stock_en, Res.string.pos_setup_adjust_stock_ar)
-    SecurityAction.CATALOG_ACTIVATE -> posText(Res.string.pos_setup_activate_catalog_en, Res.string.pos_setup_activate_catalog_ar)
-    SecurityAction.WAREHOUSE_CONFIGURE -> posText(Res.string.pos_setup_manage_warehouses_en, Res.string.pos_setup_manage_warehouses_ar)
-    SecurityAction.CASH_CONFIGURE -> posText(Res.string.pos_setup_configure_cash_en, Res.string.pos_setup_configure_cash_ar)
-    SecurityAction.TENDER_CONFIGURE -> posText(Res.string.pos_setup_manage_payment_methods_en, Res.string.pos_setup_manage_payment_methods_ar)
-    SecurityAction.OPENING_INVENTORY_APPROVE -> posText(Res.string.pos_setup_approve_opening_stock_en, Res.string.pos_setup_approve_opening_stock_ar)
-    SecurityAction.RETURN_CLAIM -> posText(Res.string.pos_setup_request_returns_en, Res.string.pos_setup_request_returns_ar)
-    SecurityAction.RETURN_RECEIPT_LOOKUP -> posText(Res.string.pos_setup_find_receipts_en, Res.string.pos_setup_find_receipts_ar)
-    SecurityAction.RETURN_ACCEPT -> posText(Res.string.pos_setup_accept_returns_en, Res.string.pos_setup_accept_returns_ar)
-    SecurityAction.REFUND_RECORD -> posText(Res.string.pos_setup_record_refunds_en, Res.string.pos_setup_record_refunds_ar)
-    SecurityAction.LOCAL_ACCOUNT_ADMINISTRATION -> posText(Res.string.pos_setup_manage_employees_en, Res.string.pos_setup_manage_employees_ar)
-    SecurityAction.DEVICE_ADMINISTRATION -> posText(Res.string.pos_setup_manage_devices_bab64a_en, Res.string.pos_setup_manage_devices_bab64a_ar)
-    SecurityAction.MASTER_LIFECYCLE -> posText(Res.string.pos_setup_stop_or_resume_master_en, Res.string.pos_setup_stop_or_resume_master_ar)
-    else -> action.name
-}
+internal fun permissionLabel(action: SecurityAction): String =
+    humanSecurityActionLabel(action, PermissionVerb.PERFORM)

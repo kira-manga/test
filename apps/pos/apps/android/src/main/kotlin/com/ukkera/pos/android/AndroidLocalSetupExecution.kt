@@ -3,6 +3,7 @@ package com.ukkera.pos.android
 import android.os.Process
 import android.os.SystemClock
 import com.ukkera.pos.app.gateway.setup.LocalSetupExecution
+import com.ukkera.pos.diagnostics.PosDiag
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineDispatcher
@@ -22,8 +23,23 @@ internal class AndroidLocalSetupExecution : LocalSetupExecution {
     }
 
     override fun startWatching(tick: () -> Unit) {
-        try { watchdog.scheduleWithFixedDelay(tick, 250L, 250L, TimeUnit.MILLISECONDS) }
-        catch (failure: Throwable) { watchdog.shutdownNow(); throw failure }
+        try {
+            watchdog.scheduleWithFixedDelay(
+                {
+                    try {
+                        tick()
+                    } catch (failure: Exception) {
+                        PosDiag.warn("android.setup.watchdog", "tick_failed", error = failure)
+                    }
+                },
+                250L,
+                250L,
+                TimeUnit.MILLISECONDS,
+            )
+        } catch (failure: Throwable) {
+            watchdog.shutdownNow()
+            throw failure
+        }
     }
 
     override fun stopWatching(): Unit = watchdog.shutdown()

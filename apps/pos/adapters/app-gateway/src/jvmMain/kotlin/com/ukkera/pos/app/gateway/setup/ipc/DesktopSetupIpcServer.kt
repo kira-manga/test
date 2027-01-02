@@ -27,6 +27,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -215,7 +216,17 @@ public class DesktopSetupIpcServer(
         val output = connection.dataOutput()
         val input = connection.dataInput()
         val send: (IpcMessage) -> Unit = { message -> DesktopSetupIpcWire.write(output, DesktopSetupIpcWire.Frame(message)) }
-        val employee = DesktopMasterEmployeeService(employeeGateway)
+        val employeeChangesOptIn = java.util.concurrent.atomic.AtomicBoolean(false)
+        val branchChanges = Channel<Pair<String, Long>>(Channel.CONFLATED)
+        val employee = DesktopMasterEmployeeService(
+            gateway = employeeGateway,
+            scope = this,
+            onBranchChange = { sessionId, seq ->
+                if (employeeChangesOptIn.get()) {
+                    branchChanges.trySend(sessionId to seq)
+                }
+            },
+        )
         val lanDiscoveryExtension = java.util.concurrent.atomic.AtomicBoolean(false)
         val profile = controller.compositionProfile
         send(IpcMessage.Hello((profile as? LocalTrainingSdkProfileV1)?.slot?.name, master = profile != null,
@@ -237,6 +248,22 @@ public class DesktopSetupIpcServer(
                 runCatching { connection.close() }
             }
         }
+        val employeeChangePushes = launch(Dispatchers.IO) {
+            try {
+                for ((sessionId, seq) in branchChanges) {
+                    if (employeeChangesOptIn.get()) {
+                        send(IpcMessage.EmployeeBranchChange(sessionId, seq))
+                    }
+                }
+            } catch (io: IOException) {
+                PosDiag.info(
+                    component = "desktop.ipc.server",
+                    event = "employee_change_stream_peer_disconnected",
+                    fields = mapOf("reason" to (io::class.simpleName ?: "IOException")),
+                )
+                runCatching { connection.close() }
+            }
+        }
         try {
             while (true) {
                 val frame = runInterruptible { DesktopSetupIpcWire.read(input) }
@@ -248,6 +275,12 @@ public class DesktopSetupIpcServer(
                                 require(message.secretCount == 0 && frame.secrets.isEmpty())
                                 lanDiscoveryExtension.set(true)
                                 send(IpcMessage.LanDiscoveryV2(IpcLanDiscoveryV2.of(controller.state.value.lan)))
+                            } else if (message.method == "observeEmployeeChangesV1") {
+                                require(message.secretCount == 0 && frame.secrets.isEmpty())
+                                employeeChangesOptIn.set(true)
+                                employee.currentBranchChangeSnapshot()?.let { (sessionId, seq) ->
+                                    branchChanges.trySend(sessionId to seq)
+                                }
                             } else dispatch(message, frame, employee)
                         } catch (cancelled: kotlinx.coroutines.CancellationException) {
                             throw cancelled
@@ -272,8 +305,10 @@ public class DesktopSetupIpcServer(
             withContext(NonCancellable) {
                 runCatching { connection.close() }
                 employee.close()
+                branchChanges.close()
                 runCatching { employee.retireConnection() }
                 documents.detach()
+                employeeChangePushes.cancelAndJoin()
                 views.cancelAndJoin()
                 // Disconnection locks presentation only; owned native work continues in the service.
                 runCatching { controller.lockPresentation() }

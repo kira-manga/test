@@ -83,5 +83,10 @@ internal suspend fun cashClosedWorkflow(access: GatewayAccess, id: DomainId, rev
         "يظل الإغلاق الأصلي منفصلًا عن المراجعة والتفسيرات اللاحقة واستلام الخزنة. لا يُعرض رصيد الوردية التالية. ${notes.notice.arabic} ${readCut(reply).arabic}"), notes.nextCursor)
 }
 
-private fun cashEvidenceText(evidence: LocalCashActorEvidenceV1): LocalText = literal(
-    "${evidence.evidenceId.value} · ${evidence.actorId.value} · ${evidence.occurredAt.canonicalString()}")
+private fun cashEvidenceText(evidence: LocalCashActorEvidenceV1): LocalText {
+    val ts = formatInstantText(evidence.occurredAt)
+    return text(
+        "${evidence.evidenceId.value} · ${evidence.actorId.value} · ${ts.english}",
+        "${evidence.evidenceId.value} · ${evidence.actorId.value} · ${ts.arabic}",
+    )
+}

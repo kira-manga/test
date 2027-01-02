@@ -321,7 +321,7 @@ internal suspend fun immutableDocumentWorkflow(
             recordValue(text("Fiscal status", "الحالة الضريبية"), literal(document.fiscalStatus.name)),
             recordValue(text("Original payable", "المستحق الأصلي"), moneyText(document.totalPayable)),
             recordValue(text("Recorded reprints", "عدد نسخ إعادة الطباعة"), literal(document.reprintCount.toString())),
-            recordValue(text("Legacy finalize profile", "ملف الإنهاء القديم"), literal(document.legacyFinalizeProfile.toString())),
+            recordValue(text("Legacy finalize profile", "ملف الإنهاء القديم"), yesNoText(document.legacyFinalizeProfile)),
         ),
         englishLabel = "Rendered immutable document",
         arabicLabel = "المستند الثابت المعروض",
@@ -507,6 +507,7 @@ internal fun documentReprintSummary(request: MutationRequest): List<LocalRecordV
 internal fun documentReprintRecorded(entry: StoredClientIntentV1, reply: MutationReply.Recorded): LocalOperationResult.Recorded {
     val decision = if (reply.committed) LocalRecordedDecision.APPLIED else LocalRecordedDecision.REJECTED
     var record: LocalRecord? = null
+    var rejectionCode: String? = null
     val message = try {
         val saved = entry.request()
         if (reply.operationId != entry.operationId || !actionMatches(entry.localAction, saved) ||
@@ -545,6 +546,7 @@ internal fun documentReprintRecorded(entry: StoredClientIntentV1, reply: Mutatio
             }
             is LocalDocumentReprintResultV1.Refused -> {
                 if (reply.committed) unavailable()
+                rejectionCode = result.reason.name
                 when (result.reason) {
                     LocalDocumentReprintRefusalV1.REPRINT_ID_EXISTS -> text("A marked reprint with this ID already exists.", "توجد نسخة إعادة طباعة بهذا المعرف بالفعل.")
                     LocalDocumentReprintRefusalV1.DOCUMENT_NOT_FOUND -> text("The referenced final document was not found.", "لم يُعثر على المستند الثابت المرجعي.")
@@ -562,5 +564,12 @@ internal fun documentReprintRecorded(entry: StoredClientIntentV1, reply: Mutatio
             "سجل الجهاز الرئيسي عملية إعادة طباعة مميزة ${if (reply.committed) "مثبتة" else "مرفوضة"}، لكن لا يمكن عرض تفاصيلها.",
         )
     }
-    return LocalOperationResult.Recorded(reply.operationId, decision, message, record, reply.replayed)
+    return LocalOperationResult.Recorded(
+        reply.operationId,
+        decision,
+        message,
+        record,
+        reply.replayed,
+        rejectionCode = if (decision == LocalRecordedDecision.REJECTED) rejectionCode ?: reply.code.takeIf { it.isNotBlank() } else null,
+    )
 }

@@ -240,6 +240,7 @@ public enum class LocalSupplierReturnRefusalV1 {
     REPLACEMENT_ALREADY_USED,
     REPLACEMENT_QUANTITY_EXCEEDS_DISPATCHED,
     REPLACEMENT_NOT_ALLOWED,
+    CAPACITY_REQUIRED,
 }
 
 @Serializable
@@ -292,6 +293,7 @@ public object LocalSupplierReturnCodec {
     internal const val MAX_REQUEST_BYTES: Int = 16_384
     internal const val MAX_RECORD_BYTES: Int = 32_768
     internal const val MAX_OUTPUT_BYTES: Int = 65_536
+    internal const val MAX_REPLACEMENTS: Int = 64
 
     private val json = StoreJsonProfiles.StrictOmitNulls
 
@@ -324,6 +326,9 @@ public object LocalSupplierReturnCodec {
     internal fun encodeResult(result: LocalSupplierReturnResultV1): StoredBytes =
         encodeValue(result, LocalSupplierReturnResultV1.serializer(), MAX_RECORD_BYTES)
 
+    internal fun boundedEncodeResult(result: LocalSupplierReturnResultV1): StoredBytes? =
+        boundedEncodeValue(result, LocalSupplierReturnResultV1.serializer(), MAX_RECORD_BYTES)
+
     internal fun encodePage(page: LocalSupplierReturnPageV1): StoredBytes =
         encodeValue(page, LocalSupplierReturnPageV1.serializer(), MAX_OUTPUT_BYTES)
 
@@ -336,11 +341,17 @@ public object LocalSupplierReturnCodec {
     internal fun encodeRecord(record: SupplierReturnStoredRecordV1): StoredBytes =
         encodeValue(record, SupplierReturnStoredRecordV1.serializer(), MAX_RECORD_BYTES)
 
+    internal fun boundedEncodeRecord(record: SupplierReturnStoredRecordV1): StoredBytes? =
+        boundedEncodeValue(record, SupplierReturnStoredRecordV1.serializer(), MAX_RECORD_BYTES)
+
     internal fun decodeRecord(body: StoredBytes): SupplierReturnStoredRecordV1 =
         decodeValue(body, SupplierReturnStoredRecordV1.serializer(), MAX_RECORD_BYTES)
 
     internal fun encodeProgress(progress: SupplierReturnProgressRecordV1): StoredBytes =
         encodeValue(progress, SupplierReturnProgressRecordV1.serializer(), 2_048)
+
+    internal fun boundedEncodeProgress(progress: SupplierReturnProgressRecordV1): StoredBytes? =
+        boundedEncodeValue(progress, SupplierReturnProgressRecordV1.serializer(), 2_048)
 
     internal fun decodeProgress(body: StoredBytes): SupplierReturnProgressRecordV1 =
         decodeValue(body, SupplierReturnProgressRecordV1.serializer(), 2_048)
@@ -350,6 +361,14 @@ public object LocalSupplierReturnCodec {
     internal fun caseProgressKey(acceptedReturnId: DomainId): AggregateKey = AggregateKey(CASE_PROGRESS_KIND, acceptedReturnId)
     internal fun idClaim(id: DomainId): ClaimKey = ClaimKey(CLAIM_NAMESPACE, "return/${id.value}")
     internal fun replacementClaim(id: DomainId): ClaimKey = ClaimKey(CLAIM_NAMESPACE, "replacement/${id.value}")
+
+    private fun <T> boundedEncodeValue(value: T, serializer: KSerializer<T>, maxBytes: Int): StoredBytes? {
+        val bytes = json.encodeToString(serializer, value).encodeToByteArray(throwOnInvalidSequence = true)
+        return if (bytes.size in 1..maxBytes) StoredBytes(bytes) else {
+            bytes.fill(0)
+            null
+        }
+    }
 
     private fun <T> encodeValue(value: T, serializer: KSerializer<T>, maxBytes: Int): StoredBytes {
         val bytes = json.encodeToString(serializer, value).encodeToByteArray(throwOnInvalidSequence = true)
@@ -608,13 +627,14 @@ internal suspend fun planSupplierReturn(
                     return refuse(LocalSupplierReturnRefusalV1.RETURN_CASE_QUANTITY_EXHAUSTED)
                 }
                 val nextCaseDispatched = priorCaseDispatched + request.quantity
+                val caseProgressPayload = LocalSupplierReturnCodec.boundedEncodeProgress(
+                    SupplierReturnProgressRecordV1(access.scope, acceptedReturnId, nextCaseDispatched),
+                ) ?: return refuse(LocalSupplierReturnRefusalV1.CAPACITY_REQUIRED)
                 companionWrites += AggregateChange(
                     caseProgressKey,
                     priorCaseProgressRow?.revision,
                     LocalSupplierReturnCodec.PROGRESS_SCHEMA,
-                    LocalSupplierReturnCodec.encodeProgress(
-                        SupplierReturnProgressRecordV1(access.scope, acceptedReturnId, nextCaseDispatched),
-                    ),
+                    caseProgressPayload,
                 )
                 // Customer return with SUPPLIER_RETURN disposition was never restored to sellable warehouse stock,
                 // so dispatching it removes 0 from current warehouse pools (carrying value already left on sale).
@@ -646,9 +666,36 @@ internal suspend fun planSupplierReturn(
                     )
                 } catch (rejected: LocalStockRejected) {
                     return when (rejected.failure) {
-                        LocalStockFailure.INSUFFICIENT_STOCK -> refuse(LocalSupplierReturnRefusalV1.INSUFFICIENT_AVAILABLE_STOCK)
-                        LocalStockFailure.INVALID_UNIT, LocalStockFailure.INVALID_SERIAL -> refuse(LocalSupplierReturnRefusalV1.INVALID_UNIT_OR_SERIAL)
-                        else -> throw rejected
+                        LocalStockFailure.INSUFFICIENT_STOCK,
+                        LocalStockFailure.STOCK_MISSING -> refuse(LocalSupplierReturnRefusalV1.INSUFFICIENT_AVAILABLE_STOCK)
+                        LocalStockFailure.BOUND_EXCEEDED -> refuse(LocalSupplierReturnRefusalV1.CAPACITY_REQUIRED)
+                        LocalStockFailure.WAREHOUSE_UNAVAILABLE -> refuse(LocalSupplierReturnRefusalV1.WAREHOUSE_REQUIRED)
+                        LocalStockFailure.STALE_REVISION -> refuse(LocalSupplierReturnRefusalV1.STALE_REVISION)
+                        LocalStockFailure.SOURCE_ALREADY_USED -> refuse(LocalSupplierReturnRefusalV1.ALREADY_EXISTS)
+                        LocalStockFailure.INVALID_UNIT,
+                        LocalStockFailure.INVALID_LOT,
+                        LocalStockFailure.INVALID_SERIAL,
+                        LocalStockFailure.INVALID_QUANTITY,
+                        LocalStockFailure.ITEM_UNAVAILABLE,
+                        LocalStockFailure.BASIS_UNAVAILABLE,
+                        LocalStockFailure.BASIS_EXPIRED,
+                        LocalStockFailure.ALLOWANCE_EXCEEDED,
+                        LocalStockFailure.SERIAL_WORKFLOW_REQUIRED,
+                        LocalStockFailure.SERIAL_REGISTRATION_REQUIRED,
+                        LocalStockFailure.INSPECTION_REQUIRED,
+                        LocalStockFailure.UNSAFE_STOCK,
+                        LocalStockFailure.COUNT_REQUIRES_RECOUNT,
+                        LocalStockFailure.COUNT_SURPLUS_REQUIRES_APPROVAL,
+                        LocalStockFailure.OPENING_ALREADY_ESTABLISHED,
+                        LocalStockFailure.ORIGINAL_RECEIPT_REQUIRED,
+                        LocalStockFailure.UNSUPPORTED_VALUE_LINEAGE,
+                        LocalStockFailure.INVALID_STATE -> refuse(LocalSupplierReturnRefusalV1.INVALID_UNIT_OR_SERIAL)
+                        LocalStockFailure.MALFORMED,
+                        LocalStockFailure.NON_CANONICAL,
+                        LocalStockFailure.STORAGE_INCONSISTENT,
+                        LocalStockFailure.PRODUCER_UNAVAILABLE,
+                        LocalStockFailure.AUTHORITY_UNAVAILABLE,
+                        LocalStockFailure.WRONG_SCOPE -> throw rejected
                     }
                 }
             }
@@ -677,23 +724,28 @@ internal suspend fun planSupplierReturn(
                 replacements = emptyList(),
                 replacementReceivedQuantity = Quantity(request.quantity.unitId, 0L, request.quantity.scale),
             )
+            val createdRecordPayload = LocalSupplierReturnCodec.boundedEncodeRecord(SupplierReturnStoredRecordV1(access.scope, created))
+                ?: return refuse(LocalSupplierReturnRefusalV1.CAPACITY_REQUIRED)
+            val createdResultPayload = LocalSupplierReturnCodec.boundedEncodeResult(LocalSupplierReturnResultV1.Recorded(created))
+                ?: return refuse(LocalSupplierReturnRefusalV1.CAPACITY_REQUIRED)
+            val receiptProgressPayload = LocalSupplierReturnCodec.boundedEncodeProgress(
+                SupplierReturnProgressRecordV1(access.scope, request.originalReceiptLineId, nextReceiptDispatched),
+            ) ?: return refuse(LocalSupplierReturnRefusalV1.CAPACITY_REQUIRED)
             companionWrites += AggregateChange(
                 returnKey,
                 null,
                 LocalSupplierReturnCodec.SCHEMA,
-                LocalSupplierReturnCodec.encodeRecord(SupplierReturnStoredRecordV1(access.scope, created)),
+                createdRecordPayload,
             )
             companionWrites += AggregateChange(
                 receiptProgressKey,
                 priorReceiptProgressRow?.revision,
                 LocalSupplierReturnCodec.PROGRESS_SCHEMA,
-                LocalSupplierReturnCodec.encodeProgress(
-                    SupplierReturnProgressRecordV1(access.scope, request.originalReceiptLineId, nextReceiptDispatched),
-                ),
+                receiptProgressPayload,
             )
             LocalStockProductionPlanOutcome.Apply(
                 LocalStockProductionCompanionResult(
-                    result = LocalSupplierReturnCodec.encodeResult(LocalSupplierReturnResultV1.Recorded(created)),
+                    result = createdResultPayload,
                     companionWrites = companionWrites,
                     companionClaims = listOf(ClaimChange.Acquire(LocalSupplierReturnCodec.idClaim(request.supplierReturnId), request.supplierReturnId)),
                     companionResources = companionResources,
@@ -726,6 +778,9 @@ internal suspend fun planSupplierReturn(
                     if (current.replacements.isNotEmpty()) current.status else LocalSupplierReturnStatusV1.CLAIM_AGREED
                 LocalSupplierReturnClaimOutcomeV1.REJECTED_BY_SUPPLIER -> LocalSupplierReturnStatusV1.CLOSED_NO_RECOVERY
             }
+            if (existingRow.revision.value == Long.MAX_VALUE) {
+                return refuse(LocalSupplierReturnRefusalV1.CAPACITY_REQUIRED)
+            }
             val updated = current.copy(
                 revision = existingRow.revision.next(),
                 claimOutcome = request.claimOutcome,
@@ -736,15 +791,19 @@ internal suspend fun planSupplierReturn(
                 claimResolvedAt = access.now,
                 claimResolutionNote = request.note,
             )
+            val recordPayload = LocalSupplierReturnCodec.boundedEncodeRecord(SupplierReturnStoredRecordV1(access.scope, updated))
+                ?: return refuse(LocalSupplierReturnRefusalV1.CAPACITY_REQUIRED)
+            val resultPayload = LocalSupplierReturnCodec.boundedEncodeResult(LocalSupplierReturnResultV1.Recorded(updated))
+                ?: return refuse(LocalSupplierReturnRefusalV1.CAPACITY_REQUIRED)
             LocalStockProductionPlanOutcome.Apply(
                 LocalStockProductionCompanionResult(
-                    result = LocalSupplierReturnCodec.encodeResult(LocalSupplierReturnResultV1.Recorded(updated)),
+                    result = resultPayload,
                     companionWrites = listOf(
                         AggregateChange(
                             returnKey,
                             existingRow.revision,
                             LocalSupplierReturnCodec.SCHEMA,
-                            LocalSupplierReturnCodec.encodeRecord(SupplierReturnStoredRecordV1(access.scope, updated)),
+                            recordPayload,
                         ),
                     ),
                     companionClaims = emptyList(),
@@ -816,39 +875,11 @@ internal suspend fun planSupplierReturn(
                 }
             }
 
-            val stockCustody = when (request.disposition) {
-                LocalSupplierReplacementDispositionV1.RELEASED -> StockCustody.RELEASED
-                LocalSupplierReplacementDispositionV1.QUARANTINE -> StockCustody.QUARANTINE
+            if (existingRow.revision.value == Long.MAX_VALUE ||
+                current.replacements.size >= LocalSupplierReturnCodec.MAX_REPLACEMENTS
+            ) {
+                return refuse(LocalSupplierReturnRefusalV1.CAPACITY_REQUIRED)
             }
-            val sourceEventId = productionStockEventId("supplier-return-replacement", "${access.operationId.value}/${request.replacementReceiptId.value}")
-            val creditResult: LocalStockReplacementCreditResult = try {
-                access.creditReplacementStock(
-                    skuId = current.skuId,
-                    warehouseId = request.warehouseId,
-                    quantity = request.quantity,
-                    value = request.replacementCost,
-                    custody = stockCustody,
-                    lotId = request.lotId,
-                    serialId = request.serialId,
-                    serialCode = request.serialCode,
-                    expiresAt = request.expiresAt,
-                    enforceSkuTrackingAndExpiry = enforceReplacementSkuRules,
-                    sourceEventId = sourceEventId,
-                    sliceOwnerId = request.replacementReceiptId,
-                )
-            } catch (rejected: LocalStockRejected) {
-                return when (rejected.failure) {
-                    LocalStockFailure.INVALID_UNIT,
-                    LocalStockFailure.INVALID_LOT,
-                    LocalStockFailure.INVALID_SERIAL,
-                    LocalStockFailure.SOURCE_ALREADY_USED,
-                    LocalStockFailure.SERIAL_REGISTRATION_REQUIRED,
-                    LocalStockFailure.BASIS_EXPIRED,
-                    LocalStockFailure.UNSAFE_STOCK -> refuse(LocalSupplierReturnRefusalV1.INVALID_UNIT_OR_SERIAL)
-                    else -> throw rejected
-                }
-            }
-
             val entry = LocalSupplierReturnReplacementReceiptV1(
                 replacementReceiptId = request.replacementReceiptId,
                 warehouseId = request.warehouseId,
@@ -875,20 +906,80 @@ internal suspend fun planSupplierReturn(
                 replacementReceivedQuantity = nextReplaced,
                 status = nextStatus,
             )
+            val recordPayload = LocalSupplierReturnCodec.boundedEncodeRecord(SupplierReturnStoredRecordV1(access.scope, updated))
+                ?: return refuse(LocalSupplierReturnRefusalV1.CAPACITY_REQUIRED)
+            val resultPayload = LocalSupplierReturnCodec.boundedEncodeResult(LocalSupplierReturnResultV1.Recorded(updated))
+                ?: return refuse(LocalSupplierReturnRefusalV1.CAPACITY_REQUIRED)
+
+            val stockCustody = when (request.disposition) {
+                LocalSupplierReplacementDispositionV1.RELEASED -> StockCustody.RELEASED
+                LocalSupplierReplacementDispositionV1.QUARANTINE -> StockCustody.QUARANTINE
+            }
+            val sourceEventId = productionStockEventId("supplier-return-replacement", "${access.operationId.value}/${request.replacementReceiptId.value}")
+            val creditResult: LocalStockReplacementCreditResult = try {
+                access.creditReplacementStock(
+                    skuId = current.skuId,
+                    warehouseId = request.warehouseId,
+                    quantity = request.quantity,
+                    value = request.replacementCost,
+                    custody = stockCustody,
+                    lotId = request.lotId,
+                    serialId = request.serialId,
+                    serialCode = request.serialCode,
+                    expiresAt = request.expiresAt,
+                    enforceSkuTrackingAndExpiry = enforceReplacementSkuRules,
+                    sourceEventId = sourceEventId,
+                    sliceOwnerId = request.replacementReceiptId,
+                )
+            } catch (rejected: LocalStockRejected) {
+                return when (rejected.failure) {
+                    LocalStockFailure.BOUND_EXCEEDED -> refuse(LocalSupplierReturnRefusalV1.CAPACITY_REQUIRED)
+                    LocalStockFailure.WAREHOUSE_UNAVAILABLE -> refuse(LocalSupplierReturnRefusalV1.WAREHOUSE_REQUIRED)
+                    LocalStockFailure.STALE_REVISION -> refuse(LocalSupplierReturnRefusalV1.STALE_REVISION)
+                    LocalStockFailure.INSUFFICIENT_STOCK,
+                    LocalStockFailure.STOCK_MISSING -> refuse(LocalSupplierReturnRefusalV1.INSUFFICIENT_AVAILABLE_STOCK)
+                    LocalStockFailure.INVALID_UNIT,
+                    LocalStockFailure.INVALID_LOT,
+                    LocalStockFailure.INVALID_SERIAL,
+                    LocalStockFailure.INVALID_QUANTITY,
+                    LocalStockFailure.ITEM_UNAVAILABLE,
+                    LocalStockFailure.SOURCE_ALREADY_USED,
+                    LocalStockFailure.SERIAL_WORKFLOW_REQUIRED,
+                    LocalStockFailure.SERIAL_REGISTRATION_REQUIRED,
+                    LocalStockFailure.INSPECTION_REQUIRED,
+                    LocalStockFailure.BASIS_UNAVAILABLE,
+                    LocalStockFailure.BASIS_EXPIRED,
+                    LocalStockFailure.ALLOWANCE_EXCEEDED,
+                    LocalStockFailure.UNSAFE_STOCK,
+                    LocalStockFailure.COUNT_REQUIRES_RECOUNT,
+                    LocalStockFailure.COUNT_SURPLUS_REQUIRES_APPROVAL,
+                    LocalStockFailure.OPENING_ALREADY_ESTABLISHED,
+                    LocalStockFailure.ORIGINAL_RECEIPT_REQUIRED,
+                    LocalStockFailure.UNSUPPORTED_VALUE_LINEAGE,
+                    LocalStockFailure.INVALID_STATE -> refuse(LocalSupplierReturnRefusalV1.INVALID_UNIT_OR_SERIAL)
+                    LocalStockFailure.MALFORMED,
+                    LocalStockFailure.NON_CANONICAL,
+                    LocalStockFailure.STORAGE_INCONSISTENT,
+                    LocalStockFailure.PRODUCER_UNAVAILABLE,
+                    LocalStockFailure.AUTHORITY_UNAVAILABLE,
+                    LocalStockFailure.WRONG_SCOPE -> throw rejected
+                }
+            }
+
             val writes = buildList {
                 add(
                     AggregateChange(
                         returnKey,
                         existingRow.revision,
                         LocalSupplierReturnCodec.SCHEMA,
-                        LocalSupplierReturnCodec.encodeRecord(SupplierReturnStoredRecordV1(access.scope, updated)),
+                        recordPayload,
                     ),
                 )
                 creditResult.serialDocumentWrite?.let { add(it) }
             }
             LocalStockProductionPlanOutcome.Apply(
                 LocalStockProductionCompanionResult(
-                    result = LocalSupplierReturnCodec.encodeResult(LocalSupplierReturnResultV1.Recorded(updated)),
+                    result = resultPayload,
                     companionWrites = writes,
                     companionClaims = listOf(
                         ClaimChange.Acquire(

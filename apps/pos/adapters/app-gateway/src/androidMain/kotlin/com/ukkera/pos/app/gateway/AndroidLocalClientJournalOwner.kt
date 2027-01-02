@@ -39,6 +39,7 @@ import java.security.MessageDigest
 import javax.crypto.Cipher
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.currentCoroutineContext
@@ -243,11 +244,17 @@ public class AndroidLocalClientJournalOwner private constructor(
                 return ClientJournalOutcome.Unavailable
             val lease = ClientJournalProcessLease.acquire(journalId)
                 ?: return ClientJournalOutcome.Unavailable
-            val work = try { ClientJournalWork(lease, AndroidClientJournalProcess()) } catch (_: Throwable) {
+            val work = try { ClientJournalWork(lease, AndroidClientJournalProcess()) }
+            catch (cancelled: CancellationException) { lease.releaseUnused(); throw cancelled }
+            catch (_: Exception) {
                 lease.releaseUnused(); return ClientJournalOutcome.Unavailable
             }
             val file = try { AndroidClientJournalFile(application, deviceOwner, actorId, journalId,
-                keyId, protection, work, AndroidClientJournalBinding.Original(binding)) } catch (_: Throwable) {
+                keyId, protection, work, AndroidClientJournalBinding.Original(binding)) }
+            catch (cancelled: CancellationException) {
+                withContext(NonCancellable) { work.requestClose { /* no native open was attempted */ }.await() }
+                throw cancelled
+            } catch (_: Exception) {
                 withContext(NonCancellable) { work.requestClose { /* no native open was attempted */ }.await() }
                 return ClientJournalOutcome.Unavailable
             }
@@ -306,11 +313,17 @@ public class AndroidLocalClientJournalOwner private constructor(
             val enroll = allocation.action == NativeEmployeeClientJournalAction.ENROLL_EMPLOYEE
             val recoverWrites = allocation.action == NativeEmployeeClientJournalAction.RECOVER_PENDING_WRITES
             val lease = ClientJournalProcessLease.acquire(journalId) ?: return ClientJournalOutcome.Unavailable
-            val work = try { ClientJournalWork(lease, AndroidClientJournalProcess()) } catch (_: Throwable) {
+            val work = try { ClientJournalWork(lease, AndroidClientJournalProcess()) }
+            catch (cancelled: CancellationException) { lease.releaseUnused(); throw cancelled }
+            catch (_: Exception) {
                 lease.releaseUnused(); return ClientJournalOutcome.Unavailable
             }
             val file = try { AndroidClientJournalFile(application, deviceOwner, actorId, journalId,
-                keyId, custody.material.protection, work, AndroidClientJournalBinding.Employee(custody, allocation, trainingSlot)) } catch (_: Throwable) {
+                keyId, custody.material.protection, work, AndroidClientJournalBinding.Employee(custody, allocation, trainingSlot)) }
+            catch (cancelled: CancellationException) {
+                withContext(NonCancellable) { work.requestClose { /* no native open was attempted */ }.await() }
+                throw cancelled
+            } catch (_: Exception) {
                 withContext(NonCancellable) { work.requestClose { /* no native open was attempted */ }.await() }
                 return ClientJournalOutcome.Unavailable
             }
@@ -357,11 +370,17 @@ public class AndroidLocalClientJournalOwner private constructor(
             val enroll = custody.action == LocalPairedDeviceCredentialJournalAction.ENROLL
             val recoverWrites = custody.action == LocalPairedDeviceCredentialJournalAction.RECOVER
             val lease = ClientJournalProcessLease.acquire(journalId) ?: return ClientJournalOutcome.Unavailable
-            val work = try { ClientJournalWork(lease, AndroidClientJournalProcess()) } catch (_: Throwable) {
+            val work = try { ClientJournalWork(lease, AndroidClientJournalProcess()) }
+            catch (cancelled: CancellationException) { lease.releaseUnused(); throw cancelled }
+            catch (_: Exception) {
                 lease.releaseUnused(); return ClientJournalOutcome.Unavailable
             }
             val file = try { AndroidClientJournalFile(application, deviceOwner, null, journalId, keyId,
-                custody.protection, work, AndroidClientJournalBinding.PairedDevice(custody)) } catch (_: Throwable) {
+                custody.protection, work, AndroidClientJournalBinding.PairedDevice(custody)) }
+            catch (cancelled: CancellationException) {
+                withContext(NonCancellable) { work.requestClose { /* no native open was attempted */ }.await() }
+                throw cancelled
+            } catch (_: Exception) {
                 withContext(NonCancellable) { work.requestClose { /* no native open was attempted */ }.await() }
                 return ClientJournalOutcome.Unavailable
             }
@@ -427,11 +446,17 @@ public class AndroidLocalClientJournalOwner private constructor(
             if (ids.any { !ANDROID_CLIENT_UUID_V1.matches(it.value) } || journalId == keyId || !binding.isCurrent())
                 return ClientJournalOutcome.Unavailable
             val lease = ClientJournalProcessLease.acquire(journalId) ?: return ClientJournalOutcome.Unavailable
-            val work = try { ClientJournalWork(lease, AndroidClientJournalProcess()) } catch (_: Throwable) {
+            val work = try { ClientJournalWork(lease, AndroidClientJournalProcess()) }
+            catch (cancelled: CancellationException) { lease.releaseUnused(); throw cancelled }
+            catch (_: Exception) {
                 lease.releaseUnused(); return ClientJournalOutcome.Unavailable
             }
             val file = try { AndroidClientJournalFile(application, deviceOwner, actorId, journalId, keyId,
-                protection, work, binding) } catch (_: Throwable) {
+                protection, work, binding) }
+            catch (cancelled: CancellationException) {
+                withContext(NonCancellable) { work.requestClose { /* no native open was attempted */ }.await() }
+                throw cancelled
+            } catch (_: Exception) {
                 withContext(NonCancellable) { work.requestClose { /* no native open was attempted */ }.await() }
                 return ClientJournalOutcome.Unavailable
             }
@@ -999,7 +1024,9 @@ internal class AndroidClientJournalNative(
         val path = File(directory, ClientJournalFileCore.MANIFEST)
         return try {
             stamp(Os.lstat(path.path))
-        } catch (_: Throwable) {
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
             null
         }
     }

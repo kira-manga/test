@@ -410,13 +410,17 @@ internal fun proposePeripheralOutput(
         body: PeripheralOutputStoredBodyV1,
         result: LocalPeripheralOutputResultV1,
         claims: List<ClaimChange> = emptyList(),
-    ): ProposedOutcome.Apply {
+    ): ProposedOutcome = try {
         val bytes = localSalesEncode(PeripheralOutputStoredRecordV1(LocalSalesScope.from(scope), body), PeripheralOutputStoredRecordV1.serializer(), 32_768)
-        return ProposedOutcome.Apply(
+        ProposedOutcome.Apply(
             result = localSalesEncode(result, LocalPeripheralOutputResultV1.serializer(), 32_768),
             changes = listOf(AggregateChange(AggregateKey(LocalPeripheralOutputCodec.KIND, id), expectedStorage, LocalPeripheralOutputCodec.SCHEMA, bytes)),
             claims = claims,
         )
+    } catch (_: LocalSalesWireCapacityExceeded) {
+        peripheralRefuse("capacity_required")
+    } catch (_: LocalSalesCapacityExceeded) {
+        peripheralRefuse("capacity_required")
     }
 
     return when (request) {
@@ -625,16 +629,43 @@ internal fun proposePeripheralOutput(
                 if (existing.view.events.any { it.eventId == request.eventId }) return peripheralRefuse("duplicate_drawer_event")
                 val nextSequence = (existing.view.events.maxOfOrNull { it.sequence } ?: 0) + 1
                 val ev = LocalDrawerHardwareEventV1(request.eventId, nextSequence, request.purpose, request.outcome, request.reason.trim(), actorId, recordedAt)
-                val view = existing.view.copy(
-                    revision = existing.view.revision.next(),
-                    openCount = existing.view.openCount + if (request.outcome == LocalDrawerHardwareOutcomeV1.OPENED) 1 else 0,
-                    repeatOpenCount = existing.view.repeatOpenCount + if (request.outcome == LocalDrawerHardwareOutcomeV1.REPEAT_OPEN_DETECTED) 1 else 0,
-                    jamCount = existing.view.jamCount + if (request.outcome == LocalDrawerHardwareOutcomeV1.DRAWER_JAMMED) 1 else 0,
-                    lastOutcome = request.outcome,
-                    events = (existing.view.events + ev).takeLast(64),
-                    cashCustodyBalanceDeltaMinor = 0L,
-                    updatedAt = recordedAt,
-                )
+                val allEvents = (existing.view.events + ev).takeLast(64)
+                val nextOpenCount = existing.view.openCount + if (request.outcome == LocalDrawerHardwareOutcomeV1.OPENED) 1 else 0
+                val nextRepeatOpenCount = existing.view.repeatOpenCount + if (request.outcome == LocalDrawerHardwareOutcomeV1.REPEAT_OPEN_DETECTED) 1 else 0
+                val nextJamCount = existing.view.jamCount + if (request.outcome == LocalDrawerHardwareOutcomeV1.DRAWER_JAMMED) 1 else 0
+                // Trim oldest retained drawer-kick events by exact UTF-8 wire budget so multi-byte
+                // (e.g. Arabic) reasons never exceed the 32 KiB stored record or reply ceiling.
+                var keepFrom = 0
+                var view: LocalDrawerHardwareAuditViewV1
+                while (true) {
+                    view = existing.view.copy(
+                        revision = existing.view.revision.next(),
+                        openCount = nextOpenCount,
+                        repeatOpenCount = nextRepeatOpenCount,
+                        jamCount = nextJamCount,
+                        lastOutcome = request.outcome,
+                        events = allEvents.subList(keepFrom, allEvents.size),
+                        cashCustodyBalanceDeltaMinor = 0L,
+                        updatedAt = recordedAt,
+                    )
+                    val fitsRecord = runCatching {
+                        localSalesEncode(
+                            PeripheralOutputStoredRecordV1(LocalSalesScope.from(scope), PeripheralOutputStoredBodyV1.Drawer(view)),
+                            PeripheralOutputStoredRecordV1.serializer(),
+                            32_768,
+                        )
+                    }.isSuccess
+                    val fitsResult = fitsRecord && runCatching {
+                        localSalesEncode(
+                            LocalPeripheralOutputResultV1.DrawerRecorded(view),
+                            LocalPeripheralOutputResultV1.serializer(),
+                            32_768,
+                        )
+                    }.isSuccess
+                    if (fitsResult) break
+                    if (keepFrom + 1 >= allEvents.size) return peripheralRefuse("capacity_required")
+                    keepFrom++
+                }
                 applyBody(request.drawerId, currentRecord.stored.revision, PeripheralOutputStoredBodyV1.Drawer(view), LocalPeripheralOutputResultV1.DrawerRecorded(view))
             }
         }
@@ -653,16 +684,33 @@ public class LocalPeripheralOutputHandler : MasterCommandHandler {
 
     override public suspend fun prepare(normalized: StoredBytes, view: CommandReadView, context: CommandContext): PreparedMutation {
         val request = LocalPeripheralOutputCodec.decode(normalized)
-        val currentRecord = readPeripheralOutputRecord(view, request.recordId)
-        val routeRecord = when (request) {
-            is LocalPeripheralOutputRequestV1.EnqueueOriginalJob -> readPeripheralOutputRecord(view, request.routeId)
-            is LocalPeripheralOutputRequestV1.IssueMarkedReprint -> readPeripheralOutputRecord(view, request.routeId)
-            is LocalPeripheralOutputRequestV1.TriggerDrawerKick -> readPeripheralOutputRecord(view, request.routeId)
-            else -> null
-        }
-        val parentJobRecord = when (request) {
-            is LocalPeripheralOutputRequestV1.IssueMarkedReprint -> readPeripheralOutputRecord(view, request.parentJobId)
-            else -> null
+        val resources = peripheralOutputResources(request.recordId, context.originalActorId)
+        val currentRecord: LocalSalesRow<PeripheralOutputStoredBodyV1>?
+        val routeRecord: LocalSalesRow<PeripheralOutputStoredBodyV1>?
+        val parentJobRecord: LocalSalesRow<PeripheralOutputStoredBodyV1>?
+        try {
+            currentRecord = readPeripheralOutputRecord(view, request.recordId)
+            routeRecord = when (request) {
+                is LocalPeripheralOutputRequestV1.EnqueueOriginalJob -> readPeripheralOutputRecord(view, request.routeId)
+                is LocalPeripheralOutputRequestV1.IssueMarkedReprint -> readPeripheralOutputRecord(view, request.routeId)
+                is LocalPeripheralOutputRequestV1.TriggerDrawerKick -> readPeripheralOutputRecord(view, request.routeId)
+                else -> null
+            }
+            parentJobRecord = when (request) {
+                is LocalPeripheralOutputRequestV1.IssueMarkedReprint -> readPeripheralOutputRecord(view, request.parentJobId)
+                else -> null
+            }
+        } catch (_: LocalSalesSourceUnavailable) {
+            val req = peripheralOutputAuthorizationRequirement(
+                context.scope, request, context.originalActorId, context.operationId, context.semanticDigest, null,
+            )
+            return object : PreparedMutation() {
+                override val requirement: AuthorizationRequirement = req
+                override val affectedResources: Set<RecoveryResourceKey> = resources
+                override val allowsActionApproval: Boolean = false
+                override fun evaluate(authorization: AuthorizedAction, recordedAt: UtcInstant): ProposedOutcome =
+                    peripheralRefuse("source_unavailable")
+            }
         }
         val existingClaimOwner = when (request) {
             is LocalPeripheralOutputRequestV1.EnqueueOriginalJob ->
@@ -675,7 +723,6 @@ public class LocalPeripheralOutputHandler : MasterCommandHandler {
         val req = peripheralOutputAuthorizationRequirement(
             context.scope, request, context.originalActorId, context.operationId, context.semanticDigest, targetJobCreator,
         )
-        val resources = peripheralOutputResources(request.recordId, context.originalActorId)
         return object : PreparedMutation() {
             override val requirement: AuthorizationRequirement = req
             override val affectedResources: Set<RecoveryResourceKey> = resources
@@ -683,10 +730,16 @@ public class LocalPeripheralOutputHandler : MasterCommandHandler {
             override fun evaluate(authorization: AuthorizedAction, recordedAt: UtcInstant): ProposedOutcome {
                 check(authorization.principalKind == PrincipalKind.LOCAL_EMPLOYEE && authorization.approvalId == null &&
                     authorization.isBoundTo(req, context.originalActorId))
-                return proposePeripheralOutput(
-                    context.scope, context.originalActorId, request,
-                    currentRecord, routeRecord, parentJobRecord, existingClaimOwner, recordedAt,
-                )
+                return try {
+                    proposePeripheralOutput(
+                        context.scope, context.originalActorId, request,
+                        currentRecord, routeRecord, parentJobRecord, existingClaimOwner, recordedAt,
+                    )
+                } catch (_: LocalSalesWireCapacityExceeded) {
+                    peripheralRefuse("capacity_required")
+                } catch (_: LocalSalesCapacityExceeded) {
+                    peripheralRefuse("capacity_required")
+                }
             }
         }
     }

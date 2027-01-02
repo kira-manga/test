@@ -214,8 +214,9 @@ internal class LocalSupplierCashController(
         val invoice = if (state.value.invoiceId.isEmpty()) null else try { DomainId(state.value.invoiceId) }
             catch (_: IllegalArgumentException) { invalid(); return }
         val amount = parseRetailMoney(state.value.payout, session.display.branchCurrency)
-        if (amount == null || amount.minor <= 0L || !supplierReason(state.value.reason)) { invalid(); return }
-        prepare(LocalRetailPhysicalRequest.SupplierCash(supplier, invoice, amount, state.value.reason), LocalRetailPhysicalKind.SUPPLIER_CASH_OUT)
+        val trimmedReason = state.value.reason.trim()
+        if (amount == null || amount.minor <= 0L || !supplierReason(trimmedReason)) { invalid(); return }
+        prepare(LocalRetailPhysicalRequest.SupplierCash(supplier, invoice, amount, trimmedReason), LocalRetailPhysicalKind.SUPPLIER_CASH_OUT)
     }
 
     /** Presentation routing only. A result-only projection never supplies current custody. */
@@ -415,8 +416,11 @@ internal class LocalSupplierCashController(
         val evidence = LocalRetailEvidence(DomainId.random(), UtcInstant(kotlin.time.Clock.System.now()))
         return when (draft.selected) {
             LocalSupplierObserved.UNKNOWN -> LocalRetailObservation.Unknown(evidence)
-            LocalSupplierObserved.NOT_PAID -> if (supplierReason(draft.nonpaymentReason)) LocalRetailObservation.NotPaid(evidence, draft.nonpaymentReason)
+            LocalSupplierObserved.NOT_PAID -> {
+                val trimmedReason = draft.nonpaymentReason.trim()
+                if (supplierReason(trimmedReason)) LocalRetailObservation.NotPaid(evidence, trimmedReason)
                 else { invalid(); null }
+            }
             LocalSupplierObserved.CASH_PAID, LocalSupplierObserved.EXTERNAL_ATTESTED -> {
                 val actual = parseSupplierObservedAmount(draft.actualCurrency, draft.actualAmount)
                 if (actual == null) { invalid(); null }
@@ -597,7 +601,10 @@ internal class LocalSupplierCashController(
     }
 }
 
-private fun supplierReason(value: String): Boolean = value.length in 1..128 && value.all { it.isLetterOrDigit() || it in "._-" }
+internal fun supplierReason(value: String): Boolean {
+    val trimmed = value.trim()
+    return trimmed.length in 1..128 && trimmed.all { !it.isISOControl() }
+}
 
 /** Literal signed decimal evidence, including foreign/unsupported precision. Never a payout default. */
 internal fun parseSupplierObservedAmount(currencyIdentifier: String, amount: String): LocalSupplierObservedAmount? {

@@ -189,13 +189,35 @@ public class LocalFoodStockHandler(private val stock: LocalStockRepository, priv
                 (foodObserveRow(preparationView, LocalFoodProfileV1.ORDER, request.request.orderId)?.envelope?.body as? FoodBodyV1.Order)?.activity
             else -> null
         }
-        val activity = requestedActivity?.let { recipes.prepareActivity(preparationView, it) }
+        val activity = requestedActivity?.let {
+            try { recipes.prepareActivity(preparationView, it) }
+            catch (_: LocalSalesSourceUnavailable) { null }
+            catch (_: LocalStockHydrationCapacityUnavailable) { null }
+            catch (rejected: LocalStockRejected) {
+                if (rejected.failure.isStorageCorruption()) throw rejected
+                null
+            }
+        }
         val quotationSource = recipes as? TransactionFoodRecipeQuotationVerificationSourceV1
-        val scalarRefusal = if (request !is LocalFoodStockRequestV2.ActivityProtectedQuotedAdd || quotationSource != null)
-            foodCheckRefusals?.prepare(request, preparationView, context, activity) else null
+        var refusalPreparationFailure: RuntimeException? = null
+        val scalarRefusal = if (request !is LocalFoodStockRequestV2.ActivityProtectedQuotedAdd || quotationSource != null) {
+            try {
+                foodCheckRefusals?.prepare(request, preparationView, context, activity)
+            } catch (failure: SalesRuleViolation) { refusalPreparationFailure = failure; null }
+              catch (failure: FoodCapacityExceeded) { refusalPreparationFailure = failure; null }
+              catch (failure: LocalStockHydrationCapacityUnavailable) { refusalPreparationFailure = failure; null }
+              catch (failure: LocalSalesSourceUnavailable) { refusalPreparationFailure = failure; null }
+              catch (failure: LocalSalesWireCapacityExceeded) { refusalPreparationFailure = failure; null }
+              catch (failure: LocalSalesQuoteUnavailable) { refusalPreparationFailure = failure; null }
+              catch (failure: InventoryRejection) { refusalPreparationFailure = failure; null }
+              catch (failure: LocalStockRejected) {
+                  if (failure.failure.isStorageCorruption()) throw failure
+                  refusalPreparationFailure = failure; null
+              }
+        } else null
         var quotationPreparationFailure: RuntimeException? = null
         var quotationUnavailable = request is LocalFoodStockRequestV2.ActivityProtectedQuotedAdd && quotationSource == null
-        val quotation = if (scalarRefusal == null && request is LocalFoodStockRequestV2.ActivityProtectedQuotedAdd &&
+        val quotation = if (scalarRefusal == null && refusalPreparationFailure == null && request is LocalFoodStockRequestV2.ActivityProtectedQuotedAdd &&
             activity?.sourceEnabled == true && quotationSource != null) {
             try {
                 prepareQuotedAdd(request.request, preparationView, context, quotationSource).also {
@@ -204,6 +226,14 @@ public class LocalFoodStockHandler(private val stock: LocalStockRepository, priv
             } catch (failure: SalesRuleViolation) { quotationPreparationFailure = failure; null }
             catch (failure: FoodCapacityExceeded) { quotationPreparationFailure = failure; null }
             catch (failure: LocalStockHydrationCapacityUnavailable) { quotationPreparationFailure = failure; null }
+            catch (failure: LocalSalesSourceUnavailable) { quotationPreparationFailure = failure; null }
+            catch (failure: LocalSalesWireCapacityExceeded) { quotationPreparationFailure = failure; null }
+            catch (failure: LocalSalesQuoteUnavailable) { quotationPreparationFailure = failure; null }
+            catch (failure: InventoryRejection) { quotationPreparationFailure = failure; null }
+            catch (failure: LocalStockRejected) {
+                if (failure.failure.isStorageCorruption()) throw failure
+                quotationPreparationFailure = failure; null
+            }
         } else null
         // Keep old normalized bytes recoverable, but do not create new unprotected drafts.
         val legacyQuotation = request is LocalFoodStockRequestV2.Preparation &&
@@ -216,6 +246,13 @@ public class LocalFoodStockHandler(private val stock: LocalStockRepository, priv
         catch (failure: FoodCapacityExceeded) { kitchenPreparationFailure = failure; null }
         catch (failure: LocalStockHydrationCapacityUnavailable) { kitchenPreparationFailure = failure; null }
         catch (failure: LocalSalesWireCapacityExceeded) { kitchenPreparationFailure = failure; null }
+        catch (failure: LocalSalesSourceUnavailable) { kitchenPreparationFailure = failure; null }
+        catch (failure: LocalSalesQuoteUnavailable) { kitchenPreparationFailure = failure; null }
+        catch (failure: InventoryRejection) { kitchenPreparationFailure = failure; null }
+        catch (failure: LocalStockRejected) {
+            if (failure.failure.isStorageCorruption()) throw failure
+            kitchenPreparationFailure = failure; null
+        }
         val restriction = if (request is LocalFoodStockRequestV2.CreateDraft || legacyQuotation || activity?.sourceEnabled == false ||
             ((request is LocalFoodStockRequestV2.ActivityProtectedAdd || request is LocalFoodStockRequestV2.ActivityProtectedQuotedAdd) && requestedActivity == null) ||
             quotationUnavailable)
@@ -236,6 +273,7 @@ public class LocalFoodStockHandler(private val stock: LocalStockRepository, priv
                 check(captured.sourceEnabled && captured.recoveryResources == checkNotNull(activity).recoveryResources)
                 return@foodBody scalarRefusal.decide(refusalLoan, context, captured)
             }
+            refusalPreparationFailure?.let { throw it }
             quotationPreparationFailure?.let { throw it }
             kitchenPreparationFailure?.let { throw it }
             sink.requireContext(view.requireStockRelational(), context)
@@ -718,8 +756,12 @@ public class LocalFoodStockHandler(private val stock: LocalStockRepository, priv
         val entitlement = requiredFinancial(view, LocalFoodFinancialProfileV1.ENTITLEMENT, saleId)
         val rights = foodFinancialEntitlement(entitlement.envelope)
         requireFoodPaidSource(cut.value, foodFinancialSale(sale.envelope), rights)
-        foodFinancialRule(rights.cursors.single { it.portionId == request.portionId }.consumedQuantity.scaled == 0L, SalesRule.RETURN_ENTITLEMENT_EXHAUSTED)
-        val row = cut.portions.single { it.envelope.id == request.portionId }; val p = row.envelope.body as FoodBodyV1.Portion
+        val cursor = rights.cursors.singleOrNull { it.portionId == request.portionId }
+            ?: throw SalesRuleViolation(SalesRule.INVALID_STATE)
+        foodFinancialRule(cursor.consumedQuantity.scaled == 0L, SalesRule.RETURN_ENTITLEMENT_EXHAUSTED)
+        val row = cut.portions.singleOrNull { it.envelope.id == request.portionId }
+            ?: throw SalesRuleViolation(SalesRule.INVALID_STATE)
+        val p = row.envelope.body as? FoodBodyV1.Portion ?: throw SalesRuleViolation(SalesRule.INVALID_STATE)
         val after = writes.food(LocalFoodProfileV1.PORTION, row.envelope.id,
             p.copy(preparation = FoodPreparation.pickUp(p.preparation, request.expectedPortionRevision, at)), row)
         writeFoodStations(view, writes, listOf(after.body as FoodBodyV1.Portion), false)
@@ -1024,19 +1066,29 @@ private class FoodStockPrepared(private val context: CommandContext, admission: 
         catch (_: FoodCapacityExceeded) { refuse("food.stock.capacity_required") }
         catch (_: LocalStockHydrationCapacityUnavailable) { refuse("food.stock.capacity_required") }
         catch (_: LocalSalesWireCapacityExceeded) { refuse("food.stock.capacity_required") }
+        catch (_: LocalSalesCapacityExceeded) { refuse("food.stock.capacity_required") }
+        catch (_: LocalSalesSourceUnavailable) { refuse("food.stock.unavailable") }
         catch (failure: LocalSalesQuoteUnavailable) { refuse(if (failure.reason == LocalSalesQuoteUnavailableReason.CAPACITY_REQUIRED)
             "food.stock.capacity_required" else "food.stock.current_recipe_required") }
         catch (failure: SalesRuleViolation) { refuse("food.stock.rule.${failure.rule.name.lowercase()}") }
-        catch (failure: LocalStockRejected) {
-            when (failure.failure) {
-                LocalStockFailure.BOUND_EXCEEDED -> refuse("food.stock.capacity_required")
-                LocalStockFailure.INSUFFICIENT_STOCK,
-                LocalStockFailure.UNSAFE_STOCK,
-                LocalStockFailure.PRODUCER_UNAVAILABLE,
-                -> refuse("food.stock.unavailable")
-                else -> throw failure
-            }
+        catch (failure: InventoryRejection) {
+            refuse(failure.toFoodCode(
+                capacityCode = "food.stock.capacity_required",
+                unavailableCode = "food.stock.unavailable",
+                duplicateCode = "food.stock.rule.${SalesRule.DUPLICATE_SOURCE_ALLOCATION.name.lowercase()}",
+                staleCode = "food.stock.rule.${SalesRule.REVISION_CONFLICT.name.lowercase()}",
+            ))
         }
-        // IO, arithmetic, corrupt source and unavailable native settlement remain uncertainty.
+        catch (failure: LocalStockRejected) {
+            refuse(failure.toFoodCode(
+                capacityCode = "food.stock.capacity_required",
+                shortageCode = "food.stock.unavailable",
+                unavailableCode = "food.stock.unavailable",
+                duplicateCode = "food.stock.rule.${SalesRule.DUPLICATE_SOURCE_ALLOCATION.name.lowercase()}",
+                staleCode = "food.stock.rule.${SalesRule.REVISION_CONFLICT.name.lowercase()}",
+            ))
+        }
+        catch (_: ArithmeticException) { refuse("food.stock.rule.${SalesRule.INVALID_AMOUNT.name.lowercase()}") }
+        // IO, corrupt storage and unavailable native settlement remain uncertainty.
     }
 }

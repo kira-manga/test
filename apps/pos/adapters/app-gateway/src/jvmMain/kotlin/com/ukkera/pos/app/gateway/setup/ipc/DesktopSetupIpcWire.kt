@@ -164,6 +164,11 @@ internal sealed class IpcMessage {
         val requestId: Long, val session: String?, val payload: kotlinx.serialization.json.JsonElement? = null,
         val problem: String? = null,
     ) : IpcMessage()
+    /** Sent only after an explicit v1 command (`observeEmployeeChangesV1`) opts this peer into live branch change notifications. */
+    @Serializable @SerialName("employee-branch-change-v1") data class EmployeeBranchChange(
+        val session: String,
+        val sequence: Long,
+    ) : IpcMessage()
 
     /** Service -> UI: the exact composition profile of the service-owned coordinator. */
     @Serializable @SerialName("hello") data class Hello(val trainingSlot: String? = null, val master: Boolean, val employeeProtocol: Int? = null) : IpcMessage()

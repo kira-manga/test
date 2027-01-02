@@ -10,8 +10,10 @@ import android.os.Build
 import android.os.PowerManager
 import android.provider.DocumentsContract
 import java.io.InputStream
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 
 /**
  * Shared Storage Access Framework (SAF) host utilities used by both
@@ -59,23 +61,35 @@ public object AndroidSafPickerSupport {
         onEmpty: () -> Nothing,
         onTooLarge: () -> Nothing,
         onIoFailure: () -> Nothing,
-    ): ByteArray {
-        val buffer = ByteArray(maximumBytes + 1)
+    ): ByteArray = withContext(Dispatchers.IO) {
+        val cap = maximumBytes + 1
+        var buffer = ByteArray(minOf(8192, cap).coerceAtLeast(1))
+        val chunk = ByteArray(minOf(8192, cap).coerceAtLeast(1))
         try {
             var length = 0
-            while (length < buffer.size) {
+            while (length < cap) {
                 currentCoroutineContext().ensureActive()
                 checkCurrent()
-                val count = stream.read(buffer, length, minOf(8192, buffer.size - length))
+                val count = stream.read(chunk, 0, minOf(chunk.size, cap - length))
                 if (count == -1) break
                 if (count <= 0) onIoFailure()
-                length += count
+                val required = length + count
+                if (required > buffer.size) {
+                    val nextCapacity = minOf(cap, maxOf(required, buffer.size * 2))
+                    val grown = ByteArray(nextCapacity)
+                    buffer.copyInto(grown, endIndex = length)
+                    buffer.fill(0)
+                    buffer = grown
+                }
+                chunk.copyInto(buffer, destinationOffset = length, endIndex = count)
+                length = required
             }
             checkCurrent()
             if (length == 0) onEmpty()
             if (length > maximumBytes) onTooLarge()
-            return buffer.copyOf(length)
+            buffer.copyOf(length)
         } finally {
+            chunk.fill(0)
             buffer.fill(0)
         }
     }

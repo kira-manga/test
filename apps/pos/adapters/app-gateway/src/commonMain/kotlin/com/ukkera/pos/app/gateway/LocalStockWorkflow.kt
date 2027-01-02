@@ -134,7 +134,7 @@ private suspend fun stockPositionWorkflow(access: GatewayAccess, query: LocalWor
                 recordValue(text("Original posted value movement", "حركة القيمة الأصلية المسجلة"), moneyText(movement.originalValueDelta)),
                 recordValue(text("Carrying-value movement", "حركة القيمة الدفترية"), moneyText(movement.carryingValueDelta)),
                 recordValue(text("Resulting carrying value", "القيمة الدفترية الناتجة"), moneyText(movement.resultingValue)),
-                recordValue(text("Recorded at", "وقت التسجيل"), literal(movement.recordedAt.canonicalString()))), selectable = false)
+                recordValue(text("Recorded at", "وقت التسجيل"), formatInstantText(movement.recordedAt))), selectable = false)
         }, emptyList(), text("Complete verified SKU/warehouse value history, paged by original sequence. This is not a repriced sale or a new movement. ${readCut(reply).english}",
             "تاريخ قيمة الصنف والمخزن بعد التحقق الكامل، مقسم حسب التسلسل الأصلي. ليس إعادة تسعير لبيع أو حركة جديدة. ${readCut(reply).arabic}"),
             history.nextOrdinal?.let { "stock-history:$it" })
@@ -222,7 +222,7 @@ private suspend fun stockTransferWorkflow(access: GatewayAccess, query: LocalWor
             add(recordValue(fieldLabel(LocalField.SOURCE_EVENT_ID), literal(transfer.sourceEventId.value)))
             add(recordValue(fieldLabel(LocalField.DESTINATION_EVENT_ID), literal(transfer.destinationEventId.value)))
             add(recordValue(text("Transferred by", "نُقل بواسطة"), literal(transfer.transferredBy.value)))
-            add(recordValue(text("Recorded at", "وقت التسجيل"), literal(transfer.recordedAt.canonicalString())))
+            add(recordValue(text("Recorded at", "وقت التسجيل"), formatInstantText(transfer.recordedAt)))
             add(recordValue(fieldLabel(LocalField.REASON), literal(transfer.reasonCode)))
             if (costs) {
                 transfer.carriedValue?.let { add(recordValue(text("Value carried at transfer", "القيمة المنقولة وقت النقل"), moneyText(it))) }
@@ -244,12 +244,12 @@ private suspend fun stockTransferWorkflow(access: GatewayAccess, query: LocalWor
             add(recordValue(text("Original receipt line", "سطر الاستلام الأصلي"), literal(value.originalReceiptLineId.value)))
             add(recordValue(text("Original source", "المصدر الأصلي"), literal(value.originalSourceId.value)))
             add(recordValue(text("Original warehouse", "المخزن الأصلي"), literal(value.originalPosition.warehouseId.value)))
-            add(recordValue(text("Originally received at", "وقت الاستلام الأصلي"), literal(value.originallyReceivedAt.canonicalString())))
+            add(recordValue(text("Originally received at", "وقت الاستلام الأصلي"), formatInstantText(value.originallyReceivedAt)))
             add(recordValue(text("Current on hand", "الموجود حاليًا"), quantityText(value.currentOnHand)))
             value.currentPosition?.let { addAll(stockCoordinateValues(it)) } ?: add(recordValue(text("Current status", "العهدة الحالية"),
                 text("Not currently on hand; original identity retained", "غير موجود حاليًا؛ الهوية الأصلية محفوظة")))
-            value.currentSafety?.let { add(recordValue(text("Current safety", "السلامة الحالية"), literal(it.name))) }
-            value.currentExpiresAt?.let { add(recordValue(fieldLabel(LocalField.EXPIRY_AT), literal(it.canonicalString()))) }
+            value.currentSafety?.let { add(recordValue(text("Current safety", "السلامة الحالية"), stockSafetyLabel(it))) }
+            value.currentExpiresAt?.let { add(recordValue(fieldLabel(LocalField.EXPIRY_AT), formatInstantText(it))) }
         }, selectable = false) }
     if (access.installed.isStockTransfersOnly && !costs) {
         // The committed document is not a current balance. Post-ACK quantity refresh uses the
@@ -277,9 +277,9 @@ private suspend fun countWorkflow(access: GatewayAccess, query: LocalWorkflowQue
             add(recordValue(fieldLabel(LocalField.EXPECTED_COUNT_REVISION), literal(count.storageRevision.value.toString())))
             add(recordValue(text("Captured item storage revision", "مراجعة تخزين الصنف عند التثبيت"), literal(count.capturedItemRevision.value.toString())))
             add(recordValue(text("Captured quantity", "الكمية المثبتة"), quantityText(count.capturedQuantity)))
-            add(recordValue(text("Captured at", "وقت التثبيت"), literal(count.capturedAt.canonicalString())))
+            add(recordValue(text("Captured at", "وقت التثبيت"), formatInstantText(count.capturedAt)))
             count.counted?.let { add(recordValue(fieldLabel(LocalField.COUNTED_QUANTITY), quantityText(it))) }
-            count.postedAt?.let { add(recordValue(text("Posted at", "وقت الترحيل"), literal(it.canonicalString()))) }
+            count.postedAt?.let { add(recordValue(text("Posted at", "وقت الترحيل"), formatInstantText(it))) }
             count.surplusBasisId?.let { add(recordValue(text("Approved surplus basis", "أساس الزيادة المعتمد"), literal(it.value))) }
         })
     val forms = if (count.counted == null && access.allow(LocalAction.COUNT_POST, countId) &&
@@ -301,7 +301,7 @@ internal suspend fun stockCountPostAvailable(access: GatewayAccess, serialized: 
 internal fun stockCoordinateValues(position: LocalStockPositionRef): List<LocalRecordValue> = buildList {
     add(recordValue(fieldLabel(LocalField.SKU_ID), literal(position.skuId.value)))
     add(recordValue(fieldLabel(LocalField.WAREHOUSE_ID), literal(position.warehouseId.value)))
-    add(recordValue(fieldLabel(LocalField.CUSTODY), literal(position.custody.name)))
+    add(recordValue(fieldLabel(LocalField.CUSTODY), stockCustodyLabel(position.custody)))
     add(recordValue(text("Ownership", "الملكية"), position.supplierId?.let { text("Supplier ${it.value}", "المورد ${it.value}") }
         ?: text("Company owned", "مملوك للشركة")))
     position.lotId?.let { add(recordValue(fieldLabel(LocalField.LOT_ID), literal(it.value))) }
@@ -310,7 +310,7 @@ internal fun stockCoordinateValues(position: LocalStockPositionRef): List<LocalR
 
 private fun stockPositionRecord(row: LocalStockQuantityRow): LocalRecord = LocalRecord(
     LocalRecordReference(LocalRecordKind.STOCK_CUT, row.positionId, parentId = row.position.skuId), text("Exact stock position", "موضع مخزون محدد"),
-    literal(row.safety.name), stockCoordinateValues(row.position) + buildList {
+    stockSafetyLabel(row.safety), stockCoordinateValues(row.position) + buildList {
         add(recordValue(text("On hand", "الموجود فعليًا"), quantityText(row.onHand)))
         add(recordValue(text("Reserved", "المحجوز"), quantityText(row.reserved)))
         add(recordValue(text("Held reservation claims", "مطالبات الحجز المقيدة"), row.heldQuantity?.let(::quantityText)
@@ -320,8 +320,8 @@ private fun stockPositionRecord(row: LocalStockQuantityRow): LocalRecord = Local
         add(recordValue(text("Available", "المتاح"), quantityText(row.available)))
         row.serialCode?.let { add(recordValue(fieldLabel(LocalField.SERIAL_CODE), literal(it))) }
         row.serialRegistrationStatus?.let { add(recordValue(text("Registration at this stock read", "التسجيل في قراءة المخزون هذه"), serialStatusText(it))) }
-        row.expiresAt?.let { add(recordValue(fieldLabel(LocalField.EXPIRY_AT), literal(it.canonicalString()))) }
-        add(recordValue(text("Expired at read", "منتهي عند القراءة"), if (row.expiredAtRead) text("Yes", "نعم") else text("No", "لا")))
+        row.expiresAt?.let { add(recordValue(fieldLabel(LocalField.EXPIRY_AT), formatInstantText(it))) }
+        add(recordValue(text("Expired at read", "منتهي عند القراءة"), yesNoText(row.expiredAtRead)))
     })
 
 private fun positionFields(row: LocalStockQuantityRow): List<LocalFormField> = listOf(
@@ -331,7 +331,7 @@ private fun positionFields(row: LocalStockQuantityRow): List<LocalFormField> = l
     idField(LocalField.WAREHOUSE_ID, row.position.warehouseId), idField(LocalField.LOT_ID, row.position.lotId, required = false, readOnly = true),
     idField(LocalField.SERIAL_ID, row.position.serialId, required = false, readOnly = true),
     idField(LocalField.SUPPLIER_ID, row.position.supplierId, required = false, readOnly = true),
-    choiceField(LocalField.CUSTODY, StockCustody.entries.map { LocalChoice(it.name, literal(it.name)) }, row.position.custody.name).copy(readOnly = true),
+    choiceField(LocalField.CUSTODY, StockCustody.entries.map { LocalChoice(it.name, stockCustodyLabel(it)) }, row.position.custody.name).copy(readOnly = true),
 ) + quantityMetadata(row.onHand)
 
 internal fun quantityMetadata(quantity: Quantity): List<LocalFormField> = listOf(idField(LocalField.UNIT, quantity.unitId),

@@ -8,6 +8,7 @@ import com.ukkera.pos.types.DomainId
 import java.nio.file.Path
 import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -208,13 +209,18 @@ public class DesktopPairedDeviceClientCredentials private constructor(
                 val enroll = custody.action == LocalPairedDeviceCredentialJournalAction.ENROLL
                 val recoverWrites = custody.action == LocalPairedDeviceCredentialJournalAction.RECOVER
                 val lease = ClientJournalProcessLease.acquire(custody.journalId) ?: return fail("process_lease_busy")
-                val work = try { ClientJournalWork(lease, JvmClientJournalProcess()) } catch (failure: Throwable) {
+                val work = try { ClientJournalWork(lease, JvmClientJournalProcess()) }
+                catch (cancelled: CancellationException) { lease.releaseUnused(); throw cancelled }
+                catch (failure: Exception) {
                     lease.releaseUnused(); return fail("work_init_failed", failure)
                 }
                 val file = try {
                     DesktopPairedDeviceCredentialFile(deviceOwner, custody.journalId, custody.keyId, custody.protection, work,
                         DesktopPairedDeviceBinding(custody), DesktopClientJournalNative(storage.parent, work, storage.keys, storage.facts))
-                } catch (failure: Throwable) {
+                } catch (cancelled: CancellationException) {
+                    withContext(NonCancellable) { work.requestClose { }.await() }
+                    throw cancelled
+                } catch (failure: Exception) {
                     withContext(NonCancellable) { work.requestClose { }.await() }
                     return fail("file_init_failed", failure)
                 }

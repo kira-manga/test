@@ -1,6 +1,9 @@
 package com.ukkera.pos.sales.store
 
 import com.ukkera.pos.database.*
+import com.ukkera.pos.inventory.InventoryRejection
+import com.ukkera.pos.inventory.store.LocalStockHydrationCapacityUnavailable
+import com.ukkera.pos.inventory.store.LocalStockRejected
 import com.ukkera.pos.inventory.store.LocalStockRepository
 import com.ukkera.pos.recovery.RecoveryResourceKind
 import com.ukkera.pos.security.SecurityAction
@@ -15,15 +18,31 @@ internal suspend fun prepareFoodRefundResolution(request: LocalFoodRefundRequest
         view.aggregate(foodRefundSlotKey(request.target.recordingOperationId)) == null ||
         view.aggregate(foodRefundRawKey(request.target.recordingOperationId)) == null)
         return foodRefundUnavailablePreparation(context, DomainId(request.target.recordingOperationId.value))
-    val parent = readFoodRefundRaw(view, request.target.recordingOperationId, stock)
+    val parent = try {
+        readFoodRefundRaw(view, request.target.recordingOperationId, stock)
+    } catch (_: LocalSalesSourceUnavailable) {
+        return foodRefundUnavailablePreparation(context, DomainId(request.target.recordingOperationId.value))
+    } catch (_: FoodCapacityExceeded) {
+        return foodRefundUnavailablePreparation(context, DomainId(request.target.recordingOperationId.value))
+    } catch (_: LocalStockHydrationCapacityUnavailable) {
+        return foodRefundUnavailablePreparation(context, DomainId(request.target.recordingOperationId.value))
+    } catch (rejected: LocalStockRejected) {
+        if (rejected.failure.isStorageCorruption()) throw rejected
+        return foodRefundUnavailablePreparation(context, DomainId(request.target.recordingOperationId.value))
+    } catch (_: InventoryRejection) {
+        return foodRefundUnavailablePreparation(context, DomainId(request.target.recordingOperationId.value))
+    }
     val slot = parent.slot.value
     if (slot.target != request.target) return foodRefundUnavailablePreparation(context, parent.slot.stored.key.id)
     val requirement = slot.requirement()
-    check(request.originalBodyDigest == parent.raw.value.bodyDigest &&
-        LocalFoodRefundCashJournalDomain.classifyOriginal(requirement, parent.raw.value.body()) == LocalPhysicalOriginalKind.UNKNOWN)
-    LocalFoodRefundResolutionDescriptor.create(requirement, parent.raw.value.body(), context.originalActorId, normalized)
-    check(view.aggregate(foodRefundResolutionKey(context.operationId)) == null &&
-        view.aggregate(foodRefundApplicationKey(context.operationId)) == null)
+    if (request.originalBodyDigest != parent.raw.value.bodyDigest ||
+        runCatching { LocalFoodRefundCashJournalDomain.classifyOriginal(requirement, parent.raw.value.body()) }.getOrNull() != LocalPhysicalOriginalKind.UNKNOWN ||
+        runCatching { LocalFoodRefundResolutionDescriptor.create(requirement, parent.raw.value.body(), context.originalActorId, normalized) }.isFailure ||
+        view.aggregate(foodRefundResolutionKey(context.operationId)) != null ||
+        view.aggregate(foodRefundApplicationKey(context.operationId)) != null
+    ) {
+        return foodRefundUnavailablePreparation(context, parent.slot.stored.key.id)
+    }
     val admission = foodRefundAdmission(requirement, PhysicalRecordingAction.RETAIN_RESOLUTION)
     return FoodRefundPrepared(context, SecurityAction.REFUND_RESOLVE, DomainId(slot.target.recordingOperationId.value),
         Revision(0), slot.originalActorId, "food.refund.retain_resolution", slot.domain.amount,

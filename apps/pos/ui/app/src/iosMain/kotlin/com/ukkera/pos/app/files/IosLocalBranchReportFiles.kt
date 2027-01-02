@@ -242,7 +242,10 @@ class IosLocalBranchReportFiles(
             edit?.let { name ->
                 field = name
                 name.text = suggestedName
-                name.placeholder = "report-section-1234.csv"
+                name.placeholder = posCombinedBilingual(
+                    Res.string.pos_w19_rpt_file_name_placeholder_en,
+                    Res.string.pos_w19_rpt_file_name_placeholder_ar,
+                )
                 name.autocorrectionType = UITextAutocorrectionType.UITextAutocorrectionTypeNo
                 name.spellCheckingType = UITextSpellCheckingType.UITextSpellCheckingTypeNo
                 name.accessibilityLabel = posCombinedBilingual(Res.string.pos_reports_file_csv_name_en, Res.string.pos_reports_file_csv_name_ar)
@@ -613,7 +616,7 @@ private class IosReportReceiptDisk private constructor(
     private fun closeChecked(descriptor: Int) {
         if (close(descriptor) != 0) {
             closureUncertain = true
-            throw IllegalStateException("iOS report descriptor close failed")
+            throw IosClosureUncertainException("iOS report descriptor close failed")
         }
     }
 

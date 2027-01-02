@@ -397,7 +397,7 @@ public object IosSelfOwnedEnrollmentSource {
         )
     }
 
-    /** Verifies head credentials and produces the real signed human approval / root ACK via the persisted provisioner. */
+    /** Verifies head credentials with durable throttling and constant-time comparison, then signs the human approval. */
     internal fun verifyHeadAndSignApproval(
         composition: SelfOwnedIosCompositionNamespaceV1,
         targetBinding: SelfOwnedIosInstalledTargetBindingV1,
@@ -407,6 +407,7 @@ public object IosSelfOwnedEnrollmentSource {
         headLogin: String,
         headSecret: CharArray,
         approvalFrame: LocalInstallationApprovalFrameV2,
+        bootSession: IosOriginalBootSession = IosOriginalBootSession.observe(),
     ): LocalInstallationSignedApprovalV2? = withProvisionerLane(
         composition = composition,
         targetBinding = targetBinding,
@@ -419,16 +420,19 @@ public object IosSelfOwnedEnrollmentSource {
         val actualPepper = checkNotNull(pepperKey)
         var headSigningKey: IosSelfOwnedSigningKey? = null
         try {
-            val aad = "$AAD_PREFIX${composition.directoryLabel}|${targetBinding.target.bundleIdentifier}".encodeToByteArray()
-            val sealed = lease.readFile(STATE_FILE, SelfOwnedIosNativeProfileV1.MAXIMUM_STATE_BYTES) ?: return@withProvisionerLane null
-            val plain = stateKey.open(sealed, aad)
-            val state = try {
-                iosSetupCustodyJson.decodeFromString<IosProvisionerPersistedStateV1>(plain.decodeToString())
-            } finally { plain.fill(0) }
-            if (!state.enrollmentRetained || !state.headEnabled || !state.installationIssuanceEnabled) return@withProvisionerLane null
-            if (state.headLogin != headLogin) return@withProvisionerLane null
-            val storedHash = state.headPassword ?: return@withProvisionerLane null
-            if (!verifyStoredPassword(actualPepper, pepperKeyId, storedHash, headSecret)) return@withProvisionerLane null
+            val (refusal, state) = verifyHeadCredentialsInLane(
+                composition = composition,
+                targetBinding = targetBinding,
+                lease = lease,
+                stateKey = stateKey,
+                pepperKey = actualPepper,
+                pepperKeyId = pepperKeyId,
+                headLogin = headLogin,
+                headSecret = headSecret,
+                bootSession = bootSession,
+                requirePurpose = LocalCompanyHeadPurposeV1.FULL_D7_INSTALLATION_APPROVE,
+            )
+            if (refusal != null || state == null) return@withProvisionerLane null
             val protection = SelfOwnedKeyProtectionV1.valueOf(state.protection)
             headSigningKey = IosSelfOwnedSigningKey.reopenExistingOnly(
                 binding = IosSelfOwnedSigningKeyBinding(
@@ -592,12 +596,12 @@ public object IosSelfOwnedEnrollmentSource {
                 headEnrollmentId = headEnrollmentId,
                 name = state.headName,
                 login = state.headLogin,
-                accountRevision = 0L,
-                credentialRevision = 0L,
+                accountRevision = state.headAccountRevision,
+                credentialRevision = state.headCredentialRevision,
                 enabled = state.headEnabled,
-                policyRevision = 0L,
+                policyRevision = state.headPolicyRevision,
                 policyEnabled = state.headEnabled && state.policyIssuanceEnabled,
-                installationRevision = 0L,
+                installationRevision = state.headInstallationRevision,
                 installationEnabled = state.headEnabled && state.installationIssuanceEnabled,
                 salt = SelfOwnedOctetsV1(salt32),
                 verifier = SelfOwnedOctetsV1(verifier32),
@@ -668,6 +672,7 @@ public object IosSelfOwnedEnrollmentSource {
         headLogin: String,
         headSecret: CharArray,
         bootSession: IosOriginalBootSession,
+        requirePurpose: LocalCompanyHeadPurposeV1? = null,
     ): Pair<SelfOwnedInstallationFailureV1?, IosProvisionerPersistedStateV1?> {
         val aad = "$AAD_PREFIX${composition.directoryLabel}|${targetBinding.target.bundleIdentifier}".encodeToByteArray()
         fun persist(updated: IosProvisionerPersistedStateV1) {
@@ -685,6 +690,12 @@ public object IosSelfOwnedEnrollmentSource {
         } finally { plain.fill(0) }
         if (!state.enrollmentRetained) return SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE to null
         if (!state.headEnabled) return SelfOwnedInstallationFailureV1.ISSUANCE_WITHDRAWN to null
+        if (requirePurpose == LocalCompanyHeadPurposeV1.POLICY_PUBLISH && !state.policyIssuanceEnabled) {
+            return SelfOwnedInstallationFailureV1.ISSUANCE_WITHDRAWN to null
+        }
+        if (requirePurpose == LocalCompanyHeadPurposeV1.FULL_D7_INSTALLATION_APPROVE && !state.installationIssuanceEnabled) {
+            return SelfOwnedInstallationFailureV1.ISSUANCE_WITHDRAWN to null
+        }
         val storedHash = state.headPassword ?: return SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE to null
 
         val currentBootUuid = bootSession.identity.bootSessionUuid

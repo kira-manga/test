@@ -7,6 +7,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -20,6 +21,7 @@ import com.ukkera.pos.app.LocalBranchReportFilePhase
 import com.ukkera.pos.app.LocalBranchReportFilePresence
 import com.ukkera.pos.app.LocalBranchReportFileProblem
 import com.ukkera.pos.app.LocalBranchReportSection
+import com.ukkera.pos.app.resolveLocalBranchUtcOffsetMinutes
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.app.resources.*
 
@@ -67,6 +69,7 @@ internal fun ReportExportResult(result: LocalBranchReportExportResult, enabled: 
 @Composable
 internal fun ReportExportRecord(record: LocalBranchReportExportRecord, enabled: Boolean, recover: (DomainId) -> Unit, detailed: Boolean) {
     val language = LocalAppLanguage.current
+    val localOffsetMinutes = remember { resolveLocalBranchUtcOffsetMinutes() }
     val receipt = record.receipt
     val cleanSuccess = receipt.phase == LocalBranchReportFilePhase.PUBLISHED && record.verifiedLocally && record.auditAcknowledged
     PosCard {
@@ -128,7 +131,7 @@ internal fun ReportExportRecord(record: LocalBranchReportExportRecord, enabled: 
                         style = MaterialTheme.typography.titleSmall,
                     )
                     ReportScalar(posText(Res.string.pos_reports_export_source_branch_revision_en, Res.string.pos_reports_export_source_branch_revision_ar), language.digits(source.branchRevision.value.toString()))
-                    ReportScalar(posText(Res.string.pos_reports_export_source_observed_at_utc_en, Res.string.pos_reports_export_source_observed_at_utc_ar), source.observedAt.canonicalString())
+                    ReportScalar(posText(Res.string.pos_reports_export_source_observed_at_utc_en, Res.string.pos_reports_export_source_observed_at_utc_ar), formatStoreDateTime(source.observedAt, language, localOffsetMinutes))
                     ReportScalar(posText(Res.string.pos_reports_csv_byte_count_en, Res.string.pos_reports_csv_byte_count_ar), language.digits(source.byteCount.toString()))
                     ReportScalar(posText(Res.string.pos_reports_original_csv_sha_256_en, Res.string.pos_reports_original_csv_sha_256_ar), source.contentSha256)
                 }

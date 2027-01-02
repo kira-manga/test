@@ -880,11 +880,13 @@ internal fun QuickStoreProgressCard(
                 modifier = Modifier.weight(1f),
             )
             StatusPill(
-                text = posText(
-                    Res.string.pos_w14_quick_store_step_counter_en,
-                    Res.string.pos_w14_quick_store_step_counter_ar,
-                    progress.stepNumber,
-                    progress.totalSteps,
+                text = language.digits(
+                    posText(
+                        Res.string.pos_w14_quick_store_step_counter_en,
+                        Res.string.pos_w14_quick_store_step_counter_ar,
+                        progress.stepNumber,
+                        progress.totalSteps,
+                    ),
                 ),
                 info = true,
             )

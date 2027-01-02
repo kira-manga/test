@@ -19,12 +19,11 @@ import com.ukkera.pos.types.OperationId
 import com.ukkera.pos.types.Quantity
 import com.ukkera.pos.types.Revision
 import com.ukkera.pos.types.UtcInstant
-import kotlin.concurrent.Volatile
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 
-@Volatile
-private var salesCheckoutCodecsWarmed: Boolean = false
+private val salesCheckoutCodecsWarmed = MutableStateFlow(false)
 
 /**
  * Pure in-memory JVM warmup executing real encode/decode round-trips for all retail checkout
@@ -33,8 +32,7 @@ private var salesCheckoutCodecsWarmed: Boolean = false
  * and retains no authority or business state.
  */
 public fun warmSalesCheckoutCodecs() {
-    if (salesCheckoutCodecsWarmed) return
-    salesCheckoutCodecsWarmed = true
+    if (!salesCheckoutCodecsWarmed.compareAndSet(false, true)) return
     warmSalesSnapshotCodecs()
     warmInventoryCheckoutCodecs()
     val cairoTz = TimeZone.of(LocalRetailCustomerReceiptProfileV1.RECEIPT_TIME_ZONE_ID)

@@ -12,6 +12,7 @@ import com.ukkera.pos.app.resources.*
 import com.ukkera.pos.diagnostics.PosDiag
 import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.DomainId
+import com.ukkera.pos.types.ExactDecimal
 import com.ukkera.pos.types.OperationId
 import com.ukkera.pos.types.Revision
 import com.ukkera.pos.types.UtcInstant
@@ -222,7 +223,19 @@ internal fun registerErrorBanner(
     return RegisterErrorBanner(reason = reason, message = message)
 }
 
-internal fun classifyOrderRejectionReason(message: LocalText, defaultReason: PosRegisterErrorReason): PosRegisterErrorReason {
+internal fun classifyOrderRejectionReason(
+    message: LocalText,
+    defaultReason: PosRegisterErrorReason,
+    rejectionCode: String? = null,
+): PosRegisterErrorReason {
+    val code = rejectionCode?.trim()?.uppercase().orEmpty()
+    when (code) {
+        "SOURCE_REQUIRED" -> return PosRegisterErrorReason.ORDER_CASH_HANDLING_REQUIRED
+        "STOCK_REQUIRED", "STOCK_RESOLUTION_REQUIRED", "INSUFFICIENT_STOCK", "STOCK_PROOF_MISMATCH" ->
+            return PosRegisterErrorReason.ORDER_INSUFFICIENT_STOCK
+        "SALES_ROUTE_REQUIRED", "MISSING_SALES_ROUTE", "WAREHOUSE_REQUIRED" ->
+            return PosRegisterErrorReason.ORDER_MISSING_SALES_ROUTE
+    }
     val en = message.english.lowercase()
     if ("source_required" in en || "cash handling is not set up" in en) {
         return PosRegisterErrorReason.ORDER_CASH_HANDLING_REQUIRED
@@ -237,16 +250,120 @@ internal fun classifyOrderRejectionReason(message: LocalText, defaultReason: Pos
     }
 }
 
-internal fun classifySaleFinalizeRejectionReason(message: LocalText): PosRegisterErrorReason {
+internal fun classifySaleFinalizeRejectionReason(
+    message: LocalText,
+    rejectionCode: String? = null,
+): PosRegisterErrorReason {
+    val code = rejectionCode?.trim()?.uppercase().orEmpty()
+    when (code) {
+        "STOCK_REQUIRED", "STOCK_RESOLUTION_REQUIRED", "INSUFFICIENT_STOCK", "STOCK_PROOF_MISMATCH",
+        "SALES_ROUTE_REQUIRED", "MISSING_SALES_ROUTE", "WAREHOUSE_REQUIRED",
+        -> return PosRegisterErrorReason.SALE_INSUFFICIENT_STOCK
+    }
     val en = message.english.lowercase()
     return if ("stock" in en || "route" in en || "warehouse" in en || "insufficient" in en) {
         PosRegisterErrorReason.SALE_INSUFFICIENT_STOCK
     } else PosRegisterErrorReason.SALE_FINALIZE_REJECTED
 }
 
+private fun parseStockQuantityFromRecordValue(raw: String): ExactDecimal? {
+    val normalized = LocalScanInputCoordinatorV1.normalizeArabicIndicDigits(raw)
+        .replace("\u2066", "")
+        .replace("\u2069", "")
+        .replace('٫', '.')
+        .replace('٬', ',')
+        .trim()
+        .takeWhile { it in '0'..'9' || it == '.' || it == ',' || it == '-' }
+        .replace(",", "")
+    if (normalized.isEmpty() || normalized == "." || normalized == "-") return null
+    return try {
+        ExactDecimal.parse(normalized, maxFractionDigits = 6)
+    } catch (_: Exception) {
+        null
+    }
+}
+
+private val STOCK_ZERO: ExactDecimal = ExactDecimal.parse("0")
+private val STOCK_ONE: ExactDecimal = ExactDecimal.parse("1")
+
+private fun addStockDecimals(a: ExactDecimal, b: ExactDecimal): ExactDecimal? {
+    val sumScaled = try {
+        (a.toFraction() + b.toFraction()).roundHalfUp(6)
+    } catch (_: Exception) {
+        return null
+    }
+    val sign = if (sumScaled < 0L) "-" else ""
+    val abs = if (sumScaled < 0L) -sumScaled else sumScaled
+    val whole = abs / 1_000_000L
+    val frac = (abs % 1_000_000L).toString().padStart(6, '0').trimEnd('0')
+    val text = if (frac.isEmpty()) "$sign$whole" else "$sign$whole.$frac"
+    return runCatching { ExactDecimal.parse(text, maxFractionDigits = 6) }.getOrNull()
+}
+
+private fun extractAvailableStockDecimal(records: List<LocalRecord>): ExactDecimal? {
+    val stockRecords = records.filter { it.reference.kind == LocalRecordKind.STOCK_CUT }
+    if (stockRecords.isEmpty()) return null
+    var sum = STOCK_ZERO
+    var parsedAny = false
+    for (rec in stockRecords) {
+        val qtyVal = rec.values.firstOrNull { entry ->
+            val en = entry.label.english.lowercase()
+            en == "available" || en.contains("available") || entry.label.arabic.contains("المتاح")
+        } ?: rec.values.firstOrNull { entry ->
+            val en = entry.label.english.lowercase()
+            en == "on hand" || en.contains("on hand") || entry.label.arabic.contains("الموجود")
+        }
+        val parsed = qtyVal?.value?.let { v ->
+            parseStockQuantityFromRecordValue(v.english.ifBlank { v.arabic })
+        } ?: continue
+        sum = addStockDecimals(sum, parsed) ?: return null
+        parsedAny = true
+    }
+    return if (parsedAny) sum else null
+}
+
+private fun formatStockDetailMessage(
+    offending: List<Pair<LocalText, ExactDecimal>>,
+): LocalText {
+    val enList = offending.joinToString(", ") { (title, remaining) ->
+        posResolvedText(
+            AppLanguage.ENGLISH,
+            Res.string.pos_w19_reg_stock_remaining_entry_en,
+            Res.string.pos_w19_reg_stock_remaining_entry_ar,
+            title.english,
+            remaining.canonicalString(),
+        )
+    }
+    val arList = offending.joinToString("، ") { (title, remaining) ->
+        val arRem = AppLanguage.ARABIC.digits(remaining.canonicalString().replace('.', '٫'))
+        posResolvedText(
+            AppLanguage.ARABIC,
+            Res.string.pos_w19_reg_stock_remaining_entry_en,
+            Res.string.pos_w19_reg_stock_remaining_entry_ar,
+            title.arabic.ifBlank { title.english },
+            arRem,
+        )
+    }
+    return LocalText(
+        english = posResolvedText(
+            AppLanguage.ENGLISH,
+            Res.string.pos_w19_reg_insufficient_stock_sku_detail_en,
+            Res.string.pos_w19_reg_insufficient_stock_sku_detail_ar,
+            enList,
+        ),
+        arabic = posResolvedText(
+            AppLanguage.ARABIC,
+            Res.string.pos_w19_reg_insufficient_stock_sku_detail_en,
+            Res.string.pos_w19_reg_insufficient_stock_sku_detail_ar,
+            arList,
+        ),
+    )
+}
+
 /**
  * Refines a generic stock-or-route rejection from the Master into a specific, plain-language
- * reason (zero stock on hand vs missing warehouse/sales route) when diagnostic reads are available.
+ * reason (zero/insufficient stock on hand with exact SKU details vs missing warehouse/sales route)
+ * when diagnostic reads are available.
  * Never grants authority or hides a genuine refusal; falls back cleanly when reads are unavailable.
  */
 internal suspend fun diagnoseStockOrRouteRejection(
@@ -258,6 +375,7 @@ internal suspend fun diagnoseStockOrRouteRejection(
     originalMessage: LocalText,
     canReadSetup: Boolean = true,
     canReadInventory: Boolean = true,
+    cartItems: List<RegisterCartItem> = emptyList(),
 ): Pair<PosRegisterErrorReason, LocalText> {
     if (baseReason !in setOf(
             PosRegisterErrorReason.ORDER_STOCK_OR_ROUTE_UNAVAILABLE,
@@ -268,18 +386,76 @@ internal suspend fun diagnoseStockOrRouteRejection(
     ) {
         return baseReason to originalMessage
     }
-    if (baseReason == PosRegisterErrorReason.ORDER_INSUFFICIENT_STOCK) {
-        return PosRegisterErrorReason.ORDER_INSUFFICIENT_STOCK to posLocalText(
-            Res.string.pos_register_insufficient_stock_on_hand_en,
-            Res.string.pos_register_insufficient_stock_on_hand_ar,
-        )
-    }
     if (baseReason == PosRegisterErrorReason.ORDER_MISSING_SALES_ROUTE) {
         return PosRegisterErrorReason.ORDER_MISSING_SALES_ROUTE to posLocalText(
             Res.string.pos_register_missing_sales_route_en,
             Res.string.pos_register_missing_sales_route_ar,
         )
     }
+
+    suspend fun inspectAllCartSkusForShortage(): Pair<Boolean, List<Pair<LocalText, ExactDecimal>>> {
+        if (!canReadInventory) return false to emptyList()
+        val requestedBySku = LinkedHashMap<DomainId, Pair<LocalText, ExactDecimal>>()
+        for (item in cartItems) {
+            val qtyCanonical = parseCanonicalPositiveDecimal(item.quantity) ?: "1"
+            val qtyDec = try { ExactDecimal.parse(qtyCanonical, maxFractionDigits = 6) } catch (_: Exception) { STOCK_ONE }
+            val existing = requestedBySku[item.skuRef.id]
+            val combined = if (existing == null) {
+                qtyDec
+            } else {
+                addStockDecimals(existing.second, qtyDec) ?: existing.second
+            }
+            requestedBySku[item.skuRef.id] = item.title to combined
+        }
+        val skuTargets: List<Triple<DomainId, LocalText?, ExactDecimal>> = if (requestedBySku.isNotEmpty()) {
+            requestedBySku.entries.map { (id, pair) -> Triple(id, pair.first, pair.second) }
+        } else {
+            cartSkuIds.distinct().map { id -> Triple(id, null, STOCK_ONE) }
+        }
+        var foundZeroOrShort = false
+        val offending = mutableListOf<Pair<LocalText, ExactDecimal>>()
+        for ((skuId, title, requestedQty) in skuTargets) {
+            val stockRead = runCatching {
+                workflows.read(LocalWorkflowQuery(LocalWorkflow.INVENTORY, reference = LocalRecordReference(LocalRecordKind.SKU, skuId)))
+            }.onFailure { if (it is CancellationException) throw it }.getOrNull()
+            if (stockRead is LocalReadResult.Available) {
+                val available = if (stockRead.page.records.isEmpty()) {
+                    STOCK_ZERO
+                } else {
+                    extractAvailableStockDecimal(stockRead.page.records)
+                }
+                if (available != null && (available <= STOCK_ZERO || available < requestedQty)) {
+                    foundZeroOrShort = true
+                    if (title != null) {
+                        offending += title to available
+                    }
+                }
+            }
+        }
+        return foundZeroOrShort to offending
+    }
+
+    val stockReason = if (baseReason == PosRegisterErrorReason.SALE_INSUFFICIENT_STOCK) {
+        PosRegisterErrorReason.SALE_INSUFFICIENT_STOCK
+    } else {
+        PosRegisterErrorReason.ORDER_INSUFFICIENT_STOCK
+    }
+
+    if (baseReason == PosRegisterErrorReason.ORDER_INSUFFICIENT_STOCK ||
+        baseReason == PosRegisterErrorReason.SALE_INSUFFICIENT_STOCK
+    ) {
+        val (_, offending) = inspectAllCartSkusForShortage()
+        val msg = if (offending.isNotEmpty()) {
+            formatStockDetailMessage(offending)
+        } else {
+            posLocalText(
+                Res.string.pos_register_insufficient_stock_on_hand_en,
+                Res.string.pos_register_insufficient_stock_on_hand_ar,
+            )
+        }
+        return stockReason to msg
+    }
+
     // 1. Check active sales routes in Setup (only when caller has Setup read access).
     if (canReadSetup) {
         // Establish root SETUP read cut before stepping to the SALES_ROUTE configuration cursor.
@@ -326,37 +502,32 @@ internal suspend fun diagnoseStockOrRouteRejection(
                 }
             }
             if (routeMatched) {
-                val stockReason = if (baseReason == PosRegisterErrorReason.SALE_INSUFFICIENT_STOCK) {
-                    PosRegisterErrorReason.SALE_INSUFFICIENT_STOCK
+                val (_, offending) = inspectAllCartSkusForShortage()
+                val msg = if (offending.isNotEmpty()) {
+                    formatStockDetailMessage(offending)
                 } else {
-                    PosRegisterErrorReason.ORDER_INSUFFICIENT_STOCK
+                    posLocalText(
+                        Res.string.pos_register_insufficient_stock_on_hand_en,
+                        Res.string.pos_register_insufficient_stock_on_hand_ar,
+                    )
                 }
-                return stockReason to posLocalText(
-                    Res.string.pos_register_insufficient_stock_on_hand_en,
-                    Res.string.pos_register_insufficient_stock_on_hand_ar,
-                )
+                return stockReason to msg
             }
         }
     }
-    // 2. If Setup read wasn't permitted/available, check whether a cart SKU has zero stock record
+    // 2. If Setup read wasn't permitted/available, check ALL cart SKUs for zero/insufficient stock
     //    (only when caller has Inventory read access; never fire unauthorized TAB_READ INVENTORY).
-    if (canReadInventory) {
-        for (skuId in cartSkuIds.take(4)) {
-            val stockRead = runCatching {
-                workflows.read(LocalWorkflowQuery(LocalWorkflow.INVENTORY, reference = LocalRecordReference(LocalRecordKind.SKU, skuId)))
-            }.onFailure { if (it is CancellationException) throw it }.getOrNull()
-            if (stockRead is LocalReadResult.Available && stockRead.page.records.isEmpty()) {
-                val stockReason = if (baseReason == PosRegisterErrorReason.SALE_INSUFFICIENT_STOCK) {
-                    PosRegisterErrorReason.SALE_INSUFFICIENT_STOCK
-                } else {
-                    PosRegisterErrorReason.ORDER_INSUFFICIENT_STOCK
-                }
-                return stockReason to posLocalText(
-                    Res.string.pos_register_insufficient_stock_on_hand_en,
-                    Res.string.pos_register_insufficient_stock_on_hand_ar,
-                )
-            }
+    val (foundShortage, offending) = inspectAllCartSkusForShortage()
+    if (foundShortage) {
+        val msg = if (offending.isNotEmpty()) {
+            formatStockDetailMessage(offending)
+        } else {
+            posLocalText(
+                Res.string.pos_register_insufficient_stock_on_hand_en,
+                Res.string.pos_register_insufficient_stock_on_hand_ar,
+            )
         }
+        return stockReason to msg
     }
     return baseReason to originalMessage
 }
@@ -591,7 +762,10 @@ internal class LocalCashierRegisterController(
     }
 
     fun selectChannel(channel: String) {
-        updateState { it.copy(selectedChannel = channel) }
+        updateState { current ->
+            if (current.phase !is RegisterPhase.Building || current.mutationInFlight) return@updateState current
+            current.copy(selectedChannel = channel)
+        }
     }
 
     fun setCompactTicketOpen(open: Boolean) {
@@ -603,7 +777,16 @@ internal class LocalCashierRegisterController(
     }
 
     fun returnToBuilding() {
-        updateState { it.copy(phase = RegisterPhase.Building) }
+        updateState { current ->
+            if (current.mutationInFlight ||
+                current.phase is RegisterPhase.Quoting ||
+                current.phase is RegisterPhase.Committing ||
+                current.phase is RegisterPhase.NeedsRecovery
+            ) {
+                return@updateState current
+            }
+            current.copy(phase = RegisterPhase.Building)
+        }
     }
 
     fun selectQuickShiftDrawer(drawerId: DomainId) {
@@ -656,6 +839,18 @@ internal class LocalCashierRegisterController(
                 throw cancelled
             } catch (failure: Exception) {
                 PosDiag.warn("CashierRegister", "refresh_cash_shift_readiness_failed", error = failure)
+                updateState { current ->
+                    val cur = current.phase as? RegisterPhase.NeedsCashSession ?: return@updateState current
+                    current.copy(
+                        phase = cur.copy(
+                            busy = false,
+                            inlineError = posLocalText(
+                                Res.string.pos_w19_reg_cash_shift_refresh_failed_en,
+                                Res.string.pos_w19_reg_cash_shift_refresh_failed_ar,
+                            ),
+                        ),
+                    )
+                }
             } finally {
                 updateState { current ->
                     val nextPhase = (current.phase as? RegisterPhase.NeedsCashSession)?.copy(busy = false) ?: current.phase
@@ -910,8 +1105,24 @@ internal class LocalCashierRegisterController(
     }
 
     fun startNewSale(token: NavigationToken) {
-        updateState {
-            it.copy(
+        val snap = mutableState.value
+        if (closed ||
+            snap.mutationInFlight ||
+            snap.phase is RegisterPhase.Quoting ||
+            snap.phase is RegisterPhase.Committing ||
+            snap.phase is RegisterPhase.NeedsRecovery
+        ) {
+            return
+        }
+        updateState { current ->
+            if (current.mutationInFlight ||
+                current.phase is RegisterPhase.Quoting ||
+                current.phase is RegisterPhase.Committing ||
+                current.phase is RegisterPhase.NeedsRecovery
+            ) {
+                return@updateState current
+            }
+            current.copy(
                 phase = RegisterPhase.Building,
                 errorBanner = null,
                 scanBanner = null,
@@ -922,6 +1133,9 @@ internal class LocalCashierRegisterController(
 
     fun clearCart() {
         updateState { current ->
+            if (current.phase !is RegisterPhase.Building || current.mutationInFlight) {
+                return@updateState current
+            }
             // Retain the unlocked draft order ID with an invalidated signature so the next
             // checkout reuses it via ORDER_REPLACE instead of orphaning an unpaid sales.order.
             current.copy(
@@ -960,7 +1174,13 @@ internal class LocalCashierRegisterController(
                 null
             }
             val nextSeq = if (seq != null) seq + 1 else current.nextParkedTicketSequence
-            val cleanLabel = explicitLabel ?: "Ticket #$seq"
+            val lang = runtime.presentation.value.language
+            val cleanLabel = explicitLabel ?: posResolvedText(
+                lang,
+                Res.string.pos_register_r2_default_ticket_label_en,
+                Res.string.pos_register_r2_default_ticket_label_ar,
+                lang.digits(seq.toString()),
+            )
             val ticket = ParkedRegisterTicket(
                 id = DomainId.random(),
                 label = cleanLabel,
@@ -1017,9 +1237,15 @@ internal class LocalCashierRegisterController(
                     (current.parkedTickets.mapNotNull { it.defaultSequenceNumber }.maxOrNull() ?: 0) + 1,
                 )
                 nextSeq = autoSeq + 1
+                val lang = runtime.presentation.value.language
                 val autoParked = ParkedRegisterTicket(
                     id = DomainId.random(),
-                    label = "Ticket #$autoSeq",
+                    label = posResolvedText(
+                        lang,
+                        Res.string.pos_register_r2_default_ticket_label_en,
+                        Res.string.pos_register_r2_default_ticket_label_ar,
+                        lang.digits(autoSeq.toString()),
+                    ),
                     parkedAtEpochMillis = clock.now().toEpochMilliseconds(),
                     cart = current.cart.toList(),
                     channel = current.selectedChannel,
@@ -1179,7 +1405,7 @@ internal class LocalCashierRegisterController(
         explicitSerialId: String? = null,
     ) {
         updateState { current ->
-            if (current.phase !is RegisterPhase.Building) return@updateState current
+            if (current.phase !is RegisterPhase.Building || current.mutationInFlight) return@updateState current
             val isSerial = skuSerialTracked(record)
             val scale = if (isSerial) 0 else skuPrecision(record)
             val delta = if (isSerial) "1" else (explicitQty ?: "1")
@@ -1302,7 +1528,7 @@ internal class LocalCashierRegisterController(
 
     fun updateItemQty(lineKey: DomainId, deltaStep: Int) {
         updateState { current ->
-            if (current.phase !is RegisterPhase.Building) return@updateState current
+            if (current.phase !is RegisterPhase.Building || current.mutationInFlight) return@updateState current
             val idx = current.cart.indexOfFirst { it.lineKey == lineKey }
             if (idx < 0) return@updateState current
             val item = current.cart[idx]
@@ -1342,7 +1568,7 @@ internal class LocalCashierRegisterController(
 
     fun editItemQty(lineKey: DomainId, raw: String) {
         updateState { current ->
-            if (current.phase !is RegisterPhase.Building) return@updateState current
+            if (current.phase !is RegisterPhase.Building || current.mutationInFlight) return@updateState current
             val idx = current.cart.indexOfFirst { it.lineKey == lineKey }
             if (idx < 0) return@updateState current
             val item = current.cart[idx]
@@ -1373,7 +1599,7 @@ internal class LocalCashierRegisterController(
 
     fun removeItem(lineKey: DomainId) {
         updateState { current ->
-            if (current.phase !is RegisterPhase.Building) return@updateState current
+            if (current.phase !is RegisterPhase.Building || current.mutationInFlight) return@updateState current
             current.copy(cart = current.cart.filterNot { it.lineKey == lineKey })
         }
     }
@@ -1884,6 +2110,16 @@ internal class LocalCashierRegisterController(
                                 lineField = LocalField.LINES,
                                 lines = lines,
                             )
+                            stagedOpId = replaceIntent.operationId
+                            inFlightOperation = InFlightRegisterOperation(
+                                operationId = replaceIntent.operationId,
+                                action = LocalAction.ORDER_REPLACE,
+                                preferredMethod = initialMethod,
+                                draftCartSignature = cartSignature,
+                                draftChannel = channelCode,
+                                draftActivity = activityCode,
+                                draftDiscountSignature = fullDiscountSignature,
+                            )
                             when (val staged = session.workflows.stage(replaceIntent)) {
                                 is LocalStageResult.Staged -> {
                                     stagedOpId = staged.operation.operationId
@@ -1925,7 +2161,11 @@ internal class LocalCashierRegisterController(
                                                 return@launch
                                             }
                                             if (submitted.decision != LocalRecordedDecision.APPLIED) {
-                                                val baseReason = classifyOrderRejectionReason(submitted.message, PosRegisterErrorReason.ORDER_REPLACE_REJECTED)
+                                                val baseReason = classifyOrderRejectionReason(
+                                                    submitted.message,
+                                                    PosRegisterErrorReason.ORDER_REPLACE_REJECTED,
+                                                    rejectionCode = submitted.rejectionCode,
+                                                )
                                                 val (reason, bannerMsg) = diagnoseStockOrRouteRejection(
                                                     workflows = session.workflows,
                                                     activityCode = activityCode,
@@ -1935,11 +2175,13 @@ internal class LocalCashierRegisterController(
                                                     originalMessage = submitted.message,
                                                     canReadSetup = canReadWorkflow(LocalWorkflow.SETUP),
                                                     canReadInventory = canReadWorkflow(LocalWorkflow.INVENTORY),
+                                                    cartItems = snap.cart,
                                                 )
-                                                updateState { it.copy(errorBanner = registerErrorBanner(reason, bannerMsg, detail = submitted.decision.name), phase = RegisterPhase.Building) }
+                                                updateState { it.copy(errorBanner = registerErrorBanner(reason, bannerMsg, detail = submitted.rejectionCode ?: submitted.decision.name), phase = RegisterPhase.Building) }
                                                 val shouldRefreshCheckout =
                                                     baseReason == PosRegisterErrorReason.ORDER_STOCK_OR_ROUTE_UNAVAILABLE ||
                                                         reason == PosRegisterErrorReason.ORDER_STOCK_OR_ROUTE_UNAVAILABLE ||
+                                                        submitted.rejectionCode?.uppercase() in setOf("REVISION_CONFLICT", "REVISION_EXHAUSTED") ||
                                                         submitted.message.english.contains("catalog", ignoreCase = true) ||
                                                         submitted.message.english.contains("revision", ignoreCase = true) ||
                                                         submitted.message.english.contains("stale", ignoreCase = true)
@@ -2008,6 +2250,8 @@ internal class LocalCashierRegisterController(
                                     }
                                 }
                                 is LocalStageResult.NotStaged -> {
+                                    stagedOpId = null
+                                    inFlightOperation = null
                                     handleSessionProblem(session, staged.problem)
                                     updateState {
                                         it.copy(
@@ -2109,6 +2353,16 @@ internal class LocalCashierRegisterController(
                     lineField = LocalField.LINES,
                     lines = lines,
                 )
+                stagedOpId = createIntent.operationId
+                inFlightOperation = InFlightRegisterOperation(
+                    operationId = createIntent.operationId,
+                    action = LocalAction.ORDER_CREATE,
+                    preferredMethod = initialMethod,
+                    draftCartSignature = cartSignature,
+                    draftChannel = channelCode,
+                    draftActivity = activityCode,
+                    draftDiscountSignature = fullDiscountSignature,
+                )
                 when (val staged = session.workflows.stage(createIntent)) {
                     is LocalStageResult.Staged -> {
                         stagedOpId = staged.operation.operationId
@@ -2150,7 +2404,11 @@ internal class LocalCashierRegisterController(
                                     return@launch
                                 }
                                 if (submitted.decision != LocalRecordedDecision.APPLIED) {
-                                    val baseReason = classifyOrderRejectionReason(submitted.message, PosRegisterErrorReason.ORDER_CREATE_REJECTED)
+                                    val baseReason = classifyOrderRejectionReason(
+                                        submitted.message,
+                                        PosRegisterErrorReason.ORDER_CREATE_REJECTED,
+                                        rejectionCode = submitted.rejectionCode,
+                                    )
                                     val (reason, bannerMsg) = diagnoseStockOrRouteRejection(
                                         workflows = session.workflows,
                                         activityCode = activityCode,
@@ -2160,11 +2418,13 @@ internal class LocalCashierRegisterController(
                                         originalMessage = submitted.message,
                                         canReadSetup = canReadWorkflow(LocalWorkflow.SETUP),
                                         canReadInventory = canReadWorkflow(LocalWorkflow.INVENTORY),
+                                        cartItems = snap.cart,
                                     )
-                                    updateState { it.copy(errorBanner = registerErrorBanner(reason, bannerMsg, detail = submitted.decision.name), phase = RegisterPhase.Building) }
+                                    updateState { it.copy(errorBanner = registerErrorBanner(reason, bannerMsg, detail = submitted.rejectionCode ?: submitted.decision.name), phase = RegisterPhase.Building) }
                                     val shouldRefreshCheckout =
                                         baseReason == PosRegisterErrorReason.ORDER_STOCK_OR_ROUTE_UNAVAILABLE ||
                                             reason == PosRegisterErrorReason.ORDER_STOCK_OR_ROUTE_UNAVAILABLE ||
+                                            submitted.rejectionCode?.uppercase() in setOf("REVISION_CONFLICT", "REVISION_EXHAUSTED") ||
                                             submitted.message.english.contains("catalog", ignoreCase = true) ||
                                             submitted.message.english.contains("revision", ignoreCase = true) ||
                                             submitted.message.english.contains("stale", ignoreCase = true)
@@ -2231,6 +2491,8 @@ internal class LocalCashierRegisterController(
                         }
                     }
                     is LocalStageResult.NotStaged -> {
+                        stagedOpId = null
+                        inFlightOperation = null
                         handleSessionProblem(session, staged.problem)
                         updateState {
                             it.copy(
@@ -2353,10 +2615,21 @@ internal class LocalCashierRegisterController(
             reference = LocalRecordReference(LocalRecordKind.ORDER, orderId),
             values = cancelValues,
         )
-        var stagedOpId: OperationId? = null
+        var stagedOpId: OperationId? = cancelIntent.operationId
+        inFlightOperation = InFlightRegisterOperation(
+            operationId = cancelIntent.operationId,
+            action = LocalAction.ORDER_CANCEL,
+            preferredMethod = "CASH",
+            draftCartSignature = draftCartSignature,
+            draftChannel = draftChannel,
+            draftActivity = draftActivity,
+            draftDiscountSignature = draftDiscountSignature,
+        )
         return try {
             when (val staged = session.workflows.stage(cancelIntent)) {
                 is LocalStageResult.NotStaged -> {
+                    stagedOpId = null
+                    inFlightOperation = null
                     handleSessionProblem(session, staged.problem)
                     CancelDraftResult.FailedCleanly
                 }
@@ -2560,7 +2833,16 @@ internal class LocalCashierRegisterController(
         updateState { it.copy(mutationInFlight = true, phase = RegisterPhase.Committing, errorBanner = null) }
 
         activeJob = scope.launch {
-            var stagedOpId: OperationId? = null
+            var stagedOpId: OperationId? = intent.operationId
+            inFlightOperation = InFlightRegisterOperation(
+                operationId = intent.operationId,
+                action = LocalAction.SALE_FINALIZE,
+                preferredMethod = effectiveMethod,
+                stagedCartSnapshot = cartSnapshot,
+                stagedConfirm = confirm,
+                stagedTenderedMinor = tenderedMinor,
+                stagedLanguage = language,
+            )
             try {
                 when (val staged = session.workflows.stage(intent)) {
                     is LocalStageResult.Staged -> {
@@ -2603,8 +2885,10 @@ internal class LocalCashierRegisterController(
                                     return@launch
                                 }
                                 if (submitted.decision != LocalRecordedDecision.APPLIED) {
+                                    val rejCode = submitted.rejectionCode?.trim()?.uppercase().orEmpty()
                                     val isRevisionConflict =
-                                        submitted.message.english.contains("revision", ignoreCase = true) ||
+                                        rejCode in setOf("REVISION_CONFLICT", "REVISION_EXHAUSTED") ||
+                                            submitted.message.english.contains("revision", ignoreCase = true) ||
                                             submitted.message.english.contains("conflict", ignoreCase = true) ||
                                             submitted.message.english.contains("stale", ignoreCase = true) ||
                                             submitted.message.english.contains("changed", ignoreCase = true)
@@ -2619,7 +2903,10 @@ internal class LocalCashierRegisterController(
                                             ),
                                         )
                                     } else {
-                                        val baseReason = classifySaleFinalizeRejectionReason(submitted.message)
+                                        val baseReason = classifySaleFinalizeRejectionReason(
+                                            submitted.message,
+                                            rejectionCode = submitted.rejectionCode,
+                                        )
                                         val currentSnap = mutableState.value
                                         val (reason, bannerMsg) = diagnoseStockOrRouteRejection(
                                             workflows = session.workflows,
@@ -2630,8 +2917,9 @@ internal class LocalCashierRegisterController(
                                             originalMessage = submitted.message,
                                             canReadSetup = canReadWorkflow(LocalWorkflow.SETUP),
                                             canReadInventory = canReadWorkflow(LocalWorkflow.INVENTORY),
+                                            cartItems = cartSnapshot,
                                         )
-                                        updateState { it.copy(errorBanner = registerErrorBanner(reason, bannerMsg, detail = submitted.decision.name), phase = confirm) }
+                                        updateState { it.copy(errorBanner = registerErrorBanner(reason, bannerMsg, detail = submitted.rejectionCode ?: submitted.decision.name), phase = confirm) }
                                     }
                                     return@launch
                                 }
@@ -2689,6 +2977,8 @@ internal class LocalCashierRegisterController(
                         }
                     }
                     is LocalStageResult.NotStaged -> {
+                        stagedOpId = null
+                        inFlightOperation = null
                         handleSessionProblem(session, staged.problem)
                         updateState {
                             it.copy(
@@ -2882,12 +3172,33 @@ internal class LocalCashierRegisterController(
         } else {
             null
         }
+        val branchNameResolved = display?.branchName?.takeIf { it.isNotBlank() }
+        val branchNameEn = branchNameResolved ?: posResolvedText(
+            AppLanguage.ENGLISH,
+            Res.string.pos_w19_reg_default_branch_name_en,
+            Res.string.pos_w19_reg_default_branch_name_ar,
+        )
+        val branchNameAr = if (branchNameResolved == null) {
+            posResolvedText(
+                AppLanguage.ARABIC,
+                Res.string.pos_w19_reg_default_branch_name_en,
+                Res.string.pos_w19_reg_default_branch_name_ar,
+            )
+        } else {
+            null
+        }
+        val cashierName = display?.actorName?.takeIf { it.isNotBlank() } ?: posResolvedText(
+            language,
+            Res.string.pos_w19_reg_default_cashier_name_en,
+            Res.string.pos_w19_reg_default_cashier_name_ar,
+        )
         return LocalSaleReceiptSummary(
             saleId = committedSaleId,
             orderId = confirm.orderId,
             receiptNumber = LocalSaleReceiptPrinter.shortReceiptNumber(committedSaleId, confirm.orderId),
-            branchNameEn = display?.branchName ?: "Ukkera POS",
-            cashierName = display?.actorName ?: "Cashier",
+            branchNameEn = branchNameEn,
+            branchNameAr = branchNameAr,
+            cashierName = cashierName,
             timestampUtc = nowIso,
             lines = receiptLines,
             subtotalText = orderSubtotal,

@@ -55,6 +55,12 @@ public class LocalFoodFinancialHandler(private val stock: LocalStockRepository,
             }
         } catch (_: FoodCapacityExceeded) { refuse("food.financial.capacity_required") }
         catch (_: LocalStockHydrationCapacityUnavailable) { refuse("food.financial.capacity_required") }
+        catch (_: LocalSalesWireCapacityExceeded) { refuse("food.financial.capacity_required") }
+        catch (_: LocalSalesCapacityExceeded) { refuse("food.financial.capacity_required") }
+        catch (_: LocalSalesSourceUnavailable) { refuse("food.financial.target_unavailable") }
+        catch (failure: SalesRuleViolation) { refuse("food.financial.rule.${failure.rule.name.lowercase()}") }
+        catch (failure: InventoryRejection) { refuse(failure.toFoodCode("food.financial.capacity_required", "food.financial.stock_unavailable")) }
+        catch (failure: LocalStockRejected) { refuse(failure.toFoodCode("food.financial.capacity_required", "food.financial.stock_unavailable", "food.financial.stock_unavailable")) }
     }
 
     private suspend fun begin(request: LocalFoodFinancialRequestV1.BeginCollection, view: CommandReadView,
@@ -230,7 +236,8 @@ public class LocalFoodFinancialHandler(private val stock: LocalStockRepository,
             if (cut.order.value.service.channel !in setOf(LocalSalesChannel.COUNTER, LocalSalesChannel.TAKEAWAY))
                 return@FoodFinancialPrepared foodFinancialReject("food.financial.pickup_channel_required")
             requireFoodPaidSource(cut.value, foodFinancialSale(paid.envelope), foodFinancialEntitlement(entitlement.envelope))
-            val cursor = foodFinancialEntitlement(entitlement.envelope).cursors.single { it.portionId == request.portionId }
+            val cursor = foodFinancialEntitlement(entitlement.envelope).cursors.singleOrNull { it.portionId == request.portionId }
+                ?: throw SalesRuleViolation(SalesRule.INVALID_STATE)
             foodFinancialRule(cursor.consumedQuantity.scaled == 0L, SalesRule.RETURN_ENTITLEMENT_EXHAUSTED)
             val next = FoodPreparation.pickUp(portion.preparation, request.expectedPortionRevision, at)
             val writes = FoodFinancialWrites(context, at, foodFinancialObservations(cut) + inventory.observed +

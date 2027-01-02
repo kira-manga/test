@@ -867,10 +867,13 @@ internal fun renderRecorded(entry: StoredClientIntentV1, reply: MutationReply.Re
         return returnStockRecorded(entry, reply)
     if (entry.localAction in documentaryActions) {
         val body = validateDocumentaryStepResult(entry.request(), entry.owner.actorId, entry.localAction, reply)
+        val codeText = localizedBackendCodeText(body.code)
         return LocalOperationResult.Recorded(entry.operationId,
             if (reply.committed) LocalRecordedDecision.RECORDED_ONLY else LocalRecordedDecision.REJECTED,
-            text("Documentary step: ${body.code}. No goods receipt, invoice or payment is created.",
-                "خطوة مستندية: ${body.code}. لا ينشأ استلام بضاعة أو فاتورة أو دفع."), replayed = reply.replayed)
+            text("Documentary step: ${codeText.english} No goods receipt, invoice or payment is created.",
+                "خطوة مستندية: ${codeText.arabic} لا ينشأ استلام بضاعة أو فاتورة أو دفع."),
+            replayed = reply.replayed,
+            rejectionCode = if (reply.committed) null else body.code)
     }
     if (entry.localAction == LocalAction.RETAIL_CUSTOMER_RECEIPT ||
         CommandKey(entry.commandName, entry.commandVersion) == LocalRetailCustomerReceiptCodec.COMMAND)
@@ -915,25 +918,30 @@ internal fun renderRecorded(entry: StoredClientIntentV1, reply: MutationReply.Re
     else text("The local master rejected this operation. It was not applied.", "رفض الجهاز الرئيسي المحلي هذه العملية وسجل الرفض بشكل دائم. لم تُنفذ.")
     var result: LocalRecord? = null
     var food: LocalFoodOperationDetails? = null
+    var rejectionCode: String? = null
     try {
         when (CommandKey(entry.commandName, entry.commandVersion)) {
             LocalSerialRegistrationProfileV1.ACTIVATE -> {
                 val value = LocalSerialRegistrationCodecV1.decodeResult(reply.result)
                 val saved = LocalSerialRegistrationCodecV1.decode(entry.request().payload).publication.definition
                 if (value.registrationId != saved.registrationId || value.publicationId != saved.publicationId) unavailable()
-                message = text("Serial-registration result recorded: ${value.code}. Activation is not stock receipt or current eligibility.",
-                    "سُجلت نتيجة تسجيل المسلسل: ${value.code}. التفعيل ليس استلام مخزون أو أهلية حالية.")
+                val codeText = localizedBackendCodeText(value.code)
+                if (!reply.committed) rejectionCode = value.code
+                message = text("Serial-registration result recorded: ${codeText.english} Activation is not stock receipt or current eligibility.",
+                    "سُجلت نتيجة تسجيل المسلسل: ${codeText.arabic} التفعيل ليس استلام مخزون أو أهلية حالية.")
                 result = LocalRecord(LocalRecordReference(LocalRecordKind.SERIAL_REGISTRATION_PUBLICATION, saved.publicationId),
-                    entry.label.ui(), literal(value.code), entry.summary.map { it.ui() }, selectable = false)
+                    entry.label.ui(), codeText, entry.summary.map { it.ui() }, selectable = false)
             }
             LocalCatalogReleaseProfileV1.ACTIVATE -> {
                 val value = LocalCatalogReleaseCodecV1.decodeResult(reply.result)
                 val saved = LocalCatalogReleaseCodecV1.decode(entry.request().payload).publication.definition
                 if (value.catalogId != saved.catalogId || value.publicationId != saved.publicationId) unavailable()
-                message = text("Catalog-release result recorded: ${value.code}. Signing, release activation and SKU/stock/purchasing changes remain separate.",
-                    "سُجلت نتيجة إصدار الكتالوج: ${value.code}. يبقى التوقيع وتفعيل الإصدار وتغيير الأصناف أو المخزون أو الشراء منفصلة.")
+                val codeText = localizedBackendCodeText(value.code)
+                if (!reply.committed) rejectionCode = value.code
+                message = text("Catalog-release result recorded: ${codeText.english} Signing, release activation and SKU/stock/purchasing changes remain separate.",
+                    "سُجلت نتيجة إصدار الكتالوج: ${codeText.arabic} يبقى التوقيع وتفعيل الإصدار وتغيير الأصناف أو المخزون أو الشراء منفصلة.")
                 result = LocalRecord(LocalRecordReference(LocalRecordKind.CATALOG_RELEASE_PUBLICATION, saved.publicationId),
-                    entry.label.ui(), literal(value.code), listOfNotNull(
+                    entry.label.ui(), codeText, listOfNotNull(
                         recordValue(text("Stable catalog / independent release revision", "الكتالوج الثابت / مراجعة الإصدار المستقلة"),
                             literal("${saved.catalogId.value} / ${saved.revision.value}")),
                         recordValue(text("Release content verification code", "رمز التحقق من محتوى الإصدار"),
@@ -945,32 +953,39 @@ internal fun renderRecorded(entry: StoredClientIntentV1, reply: MutationReply.Re
                 val returned = returnCaseRecorded(entry, reply)
                 message = returned.first
                 result = returned.second
+                if (!reply.committed) rejectionCode = reply.code.takeIf { it.isNotBlank() }
             }
             LocalOpeningSupplierObligationProfile.COMMAND -> {
                 val opening = openingSupplierObligationRecorded(entry, reply)
                 message = opening.first
                 result = opening.second
+                if (!reply.committed) rejectionCode = reply.code.takeIf { it.isNotBlank() }
             }
             in purchasingKeys -> {
                 val purchasing = purchasingRecorded(entry, reply)
                 message = purchasing.first
                 result = purchasing.second
+                if (!reply.committed) rejectionCode = reply.code.takeIf { it.isNotBlank() }
             }
             in unpricedArrivalKeys -> {
                 val arrival = renderUnpricedArrivalRecorded(entry, reply)
                 message = arrival.first
                 result = arrival.second
+                if (!reply.committed) rejectionCode = reply.code.takeIf { it.isNotBlank() }
             }
             in unpricedArrivalKeysV2 -> {
                 val arrival = renderUnpricedArrivalRecordedV2(entry, reply)
                 message = arrival.first
                 result = arrival.second
+                if (!reply.committed) rejectionCode = reply.code.takeIf { it.isNotBlank() }
             }
             LocalFoodProfileV1.COMMAND, LocalFoodStockCodecV2.COMMAND -> {
                 val detail = foodRecorded(entry, reply)
                 food = detail
-                message = text("Food operation result recorded: ${detail.code}. Preparation is not payment or physical print acknowledgement.",
-                    "سُجلت نتيجة عملية الطعام: ${detail.code}. التحضير ليس دفعًا أو تأكيدًا فعليًا للطباعة.")
+                val codeText = localizedBackendCodeText(detail.code)
+                if (!reply.committed) rejectionCode = detail.code
+                message = text("Food operation result recorded: ${codeText.english} Preparation is not payment or physical print acknowledgement.",
+                    "سُجلت نتيجة عملية الطعام: ${codeText.arabic} التحضير ليس دفعًا أو تأكيدًا فعليًا للطباعة.")
             }
             LocalSalesStoreProfile.ORDER_COMMAND,
             LocalSalesStoreProfile.COLLECTION_COMMAND, LocalSalesStoreProfile.RETURN_COMMAND,
@@ -984,27 +999,21 @@ internal fun renderRecorded(entry: StoredClientIntentV1, reply: MutationReply.Re
                     }
                     val revision = value.revisions.firstOrNull { it.id == value.documentId }?.revision
                     result = LocalRecord(LocalRecordReference(kind, value.documentId, revision), entry.label.ui(),
-                        literal(value.action.name), buildList {
+                        salesActionLabel(value.action), buildList {
                             value.amount?.let { add(recordValue(text("Amount", "المبلغ"), moneyText(it))) }
                             value.revisions.take(24).forEach { add(recordValue(literal(it.kind), literal("${it.id.value} · ${it.revision.value}"))) }
                         }, selectable = entry.localAction != LocalAction.ORDER_REASSIGN)
                 }
-                is LocalSalesResultV1.Rejected -> message = text("Recorded rejection: ${value.rule.name}", "رفض مسجل: ${value.rule.name}")
-                is LocalSalesResultV1.Unavailable -> message = when (value.reason) {
-                    LocalSalesUnavailable.STOCK_REQUIRED -> text(
-                        "Insufficient stock available to complete this sale. Check warehouse stock and sales stock routes before retrying.",
-                        "المخزون المتاح غير كافٍ لإتمام هذا البيع. تحقق من مخزون المخزن ومسارات مخزون المبيعات قبل إعادة المحاولة.",
-                    )
-                    LocalSalesUnavailable.SOURCE_REQUIRED -> text(
-                        "Cash handling is not set up for your account yet. Ask a Manager or Owner to enable Cash Handling in Staff & Devices, or open Cash Drawer to finish setup.",
-                        "لم يتم إعداد التعامل النقدي لحسابك بعد. اطلب من المدير أو المالك تفعيل التعامل النقدي من الموظفين والأجهزة، أو افتح الدرج النقدي لإكمال الإعداد.",
-                    )
-                    else -> text(
-                        "Recorded refusal; required capability is unavailable: ${value.reason.name}",
-                        "رفض مسجل؛ القدرة المطلوبة غير متاحة: ${value.reason.name}",
-                    )
+                is LocalSalesResultV1.Rejected -> {
+                    rejectionCode = value.rule.name
+                    message = salesRuleText(value.rule)
+                }
+                is LocalSalesResultV1.Unavailable -> {
+                    rejectionCode = value.reason.name
+                    message = salesUnavailableText(value.reason)
                 }
                 is LocalSalesResultV1.StockResolutionRequired -> {
+                    if (!reply.committed) rejectionCode = "STOCK_RESOLUTION_REQUIRED"
                     message = text("Stock-safety changes were recorded. The sale is NOT finalized; reconcile the covered collection before any further collection.",
                         "سُجلت تغييرات أمان المخزون. لم تُستكمل عملية البيع؛ عالج التحصيل المغطى قبل أي تحصيل إضافي.")
                     result = LocalRecord(LocalRecordReference(LocalRecordKind.COLLECTION, value.collectionId),
@@ -1015,8 +1024,10 @@ internal fun renderRecorded(entry: StoredClientIntentV1, reply: MutationReply.Re
             LocalFoodConfigurationProfileV1.COMMAND -> {
                 val value = LocalConfigurationCodec.decodeResult(reply.result)
                 val saved = LocalFoodConfigurationCodecV1.decode(entry.request().payload)
-                message = text("Food configuration result recorded: ${value.code}. Signing, activation and kitchen output remain separate.",
-                    "سُجلت نتيجة إعداد الطعام: ${value.code}. يظل التوقيع والتفعيل وإخراج المطبخ خطوات منفصلة.")
+                val codeText = localizedBackendCodeText(value.code)
+                if (!reply.committed) rejectionCode = value.code
+                message = text("Food configuration result recorded: ${codeText.english} Signing, activation and kitchen output remain separate.",
+                    "سُجلت نتيجة إعداد الطعام: ${codeText.arabic} يظل التوقيع والتفعيل وإخراج المطبخ خطوات منفصلة.")
                 value.id?.let { id ->
                     if (id != foodConfigurationTargetId(saved)) unavailable()
                     val reference = when (saved) {
@@ -1024,16 +1035,18 @@ internal fun renderRecorded(entry: StoredClientIntentV1, reply: MutationReply.Re
                         is LocalFoodConfigurationRequestV1.Station -> LocalRecordReference(LocalRecordKind.FOOD_STATION, id)
                         is LocalFoodConfigurationRequestV1.Route -> LocalRecordReference(LocalRecordKind.FOOD_ROUTE, id)
                     }
-                    result = LocalRecord(reference, entry.label.ui(), literal(value.code),
+                    result = LocalRecord(reference, entry.label.ui(), codeText,
                         listOfNotNull(value.revision?.let { recordValue(text("Recorded configuration storage revision", "مراجعة تخزين الإعداد المسجلة"),
                             literal(it.value.toString())) }), selectable = false)
                 }
             }
             LocalSupplierProfileV2.COMMAND -> {
                 val value = supplierConfigurationRecordedV2(entry, reply)
-                message = text("Supplier configuration result recorded: ${value.code}", "سُجلت نتيجة إعداد المورد: ${value.code}")
+                val codeText = localizedBackendCodeText(value.code)
+                if (!reply.committed) rejectionCode = value.code
+                message = text("Supplier configuration result recorded: ${codeText.english}", "سُجلت نتيجة إعداد المورد: ${codeText.arabic}")
                 value.id?.let { id ->
-                    result = LocalRecord(LocalRecordReference(LocalRecordKind.SUPPLIER, id, value.revision), entry.label.ui(), literal(value.code),
+                    result = LocalRecord(LocalRecordReference(LocalRecordKind.SUPPLIER, id, value.revision), entry.label.ui(), codeText,
                         listOf(recordValue(text("Original supplier directory reference", "مرجع المورد الأصلي في الدليل"),
                             supplierReferenceValue(value.reference))), selectable = false)
                 }
@@ -1041,26 +1054,30 @@ internal fun renderRecorded(entry: StoredClientIntentV1, reply: MutationReply.Re
             LocalConfigurationProfile.COMMAND -> {
                 val value = directoryConfigurationProfile(entry.localAction)?.let { directoryConfigurationRecorded(it, entry, reply) }
                     ?: LocalConfigurationCodec.decodeResult(reply.result)
-                message = if (entry.localAction == LocalAction.WAREHOUSE_CONFIGURE && value.code == "warehouse.controlled_retirement_required") text(
-                    "The Master recorded warehouse.controlled_retirement_required. The warehouse was not disabled; controlled retirement requires a separate stock and obligation review.",
-                    "سجل الجهاز الرئيسي warehouse.controlled_retirement_required. لم يُعطل المخزن؛ ويتطلب إيقافه المضبوط مراجعة مستقلة للمخزون والالتزامات.")
-                else text("Configuration result recorded: ${value.code}", "سُجلت نتيجة الإعداد: ${value.code}")
+                val codeText = localizedBackendCodeText(value.code)
+                if (!reply.committed) rejectionCode = value.code
+                message = if (entry.localAction == LocalAction.WAREHOUSE_CONFIGURE && value.code == "warehouse.controlled_retirement_required")
+                    localizedBackendCodeText(value.code)
+                else text("Configuration result recorded: ${codeText.english}", "سُجلت نتيجة الإعداد: ${codeText.arabic}")
                 value.id?.let { id -> result = LocalRecord(LocalRecordReference(configurationRecordKind(entry.localAction), id, value.revision),
-                    entry.label.ui(), literal(value.code)) }
+                    entry.label.ui(), codeText) }
             }
             LocalPricingProfile.COMMAND -> {
                 val pricing = pricingRecorded(entry, reply)
                 message = pricing.first
                 result = pricing.second
+                if (!reply.committed) rejectionCode = reply.code.takeIf { it.isNotBlank() }
             }
             LocalCountSurplusApprovalProfile.COMMAND -> {
                 val value = LocalCountSurplusApprovalCodec.decodeResult(reply.result)
                 val request = LocalCountSurplusApprovalCodec.decode(entry.request().payload)
-                message = text("Count-value result recorded: ${value.code}", "سُجلت نتيجة قيمة الجرد: ${value.code}")
+                val codeText = localizedBackendCodeText(value.code)
+                if (!reply.committed) rejectionCode = value.code
+                message = text("Count-value result recorded: ${codeText.english}", "سُجلت نتيجة قيمة الجرد: ${codeText.arabic}")
                 val authorityRevision = value.authorityRevision
                 if (reply.committed && value.approvalId == request.approvalId && authorityRevision != null) result = LocalRecord(
                     LocalRecordReference(LocalRecordKind.COUNT_SURPLUS_BASIS, request.approvalId, authorityRevision, request.countId),
-                    entry.label.ui(), literal(value.code), listOf(
+                    entry.label.ui(), codeText, listOf(
                         recordValue(fieldLabel(LocalField.COUNT_SURPLUS_BASIS_ID), literal(request.approvalId.value)),
                         recordValue(fieldLabel(LocalField.COUNT_ID), literal(request.countId.value)),
                         recordValue(fieldLabel(LocalField.EXPECTED_SURPLUS_AUTHORITY_REVISION), literal(authorityRevision.value.toString()))))
@@ -1070,7 +1087,8 @@ internal fun renderRecorded(entry: StoredClientIntentV1, reply: MutationReply.Re
                     entry.localAction in interBranchActions) {
                     if (reply.committed) {
                         val ib = LocalStockRelationalCommandsV2.decodeInterBranchResult(entry.request().payload, reply.result)
-                        message = text("Inter-branch transfer result recorded: ${ib.kind.name}", "سُجلت نتيجة النقل بين الفروع: ${ib.kind.name}")
+                        val kindLabel = interBranchResultKindLabel(ib.kind)
+                        message = kindLabel
                         val kind = if (entry.localAction == LocalAction.INTER_BRANCH_ROUTE_ACTIVATE)
                             LocalRecordKind.INTER_BRANCH_ROUTE else LocalRecordKind.INTER_BRANCH_TRANSFER
                         val docField = if (entry.localAction == LocalAction.INTER_BRANCH_ROUTE_ACTIVATE)
@@ -1078,7 +1096,7 @@ internal fun renderRecorded(entry: StoredClientIntentV1, reply: MutationReply.Re
                         result = LocalRecord(
                             LocalRecordReference(kind, ib.documentId, ib.revision),
                             entry.label.ui(),
-                            literal(ib.kind.name),
+                            kindLabel,
                             listOf(
                                 recordValue(fieldLabel(docField), literal(ib.documentId.value)),
                                 recordValue(fieldLabel(LocalField.EXPECTED_REVISION), literal(ib.revision.value.toString())),
@@ -1086,10 +1104,9 @@ internal fun renderRecorded(entry: StoredClientIntentV1, reply: MutationReply.Re
                         )
                     } else {
                         val rejected = LocalStockCommands.decodeResult(reply.result)
-                        message = text(
-                            "Recorded inter-branch rejection: ${rejected.failure?.name ?: "REJECTED"}",
-                            "رفض نقل بين الفروع مسجل: ${rejected.failure?.name ?: "REJECTED"}",
-                        )
+                        rejectionCode = rejected.failure?.name ?: "REJECTED"
+                        message = rejected.failure?.let(::stockFailureText)
+                            ?: text("This inter-branch transfer could not be completed.", "تعذر إتمام عملية النقل بين الفروع.")
                         result = null
                     }
                 } else {
@@ -1099,8 +1116,13 @@ internal fun renderRecorded(entry: StoredClientIntentV1, reply: MutationReply.Re
                         else LocalStockRelationalCommandsV2.decodeResult(entry.request().payload, reply.result)
                     } else LocalStockCommands.decodeResult(reply.result)
                     val failure = value.failure
-                    message = if (failure != null) text("Recorded stock rejection: ${failure.name}", "رفض مخزون مسجل: ${failure.name}")
-                        else text("Stock result recorded: ${value.kind.name}", "سُجلت نتيجة المخزون: ${value.kind.name}")
+                    val kindLabel = stockResultKindLabel(value.kind)
+                    if (failure != null) {
+                        rejectionCode = failure.name
+                        message = stockFailureText(failure)
+                    } else {
+                        message = kindLabel
+                    }
                     val documentField = when (entry.localAction) {
                         LocalAction.RECEIPT_POST, LocalAction.STOCK_OPENING, LocalAction.OPENING_BULK_COMMIT_NEXT_CHUNK -> LocalField.RECEIPT_ID
                         LocalAction.INSPECTION_RELEASE -> LocalField.INSPECTION_ID
@@ -1118,7 +1140,7 @@ internal fun renderRecorded(entry: StoredClientIntentV1, reply: MutationReply.Re
                         LocalAction.WAREHOUSE_TRANSFER -> LocalRecordKind.TRANSFER
                         LocalAction.STOCK_RECALL -> LocalRecordKind.LOT
                         else -> LocalRecordKind.SKU
-                    }, value.documentId), entry.label.ui(), literal(value.kind.name),
+                    }, value.documentId), entry.label.ui(), kindLabel,
                         listOf(recordValue(fieldLabel(documentField), literal(value.documentId.value))) + value.items.take(16).map {
                         recordValue(literal(it.skuId.value), text("Item storage revision: ${it.storageRevision?.value ?: "NEW"}",
                             "مراجعة تخزين الصنف: ${it.storageRevision?.value ?: "جديد"}"))
@@ -1132,12 +1154,26 @@ internal fun renderRecorded(entry: StoredClientIntentV1, reply: MutationReply.Re
     } catch (_: Exception) {
         // Parsing failure cannot relabel a definite committed/rejected kernel result as an
         // unknown payment. Details remain unavailable; no guessed amount or balance is shown.
+        if (!reply.committed) rejectionCode = reply.code.takeIf { it.isNotBlank() } ?: "REJECTED"
         message = text("The master recorded a ${if (reply.committed) "committed" else "rejected"} result, but this client cannot display its details. Do not repeat collection.",
             "سجل الجهاز الرئيسي نتيجة ${if (reply.committed) "مثبتة" else "مرفوضة"}، لكن هذا العميل لا يستطيع عرض تفاصيلها. لا تكرر التحصيل.")
         result = null
         food = null
     }
-    return LocalOperationResult.Recorded(reply.operationId, decision, message, result, reply.replayed, food = food)
+    val effectiveRejectionCode = if (decision == LocalRecordedDecision.REJECTED) {
+        rejectionCode ?: reply.code.takeIf { it.isNotBlank() }
+    } else {
+        null
+    }
+    return LocalOperationResult.Recorded(
+        reply.operationId,
+        decision,
+        message,
+        result,
+        reply.replayed,
+        food = food,
+        rejectionCode = effectiveRejectionCode,
+    )
 }
 
 internal fun configurationRecordKind(action: LocalAction): LocalRecordKind = when (action) {
@@ -1163,11 +1199,10 @@ internal fun fixedDecimal(scaled: Long, scale: Int): String {
 internal fun moneyText(money: Money): LocalText = literal("${fixedDecimal(money.minor, money.currency.fractionDigits)} ${money.currency.name}")
 internal fun quantityText(quantity: Quantity): LocalText = literal("${fixedDecimal(quantity.scaled, quantity.scale)} · ${quantity.unitId.value}")
 internal fun readCut(reply: ReadReply.Data): LocalText {
-    val iso = reply.observedAt.canonicalString()
-    val shortTime = if (iso.length >= 19) iso.substring(0, 10) + " " + iso.substring(11, 19) + " UTC" else iso
+    val ts = formatInstantText(reply.observedAt)
     return text(
-        "Synced · rev ${reply.branchRevision.value} · $shortTime",
-        "محدّث · المراجعة \u2066${reply.branchRevision.value}\u2069 · \u2066$shortTime\u2069",
+        "Synced · rev ${reply.branchRevision.value} · ${ts.english}",
+        "محدّث · المراجعة ${toArabicIndicDigits(reply.branchRevision.value.toString())} · ${ts.arabic}",
     )
 }
 
@@ -1286,8 +1321,9 @@ internal class InputValues(
 }
 
 internal fun scalar(field: LocalField, kind: LocalInputKind, value: LocalScalarValue? = null,
-                    required: Boolean = true, readOnly: Boolean = false, maximum: Int = 256, help: LocalText? = null): LocalFormField.Scalar =
-    LocalFormField.Scalar(field, fieldLabel(field), kind, required, help, maximumCharacters = maximum, initialValue = value, readOnly = readOnly)
+                    required: Boolean = true, readOnly: Boolean = false, maximum: Int = 256, help: LocalText? = null,
+                    label: LocalText = fieldLabel(field)): LocalFormField.Scalar =
+    LocalFormField.Scalar(field, label, kind, required, help, maximumCharacters = maximum, initialValue = value, readOnly = readOnly)
 internal fun idField(field: LocalField, id: DomainId? = null, required: Boolean = true, readOnly: Boolean = id != null): LocalFormField.Scalar =
     scalar(field, LocalInputKind.IDENTIFIER, id?.let(LocalScalarValue::Identifier), required, readOnly, maximum = 36)
 internal fun newIdField(field: LocalField): LocalFormField.Scalar = idField(field, DomainId.random())
@@ -1310,6 +1346,7 @@ internal fun moneyField(
         } else {
             text("Exact ${currency.name} amount; no rounding or group separators.", "مبلغ دقيق بعملة ${currency.name}؛ دون تقريب أو فواصل تجميع.")
         },
+        label = fieldLabel(field, currency),
     )
 internal fun instantField(field: LocalField, value: UtcInstant? = null, required: Boolean = true): LocalFormField.Scalar =
     scalar(field, LocalInputKind.TEXT, value?.let { LocalScalarValue.Text(it.canonicalString()) }, required, maximum = 64,
@@ -1322,27 +1359,31 @@ internal fun form(action: LocalAction, fields: List<LocalFormField>, explanation
             "راجعت المعرفات والمبالغ والأدلة الدقيقة. احفظ هذا الطلب الثابت لإرساله في خطوة منفصلة."))
 
 private fun intentSummary(intent: LocalCommandIntent): List<LocalRecordValue> = buildList {
-    fun display(value: LocalScalarValue): String = when (value) {
-        is LocalScalarValue.Text -> value.value
-        is LocalScalarValue.Identifier -> value.value.value
-        is LocalScalarValue.Integer -> value.value.toString()
-        is LocalScalarValue.Decimal -> value.canonical
-        is LocalScalarValue.Date -> value.iso
-        is LocalScalarValue.Choice -> value.code
-        is LocalScalarValue.Reference -> "${value.value.kind.name} · ${value.value.id.value} · ${value.value.revision?.value ?: "—"}" +
-            (value.value.parentId?.let { " · parent ${it.value}" } ?: "")
-        is LocalScalarValue.Choices -> value.codes.joinToString(", ")
-        is LocalScalarValue.References -> value.values.joinToString("; ") { "${it.kind.name} · ${it.id.value} · ${it.revision?.value ?: "—"}" +
-            (it.parentId?.let { parent -> " · parent ${parent.value}" } ?: "") }
-        is LocalScalarValue.Flag -> value.value.toString()
+    fun displayText(value: LocalScalarValue): LocalText = when (value) {
+        is LocalScalarValue.Text -> literal(value.value)
+        is LocalScalarValue.Identifier -> literal(value.value.value)
+        is LocalScalarValue.Integer -> literal(value.value.toString())
+        is LocalScalarValue.Decimal -> literal(value.canonical)
+        is LocalScalarValue.Date -> try {
+            formatBusinessDateText(BusinessDate.parseCanonical(value.iso))
+        } catch (_: Exception) {
+            literal(value.iso)
+        }
+        is LocalScalarValue.Choice -> literal(value.code)
+        is LocalScalarValue.Reference -> literal("${value.value.kind.name} · ${value.value.id.value} · ${value.value.revision?.value ?: "—"}" +
+            (value.value.parentId?.let { " · parent ${it.value}" } ?: ""))
+        is LocalScalarValue.Choices -> literal(value.codes.joinToString(", "))
+        is LocalScalarValue.References -> literal(value.values.joinToString("; ") { "${it.kind.name} · ${it.id.value} · ${it.revision?.value ?: "—"}" +
+            (it.parentId?.let { parent -> " · parent ${parent.value}" } ?: "") })
+        is LocalScalarValue.Flag -> yesNoText(value.value)
     }
-    fun displayInput(input: LocalScalarInput): String = display(input.value).let {
-        if (input.field in setOf(LocalField.SERIAL_ID, LocalField.SERIAL_CODE)) "\u2066$it\u2069" else it
+    fun displayInput(input: LocalScalarInput): LocalText = displayText(input.value).let {
+        if (input.field in setOf(LocalField.SERIAL_ID, LocalField.SERIAL_CODE)) literal("\u2066${it.english}\u2069") else it
     }
-    intent.values.forEach { add(recordValue(fieldLabel(it.field), literal(displayInput(it)))) }
+    intent.values.forEach { add(recordValue(fieldLabel(it.field), displayInput(it))) }
     intent.lines.forEachIndexed { index, line ->
-        val english = (listOf("Line ID: ${line.lineId.value}") + line.values.map { "${fieldLabel(it.field).english}: ${displayInput(it)}" }).joinToString("\n")
-        val arabic = (listOf("معرف السطر: ${line.lineId.value}") + line.values.map { "${fieldLabel(it.field).arabic}: ${displayInput(it)}" }).joinToString("\n")
+        val english = (listOf("Line ID: ${line.lineId.value}") + line.values.map { "${fieldLabel(it.field).english}: ${displayInput(it).english}" }).joinToString("\n")
+        val arabic = (listOf("معرف السطر: ${line.lineId.value}") + line.values.map { "${fieldLabel(it.field).arabic}: ${displayInput(it).arabic}" }).joinToString("\n")
         add(recordValue(text("Line ${index + 1}", "السطر ${index + 1}"), text(english, arabic)))
     }
     require(size in 1..32) // Never silently truncate an immutable financial request review.

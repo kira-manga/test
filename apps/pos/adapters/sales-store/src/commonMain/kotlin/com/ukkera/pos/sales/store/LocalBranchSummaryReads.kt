@@ -367,7 +367,10 @@ public class LocalBranchSummaryReadHandler(
             }
         }
         scanPages(LocalFoodFinancialProfileV1.SALE) { pageIds ->
-            val recipes = checkNotNull(foodRecipes) { "report.summary.food_recipes_unavailable" }
+            val recipes = foodRecipes ?: run {
+                truncated = true
+                return@scanPages
+            }
             prefetcher.prefetchAggregates(LocalFoodFinancialProfileV1.SALE, pageIds)
             for (id in pageIds) {
                 val paid = requiredFoodReportSource(readView, LocalFoodFinancialProfileV1.SALE, id)
@@ -471,7 +474,10 @@ public class LocalBranchSummaryReadHandler(
             }
         }
         scanPages(LocalFoodFinancialProfileV1.REFUND) { pageIds ->
-            val recipes = checkNotNull(foodRecipes) { "report.summary.food_recipes_unavailable" }
+            val recipes = foodRecipes ?: run {
+                truncated = true
+                return@scanPages
+            }
             prefetcher.prefetchAggregates(LocalFoodFinancialProfileV1.REFUND, pageIds)
             for (id in pageIds) {
                 val row = requiredFoodReportSource(readView, LocalFoodFinancialProfileV1.REFUND, id)
@@ -863,7 +869,10 @@ public class LocalBranchSummaryReadHandler(
             }
         }
         scanPages(LocalFoodFinancialProfileV1.COLLECTION) { pageIds ->
-            val recipes = checkNotNull(foodRecipes) { "report.summary.food_recipes_unavailable" }
+            val recipes = foodRecipes ?: run {
+                truncated = true
+                return@scanPages
+            }
             prefetcher.prefetchAggregates(LocalFoodFinancialProfileV1.COLLECTION, pageIds)
             val pageFoodCollections = pageIds.map { id ->
                 val cut = foodFinancialCollectionCut(readView, id, recipes, includeClosed = true)

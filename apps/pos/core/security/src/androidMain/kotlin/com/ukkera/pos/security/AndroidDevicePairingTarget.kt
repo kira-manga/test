@@ -24,6 +24,7 @@ import java.security.interfaces.ECPublicKey
 import java.security.spec.ECGenParameterSpec
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
@@ -316,6 +317,8 @@ public class AndroidDevicePairingTarget private constructor(
                             OsConstants.O_RDWR or OsConstants.O_CREAT or OsConstants.O_NOFOLLOW,
                             384,
                         )
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
                     } catch (_: Throwable) {
                         return@withContext false
                     }
@@ -374,8 +377,12 @@ public class AndroidDevicePairingTarget private constructor(
                         deletedContent = true
                     } finally {
                         runCatching { lock?.release() }
-                        runCatching { lockStream?.close() }
-                        runCatching { AndroidNativeFilePorts.current().close(lockFd) }
+                        if (lockStream != null) {
+                            // FileOutputStream owns lockFd and closes it once; never double-close lockFd.
+                            runCatching { lockStream.close() }
+                        } else {
+                            runCatching { AndroidNativeFilePorts.current().close(lockFd) }
+                        }
                     }
                     if (!deletedContent) return@withContext false
                     Os.remove(lockFile.path)
@@ -384,6 +391,8 @@ public class AndroidDevicePairingTarget private constructor(
                     deleteUnlinkedKeyStoreAliases(slot)
                 }
                 true
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (_: Throwable) {
                 false
             } finally {

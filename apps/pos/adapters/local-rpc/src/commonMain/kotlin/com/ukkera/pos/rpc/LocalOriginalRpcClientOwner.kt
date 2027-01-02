@@ -114,7 +114,9 @@ public class LocalOriginalRpcClientOwner private constructor(
                 source.retainOwner(retained)
                 return LocalOriginalRpcClientOwner(requireNetwork, retained)
             } catch (failure: Throwable) {
-                // Transfer was claimed: retain its target and uncertain construction outcome.
+                // Construction failed before an owner existed to drive confirmed close;
+                // release the composition slot so the process is not permanently locked out.
+                runCatching { OriginalTargetClientSlot.release(source) }
                 source.retainFailure(failure); throw failure
             }
         }
@@ -145,6 +147,7 @@ public class LocalOriginalRpcClientOwner private constructor(
                 source.retainOwner(retained)
                 return LocalOriginalRpcClientOwner(requireNetwork, retained)
             } catch (failure: Throwable) {
+                runCatching { OriginalTargetClientSlot.release(source) }
                 source.retainFailure(failure); throw failure
             }
         }

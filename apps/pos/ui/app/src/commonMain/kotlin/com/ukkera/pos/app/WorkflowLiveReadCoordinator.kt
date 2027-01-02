@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -86,52 +87,79 @@ internal class WorkflowLiveReadCoordinator(
     private var liveReadGeneration = 0L
     private var visibleReadQuery: LocalWorkflowQuery? = null
     private var deferredReadUpdate: Pair<LocalWorkflowQuery, LocalWorkflowReadUpdate>? = null
+    private var deferredBranchVersionRefresh: Boolean = false
     private var consecutiveRestartRequiredCount = 0
     private var acceptedBranchDataVersion: Long = -1L
 
     fun isStaleFor(version: Long): Boolean = acceptedBranchDataVersion in 0L until version
 
+    fun recordAcceptedVersion(version: Long) {
+        acceptedBranchDataVersion = version
+    }
+
     fun startLiveReadUpdates(activationEpoch: Long) {
-        val views = context.gateway as? LocalWorkflowLiveViews ?: return
+        val views = context.gateway as? LocalWorkflowLiveViews
         liveReadUpdates?.cancel()
         liveReadUpdates = context.scope.launch {
             coroutineScope {
                 // A deferred replacement must be adopted once its form/native owner releases
                 // the workspace, even if no further network notification arrives.
                 launch { stateFlow.collect { applyDeferredReadUpdate() } }
-                liveReadSelection.collectLatest { selection ->
-                    if (selection == null) return@collectLatest
-                    val query = selection.query
-                    views.readUpdates(query, pollingAllowed = {
-                        when (query.workflow) {
-                            LocalWorkflow.ORDERS, LocalWorkflow.CHECKOUT -> checkoutCanPoll()
-                            else -> !context.state.working && !context.blocksParentWork() &&
-                                context.state.form == null && context.state.formInput == null &&
-                                !context.state.formFrozen
-                        }
-                    }).collect { update ->
+                // Immediately refresh the visible active tab whenever any Master mutation bumps
+                // runtime.branchDataVersion, or defer cleanly while a form/draft owns the workspace.
+                launch {
+                    context.runtime.branchDataVersion.drop(1).collect { version ->
                         currentCoroutineContext().ensureActive()
                         if (!context.isActivationCurrent(activationEpoch) ||
-                            !context.runtime.navigator.isActiveEntry(context.owner) ||
-                            liveReadSelection.value != selection
+                            !context.runtime.navigator.isActiveEntry(context.owner)
                         ) return@collect
-                        when (update) {
-                            is LocalWorkflowReadUpdate.Unavailable -> {
-                                deferredReadUpdate = null
-                                // Preserve entered forms and original recovery/physical state.
-                                // An unavailable projection never becomes an empty/zero record.
-                                context.mutableState.update { it.copy(page = null, readProblem = update.problem,
-                                    foodPricePreview = null, foodPricePreviewProblem = null, liveUpdatesDeferred = false) }
-                                context.permissionFailure(update.problem)
+                        if (!isStaleFor(version)) return@collect
+                        if (canAdoptLiveRead()) {
+                            refreshInPlace()
+                        } else {
+                            deferredBranchVersionRefresh = true
+                            if (!context.state.liveUpdatesDeferred) {
+                                context.mutableState.update { it.copy(liveUpdatesDeferred = true) }
                             }
-                            else -> {
-                                val owned = when (update) {
-                                    is LocalWorkflowReadUpdate.Available -> LocalWorkflowReadUpdate.Available(snapshotPage(update.page))
-                                    else -> update
+                        }
+                    }
+                }
+                if (views != null) {
+                    liveReadSelection.collectLatest { selection ->
+                        if (selection == null) return@collectLatest
+                        val query = selection.query
+                        views.readUpdates(query, pollingAllowed = {
+                            when (query.workflow) {
+                                LocalWorkflow.ORDERS, LocalWorkflow.CHECKOUT -> checkoutCanPoll()
+                                else -> !context.state.working && !context.blocksParentWork() &&
+                                    context.state.form == null && context.state.formInput == null &&
+                                    !context.state.formFrozen
+                            }
+                        }).collect { update ->
+                            currentCoroutineContext().ensureActive()
+                            if (!context.isActivationCurrent(activationEpoch) ||
+                                !context.runtime.navigator.isActiveEntry(context.owner) ||
+                                liveReadSelection.value != selection
+                            ) return@collect
+                            when (update) {
+                                is LocalWorkflowReadUpdate.Unavailable -> {
+                                    deferredReadUpdate = null
+                                    deferredBranchVersionRefresh = false
+                                    // Preserve entered forms and original recovery/physical state.
+                                    // An unavailable projection never becomes an empty/zero record.
+                                    context.mutableState.update { it.copy(page = null, readProblem = update.problem,
+                                        foodPricePreview = null, foodPricePreviewProblem = null, liveUpdatesDeferred = false) }
+                                    context.permissionFailure(update.problem)
                                 }
-                                deferredReadUpdate = query to owned
-                                if (!applyDeferredReadUpdate() && !context.state.liveUpdatesDeferred)
-                                    context.mutableState.update { it.copy(liveUpdatesDeferred = true) }
+                                else -> {
+                                    val owned = when (update) {
+                                        is LocalWorkflowReadUpdate.Available -> LocalWorkflowReadUpdate.Available(snapshotPage(update.page))
+                                        else -> update
+                                    }
+                                    deferredReadUpdate = query to owned
+                                    if (!applyDeferredReadUpdate() && !context.state.liveUpdatesDeferred)
+                                        context.mutableState.update { it.copy(liveUpdatesDeferred = true) }
+                                }
                             }
                         }
                     }
@@ -158,10 +186,23 @@ internal class WorkflowLiveReadCoordinator(
 
     /** Returns false only when a genuine current owner requires deferral. */
     fun applyDeferredReadUpdate(): Boolean {
-        val retained = deferredReadUpdate ?: return true
+        val retained = deferredReadUpdate
+        if (retained == null) {
+            if (!deferredBranchVersionRefresh) return true
+            if (!context.isCurrent()) return true
+            if (!canAdoptLiveRead()) return false
+            deferredBranchVersionRefresh = false
+            if (isStaleFor(context.runtime.branchDataVersion.value)) {
+                refreshInPlace()
+            } else if (context.state.liveUpdatesDeferred) {
+                context.mutableState.update { it.copy(liveUpdatesDeferred = false) }
+            }
+            return true
+        }
         if (!context.isCurrent() || liveReadSelection.value?.query != retained.first) return true
         if (!canAdoptLiveRead()) return false
         deferredReadUpdate = null // Linearize before applyPage invokes child guard callbacks.
+        deferredBranchVersionRefresh = false
         if (context.state.liveUpdatesDeferred) {
             context.mutableState.update { it.copy(liveUpdatesDeferred = false) }
         }
@@ -198,6 +239,7 @@ internal class WorkflowLiveReadCoordinator(
     fun onSessionInactive() {
         liveReadSelection.value = null
         deferredReadUpdate = null
+        deferredBranchVersionRefresh = false
     }
 
     fun cancelUpdates() {
@@ -209,6 +251,7 @@ internal class WorkflowLiveReadCoordinator(
         liveReadSelection.value = null
         visibleReadQuery = null
         deferredReadUpdate = null
+        deferredBranchVersionRefresh = false
         consecutiveRestartRequiredCount = 0
         acceptedBranchDataVersion = -1L
     }
@@ -217,10 +260,12 @@ internal class WorkflowLiveReadCoordinator(
         visibleReadQuery = null
         liveReadSelection.value = null
         deferredReadUpdate = null
+        deferredBranchVersionRefresh = false
     }
 
     fun onPageAccepted(query: LocalWorkflowQuery) {
         deferredReadUpdate = null
+        deferredBranchVersionRefresh = false
         visibleReadQuery = query
         acceptedBranchDataVersion = context.runtime.branchDataVersion.value
     }
@@ -495,6 +540,7 @@ internal class WorkflowLiveReadCoordinator(
         liveReadSelection.value = null // Fence an old selector before any read can suspend.
         visibleReadQuery = query
         deferredReadUpdate = null
+        deferredBranchVersionRefresh = false
         if (!customerReceiptWorkspaceCompatible()) { context.readUnavailable(LocalServiceProblem.INVALID_INPUT); return }
         if (context.paymentCorrectionsOnly && !query.isPaymentCorrectionUiQuery()) { context.readUnavailable(LocalServiceProblem.INVALID_INPUT); return }
         supplierPhysical.deactivate()
@@ -516,40 +562,7 @@ internal class WorkflowLiveReadCoordinator(
             context.syncGuard()
             return
         }
-        context.runWork(LocalWorkBusy.READING, null) { ticket ->
-            if (query.workflow != LocalWorkflow.REPORTS && !query.workflow.isManagerOrderReview(query.search)) {
-                val pending = try { context.gateway.pending() }
-                catch (cancelled: CancellationException) { throw cancelled }
-                catch (_: Exception) { LocalPendingResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
-                currentCoroutineContext().ensureActive()
-                if (!context.isTicketCurrent(ticket)) return@runWork
-                applyPending(pending, null)
-            }
-            if (!context.isTicketCurrent(ticket)) return@runWork
-            val result = try { context.gateway.read(query) }
-            catch (cancelled: CancellationException) { throw cancelled }
-            catch (_: Exception) { LocalReadResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
-            currentCoroutineContext().ensureActive()
-            if (!context.isTicketCurrent(ticket)) return@runWork
-            when (result) {
-                is LocalReadResult.Available -> {
-                    consecutiveRestartRequiredCount = 0
-                    applyPage(query, result.page)
-                }
-                is LocalReadResult.Unavailable -> {
-                    if (result.problem == LocalServiceProblem.READ_RESTART_REQUIRED) {
-                        if (consecutiveRestartRequiredCount < MAX_AUTOMATIC_RESTART_RETRIES) {
-                            deferredReadUpdate = query to LocalWorkflowReadUpdate.RestartRequired
-                        } else {
-                            visibleReadQuery = null
-                            liveReadSelection.value = null
-                        }
-                    }
-                    context.readUnavailable(result.problem)
-                }
-            }
-        if (context.isTicketCurrent(ticket) && documentaryCurrent()) readPurchasingDocumentSources(ticket)
-        }
+        executeProtectedRead(query)
     }
 
     /**
@@ -584,6 +597,7 @@ internal class WorkflowLiveReadCoordinator(
         liveReadSelection.value = null // Fence an old selector before any read can suspend.
         visibleReadQuery = query
         deferredReadUpdate = null
+        deferredBranchVersionRefresh = false
         if (context.state.readProblem != null || context.state.liveUpdatesDeferred || context.state.pendingProblem != null) {
             context.mutableState.update {
                 it.copy(
@@ -594,6 +608,10 @@ internal class WorkflowLiveReadCoordinator(
                 )
             }
         }
+        executeProtectedRead(query)
+    }
+
+    private fun executeProtectedRead(query: LocalWorkflowQuery) {
         context.runWork(LocalWorkBusy.READING, null) { ticket ->
             if (query.workflow != LocalWorkflow.REPORTS && !query.workflow.isManagerOrderReview(query.search)) {
                 val pending = try { context.gateway.pending() }

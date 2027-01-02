@@ -870,6 +870,7 @@ internal class SetupLanAttachmentCoordinator(private val host: SetupCoordinatorH
             setupOperation {
                 host.lanLaunchRecord?.retainStop() // Durable negative intent before explicit retirement.
                 try { closeLanOwned(attachment) }
+                catch (cancelled: CancellationException) { throw cancelled }
                 catch (failure: Throwable) {
                     PosDiag.warn("setup.lan", "close_attachment_unconfirmed",
                         fields = mapOf("isHost" to (attachment is LanHost).toString()), error = failure)
@@ -885,6 +886,7 @@ internal class SetupLanAttachmentCoordinator(private val host: SetupCoordinatorH
      */
     suspend fun closeLanHostForSoloMode() {
         runCatching { host.lanLaunchRecord?.retainStop() }
+            .onFailure { if (it is CancellationException) throw it }
         val lanHost = withSetupLock(host.gate) {
             if (host.retiring) null else host.lanAttachment as? LanHost
         } ?: return
