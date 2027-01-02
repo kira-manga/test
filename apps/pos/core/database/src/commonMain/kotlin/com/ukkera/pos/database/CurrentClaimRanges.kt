@@ -29,13 +29,20 @@ internal suspend fun readCurrentClaimKeys(dao: MasterDao, scope: BranchScope, na
     currentCoroutineContext().ensureActive(); checkActive()
     val rows = dao.claimKeys(scope.storageKey(), namespace, prefix, upper, after, limit + 1)
     currentCoroutineContext().ensureActive(); checkActive()
-    check(rows.size <= limit + 1)
+    if (rows.size > limit + 1) throw CurrentPointIntegrityViolation("Current claim range unavailable")
     val entries = rows.map {
-        val key = checkNotNull(it.boundedKey) { "Current claim range unavailable" }
-        check(key.startsWith(prefix) && (after == null || key > after))
-        ClaimKeyEntry(ClaimKey(namespace, key), DomainId(checkNotNull(it.boundedOwnerId) { "Current claim range unavailable" }))
+        val key = it.boundedKey ?: throw CurrentPointIntegrityViolation("Current claim range unavailable")
+        if (!key.startsWith(prefix) || (after != null && key <= after)) {
+            throw CurrentPointIntegrityViolation("Current claim range unavailable")
+        }
+        ClaimKeyEntry(
+            ClaimKey(namespace, key),
+            DomainId(it.boundedOwnerId ?: throw CurrentPointIntegrityViolation("Current claim range unavailable")),
+        )
     }
-    check(entries.zipWithNext().all { (left, right) -> left.key.key < right.key.key })
+    if (!entries.zipWithNext().all { (left, right) -> left.key.key < right.key.key }) {
+        throw CurrentPointIntegrityViolation("Current claim range unavailable")
+    }
     val selected = entries.take(limit)
     return ClaimKeyPage(selected, if (entries.size > limit) selected.last().key.key else null)
 }

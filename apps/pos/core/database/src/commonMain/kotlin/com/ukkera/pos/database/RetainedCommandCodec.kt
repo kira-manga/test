@@ -20,7 +20,7 @@ internal enum class RetainedCommandIssue {
 
 /** Only a fixed internal reason survives. Never retain payload, SQL or scalar-parser causes. */
 internal fun retainedCommandUnavailable(issue: RetainedCommandIssue): Nothing =
-    throw IllegalStateException("Retained command unavailable: ${issue.name}")
+    throw CurrentPointIntegrityViolation("Retained command unavailable: ${issue.name}")
 
 private class InvalidRetainedCommand(val issue: RetainedCommandIssue) : Exception()
 

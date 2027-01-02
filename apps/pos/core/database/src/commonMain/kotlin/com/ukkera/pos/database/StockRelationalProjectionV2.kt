@@ -870,7 +870,7 @@ public class StockRelationalAccess internal constructor(
 internal const val STOCK_RESERVED_STATUS_V2: Int = 1
 internal const val STOCK_HELD_STATUS_V2: Int = 2
 internal const val STOCK_SQL_PAGE_V2: Int = 128
-internal fun stockSqlUnavailableV2(): Nothing = throw IllegalStateException("Stock v2 storage unavailable")
+internal fun stockSqlUnavailableV2(): Nothing = throw CurrentPointIntegrityViolation("Stock v2 storage unavailable")
 internal fun stockSqlRequireV2(condition: Boolean) { if (!condition) stockSqlUnavailableV2() }
 internal fun stockCheckedAddV2(left: Long, right: Long): Long {
     stockSqlRequireV2(left >= 0 && right >= 0 && right <= Long.MAX_VALUE - left)

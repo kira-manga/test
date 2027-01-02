@@ -171,8 +171,22 @@ private inline fun <T> validateCurrentPoint(validate: () -> T): T = try {
     currentPointUnavailable()
 }
 
-/** Typed marker for tampered/corrupt current SQLite point state; never treated as a clean business error. */
+/** Typed marker for tampered/corrupt current SQLite point/storage state; never treated as a clean business error. */
 internal class CurrentPointIntegrityViolation(message: String) : IllegalStateException(message)
+
+/** Returns true when [cause] (or any cause in its chain) represents database/history storage integrity corruption. */
+internal fun isStorageIntegrityFailure(cause: Throwable?): Boolean {
+    var current = cause
+    var depth = 0
+    while (current != null && depth < 16) {
+        if (current is RuntimeHistoryFormatRejectedV2 || current is CurrentPointIntegrityViolation) return true
+        val next = current.cause
+        if (next === current) break
+        current = next
+        depth++
+    }
+    return false
+}
 
 /** Never attach an SQL/parser exception, its message, or a private row as the cause. */
 private fun currentPointUnavailable(): Nothing = throw CurrentPointIntegrityViolation("Current stored state unavailable")

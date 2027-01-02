@@ -37,6 +37,13 @@ internal class RoomRuntimeHistoryFrame internal constructor(
     // settlement; a receiver must still acquire its own fresh protected census.
     internal var containsAdmissionImage: Boolean = false
         private set
+    // Set whenever any read/verification inside this frame detects SQLite/history integrity corruption,
+    // even if TransactionView scrubs the outward exception to zero-leak Protected local record unavailable.
+    internal var storageIntegrityViolation: Boolean = false
+        private set
+    internal fun recordStorageIntegrityViolation() {
+        storageIntegrityViolation = true
+    }
     internal lateinit var coroutineContext: CoroutineContext
         private set
     internal val originalParent: NativeHistoryRecordedHeadV2 get() = checkNotNull(native.original.record.parent)

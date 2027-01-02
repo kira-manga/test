@@ -548,10 +548,12 @@ internal class TransactionView private constructor(
         if (kind in StockRelationalKindsV2.all) physicalTrace?.stockKeysStart(kind, after)
         val rows = dao.aggregateKeys(scope.storageKey(), kind, after?.value, limit + 1)
         ensureBody()
-        check(rows.size <= limit + 1)
-        val ids = rows.map { DomainId(checkNotNull(it.boundedId) { "Current stored key unavailable" }) }
-        check(ids.zipWithNext().all { (a, b) -> a.value < b.value })
-        check(after == null || ids.all { it.value > after.value })
+        if (rows.size > limit + 1) throw CurrentPointIntegrityViolation("Current stored key unavailable")
+        val ids = rows.map { DomainId(it.boundedId ?: throw CurrentPointIntegrityViolation("Current stored key unavailable")) }
+        if (!ids.zipWithNext().all { (a, b) -> a.value < b.value } ||
+            (after != null && !ids.all { it.value > after.value })) {
+            throw CurrentPointIntegrityViolation("Current stored key unavailable")
+        }
         val selected = ids.take(limit)
         val next = if (ids.size > limit) selected.last() else null
         val page = AggregateKeyPage(selected.map { AggregateKey(kind, it) }, next)
@@ -973,6 +975,9 @@ internal class TransactionView private constructor(
 
     internal fun recordDiagnosticCause(cause: Throwable) {
         if (diagnosticCause == null) diagnosticCause = cause
+        if (isStorageIntegrityFailure(cause)) {
+            (writer?.historyFrame ?: nativeOriginalFrame)?.recordStorageIntegrityViolation()
+        }
     }
 
     internal fun deny(): Nothing {

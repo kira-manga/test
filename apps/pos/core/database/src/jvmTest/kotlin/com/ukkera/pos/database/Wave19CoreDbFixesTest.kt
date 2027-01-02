@@ -445,6 +445,28 @@ class Wave19CoreDbFixesTest {
         assertEquals(CompactionRefusalReasonV1.WITHIN_RETENTION_WINDOW, refused.reason)
     }
 
+    @Test
+    fun storageIntegrityFailuresAreDistinguishedFromOrdinaryBusinessErrors() {
+        val retained = assertFailsWith<CurrentPointIntegrityViolation> {
+            retainedCommandUnavailable(RetainedCommandIssue.INCOMPLETE_PAIR)
+        }
+        assertTrue(isStorageIntegrityFailure(retained))
+        assertTrue(isStorageIntegrityFailure(IllegalStateException("wrapped", retained)))
+
+        val stock = assertFailsWith<CurrentPointIntegrityViolation> {
+            stockSqlUnavailableV2()
+        }
+        assertTrue(isStorageIntegrityFailure(stock))
+
+        val format = RuntimeHistoryFormatRejectedV2(RuntimeHistoryFormatFailureV2.MALFORMED)
+        assertTrue(isStorageIntegrityFailure(format))
+        assertTrue(isStorageIntegrityFailure(IllegalStateException("wrapped", format)))
+
+        assertTrue(!isStorageIntegrityFailure(IllegalArgumentException("business rule")))
+        assertTrue(!isStorageIntegrityFailure(IllegalStateException("ordinary state")))
+        assertTrue(!isStorageIntegrityFailure(null))
+    }
+
     private fun extractRuntimeHistoryOwner(service: AndroidSelfOwnedMasterService): RoomRuntimeHistoryOwner {
         val field = AndroidSelfOwnedMasterService::class.java.getDeclaredField("roomOwner")
         field.isAccessible = true

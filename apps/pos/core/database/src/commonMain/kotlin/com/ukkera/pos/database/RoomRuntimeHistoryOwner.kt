@@ -949,8 +949,8 @@ internal class RoomRuntimeHistoryOwner private constructor(
                             // Mode.UNKNOWN or trigger retainUnknownRoomFrame -> halt(70).
                             if (returnedSettlement == null &&
                                 native.isCleanUnmutated &&
-                                failure !is RuntimeHistoryFormatRejectedV2 &&
-                                failure !is CurrentPointIntegrityViolation
+                                !isStorageIntegrityFailure(failure) &&
+                                frame?.storageIntegrityViolation != true
                             ) {
                                 // Call settleRoomFrameAfterOuter directly on runRoomWork's owned root Job
                                 // (never wrap in withContext(NonCancellable), which would replace the
