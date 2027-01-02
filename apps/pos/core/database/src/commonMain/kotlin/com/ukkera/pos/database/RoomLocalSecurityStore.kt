@@ -263,10 +263,15 @@ internal class RoomLocalSecurityStore(
     ): RoomLocalSecurityOutcome<T> {
         // Reject nested callers: the returned value must follow this transaction's COMMIT,
         // not escape while a caller can still roll back an enclosing writer transaction.
-        requireDurableWriter(connection)
+        if (readOnly) requireDurableReadConnection(database, connection) else requireDurableWriter(connection)
         currentCoroutineContext().ensureActive()
         if (!readOnly) invalidateRamVerifiedSessions()
-        return try { connection.withTransaction<RoomLocalSecurityOutcome<T>>(Transactor.SQLiteTransactionType.IMMEDIATE) {
+        val txType = if (readOnly && database.runtimeHistoryOwner == null) {
+            Transactor.SQLiteTransactionType.DEFERRED
+        } else {
+            Transactor.SQLiteTransactionType.IMMEDIATE
+        }
+        return try { connection.withTransaction<RoomLocalSecurityOutcome<T>>(txType) {
             val history = database.runtimeHistoryOwner?.frameFor(connection)
             history?.enterTransaction(currentCoroutineContext())
             val transaction = RoomLocalSecurityTransaction(

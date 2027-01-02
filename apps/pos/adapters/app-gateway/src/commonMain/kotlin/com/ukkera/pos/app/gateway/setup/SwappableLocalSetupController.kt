@@ -1,6 +1,7 @@
 package com.ukkera.pos.app.gateway.setup
 
 import com.ukkera.pos.security.LocalDeviceReadmissionModeV1
+import com.ukkera.pos.app.setup.LocalBranchOperatingMode
 import com.ukkera.pos.app.setup.LocalEmployeeRolePreset
 import com.ukkera.pos.app.setup.LocalLanPairingBeaconV1
 import com.ukkera.pos.app.setup.LocalSetupController
@@ -271,6 +272,8 @@ public class SwappableLocalSetupController<T : LocalSetupController>(
     override fun runStorageCompactionNow(): Unit = activeDelegate.runStorageCompactionNow()
     override fun pruneClientArchiveNow(): Unit = activeDelegate.pruneClientArchiveNow()
     override fun clearClientEmployeeRegistration(): Unit = activeDelegate.clearClientEmployeeRegistration()
+    override fun setBranchOperatingMode(mode: LocalBranchOperatingMode): Unit = activeDelegate.setBranchOperatingMode(mode)
+    override fun completeOwnerOnboarding(mode: LocalBranchOperatingMode?): Unit = activeDelegate.completeOwnerOnboarding(mode)
     override fun lockPresentation(): Unit = activeDelegate.lockPresentation()
     override fun resumePresentation(): Unit = activeDelegate.resumePresentation()
 }

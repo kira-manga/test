@@ -54,7 +54,7 @@ internal class PrefetchedChangesBatch(
 
 /** Bounded lock-free-friendly per-resource one-shot slot map so concurrent RPCs sharing a
  * [LocalRpcSessionEntry] (e.g., TAB_READ + BACKGROUND_POLL) never clobber each other's cuts. */
-internal class BoundedResourceSlotMap<V>(private val maxEntries: Int = 8) {
+internal class BoundedResourceSlotMap<V>(private val maxEntries: Int = 16) {
     private val map = LinkedHashMap<String, V>(maxEntries)
     private val mutex = Mutex()
 
@@ -67,6 +67,8 @@ internal class BoundedResourceSlotMap<V>(private val maxEntries: Int = 8) {
             map[resource] = value
         }
     }
+
+    suspend fun get(resource: String): V? = mutex.withLock { map[resource] }
 
     suspend fun remove(resource: String): V? = mutex.withLock { map.remove(resource) }
 }
@@ -85,9 +87,9 @@ internal class LocalRpcSessionEntry(
     val operationProfile: LocalMasterRpcWorkflowProfile? = null,
     val physicalInteractive: Boolean = false,
 ) {
-    val verifiedChangesCuts = BoundedResourceSlotMap<VerifiedChangesCut>(maxEntries = 8)
-    val prefetchedChangesBatches = BoundedResourceSlotMap<PrefetchedChangesBatch>(maxEntries = 8)
-    val verifiedBusinessSuccesses = BoundedResourceSlotMap<VerifiedBusinessSuccess>(maxEntries = 8)
+    val verifiedChangesCuts = BoundedResourceSlotMap<VerifiedChangesCut>(maxEntries = 16)
+    val prefetchedChangesBatches = BoundedResourceSlotMap<PrefetchedChangesBatch>(maxEntries = 16)
+    val verifiedBusinessSuccesses = BoundedResourceSlotMap<VerifiedBusinessSuccess>(maxEntries = 16)
     val scoped: Boolean
         get() = operationProfile != null || creation || changesProfile != null || physicalInteractive
 }

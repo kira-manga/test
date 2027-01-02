@@ -91,6 +91,7 @@ internal class LocalWorkflowController(
     private var guard: GuardHandle? = null
     private var guardKind = LeaveGuard.CLEAN
     private var fastRegisterLeaveGuard = LeaveGuard.CLEAN
+    internal var fastRegisterPausesBackgroundPoll: Boolean = false
     private var guardSurvivesPause = false
     private var editorBeforeGuard: Long? = null
     private var editorAfterGuard: Long? = null
@@ -118,6 +119,7 @@ internal class LocalWorkflowController(
         load = { cursor, automaticRestart -> liveReads.load(cursor, automaticRestart) },
         currentQuery = { liveReads.currentQuery(it) },
         runWork = { kind, secret, block -> run(kind, secret, block) },
+        isFastRegisterPausingBackgroundPoll = { fastRegisterPausesBackgroundPoll },
     )
     private val purchasingDocuments: PurchasingDocumentCoordinator = PurchasingDocumentCoordinator(
         runtime = runtime, session = session, gateway = gateway, mutableState = mutableState,
@@ -227,8 +229,24 @@ internal class LocalWorkflowController(
                 }
                 activateSupplierPhysical()
                 syncGuard()
+                if (!state.value.attachmentReviewRequired) {
+                    if (state.value.page == null) {
+                        liveReads.load()
+                    } else if (
+                        liveReads.isStaleFor(runtime.branchDataVersion.value) &&
+                        state.value.form == null &&
+                        state.value.formInput == null &&
+                        !state.value.formFrozen &&
+                        state.value.actionApproval == null &&
+                        !state.value.purchasingDocuments.hasDraft &&
+                        !configurationOwnsDraft &&
+                        !retailPhysical.blocksParentWork &&
+                        !supplierPhysical.blocksParentWork
+                    ) {
+                        liveReads.refreshInPlace()
+                    }
+                }
                 liveReads.startLiveReadUpdates(activation)
-                if (!state.value.attachmentReviewRequired && state.value.page == null) liveReads.load()
             }
             return
         }
@@ -421,6 +439,7 @@ internal class LocalWorkflowController(
         editorBeforeGuard = null
         editorAfterGuard = null
         fastRegisterLeaveGuard = LeaveGuard.CLEAN
+        fastRegisterPausesBackgroundPoll = false
         configurationCardGuards.clear()
         mutableState.value = LocalWorkspaceState()
         cleanup.attempt { removeGuard() }

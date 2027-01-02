@@ -288,15 +288,72 @@ internal class RoomLocalAuthenticationService(
     }
 
     /** Same actual token/session operation as current(), with a sealed identity and its
-     * original access/work ceiling from that ONE protected read. No identity is inferred
-     * from a display DTO, and no earlier authentication is reused. */
+     * original access/work ceiling from that ONE protected read. Uses the exact same
+     * generation-fenced, peer-bound, monotonic-clock-checked Tier 2A RAM fast path as
+     * current() when qualified, populating it on miss. */
     internal suspend fun authenticateRpcBinding(credentials: LocalGatewayCredentials): RoomRpcBindingResult =
         bounded(RoomRpcBindingResult.Unavailable, RoomRpcBindingResult.StorageUncertain, RoomRpcBindingResult.Busy) {
+            store.database.runtimeHistoryOwner?.originalCustody?.requireUnborrowedRoomEntry()
+            val genAtStart = store.currentRamSessionGeneration()
+            if (genAtStart >= 0L && store.isProtectionQualifiedForRamFastPath()) {
+                val digest = credentials.bearer.useBytes(::sha256)
+                val peer = capturePeer(credentials.connectionId)
+                if (peer != null && peer.isCurrent()) {
+                    val cached = store.lookupRamVerifiedSession(
+                        connectionId = credentials.connectionId,
+                        bearerDigest = digest,
+                        expectedScope = scope,
+                        peer = peer,
+                        observe = ::observe,
+                    )
+                    if (cached != null &&
+                        peer.isCurrent() &&
+                        store.isProtectionQualifiedForRamFastPath() &&
+                        store.currentRamSessionGeneration() == cached.historyGeneration
+                    ) {
+                        val cachedFactory = TrustedPrincipalFactory(object : PrincipalVerifier by DenyAllPrincipalVerifier {
+                            override suspend fun verifyLocal(actual: LocalGatewayCredentials): VerifiedLocalIdentity? {
+                                check(actual === credentials)
+                                return cached.identity
+                            }
+                        })
+                        val cachedPrincipal = cachedFactory.authenticateLocal(credentials)
+                        if (cachedPrincipal != null) {
+                            currentCoroutineContext().ensureActive()
+                            val began = TimeSource.Monotonic.markNow()
+                            val observed = observe()
+                            if (peer.isCurrent() &&
+                                store.isProtectionQualifiedForRamFastPath() &&
+                                store.currentRamSessionGeneration() == cached.historyGeneration &&
+                                cached.matchesObservation(observed, cached.historyGeneration, peer)
+                            ) {
+                                val expiresAt = minOf(cached.accessExpiresAtElapsedMillis, cached.workExpiresAtElapsedMillis)
+                                val remaining = expiresAt - observed.moment.elapsedMillis
+                                if (remaining > 0L) {
+                                    return@bounded RoomRpcBindingResult.Authenticated(
+                                        RoomRpcBindingIdentity(
+                                            cachedPrincipal,
+                                            remaining,
+                                            began,
+                                            LocalMasterRpcSessionExpiryWindow(
+                                                observed.issuerContextId,
+                                                observed.moment.bootId,
+                                                expiresAt,
+                                            ),
+                                        ),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            val genBefore = store.currentRamSessionGeneration()
             var captured: CurrentAuthentication? = null
             val factory = TrustedPrincipalFactory(object : PrincipalVerifier by DenyAllPrincipalVerifier {
                 override suspend fun verifyLocal(actual: LocalGatewayCredentials): VerifiedLocalIdentity? {
                     check(actual === credentials)
-                    val current = readCurrentAuthentication(actual) ?: return null
+                    val current = readCurrentAuthentication(actual, settledReadOnly = true) ?: return null
                     captured = current
                     val access = current.issued.access
                     return VerifiedLocalIdentity(access.actorId, access.scope, access.deviceId, access.sessionId,
@@ -315,6 +372,29 @@ internal class RoomLocalAuthenticationService(
             val refresh = current.issued.refresh
             if (access.issuedAt.bootId != observed.moment.bootId || refresh.workStartedAt.bootId != observed.moment.bootId)
                 return@bounded RoomRpcBindingResult.Denied
+            if (genBefore >= 0L && store.currentRamSessionGeneration() == genBefore && current.peer.isCurrent()) {
+                val digest = credentials.bearer.useBytes(::sha256)
+                val identity = VerifiedLocalIdentity(
+                    access.actorId, access.scope, access.deviceId, access.sessionId,
+                    access.generation, access.admissionRevisionAtIssue, access.authenticationPurpose,
+                )
+                store.putRamVerifiedSession(
+                    credentials.connectionId,
+                    digest,
+                    RoomLocalSecurityStore.RamVerifiedSessionEntry(
+                        historyGeneration = genBefore,
+                        view = current.issued.view(),
+                        identity = identity,
+                        issuedAtElapsedMillis = access.issuedAt.elapsedMillis,
+                        accessExpiresAtElapsedMillis = access.expiresAtElapsedMillis,
+                        workExpiresAtElapsedMillis = refresh.expiresAtElapsedMillis,
+                        bootId = access.issuedAt.bootId,
+                        issuerContextId = access.issuerContextId,
+                        peerPublicKeyIdentifier = current.peer.publicKeyIdentifier,
+                        peerPublicFingerprint = current.peer.publicFingerprint,
+                    ),
+                )
+            }
             val expiresAt = minOf(access.expiresAtElapsedMillis, refresh.expiresAtElapsedMillis)
             val remaining = expiresAt - observed.moment.elapsedMillis
             if (remaining <= 0) RoomRpcBindingResult.Denied

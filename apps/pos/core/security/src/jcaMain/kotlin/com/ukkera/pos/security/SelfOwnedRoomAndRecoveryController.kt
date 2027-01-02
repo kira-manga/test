@@ -373,21 +373,23 @@ internal class SelfOwnedRoomAndRecoveryController : SelfOwnedOriginalRoomCloseOw
         if (approvedOperationId != null) { check(!readOnly); requireNotRetailCashierPreview() }
         owner.work.roomCoroutines.drainBeforeNative()
         val frame = owner.runHistoryTask(readOnly = readOnly) {
-            if (approvedOperationId != null) owner.requireDataNative()
-            check(owner.historyClaimed.get())
-            check(roomFrame == null && owner.historyRead.historyStorage == null && historyPager == null)
-            val original = requireNotNull(owner.historyAnchor).snapshotOriginal()
-            check(original.record.pending == null && original.record.nativeDatabase != null)
-            // Actual canonical anchor bytes + pending/final-decision reservation before driver attach/BEGIN.
-            try {
-                if (approvedOperationId == null) NativeHistoryFinalDecisionCapacity.requireBeforeRoomSubmission(original)
-                else NativeHistoryFinalDecisionCapacity.requireBeforeApprovedRoomSubmission(original)
-            } catch (_: IllegalArgumentException) { selfOwnedFail(SelfOwnedInstallationFailureV1.CAPACITY_EXHAUSTED) }
-            // Read-only frames forbid preparing/committing any Room child and skip write-only business publication capture.
-            SelfOwnedNativeRoomFrame(owner.ownerToken, AndroidP256Primitives.newId(), original, approvedOperationId, readOnly = readOnly).also {
-                if (!readOnly) it.registeredBusinessPublicationObservation =
-                    owner.businessPublicationsDelegate.captureOriginalBusinessPublicationObservationNative(it)
-                requireNotNull(roomDriver).attach(it); roomFrame = it
+            requireNotNull(owner.namespace).withContinuityBracket {
+                if (approvedOperationId != null) owner.requireDataNative()
+                check(owner.historyClaimed.get())
+                check(roomFrame == null && owner.historyRead.historyStorage == null && historyPager == null)
+                val original = requireNotNull(owner.historyAnchor).snapshotOriginal()
+                check(original.record.pending == null && original.record.nativeDatabase != null)
+                // Actual canonical anchor bytes + pending/final-decision reservation before driver attach/BEGIN.
+                try {
+                    if (approvedOperationId == null) NativeHistoryFinalDecisionCapacity.requireBeforeRoomSubmission(original)
+                    else NativeHistoryFinalDecisionCapacity.requireBeforeApprovedRoomSubmission(original)
+                } catch (_: IllegalArgumentException) { selfOwnedFail(SelfOwnedInstallationFailureV1.CAPACITY_EXHAUSTED) }
+                // Read-only frames forbid preparing/committing any Room child and skip write-only business publication capture.
+                SelfOwnedNativeRoomFrame(owner.ownerToken, AndroidP256Primitives.newId(), original, approvedOperationId, readOnly = readOnly).also {
+                    if (!readOnly) it.pendingBusinessPublicationSnapshot =
+                        owner.businessPublicationsDelegate.captureOriginalBusinessPublicationSnapshotNative(original)
+                    requireNotNull(roomDriver).attach(it); roomFrame = it
+                }
             }
         }
         owner.work.roomCoroutines.resumeQueriesAfterNative()
@@ -411,27 +413,29 @@ internal class SelfOwnedRoomAndRecoveryController : SelfOwnedOriginalRoomCloseOw
             val dependencies = businessPublicationDependencies?.copyOf()
             object : AndroidOwnedTask<Unit> {
                 override fun execute() {
-                    requireNotNull(owner.environment).requireExistingOriginalObservation()
-                    if (owner.dataUseDeniedNoIo()) selfOwnedFail(SelfOwnedInstallationFailureV1.NATIVE_RETIRED)
-                    check(owner.historyClaimed.get())
-                    if (intent.purposeTag == NativeSerialPrivatePublicationRequestCodecV1.PURPOSE_TAG)
-                        selfOwnedFail(SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE)
-                    if (checkpointRoomRetailCashierPreview.get() && (intent.purposeTag !in 2..9 ||
-                        installation != null || protectedFinal != null || businessPublications != null || dependencies != null))
-                        selfOwnedFail(SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE)
-                    check(roomFrame === frame)
-                    if (frame.readOnly) selfOwnedFail(SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE)
-                    val driver = requireNotNull(roomDriver); driver.requireAttached(frame)
-                    val anchor = requireNotNull(owner.historyAnchor)
-                    // Anchor reobserves the complete original journal and keys before retaining the child.
-                    val prepared = anchor.retainRoomChild(frame, child, intent, installation, finalDeadline, protectedFinal,
-                        businessPublications, dependencies, ordinaryCommitEvidence)
-                    if (ordinaryCommitEvidence != null && prepared.record.isOrdinaryCommitWitnessCut()) {
-                        val witness = anchor.prepareOrdinaryCommitWitness(frame, prepared, ordinaryCommitEvidence)
-                        try { driver.retainOrdinaryCommitWitness(frame, witness) }
-                        catch (failure: Throwable) { witness.clear(); throw failure }
+                    requireNotNull(owner.namespace).withContinuityBracket {
+                        requireNotNull(owner.environment).requireExistingOriginalObservation()
+                        if (owner.dataUseDeniedNoIo()) selfOwnedFail(SelfOwnedInstallationFailureV1.NATIVE_RETIRED)
+                        check(owner.historyClaimed.get())
+                        if (intent.purposeTag == NativeSerialPrivatePublicationRequestCodecV1.PURPOSE_TAG)
+                            selfOwnedFail(SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE)
+                        if (checkpointRoomRetailCashierPreview.get() && (intent.purposeTag !in 2..9 ||
+                            installation != null || protectedFinal != null || businessPublications != null || dependencies != null))
+                            selfOwnedFail(SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE)
+                        check(roomFrame === frame)
+                        if (frame.readOnly) selfOwnedFail(SelfOwnedInstallationFailureV1.AUTHORITY_UNAVAILABLE)
+                        val driver = requireNotNull(roomDriver); driver.requireAttached(frame)
+                        val anchor = requireNotNull(owner.historyAnchor)
+                        // Anchor reobserves the complete original journal and keys before retaining the child.
+                        val prepared = anchor.retainRoomChild(frame, child, intent, installation, finalDeadline, protectedFinal,
+                            businessPublications, dependencies, ordinaryCommitEvidence)
+                        if (ordinaryCommitEvidence != null && prepared.record.isOrdinaryCommitWitnessCut()) {
+                            val witness = anchor.prepareOrdinaryCommitWitness(frame, prepared, ordinaryCommitEvidence)
+                            try { driver.retainOrdinaryCommitWitness(frame, witness) }
+                            catch (failure: Throwable) { witness.clear(); throw failure }
+                        }
+                        owner.requireDataNative()
                     }
-                    owner.requireDataNative()
                 }
                 override fun discard(value: Unit) = Unit
                 override fun clearInputs() { dependencies?.fill(0) }
@@ -482,24 +486,26 @@ internal class SelfOwnedRoomAndRecoveryController : SelfOwnedOriginalRoomCloseOw
         // Drain Room refreshAsync children/NonCancellable tails before raw SQL or native settlement.
         owner.work.roomCoroutines.drainBeforeNative()
         val body: () -> SelfOwnedNativeRoomSettlement = {
-            check(owner.historyClaimed.get())
-            check(roomFrame === frame)
-            requireNotNull(roomDriver).requireAttached(frame)
-            requireNotNull(roomDriver).releaseAfterOuter(frame)
-            val result = requireNotNull(owner.historyAnchor).settleRoomAfterActualOuter(frame)
-            if (frame.readOnly) {
-                check(frame.preparedChild == null && frame.installationChild == null &&
-                    result.original.record.pending == null && result.original.record.parent == frame.original.record.parent)
+            requireNotNull(owner.namespace).withContinuityBracket {
+                check(owner.historyClaimed.get())
+                check(roomFrame === frame)
+                requireNotNull(roomDriver).requireAttached(frame)
+                requireNotNull(roomDriver).releaseAfterOuter(frame)
+                val result = requireNotNull(owner.historyAnchor).settleRoomAfterActualOuter(frame)
+                if (frame.readOnly) {
+                    check(frame.preparedChild == null && frame.installationChild == null &&
+                        result.original.record.pending == null && result.original.record.parent == frame.original.record.parent)
+                }
+                val custody = owner.employeeAndDeviceCustody
+                custody.employeeEnrollmentsNative?.settleAfterActualOuter(frame, result)
+                custody.employeePolicyActivationsNative?.settleAfterActualOuter(frame, result)
+                custody.deviceAdmissionsNative?.settleAfterActualOuter(frame, result)
+                roomFrame = null
+                receiptMembershipInstallationSettlement = if (result.disposition == SelfOwnedNativeSqlDisposition.COMMITTED &&
+                    frame.installationChild != null && frame.original.record.parent == null && frame.preparedChild?.historySequence == 1L &&
+                    result.original.record.pending == null && result.original.record.parent == frame.preparedChild) result else null
+                result
             }
-            val custody = owner.employeeAndDeviceCustody
-            custody.employeeEnrollmentsNative?.settleAfterActualOuter(frame, result)
-            custody.employeePolicyActivationsNative?.settleAfterActualOuter(frame, result)
-            custody.deviceAdmissionsNative?.settleAfterActualOuter(frame, result)
-            roomFrame = null
-            receiptMembershipInstallationSettlement = if (result.disposition == SelfOwnedNativeSqlDisposition.COMMITTED &&
-                frame.installationChild != null && frame.original.record.parent == null && frame.preparedChild?.historySequence == 1L &&
-                result.original.record.pending == null && result.original.record.parent == frame.preparedChild) result else null
-            result
         }
         return if (frame.readOnly || frame.isCleanUnmutated) owner.settleReadOnlyRoomTask(body = body) else owner.historyOperation(body = body)
     }

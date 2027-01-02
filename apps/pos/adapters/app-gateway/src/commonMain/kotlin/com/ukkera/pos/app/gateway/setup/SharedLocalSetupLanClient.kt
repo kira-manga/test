@@ -136,6 +136,7 @@ internal interface InPlaceReconnectLanClient {
     fun beginTransportReconnectGrace(): Boolean
     suspend fun recoverTransportInPlace()
     fun abortTransportReconnectGrace()
+    fun setTransportDropListener(listener: (() -> Unit)?) {}
 }
 
 /**
@@ -192,6 +193,7 @@ internal class SharedLocalSetupLanClient(
     @Volatile private var custody: SharedLanClientCustody? = null
     @Volatile private var credentials: SharedLanClientCredentials? = null
     @Volatile private var authentication: LanAuthentication? = null
+    @Volatile private var transportDropListener: (() -> Unit)? = null
     private val retired = CompletableDeferred<Unit>()
     private var denialFailure: Throwable? = null
 
@@ -560,6 +562,7 @@ internal class SharedLocalSetupLanClient(
                             reconnecting = reconnectingFlow,
                             stableRemoteBinding = stableAttachmentBinding,
                             dispatcher = gatewayDispatcher,
+                            onTransportDropDetected = { transportDropListener?.invoke() },
                         )
                         is LocalDirectoryClientConnection -> LocalEndpointBranchGateway.directoryWithEmployeeCreationRebindable(
                             connections = liveConnectionFlow,
@@ -570,6 +573,7 @@ internal class SharedLocalSetupLanClient(
                             reconnecting = reconnectingFlow,
                             stableRemoteBinding = stableAttachmentBinding,
                             dispatcher = gatewayDispatcher,
+                            onTransportDropDetected = { transportDropListener?.invoke() },
                         )
                         else -> error("Business workflow attachment is absent")
                     }
@@ -608,6 +612,7 @@ internal class SharedLocalSetupLanClient(
                         reconnecting = reconnectingFlow,
                         stableRemoteBinding = stableAttachmentBinding,
                         dispatcher = gatewayDispatcher,
+                        onTransportDropDetected = { transportDropListener?.invoke() },
                     )
                     val attachment = LanAuthentication(gateway, journal, service::isCurrent)
                     withSetupLock(stateLock) { authentication = attachment } // Retain before checks/delivery; close owns the gateway.
@@ -625,6 +630,10 @@ internal class SharedLocalSetupLanClient(
             else -> false
         }
 
+    override fun setTransportDropListener(listener: (() -> Unit)?) {
+        transportDropListener = listener
+    }
+
     override fun beginTransportReconnectGrace(): Boolean {
         if (!current()) return false
         val auth = withSetupLock(stateLock) { authentication } ?: return false
@@ -641,7 +650,7 @@ internal class SharedLocalSetupLanClient(
         liveConnectionFlow.value = null
         liveCreationFlow.value = null
         withSetupLock(stateLock) { authentication }?.let { auth ->
-            auth.actualGateway.markTransportReconnecting(false)
+            auth.actualGateway.abortTransportReconnectGrace()
             auth.denyNewWork()
         }
     }
@@ -977,10 +986,12 @@ internal class SharedLocalSetupLanClient(
         fun updateRpcCurrent(next: () -> Boolean) {
             rpcCurrent = next
         }
-        override fun isCurrent(): Boolean =
-            !locallyDenied && (workCurrent() || (reconnectingFlow.value && current())) &&
+        override fun isCurrent(): Boolean {
+            val inGrace = reconnectingFlow.value || actualGateway.isInReconnectGrace()
+            return !locallyDenied && (workCurrent() || (inGrace && current())) &&
                 withSetupLock(stateLock) { authentication === this } &&
-                journal.isCurrent() && (reconnectingFlow.value || rpcCurrent()) && actualGateway.configured
+                journal.isCurrent() && (inGrace || rpcCurrent()) && actualGateway.configured
+        }
         override fun denyNewWork() {
             locallyDenied = true
             reconnectingFlow.value = false

@@ -52,6 +52,7 @@ internal class LocalRpcOriginalHostOwner(
     private val lan: OrganizationLan,
     private val advertise: Boolean = false,
     private val selfRegistrationHandler: LocalRpcSelfRegistrationHandler? = null,
+    private val isRemoteSignInAllowed: () -> Boolean = { true },
 ) {
     private val gate = Mutex()
     // SDK role replacement and public observations share this gate. The native Master,
@@ -219,6 +220,7 @@ internal class LocalRpcOriginalHostOwner(
                     parent,
                     ownsRegistration = false,
                     selfRegistrationHandler = selfRegistrationHandler,
+                    isRemoteSignInAllowed = isRemoteSignInAllowed,
                 )
             }.also { sessionIngress = it }
             (if (ingress == null) LocalRpcFactoryOwner.reconstructHost(platform(), scope, retainedOriginal, lan, trust)

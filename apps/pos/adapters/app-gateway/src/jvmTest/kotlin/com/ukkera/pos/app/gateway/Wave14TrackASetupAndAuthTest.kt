@@ -656,16 +656,13 @@ class Wave14TrackASetupAndAuthTest {
             assertEquals(0, readCalls.get(), "$businessType fresh store must skip read calls")
             assertEquals(1, committedWarehouses.size)
             assertEquals(1, committedSuppliers.size, "$businessType must create General Local Supplier")
-            assertEquals(10, committedRoutes.size, "$businessType must provision 10 unique sales routes")
+            assertEquals(4, committedRoutes.size, "$businessType must provision 4 business-type-scoped sales routes")
             assertEquals(committedRoutes.distinct().size, committedRoutes.size, "Sales routes must be deduplicated")
             for (ch in listOf("COUNTER", "DINE_IN", "TAKEAWAY", "DELIVERY")) {
                 assertTrue((expectedPrimary to ch) in committedRoutes, "Missing primary route ($expectedPrimary, $ch)")
-                assertTrue(("RESTAURANT" to ch) in committedRoutes, "Missing default RESTAURANT route (RESTAURANT, $ch)")
             }
-            for (act in listOf("RESTAURANT", "CAFE", "CLOTHING", "SUPERMARKET")) {
-                assertTrue((act to "COUNTER") in committedRoutes, "Missing COUNTER route for $act")
-            }
-            assertEquals(12, ackedOps.size, "Must acknowledge 1 warehouse + 1 supplier + 10 routes")
+            assertTrue(committedRoutes.all { (act, _) -> act == expectedPrimary }, "Must not provision unrelated business-type routes")
+            assertEquals(6, ackedOps.size, "Must acknowledge 1 warehouse + 1 supplier + 4 routes")
 
             // Non-fresh re-run must be idempotent (no duplicate warehouse, supplier, or routes).
             provisionDefaultStoreDefaultsOnGateway(
@@ -677,8 +674,8 @@ class Wave14TrackASetupAndAuthTest {
             )
             assertEquals(1, committedWarehouses.size)
             assertEquals(1, committedSuppliers.size)
-            assertEquals(10, committedRoutes.size)
-            assertEquals(12, ackedOps.size)
+            assertEquals(4, committedRoutes.size)
+            assertEquals(6, ackedOps.size)
         }
     }
 

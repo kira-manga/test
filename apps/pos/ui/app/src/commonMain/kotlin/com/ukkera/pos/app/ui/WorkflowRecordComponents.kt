@@ -63,6 +63,7 @@ import com.ukkera.pos.app.LocalRecordKind
 import com.ukkera.pos.app.LocalRecordValue
 import com.ukkera.pos.app.LocalRecordedDecision
 import com.ukkera.pos.app.LocalScalarValue
+import com.ukkera.pos.app.LocalText
 import com.ukkera.pos.app.normalizeLocalDigits
 import com.ukkera.pos.app.normalizeLocalNumber
 import com.ukkera.pos.app.resources.*
@@ -115,11 +116,37 @@ internal fun PricePreviewControls(
     preview: () -> Unit,
 ) {
     val language = LocalAppLanguage.current
+    val previewReferenceEntries = listOf(
+        PosTechnicalDetailEntry(
+            label = posText(Res.string.pos_workflow_sku_en, Res.string.pos_workflow_sku_ar),
+            value = draft.controls.skuId.value,
+            monospace = true,
+        ),
+        PosTechnicalDetailEntry(
+            label = posText(Res.string.pos_workflow_base_unit_quantity_scale_en, Res.string.pos_workflow_base_unit_quantity_scale_ar),
+            value = "${draft.controls.unitId.value} · ${draft.controls.quantityScale}",
+            monospace = true,
+        ),
+    )
     PosCard(padding = PaddingValues(18.dp)) {
-        CardHeading(
-            posText(Res.string.pos_workflow_read_only_price_preview_en, Res.string.pos_workflow_read_only_price_preview_ar),
-            posText(Res.string.pos_workflow_choose_a_channel_and_exact_quantity_en, Res.string.pos_workflow_choose_a_channel_and_exact_quantity_ar),
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.Top,
+        ) {
+            CardHeading(
+                posText(Res.string.pos_workflow_read_only_price_preview_en, Res.string.pos_workflow_read_only_price_preview_ar),
+                posText(Res.string.pos_workflow_choose_a_channel_and_exact_quantity_en, Res.string.pos_workflow_choose_a_channel_and_exact_quantity_ar),
+                modifier = Modifier.weight(1f),
+            )
+            PosInfoDetailsButton(
+                title = posText(Res.string.pos_w18_details_title_en, Res.string.pos_w18_details_title_ar),
+                entries = previewReferenceEntries,
+                closeLabel = posText(Res.string.pos_w18_details_close_en, Res.string.pos_w18_details_close_ar),
+                copyLabel = posText(Res.string.pos_w18_details_copy_en, Res.string.pos_w18_details_copy_ar),
+                copiedLabel = posText(Res.string.pos_w18_details_copied_en, Res.string.pos_w18_details_copied_ar),
+            )
+        }
         val quantityError = if (draft.issue == LocalField.QUANTITY) copy(Copy.INPUT_INVALID) else null
         OutlinedTextField(
             value = draft.quantity,
@@ -164,16 +191,6 @@ internal fun PricePreviewControls(
             enabled = enabled,
             glyph = Glyph.SEARCH,
         )
-        ExpandableDetailsSection(
-            title = posText(Res.string.pos_w17_records_reference_details_en, Res.string.pos_w17_records_reference_details_ar),
-            initiallyExpanded = false,
-        ) {
-            IdentifierText(posText(Res.string.pos_workflow_sku_en, Res.string.pos_workflow_sku_ar), draft.controls.skuId.value)
-            IdentifierText(
-                posText(Res.string.pos_workflow_base_unit_quantity_scale_en, Res.string.pos_workflow_base_unit_quantity_scale_ar),
-                "${draft.controls.unitId.value} · ${draft.controls.quantityScale}",
-            )
-        }
     }
 }
 
@@ -193,6 +210,36 @@ internal fun SavedOperationCard(
     val canConfirmRecorded = operation.phase == LocalPendingPhase.RECORDED_UNACKNOWLEDGED &&
         operation.recordedDecision != null &&
         confirmRecorded != null
+    val (techSummary, primarySummary) = remember(operation.listSummary()) {
+        operation.listSummary().partition { isTechnicalRecordValue(it) }
+    }
+    val rawOpLabel = language.text(operation.label)
+    val visibleOpLabel = sanitizeDisplayTitle(
+        raw = rawOpLabel,
+        fallback = posText(Res.string.pos_w18_details_record_fallback_en, Res.string.pos_w18_details_record_fallback_ar),
+    )
+    val opIdLabel = copy(Copy.OPERATION_ID)
+    val originalTitleLabel = posText(Res.string.pos_w18_details_original_title_en, Res.string.pos_w18_details_original_title_ar)
+    val supportEntries = remember(operation.operationId, techSummary, rawOpLabel, language, opIdLabel, originalTitleLabel) {
+        buildList {
+            add(PosTechnicalDetailEntry(label = opIdLabel, value = operation.operationId.value, monospace = true))
+            if (containsRawTechnicalId(rawOpLabel)) {
+                add(PosTechnicalDetailEntry(label = originalTitleLabel, value = rawOpLabel, monospace = true))
+            }
+            techSummary.forEach { entry ->
+                val valueText = language.text(entry.value).trim()
+                if (valueText.isNotEmpty()) {
+                    add(
+                        PosTechnicalDetailEntry(
+                            label = language.text(entry.label),
+                            value = valueText,
+                            monospace = entry.value.english == entry.value.arabic || containsRawTechnicalId(valueText),
+                        ),
+                    )
+                }
+            }
+        }
+    }
     PosCard(padding = PaddingValues(18.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -203,7 +250,7 @@ internal fun SavedOperationCard(
                 PosIcon(Glyph.PENDING, tint = tokens.brand.action, modifier = Modifier.padding(8.dp).size(18.dp))
             }
             Text(
-                language.text(operation.label),
+                visibleOpLabel,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = tokens.text.primary,
@@ -216,6 +263,13 @@ internal fun SavedOperationCard(
                     caution = decision == LocalRecordedDecision.RECORDED_ONLY,
                 )
             }
+            PosInfoDetailsButton(
+                title = posText(Res.string.pos_w18_details_support_title_en, Res.string.pos_w18_details_support_title_ar),
+                entries = supportEntries,
+                closeLabel = posText(Res.string.pos_w18_details_close_en, Res.string.pos_w18_details_close_ar),
+                copyLabel = posText(Res.string.pos_w18_details_copy_en, Res.string.pos_w18_details_copy_ar),
+                copiedLabel = posText(Res.string.pos_w18_details_copied_en, Res.string.pos_w18_details_copied_ar),
+            )
         }
         Notice(
             copy(
@@ -229,17 +283,7 @@ internal fun SavedOperationCard(
             code = "POS-OPS-045",
             screen = "workflow.record.components",
         )
-        val (techSummary, primarySummary) = remember(operation.listSummary()) {
-            operation.listSummary().partition { isTechnicalRecordValue(it) }
-        }
         if (primarySummary.isNotEmpty()) RecordValues(primarySummary)
-        ExpandableDetailsSection(
-            title = posText(Res.string.pos_w12_b2_support_details_en, Res.string.pos_w12_b2_support_details_ar),
-            initiallyExpanded = false,
-        ) {
-            IdentifierText(copy(Copy.OPERATION_ID), operation.operationId.value)
-            if (techSummary.isNotEmpty()) RecordValues(techSummary)
-        }
         if (!canReview && operation.phase != LocalPendingPhase.RECORDED_UNACKNOWLEDGED) {
             Text(copy(Copy.SAVED_REVIEW_UNAVAILABLE), style = MaterialTheme.typography.bodySmall, color = Muted)
         }
@@ -338,11 +382,8 @@ internal fun RecordContents(
     val language = LocalAppLanguage.current
     val tokens = LocalUkkeraTokens.current
     val rawTitle = language.text(record.title)
-    val sanitizedTitle = if (exactUuidPattern.matches(rawTitle.trim())) {
-        posText(Res.string.pos_w17_records_reference_details_en, Res.string.pos_w17_records_reference_details_ar)
-    } else {
-        rawTitle
-    }
+    val recordFallback = posText(Res.string.pos_w18_details_record_fallback_en, Res.string.pos_w18_details_record_fallback_ar)
+    val sanitizedTitle = sanitizeDisplayTitle(rawTitle, recordFallback)
     val polishedTitle = if (language == AppLanguage.ARABIC) {
         sanitizedTitle
             .replace("المطالبة بمرتجع", "طلب إرجاع")
@@ -351,9 +392,32 @@ internal fun RecordContents(
         sanitizedTitle
     }
 
-    val (technicalValues, primaryValues) = remember(record.values, collapseTechnicalIds) {
+    val (technicalValues, rawPrimaryValues) = remember(record.values, collapseTechnicalIds) {
         if (collapseTechnicalIds) record.values.partition { isTechnicalRecordValue(it) }
         else emptyList<LocalRecordValue>() to record.values
+    }
+    val (primaryValues, strippedValueEntries) = remember(rawPrimaryValues, language) {
+        val cleaned = mutableListOf<LocalRecordValue>()
+        val stripped = mutableListOf<PosTechnicalDetailEntry>()
+        rawPrimaryValues.forEach { entry ->
+            val rawLocalized = language.text(entry.value)
+            if (containsRawTechnicalId(entry.value.english) || containsRawTechnicalId(entry.value.arabic)) {
+                stripped += PosTechnicalDetailEntry(
+                    label = language.text(entry.label),
+                    value = rawLocalized.trim(),
+                    monospace = true,
+                )
+                val cleanEn = sanitizeDisplayTitle(entry.value.english, "")
+                val cleanAr = sanitizeDisplayTitle(entry.value.arabic, "")
+                val cleanLocalized = if (language == AppLanguage.ARABIC) cleanAr.ifBlank { cleanEn } else cleanEn
+                if (cleanLocalized.isNotBlank()) {
+                    cleaned += entry.copy(value = LocalText(cleanEn.ifBlank { cleanLocalized }, cleanAr.ifBlank { cleanLocalized }))
+                }
+            } else {
+                cleaned += entry
+            }
+        }
+        cleaned to stripped
     }
     val highlightedMetric = remember(primaryValues) { extractPrimaryMetric(primaryValues) }
     val bodyValues = remember(primaryValues, highlightedMetric) {
@@ -364,9 +428,46 @@ internal fun RecordContents(
         }
     }
 
+    val originalTitleLabel = posText(Res.string.pos_w18_details_original_title_en, Res.string.pos_w18_details_original_title_ar)
+    val recordIdLabel = posText(Res.string.pos_w18_details_record_id_en, Res.string.pos_w18_details_record_id_ar)
+    val revisionLabel = posText(Res.string.pos_w18_details_revision_en, Res.string.pos_w18_details_revision_ar)
+    val detailEntries = remember(
+        record.reference,
+        rawTitle,
+        technicalValues,
+        strippedValueEntries,
+        language,
+        originalTitleLabel,
+        recordIdLabel,
+        revisionLabel,
+    ) {
+        buildList {
+            if (containsRawTechnicalId(rawTitle)) {
+                add(PosTechnicalDetailEntry(label = originalTitleLabel, value = rawTitle, monospace = true))
+            }
+            add(PosTechnicalDetailEntry(label = recordIdLabel, value = record.reference.id.value, monospace = true))
+            record.reference.revision?.let { rev ->
+                add(PosTechnicalDetailEntry(label = revisionLabel, value = rev.value.toString(), monospace = true))
+            }
+            addAll(strippedValueEntries)
+            technicalValues.forEach { entry ->
+                val valueText = language.text(entry.value).trim()
+                if (valueText.isNotEmpty()) {
+                    add(
+                        PosTechnicalDetailEntry(
+                            label = language.text(entry.label),
+                            value = valueText,
+                            monospace = entry.value.english == entry.value.arabic || containsRawTechnicalId(valueText),
+                        ),
+                    )
+                }
+            }
+        }
+    }
+
     val statusPillData = record.status?.let { status ->
         val humanized = humanizeRecordStatus(status.english, language)
-        val pillLabel = if (language == AppLanguage.ARABIC &&
+        val rawPillLabel = if (language == AppLanguage.ARABIC &&
             humanized.label.equals(status.english.trim(), ignoreCase = true) &&
             status.arabic.isNotBlank()
         ) {
@@ -374,7 +475,8 @@ internal fun RecordContents(
         } else {
             humanized.label
         }
-        Pair(pillLabel, humanized)
+        val cleanPillLabel = sanitizeDisplayTitle(rawPillLabel, "")
+        if (cleanPillLabel.isBlank()) null else Pair(cleanPillLabel, humanized)
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -432,17 +534,18 @@ internal fun RecordContents(
                     )
                 }
             }
+            if (collapseTechnicalIds && detailEntries.isNotEmpty()) {
+                PosInfoDetailsButton(
+                    title = posText(Res.string.pos_w18_details_title_en, Res.string.pos_w18_details_title_ar),
+                    entries = detailEntries,
+                    closeLabel = posText(Res.string.pos_w18_details_close_en, Res.string.pos_w18_details_close_ar),
+                    copyLabel = posText(Res.string.pos_w18_details_copy_en, Res.string.pos_w18_details_copy_ar),
+                    copiedLabel = posText(Res.string.pos_w18_details_copied_en, Res.string.pos_w18_details_copied_ar),
+                )
+            }
         }
         if (bodyValues.isNotEmpty()) {
             RecordValues(bodyValues)
-        }
-        if (technicalValues.isNotEmpty()) {
-            ExpandableDetailsSection(
-                title = posText(Res.string.pos_w17_records_reference_details_en, Res.string.pos_w17_records_reference_details_ar),
-                initiallyExpanded = false,
-            ) {
-                RecordValues(technicalValues)
-            }
         }
         if (selected || actionHint != null) {
             Row(
@@ -494,7 +597,7 @@ private val embeddedUuidPattern = Regex("""[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-f
 
 internal fun isTechnicalRecordValue(entry: LocalRecordValue): Boolean {
     val raw = entry.value.english.trim()
-    if (exactUuidPattern.matches(raw) || embeddedUuidPattern.containsMatchIn(raw)) return true
+    if (exactUuidPattern.matches(raw) || embeddedUuidPattern.containsMatchIn(raw) || containsRawTechnicalId(raw)) return true
     val label = entry.label.english.lowercase()
     return "storage revision" in label ||
         "domain revision" in label ||
@@ -768,8 +871,20 @@ internal fun ScalarEditor(
                     field.help?.let { Text(language.text(it), style = MaterialTheme.typography.bodySmall, color = tokens.text.secondary) }
                 } else {
                     // Clean PosSearchablePickerField-styled clickable read-only picker field
-                    val chosen = selectedLabels(field, input).map(language::text)
+                    val selectedFallback = posText(Res.string.pos_w18_details_selected_item_en, Res.string.pos_w18_details_selected_item_ar)
+                    val chosen = selectedLabels(field, input).map { sanitizeDisplayTitle(language.text(it), selectedFallback) }
                     val displaySummary = chosen.joinToString(" · ")
+                    val selectedReferenceDetails = remember(input.selected, label) {
+                        when (val sel = input.selected) {
+                            is LocalScalarValue.Reference -> listOf(
+                                PosTechnicalDetailEntry(label = label, value = sel.value.id.value, monospace = true),
+                            )
+                            is LocalScalarValue.References -> sel.values.mapIndexed { idx, ref ->
+                                PosTechnicalDetailEntry(label = "$label #${idx + 1}", value = ref.id.value, monospace = true)
+                            }
+                            else -> emptyList()
+                        }
+                    }
                     val openPicker = { if (field.referenceSource != null) chooseReference() else choosing = true }
                     val currentOpenPicker by rememberUpdatedState(openPicker)
                     val interactionSource = remember { MutableInteractionSource() }
@@ -781,62 +896,77 @@ internal fun ScalarEditor(
                             }
                         }
                     }
-                    OutlinedTextField(
-                        value = displaySummary,
-                        onValueChange = {},
-                        readOnly = true,
-                        enabled = editable,
-                        singleLine = true,
-                        label = { Text(requiredLabel) },
-                        placeholder = {
-                            Text(
-                                posText(Res.string.pos_w17_records_select_picker_placeholder_en, Res.string.pos_w17_records_select_picker_placeholder_ar),
-                                color = tokens.text.muted,
-                            )
-                        },
-                        supportingText = when {
-                            validationError != null -> { { Text(validationError, color = tokens.status.danger.text) } }
-                            field.help != null -> { { Text(language.text(field.help!!), color = tokens.text.secondary) } }
-                            !field.required -> { { Text(copy(Copy.OPTIONAL), color = tokens.text.secondary) } }
-                            else -> null
-                        },
-                        isError = isError,
-                        trailingIcon = {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                if (!field.required && input.selected != null && editable) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        OutlinedTextField(
+                            value = displaySummary,
+                            onValueChange = {},
+                            readOnly = true,
+                            enabled = editable,
+                            singleLine = true,
+                            label = { Text(requiredLabel) },
+                            placeholder = {
+                                Text(
+                                    posText(Res.string.pos_w17_records_select_picker_placeholder_en, Res.string.pos_w17_records_select_picker_placeholder_ar),
+                                    color = tokens.text.muted,
+                                )
+                            },
+                            supportingText = when {
+                                validationError != null -> { { Text(validationError, color = tokens.status.danger.text) } }
+                                field.help != null -> { { Text(language.text(field.help!!), color = tokens.text.secondary) } }
+                                !field.required -> { { Text(copy(Copy.OPTIONAL), color = tokens.text.secondary) } }
+                                else -> null
+                            },
+                            isError = isError,
+                            trailingIcon = {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    if (!field.required && input.selected != null && editable) {
+                                        IconButton(
+                                            onClick = { change(LocalDraftValue()) },
+                                            modifier = Modifier.touchTarget(),
+                                        ) {
+                                            PosIcon(
+                                                glyph = Glyph.CLOSE,
+                                                description = posText(Res.string.pos_workflow_clear_selection_en, Res.string.pos_workflow_clear_selection_ar),
+                                                tint = tokens.text.secondary,
+                                                size = 18.dp,
+                                            )
+                                        }
+                                    }
                                     IconButton(
-                                        onClick = { change(LocalDraftValue()) },
+                                        onClick = { if (editable) openPicker() },
+                                        enabled = editable,
                                         modifier = Modifier.touchTarget(),
                                     ) {
                                         PosIcon(
-                                            glyph = Glyph.CLOSE,
-                                            description = posText(Res.string.pos_workflow_clear_selection_en, Res.string.pos_workflow_clear_selection_ar),
-                                            tint = tokens.text.secondary,
-                                            size = 18.dp,
+                                            glyph = Glyph.SEARCH,
+                                            description = copy(Copy.CHOOSE_VALUE),
+                                            tint = if (editable) tokens.brand.action else tokens.text.disabled,
+                                            size = 19.dp,
                                         )
                                     }
                                 }
-                                IconButton(
-                                    onClick = { if (editable) openPicker() },
-                                    enabled = editable,
-                                    modifier = Modifier.touchTarget(),
-                                ) {
-                                    PosIcon(
-                                        glyph = Glyph.SEARCH,
-                                        description = copy(Copy.CHOOSE_VALUE),
-                                        tint = if (editable) tokens.brand.action else tokens.text.disabled,
-                                        size = 19.dp,
-                                    )
-                                }
-                            }
-                        },
-                        interactionSource = interactionSource,
-                        shape = RoundedCornerShape(tokens.radius.xl),
-                        modifier = Modifier.fillMaxWidth().semantics {
-                            contentDescription = label
-                            validationError?.let { error(it) }
-                        },
-                    )
+                            },
+                            interactionSource = interactionSource,
+                            shape = RoundedCornerShape(tokens.radius.xl),
+                            modifier = Modifier.weight(1f).semantics {
+                                contentDescription = label
+                                validationError?.let { error(it) }
+                            },
+                        )
+                        if (selectedReferenceDetails.isNotEmpty()) {
+                            PosInfoDetailsButton(
+                                title = posText(Res.string.pos_w18_details_title_en, Res.string.pos_w18_details_title_ar),
+                                entries = selectedReferenceDetails,
+                                closeLabel = posText(Res.string.pos_w18_details_close_en, Res.string.pos_w18_details_close_ar),
+                                copyLabel = posText(Res.string.pos_w18_details_copy_en, Res.string.pos_w18_details_copy_ar),
+                                copiedLabel = posText(Res.string.pos_w18_details_copied_en, Res.string.pos_w18_details_copied_ar),
+                            )
+                        }
+                    }
                 }
             }
             if (choosing) ScalarSelectionSheet(field, input, close = { choosing = false }, change = change)
@@ -938,7 +1068,14 @@ internal fun ScalarEditor(
 private fun selectedLabels(field: LocalFormField.Scalar, input: LocalDraftValue) = when (val selected = input.selected) {
     is LocalScalarValue.Choice -> field.choices.filter { it.code == selected.code }.map { it.label }
     is LocalScalarValue.Reference -> field.references.filter { it.reference == selected.value }.map { it.label }.ifEmpty {
-        listOf(input.referenceLabel ?: posLocalText(Res.string.pos_workflow_s_en, Res.string.pos_workflow_s_ar, selected.value.id.value))
+        val fallback = posLocalText(Res.string.pos_w18_details_selected_item_en, Res.string.pos_w18_details_selected_item_ar)
+        val sanitized = input.referenceLabel?.let { lbl ->
+            LocalText(
+                english = sanitizeDisplayTitle(lbl.english, fallback.english),
+                arabic = sanitizeDisplayTitle(lbl.arabic, fallback.arabic),
+            )
+        }
+        listOf(sanitized ?: fallback)
     }
     is LocalScalarValue.Choices -> field.choices.filter { it.code in selected.codes }.map { it.label }
     is LocalScalarValue.References -> if (field.field == LocalField.ARRIVAL_ORIGINAL_DOCUMENTS)
@@ -961,15 +1098,16 @@ private fun ScalarSelectionSheet(
 ) {
     val language = LocalAppLanguage.current
     val multiple = field.kind == LocalInputKind.MULTI_CHOICE || field.kind == LocalInputKind.MULTI_REFERENCE
+    val itemFallback = posText(Res.string.pos_w18_details_item_fallback_en, Res.string.pos_w18_details_item_fallback_ar)
 
-    val options = remember(field.choices, field.references, language) {
+    val options = remember(field.choices, field.references, language, itemFallback) {
         buildList<PosPickerOption<ScalarPickerItem>> {
             field.choices.forEach { choice ->
                 add(
                     PosPickerOption(
                         id = "choice:${choice.code}",
                         value = ScalarPickerItem.ChoiceItem(choice.code),
-                        title = language.text(choice.label),
+                        title = sanitizeDisplayTitle(language.text(choice.label), itemFallback),
                     ),
                 )
             }
@@ -979,7 +1117,7 @@ private fun ScalarSelectionSheet(
                     PosPickerOption(
                         id = refKey,
                         value = ScalarPickerItem.ReferenceItem(refChoice.reference),
-                        title = language.text(refChoice.label),
+                        title = sanitizeDisplayTitle(language.text(refChoice.label), itemFallback),
                     ),
                 )
             }

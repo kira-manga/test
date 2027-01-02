@@ -4,6 +4,7 @@ import com.ukkera.pos.app.gateway.setup.LocalSetupPairingDocumentExportResult
 import com.ukkera.pos.app.gateway.setup.LocalSetupPairingDocumentImportResult
 import com.ukkera.pos.app.gateway.setup.LocalSetupPairingDocuments
 import com.ukkera.pos.app.navigation.AppArea
+import com.ukkera.pos.app.setup.LocalBranchOperatingMode
 import com.ukkera.pos.app.setup.LocalSetupController
 import com.ukkera.pos.app.setup.LocalSetupFirstAccountInput
 import com.ukkera.pos.app.setup.LocalSetupNewCompanyInput
@@ -356,6 +357,12 @@ public class DesktopSetupIpcServer(
                 allowActiveReset = c.number == 1L,
                 openClientAfter = c.text == "client",
             )
+            "setBranchOperatingMode" -> s.setBranchOperatingMode(
+                LocalBranchOperatingMode.valueOf(requireNotNull(c.kind)),
+            )
+            "completeOwnerOnboarding" -> s.completeOwnerOnboarding(
+                c.kind?.let { LocalBranchOperatingMode.valueOf(it) },
+            )
             else -> Unit // Unknown or Client-role intent: refused without effect.
         }
     }
@@ -561,6 +568,8 @@ public class DesktopSetupIpcServer(
             "approveEmployeePolicyWithCustody" to AppArea.PEOPLE,
             "approvePendingEmployeeRegistration" to AppArea.PEOPLE,
             "rejectPendingEmployeeRegistration" to AppArea.PEOPLE,
+            "setBranchOperatingMode" to AppArea.SETUP,
+            "completeOwnerOnboarding" to AppArea.SETUP,
         )
     }
 }

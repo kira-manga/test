@@ -7,6 +7,7 @@ import com.ukkera.pos.recovery.AuthorityIdentity
 import com.ukkera.pos.security.*
 import com.ukkera.pos.types.DomainId
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -42,6 +43,11 @@ internal class RoomRuntimeHistoryOwner private constructor(
 ) : LocalMasterRpcRuntimeOwner {
     internal enum class Mode { INSTALLING, OPERATIONAL, POLICY_HELD, UNKNOWN, CLOSED }
     private val loans = Mutex()
+    private val passwordWorkGate = Mutex()
+    private var activePasswordWorkCount = 0
+    private var passwordWorkClosed = false
+    private var passwordWorkDrained: CompletableDeferred<Unit>? = null
+    private var durabilityVerifiedOnWriter = false
     private val accessVerificationWaiters = Semaphore(256)
     private val accessVerificationSlot = Mutex()
     private val admissionGeneration = MutableStateFlow(0L)
@@ -107,6 +113,7 @@ internal class RoomRuntimeHistoryOwner private constructor(
     override val operational: Boolean get() = mode == Mode.OPERATIONAL
     override val currentAdmissionGeneration: Long get() = admissionGeneration.value
     override val currentHistoryGeneration: Long get() = original.record.generation
+    internal fun isWriterDurabilityVerified(): Boolean = durabilityVerifiedOnWriter && mode !in setOf(Mode.UNKNOWN, Mode.CLOSED)
     internal fun isCleanlyRetiredReadOnlyFailure(failure: Throwable): Boolean =
         isNativeRetiredFailure(failure) && mode != Mode.UNKNOWN
     /**
@@ -578,20 +585,33 @@ internal class RoomRuntimeHistoryOwner private constructor(
             }
         } finally { accessVerificationWaiters.release() }
     }
-    /** Password derivation uses the same original native worker as Room, without borrowing
-     * a database connection. Serialize admission with every writer/publication operation.
-     * Once admitted, retain this lock through actual native completion even if the request
+    /** Password derivation runs PBKDF2/pepper CPU work outside [loans] so concurrent Room reads
+     * and writes never block behind password hashing. A lightweight operational gate tracks active
+     * password operations so [close] still drains every in-flight hash before native teardown.
+     * Once admitted, retain admission through actual native completion even if the request
      * abandons delivery. The native watchdog is unchanged; a hash result grants no authority. */
     internal suspend fun <T> passwordWork(block: suspend () -> T): T {
         val caller = currentCoroutineContext()
         caller.ensureActive()
         custody.requireUnborrowedRoomEntry()
-        return loans.withLock {
+        passwordWorkGate.withLock {
             caller.ensureActive()
-            check(active == null && serialLoan == null && mode !in setOf(Mode.UNKNOWN, Mode.CLOSED))
+            check(!passwordWorkClosed && mode !in setOf(Mode.UNKNOWN, Mode.CLOSED))
+            activePasswordWorkCount++
+        }
+        return try {
             val result = withContext(NonCancellable) { block() }
             caller.ensureActive()
             result
+        } finally {
+            withContext(NonCancellable) {
+                passwordWorkGate.withLock {
+                    activePasswordWorkCount--
+                    if (activePasswordWorkCount == 0 && passwordWorkClosed) {
+                        passwordWorkDrained?.complete(Unit)
+                    }
+                }
+            }
         }
     }
     internal suspend fun <T> writerLoan(block: suspend (Transactor) -> T): T = loans.withLock {
@@ -802,6 +822,7 @@ internal class RoomRuntimeHistoryOwner private constructor(
             var returnedSettlement: SelfOwnedNativeRoomSettlement? = null
             var loanFailure: Throwable? = null
             fun denyFailedLoan(failure: Throwable) {
+                durabilityVerifiedOnWriter = false
                 mode = Mode.UNKNOWN
                 invalidateReceiptMembership()
                 try {
@@ -822,7 +843,12 @@ internal class RoomRuntimeHistoryOwner private constructor(
                 // TEMP-only invalidation work; it is NOT the financial transaction's fate.
                 // Native settlement below awaits that actual work and its dispatch/restore tails.
                 val result = database.useWriterConnection { connection ->
-                    requireDurableWriter(connection)
+                    if (!readOnly || !durabilityVerifiedOnWriter) {
+                        requireDurableWriter(connection)
+                        durabilityVerifiedOnWriter = true
+                    } else {
+                        check(!connection.inTransaction()) { "Success must not escape an enclosing transaction" }
+                    }
                     val owned = RoomRuntimeHistoryFrame(this,connection,native)
                     active = owned; frame = owned
                     block(connection)
@@ -1094,8 +1120,16 @@ internal class RoomRuntimeHistoryOwner private constructor(
         // the real driver/namespace/process lease can close or release.
         if (mode == Mode.CLOSED) return@withContext
         denyBusiness()
+        val drainPasswordWork = passwordWorkGate.withLock {
+            passwordWorkClosed = true
+            if (activePasswordWorkCount > 0) {
+                passwordWorkDrained ?: CompletableDeferred<Unit>().also { passwordWorkDrained = it }
+            } else null
+        }
+        drainPasswordWork?.await()
         loans.withLock {
             try {
+                durabilityVerifiedOnWriter = false
                 check(database.runtimeHistoryOwner === this@RoomRuntimeHistoryOwner && active == null)
                 // Never re-enter ordinary runRoomWork after retirement, nor use a fallback
                 // that forgets actual Room close. The same terminal owner retains the action.

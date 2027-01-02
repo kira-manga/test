@@ -63,13 +63,16 @@ internal fun LocalCashQuickOpenShiftCard(
     onCompleted: (LocalText) -> Unit,
     onPendingRecovery: () -> Unit,
     onDrawerLabelOpened: (String) -> Unit = {},
+    onRefresh: (() -> Unit)? = null,
 ) {
-    if (readiness is CashShiftReadiness.OpenSession) return
+    var localReadinessOverride by remember(readiness) { mutableStateOf<CashShiftReadiness?>(null) }
+    val effectiveReadiness = localReadinessOverride ?: readiness
+    if (effectiveReadiness is CashShiftReadiness.OpenSession) return
 
     val language = LocalAppLanguage.current
     val tokens = LocalUkkeraTokens.current
     val scope = rememberCoroutineScope()
-    val effectiveCurrency = (readiness as? CashShiftReadiness.ReadyToOpen)?.currency ?: branchCurrency
+    val effectiveCurrency = (effectiveReadiness as? CashShiftReadiness.ReadyToOpen)?.currency ?: branchCurrency
     val defaultFloat = remember(effectiveCurrency) { formatMoneyCanonical(0L, effectiveCurrency) }
     val defaultDrawerName = posText(
         Res.string.pos_w16_drawer_default_label_en,
@@ -77,43 +80,92 @@ internal fun LocalCashQuickOpenShiftCard(
     )
 
     var openingFloatInput by remember(effectiveCurrency) { mutableStateOf(defaultFloat) }
-    var selectedDrawerId by remember(readiness) {
-        mutableStateOf((readiness as? CashShiftReadiness.ReadyToOpen)?.defaultDrawer?.reference?.id)
+    var selectedDrawerId by remember(effectiveReadiness) {
+        mutableStateOf((effectiveReadiness as? CashShiftReadiness.ReadyToOpen)?.defaultDrawer?.reference?.id)
     }
     var busy by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<LocalText?>(null) }
 
-    val canConfigure = when (readiness) {
-        is CashShiftReadiness.NeedsDrawerSetup -> readiness.canConfigure
-        is CashShiftReadiness.NeedsCustodianSetup -> readiness.canConfigure
+    val canConfigure = when (effectiveReadiness) {
+        is CashShiftReadiness.NeedsDrawerSetup -> effectiveReadiness.canConfigure
+        is CashShiftReadiness.NeedsCustodianSetup -> effectiveReadiness.canConfigure
+        is CashShiftReadiness.AllDrawersInUse -> effectiveReadiness.canConfigure
         else -> false
     }
 
-    // Calm plain 1-sentence card for cashiers without setup permissions or when no drawer is free
-    if (readiness is CashShiftReadiness.Unavailable ||
-        ((readiness is CashShiftReadiness.NeedsDrawerSetup || readiness is CashShiftReadiness.NeedsCustodianSetup) && !canConfigure)
+    val refreshWaitingState: () -> Unit = {
+        onRefresh?.invoke()
+        val session = runtime.localSessionFor(token)
+        if (session != null && !busy) {
+            busy = true
+            errorMessage = null
+            scope.launch {
+                try {
+                    val probed = probeCashShiftReadiness(session.workflows, effectiveCurrency)
+                    if (probed is CashShiftReadiness.OpenSession) {
+                        onCompleted(
+                            posLocalText(
+                                Res.string.pos_w15_cash_quick_opened_success_en,
+                                Res.string.pos_w15_cash_quick_opened_success_ar,
+                            ),
+                        )
+                    } else {
+                        localReadinessOverride = probed
+                    }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } finally {
+                    busy = false
+                }
+            }
+        }
+    }
+
+    // Calm plain 1-sentence waiting card for cashiers without setup permissions or when all drawers are busy
+    if (effectiveReadiness is CashShiftReadiness.Unavailable ||
+        ((effectiveReadiness is CashShiftReadiness.AllDrawersInUse ||
+            effectiveReadiness is CashShiftReadiness.NeedsDrawerSetup ||
+            effectiveReadiness is CashShiftReadiness.NeedsCustodianSetup) && !canConfigure)
     ) {
-        val (title, body) = if (readiness is CashShiftReadiness.Unavailable) {
-            posText(
+        val (title, body) = when (effectiveReadiness) {
+            is CashShiftReadiness.AllDrawersInUse -> posText(
+                Res.string.pos_w18_cash_all_drawers_title_en,
+                Res.string.pos_w18_cash_all_drawers_title_ar,
+            ) to posText(
+                Res.string.pos_w18_cash_all_drawers_cashier_sub_en,
+                Res.string.pos_w18_cash_all_drawers_cashier_sub_ar,
+            )
+            is CashShiftReadiness.NeedsCustodianSetup -> posText(
+                Res.string.pos_w18_cash_needs_activation_title_en,
+                Res.string.pos_w18_cash_needs_activation_title_ar,
+            ) to posText(
+                Res.string.pos_w18_cash_needs_activation_sub_en,
+                Res.string.pos_w18_cash_needs_activation_sub_ar,
+            )
+            is CashShiftReadiness.NeedsDrawerSetup -> posText(
+                Res.string.pos_w18_cash_needs_drawer_title_en,
+                Res.string.pos_w18_cash_needs_drawer_title_ar,
+            ) to posText(
+                Res.string.pos_w18_cash_needs_drawer_sub_en,
+                Res.string.pos_w18_cash_needs_drawer_sub_ar,
+            )
+            else -> posText(
                 Res.string.pos_w16_drawer_unavailable_title_en,
                 Res.string.pos_w16_drawer_unavailable_title_ar,
             ) to posText(
                 Res.string.pos_w16_drawer_unavailable_body_en,
                 Res.string.pos_w16_drawer_unavailable_body_ar,
             )
-        } else {
-            posText(
-                Res.string.pos_w16_drawer_cashier_needs_manager_title_en,
-                Res.string.pos_w16_drawer_cashier_needs_manager_title_ar,
-            ) to posText(
-                Res.string.pos_w16_drawer_cashier_needs_manager_body_en,
-                Res.string.pos_w16_drawer_cashier_needs_manager_body_ar,
-            )
         }
         PosEmptyState(
             glyph = Glyph.WALLET,
             title = title,
             subtitle = body,
+            actionLabel = posText(
+                Res.string.pos_w18_cash_refresh_cta_en,
+                Res.string.pos_w18_cash_refresh_cta_ar,
+            ),
+            onAction = if (enabled && !busy) refreshWaitingState else null,
             modifier = Modifier.testTag("cash-quick-open-shift-card"),
         )
         return
@@ -143,22 +195,33 @@ internal fun LocalCashQuickOpenShiftCard(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(
-                    text = posText(
-                        Res.string.pos_w16_drawer_ready_title_en,
-                        Res.string.pos_w16_drawer_ready_title_ar,
-                    ),
+                    text = if (effectiveReadiness is CashShiftReadiness.AllDrawersInUse) {
+                        posText(
+                            Res.string.pos_w18_cash_all_drawers_title_en,
+                            Res.string.pos_w18_cash_all_drawers_title_ar,
+                        )
+                    } else {
+                        posText(
+                            Res.string.pos_w16_drawer_ready_title_en,
+                            Res.string.pos_w16_drawer_ready_title_ar,
+                        )
+                    },
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = tokens.text.primary,
                 )
                 Text(
-                    text = if (readiness is CashShiftReadiness.ReadyToOpen) {
-                        posText(
+                    text = when (effectiveReadiness) {
+                        is CashShiftReadiness.ReadyToOpen -> posText(
                             Res.string.pos_w16_drawer_ready_subtitle_en,
                             Res.string.pos_w16_drawer_ready_subtitle_ar,
                         )
-                    } else {
-                        posText(
+                        is CashShiftReadiness.AllDrawersInUse -> posText(
+                            Res.string.pos_w18_cash_all_drawers_manager_sub_en,
+                            Res.string.pos_w18_cash_all_drawers_manager_sub_ar,
+                            effectiveReadiness.suggestedDrawerLabel,
+                        )
+                        else -> posText(
                             Res.string.pos_w15_cash_quick_setup_sub_en,
                             Res.string.pos_w15_cash_quick_setup_sub_ar,
                         )
@@ -169,7 +232,7 @@ internal fun LocalCashQuickOpenShiftCard(
             }
         }
 
-        if (readiness is CashShiftReadiness.ReadyToOpen) {
+        if (effectiveReadiness is CashShiftReadiness.ReadyToOpen) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     text = posText(
@@ -184,8 +247,8 @@ internal fun LocalCashQuickOpenShiftCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    val activeId = selectedDrawerId ?: readiness.defaultDrawer.reference.id
-                    readiness.drawers.forEach { choice ->
+                    val activeId = selectedDrawerId ?: effectiveReadiness.defaultDrawer.reference.id
+                    effectiveReadiness.drawers.forEach { choice ->
                         val cleanLabel = sanitizeDrawerDisplayLabel(
                             raw = language.text(choice.label),
                             fallback = defaultDrawerName,
@@ -235,7 +298,7 @@ internal fun LocalCashQuickOpenShiftCard(
         }
 
         when {
-            readiness is CashShiftReadiness.ReadyToOpen -> {
+            effectiveReadiness is CashShiftReadiness.ReadyToOpen -> {
                 PosPrimaryButton(
                     text = posText(
                         Res.string.pos_w16_drawer_open_shift_cta_en,
@@ -254,8 +317,8 @@ internal fun LocalCashQuickOpenShiftCard(
                             )
                             return@PosPrimaryButton
                         }
-                        val chosenDrawer = readiness.drawers.firstOrNull { it.reference.id == selectedDrawerId }
-                            ?: readiness.defaultDrawer
+                        val chosenDrawer = effectiveReadiness.drawers.firstOrNull { it.reference.id == selectedDrawerId }
+                            ?: effectiveReadiness.defaultDrawer
                         val cleanLabel = sanitizeDrawerDisplayLabel(
                             raw = language.text(chosenDrawer.label),
                             fallback = defaultDrawerName,
@@ -267,7 +330,7 @@ internal fun LocalCashQuickOpenShiftCard(
                                 when (
                                     val result = executeQuickOpenCashShift(
                                         workflows = session.workflows,
-                                        openForm = readiness.openForm,
+                                        openForm = effectiveReadiness.openForm,
                                         drawer = chosenDrawer,
                                         openingFloatMinor = minor,
                                         currency = effectiveCurrency,
@@ -309,6 +372,125 @@ internal fun LocalCashQuickOpenShiftCard(
                     },
                 )
             }
+            effectiveReadiness is CashShiftReadiness.AllDrawersInUse && canConfigure -> {
+                PosPrimaryButton(
+                    text = posText(
+                        Res.string.pos_w18_cash_all_drawers_manager_cta_en,
+                        Res.string.pos_w18_cash_all_drawers_manager_cta_ar,
+                    ),
+                    glyph = Glyph.WALLET,
+                    enabled = enabled && !busy,
+                    modifier = Modifier.fillMaxWidth().testTag("cash-quick-add-drawer-and-open-cta"),
+                    onClick = {
+                        val session = runtime.localSessionFor(token) ?: return@PosPrimaryButton
+                        val minor = parseMoneyMinor(openingFloatInput, effectiveCurrency)
+                        if (minor == null || minor < 0L) {
+                            errorMessage = posLocalText(
+                                Res.string.pos_w15_reg_invalid_opening_float_en,
+                                Res.string.pos_w15_reg_invalid_opening_float_ar,
+                            )
+                            return@PosPrimaryButton
+                        }
+                        val targetLabel = effectiveReadiness.suggestedDrawerLabel
+                        busy = true
+                        errorMessage = null
+                        scope.launch {
+                            try {
+                                val setup = ensureCashCustodianConfiguredUi(
+                                    workflows = session.workflows,
+                                    actorId = session.display.actorId,
+                                    ensureDefaultDrawer = true,
+                                    defaultDrawerLabel = targetLabel,
+                                    forceCreateDrawer = true,
+                                )
+                                if (!setup.custodianReady || !setup.drawerReady) {
+                                    errorMessage = posLocalText(
+                                        Res.string.pos_w18_cash_add_drawer_failed_en,
+                                        Res.string.pos_w18_cash_add_drawer_failed_ar,
+                                    )
+                                    onPendingRecovery()
+                                    return@launch
+                                }
+                                when (val probed = probeCashShiftReadiness(session.workflows, effectiveCurrency)) {
+                                    is CashShiftReadiness.ReadyToOpen -> {
+                                        val probedMinor = parseMoneyMinor(openingFloatInput, probed.currency)
+                                        if (probedMinor == null || probedMinor < 0L) {
+                                            errorMessage = posLocalText(
+                                                Res.string.pos_w15_reg_invalid_opening_float_en,
+                                                Res.string.pos_w15_reg_invalid_opening_float_ar,
+                                            )
+                                            return@launch
+                                        }
+                                        val newDrawer = probed.drawers.firstOrNull { choice ->
+                                            choice.label.english.contains(targetLabel, ignoreCase = true)
+                                        } ?: probed.defaultDrawer
+                                        val cleanLabel = sanitizeDrawerDisplayLabel(
+                                            raw = language.text(newDrawer.label),
+                                            fallback = targetLabel,
+                                        )
+                                        when (
+                                            val opened = executeQuickOpenCashShift(
+                                                workflows = session.workflows,
+                                                openForm = probed.openForm,
+                                                drawer = newDrawer,
+                                                openingFloatMinor = probedMinor,
+                                                currency = probed.currency,
+                                            )
+                                        ) {
+                                            is QuickOpenCashShiftResult.Opened -> {
+                                                onDrawerLabelOpened(cleanLabel)
+                                                runtime.notifyPendingChanged()
+                                                onCompleted(
+                                                    posLocalText(
+                                                        Res.string.pos_w15_cash_quick_opened_success_en,
+                                                        Res.string.pos_w15_cash_quick_opened_success_ar,
+                                                    ),
+                                                )
+                                            }
+                                            is QuickOpenCashShiftResult.Rejected -> {
+                                                errorMessage = opened.message
+                                                runtime.notifyPendingChanged()
+                                            }
+                                            is QuickOpenCashShiftResult.NeedsRecovery -> {
+                                                if (opened.problem == LocalServiceProblem.SESSION_ENDED) {
+                                                    runtime.localSessionEnded(session)
+                                                }
+                                                onPendingRecovery()
+                                            }
+                                            is QuickOpenCashShiftResult.Unavailable -> {
+                                                if (opened.problem == LocalServiceProblem.SESSION_ENDED) {
+                                                    runtime.localSessionEnded(session)
+                                                }
+                                                errorMessage = localizedProblemText(opened.problem)
+                                            }
+                                        }
+                                    }
+                                    is CashShiftReadiness.OpenSession -> {
+                                        runtime.notifyPendingChanged()
+                                        onCompleted(
+                                            posLocalText(
+                                                Res.string.pos_w15_cash_quick_opened_success_en,
+                                                Res.string.pos_w15_cash_quick_opened_success_ar,
+                                            ),
+                                        )
+                                    }
+                                    else -> {
+                                        localReadinessOverride = probed
+                                        errorMessage = posLocalText(
+                                            Res.string.pos_w18_cash_add_drawer_failed_en,
+                                            Res.string.pos_w18_cash_add_drawer_failed_ar,
+                                        )
+                                    }
+                                }
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } finally {
+                                busy = false
+                            }
+                        }
+                    },
+                )
+            }
             canConfigure -> {
                 PosPrimaryButton(
                     text = posText(
@@ -337,7 +519,7 @@ internal fun LocalCashQuickOpenShiftCard(
                                     actorId = session.display.actorId,
                                     ensureDefaultDrawer = true,
                                 )
-                                if (!setup.custodianReady) {
+                                if (!setup.custodianReady || !setup.drawerReady) {
                                     errorMessage = posLocalText(
                                         Res.string.pos_w15_reg_cash_setup_failed_en,
                                         Res.string.pos_w15_reg_cash_setup_failed_ar,

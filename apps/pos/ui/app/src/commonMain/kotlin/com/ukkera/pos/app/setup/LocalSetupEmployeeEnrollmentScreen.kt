@@ -10,8 +10,10 @@ import com.ukkera.pos.app.ui.CardHeading
 import com.ukkera.pos.app.ui.ExpandableDetailsSection
 import com.ukkera.pos.app.ui.Glyph
 import com.ukkera.pos.app.ui.PosCard
+import com.ukkera.pos.app.ui.PosInfoDetailsButton
 import com.ukkera.pos.app.ui.PosPrimaryButton
 import com.ukkera.pos.app.ui.PosSecondaryButton
+import com.ukkera.pos.app.ui.PosTechnicalDetailEntry
 import com.ukkera.pos.app.ui.PosWizardStepper
 import com.ukkera.pos.app.ui.StatusPill
 import androidx.compose.foundation.layout.fillMaxSize
@@ -47,6 +49,7 @@ import com.ukkera.pos.app.ui.ReviewField
 import com.ukkera.pos.app.ui.ScopeDetails
 import com.ukkera.pos.app.ui.SectionHeading
 import com.ukkera.pos.app.ui.localProblem
+import com.ukkera.pos.security.BranchScope
 import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.app.resources.*
@@ -64,12 +67,27 @@ private val ENROLLMENT_CAUTION_STAGES = setOf(
 @Composable
 internal fun LocalSetupEmployeeEnrollmentScreen(controller: LocalSetupController, view: LocalSetupView,
     language: AppLanguage, onLanguageChange: (AppLanguage) -> Unit, modifier: Modifier,
-    onBack: (() -> Unit)?, currency: Currency = Currency.EGP) {
+    onBack: (() -> Unit)?, currency: Currency = Currency.EGP,
+    autoBeginNew: Boolean = false, onAutoBeginConsumed: () -> Unit = {}) {
     val selected = view.employeeEnrollment
     val requested = selected?.requested
     val enabled = view.work == null && view.localClientConnected
     var saving by remember(controller, selected?.originalRequestId) { mutableStateOf<DomainId?>(null) }
     var journalRequested by remember(controller, selected?.originalRequestId) { mutableStateOf(false) }
+    LaunchedEffect(autoBeginNew, view.work, selected, view.employeeEnrollments, enabled) {
+        if (!autoBeginNew) return@LaunchedEffect
+        if (selected != null) {
+            onAutoBeginConsumed()
+            return@LaunchedEffect
+        }
+        val originals = view.employeeEnrollments
+        if (enabled && originals != null) {
+            onAutoBeginConsumed()
+            if (originals.newDefinitionAvailable) {
+                controller.beginEmployeeEnrollment()
+            }
+        }
+    }
     LaunchedEffect(controller, view) {
         if (!enabled || selected == null || selected.originalRequestId != saving || controller.state.value != view) {
             return@LaunchedEffect
@@ -146,25 +164,58 @@ internal fun LocalSetupEmployeeEnrollmentScreen(controller: LocalSetupController
                                     view.problem?.let { Notice(problemText(it), caution = true, code = "POS-SET-016", screen = "setup.employee.enrollment.screen") }
                                     if (selected == null) {
                                         val originals = view.employeeEnrollments
-                                        PosCard {
-                                            if (originals?.newDefinitionAvailable == true) {
-                                                PosPrimaryButton(
-                                                    text = posText(Res.string.pos_setup_add_employee_b39b51_en, Res.string.pos_setup_add_employee_b39b51_ar),
-                                                    onClick = controller::beginEmployeeEnrollment,
-                                                    enabled = enabled,
-                                                    glyph = Glyph.PERSON,
-                                                    modifier = Modifier.fillMaxWidth().testTag(PosTestTags.ENROLLMENT_SUBMIT_BUTTON),
-                                                )
-                                            } else {
-                                                Notice(posText(Res.string.pos_setup_inspect_the_unfinished_original_befo_en, Res.string.pos_setup_inspect_the_unfinished_original_befo_ar), caution = true, code = "POS-SET-015", screen = "setup.employee.enrollment.screen")
+                                        if (autoBeginNew && originals?.newDefinitionAvailable != false) {
+                                            Box(
+                                                modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp),
+                                                contentAlignment = Alignment.Center,
+                                            ) {
+                                                CircularProgressIndicator()
+                                            }
+                                        } else {
+                                            PosCard {
+                                                if (originals?.newDefinitionAvailable == true) {
+                                                    PosPrimaryButton(
+                                                        text = posText(Res.string.pos_setup_add_employee_b39b51_en, Res.string.pos_setup_add_employee_b39b51_ar),
+                                                        onClick = controller::beginEmployeeEnrollment,
+                                                        enabled = enabled,
+                                                        glyph = Glyph.PERSON,
+                                                        modifier = Modifier.fillMaxWidth().testTag(PosTestTags.ENROLLMENT_SUBMIT_BUTTON),
+                                                    )
+                                                } else {
+                                                    Notice(posText(Res.string.pos_setup_inspect_the_unfinished_original_befo_en, Res.string.pos_setup_inspect_the_unfinished_original_befo_ar), caution = true, code = "POS-SET-015", screen = "setup.employee.enrollment.screen")
+                                                }
+                                            }
+                                            SectionHeading(posText(Res.string.pos_setup_previous_requests_en, Res.string.pos_setup_previous_requests_ar))
+                                        }
+                                    } else {
+                                        val sortedAdmittedDevices = remember(selected.admittedDeviceIds) {
+                                            selected.admittedDeviceIds.sortedBy { it.value }.joinToString("\n") { it.value }
+                                        }
+                                        val selectedTechnicalEntries = buildList {
+                                            add(PosTechnicalDetailEntry(posText(Res.string.pos_workflow_organization_scope_en, Res.string.pos_workflow_organization_scope_ar), selected.scope.organizationId.value))
+                                            add(PosTechnicalDetailEntry(posText(Res.string.pos_workflow_company_scope_en, Res.string.pos_workflow_company_scope_ar), selected.scope.companyId.value))
+                                            add(
+                                                PosTechnicalDetailEntry(
+                                                    posText(Res.string.pos_workflow_branch_scope_en, Res.string.pos_workflow_branch_scope_ar),
+                                                    (selected.scope as? BranchScope)?.branchId?.value
+                                                        ?: posText(Res.string.pos_workflow_company_scope_en, Res.string.pos_workflow_company_scope_ar),
+                                                ),
+                                            )
+                                            add(PosTechnicalDetailEntry(posText(Res.string.pos_admin_original_request_en, Res.string.pos_admin_original_request_ar), selected.originalRequestId.value))
+                                            selected.originalActionId?.let { add(PosTechnicalDetailEntry(posText(Res.string.pos_setup_original_head_approval_action_en, Res.string.pos_setup_original_head_approval_action_ar), it.value)) }
+                                            add(PosTechnicalDetailEntry(posText(Res.string.pos_admin_employee_id_en, Res.string.pos_admin_employee_id_ar), selected.actorId.value))
+                                            add(PosTechnicalDetailEntry(posText(Res.string.pos_setup_employee_s_admitted_devices_en, Res.string.pos_setup_employee_s_admitted_devices_ar), sortedAdmittedDevices))
+                                            if (requested != null) {
+                                                selected.headLogin?.let { add(PosTechnicalDetailEntry(posText(Res.string.pos_setup_exact_company_head_login_en, Res.string.pos_setup_exact_company_head_login_ar), it)) }
+                                                selected.rootFingerprint?.let { add(PosTechnicalDetailEntry(posText(Res.string.pos_setup_company_root_fingerprint_en, Res.string.pos_setup_company_root_fingerprint_ar), it)) }
+                                                add(PosTechnicalDetailEntry(posText(Res.string.pos_setup_complete_definition_digest_en, Res.string.pos_setup_complete_definition_digest_ar), requested.definitionDigest.value))
+                                                add(PosTechnicalDetailEntry(posText(Res.string.pos_setup_exact_account_request_digest_en, Res.string.pos_setup_exact_account_request_digest_ar), requested.request.contentDigest.value))
                                             }
                                         }
-                                        SectionHeading(posText(Res.string.pos_setup_previous_requests_en, Res.string.pos_setup_previous_requests_ar))
-                                    } else {
                                         PosCard {
                                             Row(
                                                 modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp),
                                                 verticalAlignment = Alignment.CenterVertically,
                                             ) {
                                                 CardHeading(
@@ -180,6 +231,17 @@ internal fun LocalSetupEmployeeEnrollmentScreen(controller: LocalSetupController
                                                     },
                                                     caution = selected.stage in ENROLLMENT_CAUTION_STAGES,
                                                     info = selected.stage !in ENROLLMENT_CAUTION_STAGES && selected.stage != LocalSetupEmployeeEnrollmentStage.JOURNAL_OPENED,
+                                                )
+                                                PosInfoDetailsButton(
+                                                    title = posText(Res.string.pos_w18_stp_enrollment_details_title_en, Res.string.pos_w18_stp_enrollment_details_title_ar),
+                                                    subtitle = posText(Res.string.pos_w17_stp_security_details_sub_en, Res.string.pos_w17_stp_security_details_sub_ar),
+                                                    entries = selectedTechnicalEntries,
+                                                    closeLabel = posText(Res.string.pos_w18_stp_details_close_en, Res.string.pos_w18_stp_details_close_ar),
+                                                    copyLabel = posText(Res.string.pos_w18_stp_details_copy_en, Res.string.pos_w18_stp_details_copy_ar),
+                                                    copiedLabel = posText(Res.string.pos_w18_stp_details_copied_en, Res.string.pos_w18_stp_details_copied_ar),
+                                                    extraContent = requested?.let { req ->
+                                                        { LocalSetupAccountIdentityReview(req.definition) }
+                                                    },
                                                 )
                                             }
                                             Notice(employeeStageText(selected.stage), caution = selected.stage in ENROLLMENT_CAUTION_STAGES, code = "POS-SET-014", screen = "setup.employee.enrollment.screen")
@@ -207,45 +269,37 @@ internal fun LocalSetupEmployeeEnrollmentScreen(controller: LocalSetupController
                                                     }
                                                 }
                                             }
-                                            ExpandableDetailsSection(
-                                                title = posText(Res.string.pos_w17_stp_security_details_en, Res.string.pos_w17_stp_security_details_ar),
-                                                subtitle = posText(Res.string.pos_w17_stp_security_details_sub_en, Res.string.pos_w17_stp_security_details_sub_ar),
-                                                initiallyExpanded = false,
-                                            ) {
-                                                ScopeDetails(selected.scope)
-                                                ReviewField(posText(Res.string.pos_admin_original_request_en, Res.string.pos_admin_original_request_ar), selected.originalRequestId.value)
-                                                selected.originalActionId?.let { ReviewField(posText(Res.string.pos_setup_original_head_approval_action_en, Res.string.pos_setup_original_head_approval_action_ar), it.value) }
-                                                ReviewField(posText(Res.string.pos_admin_employee_id_en, Res.string.pos_admin_employee_id_ar), selected.actorId.value)
-                                                val sortedAdmittedDevices = remember(selected.admittedDeviceIds) {
-                                                    selected.admittedDeviceIds.sortedBy { it.value }.joinToString("\n") { it.value }
-                                                }
-                                                ReviewField(posText(Res.string.pos_setup_employee_s_admitted_devices_en, Res.string.pos_setup_employee_s_admitted_devices_ar), sortedAdmittedDevices)
-                                                if (requested != null) {
-                                                    selected.headLogin?.let { ReviewField(posText(Res.string.pos_setup_exact_company_head_login_en, Res.string.pos_setup_exact_company_head_login_ar), it) }
-                                                    selected.rootFingerprint?.let { ReviewField(posText(Res.string.pos_setup_company_root_fingerprint_en, Res.string.pos_setup_company_root_fingerprint_ar), it) }
-                                                    ReviewField(posText(Res.string.pos_setup_complete_definition_digest_en, Res.string.pos_setup_complete_definition_digest_ar), requested.definitionDigest.value)
-                                                    ReviewField(posText(Res.string.pos_setup_exact_account_request_digest_en, Res.string.pos_setup_exact_account_request_digest_ar), requested.request.contentDigest.value)
-                                                    LocalSetupAccountIdentityReview(requested.definition)
-                                                }
-                                            }
                                         }
                                         if (selected.stage == LocalSetupEmployeeEnrollmentStage.DEFINITION) {
+                                            val currentLanguage = LocalAppLanguage.current
+                                            val newEmployeeLabel = posText(Res.string.pos_w18_stp_this_employee_en, Res.string.pos_w18_stp_this_employee_ar)
+                                            val previousEmployeeTargets = view.employeeEnrollments?.originals.orEmpty().mapIndexed { idx, ref ->
+                                                ref.actorId to posText(
+                                                    Res.string.pos_w18_stp_employee_numbered_en,
+                                                    Res.string.pos_w18_stp_employee_numbered_ar,
+                                                    currentLanguage.digits((idx + 1).toString()),
+                                                )
+                                            }
+                                            val distinctDeviceIds = remember(selected.admittedDeviceIds, view.deviceAdmissions) {
+                                                (selected.admittedDeviceIds.sortedBy { it.value } +
+                                                    view.deviceAdmissions?.originals.orEmpty().map { it.deviceId }).distinct()
+                                            }
+                                            val deviceTargets = distinctDeviceIds.mapIndexed { idx, deviceId ->
+                                                deviceId to posText(
+                                                    Res.string.pos_w18_stp_device_numbered_en,
+                                                    Res.string.pos_w18_stp_device_numbered_ar,
+                                                    currentLanguage.digits((idx + 1).toString()),
+                                                )
+                                            }
+                                            val enrollmentTargets = remember(selected.actorId, newEmployeeLabel, previousEmployeeTargets, deviceTargets) {
+                                                buildList {
+                                                    add(selected.actorId to newEmployeeLabel)
+                                                    addAll(previousEmployeeTargets)
+                                                    addAll(deviceTargets)
+                                                }.distinctBy { it.first }
+                                            }
                                             PosCard {
                                                 Notice(posText(Res.string.pos_setup_no_grants_are_preselected_choose_thi_en, Res.string.pos_setup_no_grants_are_preselected_choose_thi_ar), info = true)
-                                                val enrollmentTargets = remember(view.employeeEnrollments, view.deviceAdmissions, selected.actorId, selected.admittedDeviceIds) {
-                                                    buildList {
-                                                        add(selected.actorId to selected.actorId.value.takeLast(8))
-                                                        view.employeeEnrollments?.originals.orEmpty().forEach { ref ->
-                                                            add(ref.actorId to ref.actorId.value.takeLast(8))
-                                                        }
-                                                        selected.admittedDeviceIds.sortedBy { it.value }.forEach { deviceId ->
-                                                            add(deviceId to deviceId.value.takeLast(8))
-                                                        }
-                                                        view.deviceAdmissions?.originals.orEmpty().forEach { dev ->
-                                                            add(dev.deviceId to dev.deviceId.value.takeLast(8))
-                                                        }
-                                                    }.distinctBy { it.first }
-                                                }
                                                 LocalSetupAccountDefinitionInputs(
                                                     scope = selected.scope,
                                                     actorId = selected.actorId,
@@ -260,25 +314,35 @@ internal fun LocalSetupEmployeeEnrollmentScreen(controller: LocalSetupController
                                     }
                                 }
                             }
-                            if (selected == null) itemsIndexed(
+                            if (selected == null && !(autoBeginNew && view.employeeEnrollments?.newDefinitionAvailable != false)) itemsIndexed(
                                 view.employeeEnrollments?.originals.orEmpty(),
                                 key = { _, orig -> orig.originalRequestId.value },
                                 contentType = { _, _ -> "enrollment-original" },
                             ) { idx, original ->
                                 PosCard {
-                                    CardHeading(
-                                        posText(
-                                            Res.string.pos_w17_stp_enrollment_card_title_en,
-                                            Res.string.pos_w17_stp_enrollment_card_title_ar,
-                                            LocalAppLanguage.current.digits((idx + 1).toString()),
-                                        ),
-                                    )
-                                    ExpandableDetailsSection(
-                                        title = posText(Res.string.pos_w17_stp_security_details_en, Res.string.pos_w17_stp_security_details_ar),
-                                        initiallyExpanded = false,
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
                                     ) {
-                                        ReviewField(posText(Res.string.pos_admin_original_request_en, Res.string.pos_admin_original_request_ar), original.originalRequestId.value)
-                                        ReviewField(posText(Res.string.pos_admin_employee_id_en, Res.string.pos_admin_employee_id_ar), original.actorId.value)
+                                        CardHeading(
+                                            posText(
+                                                Res.string.pos_w17_stp_enrollment_card_title_en,
+                                                Res.string.pos_w17_stp_enrollment_card_title_ar,
+                                                LocalAppLanguage.current.digits((idx + 1).toString()),
+                                            ),
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        PosInfoDetailsButton(
+                                            title = posText(Res.string.pos_w18_stp_enrollment_details_title_en, Res.string.pos_w18_stp_enrollment_details_title_ar),
+                                            entries = listOf(
+                                                PosTechnicalDetailEntry(posText(Res.string.pos_admin_original_request_en, Res.string.pos_admin_original_request_ar), original.originalRequestId.value),
+                                                PosTechnicalDetailEntry(posText(Res.string.pos_admin_employee_id_en, Res.string.pos_admin_employee_id_ar), original.actorId.value),
+                                            ),
+                                            closeLabel = posText(Res.string.pos_w18_stp_details_close_en, Res.string.pos_w18_stp_details_close_ar),
+                                            copyLabel = posText(Res.string.pos_w18_stp_details_copy_en, Res.string.pos_w18_stp_details_copy_ar),
+                                            copiedLabel = posText(Res.string.pos_w18_stp_details_copied_en, Res.string.pos_w18_stp_details_copied_ar),
+                                        )
                                     }
                                     PosSecondaryButton(
                                         text = posText(Res.string.pos_setup_inspect_this_original_en, Res.string.pos_setup_inspect_this_original_ar),
@@ -292,7 +356,9 @@ internal fun LocalSetupEmployeeEnrollmentScreen(controller: LocalSetupController
                             item {
                                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                     if (requested != null) ExpandableDetailsSection(posText(Res.string.pos_setup_permissions_and_devices_en, Res.string.pos_setup_permissions_and_devices_ar)) {
-                                        requested.definition.policy.grants.forEachIndexed { index, grant -> GrantDetails(index, grant) }
+                                        requested.definition.policy.grants.forEachIndexed { index, grant ->
+                                            GrantDetails(index, grant, humanLabels = view.quickOwnerCustodyAvailable)
+                                        }
                                         LocalSetupAccountConfigurationReview(requested.definition)
                                         SectionHeading(posText(Res.string.pos_setup_existing_device_admissions_in_this_d_en, Res.string.pos_setup_existing_device_admissions_in_this_d_ar))
                                         requested.admissions.forEach { admission ->

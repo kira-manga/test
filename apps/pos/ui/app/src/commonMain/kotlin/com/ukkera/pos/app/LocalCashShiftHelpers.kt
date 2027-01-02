@@ -4,6 +4,7 @@ import com.ukkera.pos.app.peripherals.LocalScanInputCoordinatorV1
 import com.ukkera.pos.app.ui.extractCurrencyFromLocalText
 import com.ukkera.pos.app.ui.formatMoneyCanonical
 import com.ukkera.pos.app.ui.hasExplicitCurrencyToken
+import com.ukkera.pos.app.ui.sanitizeDisplayTitle
 import com.ukkera.pos.diagnostics.PosDiag
 import com.ukkera.pos.security.PermissionGrant
 import com.ukkera.pos.security.SecurityAction
@@ -51,6 +52,12 @@ internal sealed interface CashShiftReadiness {
 
     data class NeedsDrawerSetup(
         val canConfigure: Boolean,
+    ) : CashShiftReadiness
+
+    data class AllDrawersInUse(
+        val canConfigure: Boolean,
+        val existingDrawerCount: Int,
+        val suggestedDrawerLabel: String,
     ) : CashShiftReadiness
 
     data class NeedsCustodianSetup(
@@ -103,6 +110,33 @@ internal fun sanitizeOpeningFloatInput(raw: String): String {
     }
 }
 
+internal fun nextRegisterDrawerLabel(existingDrawers: List<LocalRecord>): String {
+    val existingTitles = existingDrawers.flatMap { record ->
+        listOf(
+            record.title.english.trim(),
+            sanitizeDisplayTitle(record.title.english, ""),
+            record.title.arabic.trim(),
+            sanitizeDisplayTitle(record.title.arabic, ""),
+        )
+    }.map { it.trim().lowercase() }.filter { it.isNotEmpty() }.toSet()
+
+    var counterNumber = 2
+    while (counterNumber <= 999) {
+        val candidate = "Counter $counterNumber"
+        val lower = candidate.lowercase()
+        val collides = existingTitles.any { title ->
+            title == lower ||
+                title.startsWith("$lower ") ||
+                title.startsWith("$lower·") ||
+                title.startsWith("$lower(") ||
+                title.startsWith("$lower-")
+        }
+        if (!collides) return candidate
+        counterNumber++
+    }
+    return "Counter ${existingDrawers.size + 1}"
+}
+
 internal fun classifyCashShiftReadiness(
     page: LocalWorkflowPage,
     fallbackCurrency: Currency,
@@ -142,15 +176,15 @@ internal fun classifyCashShiftReadiness(
     }
 
     if (custodianRecord != null && custodianRecord.reference.revision != null) {
-        val anyDrawer = page.records.any { it.reference.kind == LocalRecordKind.DRAWER }
-        if (!anyDrawer) {
+        val drawerRecords = page.records.filter { it.reference.kind == LocalRecordKind.DRAWER }
+        if (drawerRecords.isEmpty()) {
             return CashShiftReadiness.NeedsDrawerSetup(canConfigure = canConfigureDrawer)
         }
-        return if (canConfigureDrawer) {
-            CashShiftReadiness.NeedsDrawerSetup(canConfigure = true)
-        } else {
-            CashShiftReadiness.Unavailable
-        }
+        return CashShiftReadiness.AllDrawersInUse(
+            canConfigure = canConfigureDrawer,
+            existingDrawerCount = drawerRecords.size,
+            suggestedDrawerLabel = nextRegisterDrawerLabel(drawerRecords),
+        )
     }
 
     if (canConfigureCustodian || canConfigureDrawer) {
@@ -270,6 +304,7 @@ internal suspend fun ensureCashCustodianConfiguredUi(
     actorId: DomainId,
     ensureDefaultDrawer: Boolean = false,
     defaultDrawerLabel: String = "Main Counter",
+    forceCreateDrawer: Boolean = false,
 ): UiCashCustodianOutcome {
     if (workflows === UnavailableLocalWorkflows) {
         return UiCashCustodianOutcome(UiCashCustodianStatus.SKIPPED, UiCashCustodianStatus.SKIPPED)
@@ -302,8 +337,15 @@ internal suspend fun ensureCashCustodianConfiguredUi(
 
     val canConfigureCustodian = page.forms.any { it.action == LocalAction.CUSTODIAN_CONFIGURE }
     val canConfigureDrawer = page.forms.any { it.action == LocalAction.DRAWER_CONFIGURE }
+    val custodianAlreadyConfigured = page.records.any {
+        it.reference.kind == LocalRecordKind.CUSTODIAN &&
+            it.reference.id == actorId &&
+            it.reference.revision != null
+    }
 
-    val custodianStatus = if (!canConfigureCustodian) {
+    val custodianStatus = if (custodianAlreadyConfigured) {
+        UiCashCustodianStatus.ALREADY_CONFIGURED
+    } else if (!canConfigureCustodian) {
         UiCashCustodianStatus.UNAUTHORIZED
     } else {
         when (
@@ -344,7 +386,7 @@ internal suspend fun ensureCashCustodianConfiguredUi(
         UiCashCustodianStatus.SKIPPED
     } else if (!canConfigureDrawer) {
         UiCashCustodianStatus.UNAUTHORIZED
-    } else if (hasKnownDrawer) {
+    } else if (hasKnownDrawer && !forceCreateDrawer) {
         UiCashCustodianStatus.ALREADY_CONFIGURED
     } else {
         val shouldCreateDrawer = if (callerConfiguredBefore) {
@@ -360,7 +402,7 @@ internal suspend fun ensureCashCustodianConfiguredUi(
             val postPage = (postRead as? LocalReadResult.Available)?.page
             when {
                 postPage == null -> false
-                postPage.records.any {
+                !forceCreateDrawer && postPage.records.any {
                     it.reference.kind == LocalRecordKind.DRAWER || it.reference.kind == LocalRecordKind.CASH_SESSION
                 } -> {
                     return UiCashCustodianOutcome(custodianStatus, UiCashCustodianStatus.ALREADY_CONFIGURED)

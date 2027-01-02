@@ -86,11 +86,13 @@ private fun UkkeraRuntime.hasStationHardwareSettings(): Boolean =
                 it.supportsSerialScanner || it.supportsSerialScale
         }
 
-private enum class SetupHubTab { STORE_WAREHOUSES, BACKUP_STORAGE, ADVANCED_SUPPORT }
-private enum class SetupConfigDirectoryKind(val cursor: String?) {
+private enum class SetupHubTab(val directoryCursor: String? = null) {
+    STORE_MODE,
     WAREHOUSES(null),
-    PAYMENT_METHODS("cfg|local.payment.tender|-"),
+    PAYMENTS("cfg|local.payment.tender|-"),
     SALES_ROUTES("cfg|local.catalog.sales-route|-"),
+    BACKUP,
+    GO_LIVE,
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -103,6 +105,7 @@ internal fun LocalWorkflowScreen(
     onEmployeePolicyRequest: ((LocalSetupEmployeePolicyTarget) -> Unit)? = null,
     registerSearchShortcut: ((() -> Unit)?) -> Unit = {},
     localSetupController: LocalSetupController? = null,
+    onReopenOwnerOnboarding: (() -> Unit)? = null,
 ) {
     val area = RouteRegistry.area(route)
     val runtimePresentation by runtime.presentation.collectAsState()
@@ -278,29 +281,28 @@ internal fun LocalWorkflowScreen(
     val showSupplierCash = modePolicy.allowsSupplierCash && uiHints.canManageSupplierCash && state.workflow == LocalWorkflow.PURCHASING
     val supplierHasActiveWork = supplier.hasActiveWork()
     val branchCurrency = runtimePresentation.display?.branchCurrency ?: Currency.EGP
-    val hasPendingSyncFeedback = state.recoveryRequired && !state.pendingLoaded && !state.working
+    val hasPendingSyncFeedback = state.recoveryRequired && !state.pendingLoaded && !state.working &&
+        (state.page != null || state.readProblem != null || state.pendingProblem != null)
     val hasActiveSavedOperations = state.hasConfirmedRecoveryBlocker ||
         hasPendingSyncFeedback || state.originalLookupProblem != null || state.operation != null
     val isDedicatedSetupHub = area == AppArea.SETUP &&
         modePolicy.mode == LocalSessionWorkspaceMode.POLICY_FILTERED &&
         state.workflow == LocalWorkflow.SETUP
-    var setupHubTab by remember(controller) { mutableStateOf(SetupHubTab.STORE_WAREHOUSES) }
-    var setupConfigKind by remember(controller) { mutableStateOf(SetupConfigDirectoryKind.WAREHOUSES) }
-    LaunchedEffect(isDedicatedSetupHub, state.page) {
-        if (!isDedicatedSetupHub) return@LaunchedEffect
-        val firstKind = state.page?.records?.firstOrNull()?.reference?.kind ?: return@LaunchedEffect
-        val inferred = when (firstKind) {
-            LocalRecordKind.WAREHOUSE -> SetupConfigDirectoryKind.WAREHOUSES
-            LocalRecordKind.TENDER -> SetupConfigDirectoryKind.PAYMENT_METHODS
-            LocalRecordKind.SALES_ROUTE -> SetupConfigDirectoryKind.SALES_ROUTES
-            else -> null
-        }
-        if (inferred != null && inferred != setupConfigKind) {
-            setupConfigKind = inferred
+    val visibleSetupTabs = remember(uiHints.canOpenSetupClosure) {
+        buildList {
+            add(SetupHubTab.STORE_MODE)
+            add(SetupHubTab.WAREHOUSES)
+            add(SetupHubTab.PAYMENTS)
+            add(SetupHubTab.SALES_ROUTES)
+            add(SetupHubTab.BACKUP)
+            if (uiHints.canOpenSetupClosure) add(SetupHubTab.GO_LIVE)
         }
     }
-    var showSetupAdvancedSupport by remember(controller) { mutableStateOf(false) }
-    val setupShowStoreDirectory = !isDedicatedSetupHub || setupHubTab == SetupHubTab.STORE_WAREHOUSES || state.form != null
+    var setupHubTab by remember(controller) { mutableStateOf(SetupHubTab.STORE_MODE) }
+    val activeSetupTab = if (setupHubTab in visibleSetupTabs) setupHubTab else visibleSetupTabs.first()
+    val setupShowStoreDirectory = !isDedicatedSetupHub ||
+        activeSetupTab in setOf(SetupHubTab.WAREHOUSES, SetupHubTab.PAYMENTS, SetupHubTab.SALES_ROUTES) ||
+        state.form != null
     if (state.workflow == LocalWorkflow.CASH) {
         LocalDrawerHubView(
             runtime = runtime,
@@ -367,78 +369,143 @@ internal fun LocalWorkflowScreen(
                 )
                 if (isDedicatedSetupHub && state.form == null) {
                     item(key = "setup-hub-tabs") {
-                        val setupTabs = listOf(
-                            PosTabItem(
-                                id = SetupHubTab.STORE_WAREHOUSES.name,
-                                label = posText(Res.string.pos_w12_b4_setup_tab_store_en, Res.string.pos_w12_b4_setup_tab_store_ar),
-                                glyph = Glyph.BOX,
-                            ),
-                            PosTabItem(
-                                id = SetupHubTab.BACKUP_STORAGE.name,
-                                label = posText(Res.string.pos_w12_b4_setup_tab_backup_en, Res.string.pos_w12_b4_setup_tab_backup_ar),
-                                glyph = Glyph.SHIELD,
-                            ),
-                            PosTabItem(
-                                id = SetupHubTab.ADVANCED_SUPPORT.name,
-                                label = posText(Res.string.pos_w12_b4_setup_tab_advanced_en, Res.string.pos_w12_b4_setup_tab_advanced_ar),
-                                glyph = Glyph.SETTINGS,
-                            ),
-                        )
+                        val setupTabs = visibleSetupTabs.map { tab ->
+                            when (tab) {
+                                SetupHubTab.STORE_MODE -> PosTabItem(
+                                    id = tab.name,
+                                    label = posText(Res.string.pos_w18_onb_tab_store_mode_en, Res.string.pos_w18_onb_tab_store_mode_ar),
+                                    glyph = Glyph.SETTINGS,
+                                )
+                                SetupHubTab.WAREHOUSES -> PosTabItem(
+                                    id = tab.name,
+                                    label = posText(Res.string.pos_w18_onb_tab_warehouses_en, Res.string.pos_w18_onb_tab_warehouses_ar),
+                                    glyph = Glyph.BOX,
+                                )
+                                SetupHubTab.PAYMENTS -> PosTabItem(
+                                    id = tab.name,
+                                    label = posText(Res.string.pos_w18_onb_tab_payments_en, Res.string.pos_w18_onb_tab_payments_ar),
+                                    glyph = Glyph.WALLET,
+                                )
+                                SetupHubTab.SALES_ROUTES -> PosTabItem(
+                                    id = tab.name,
+                                    label = posText(Res.string.pos_w18_onb_tab_sales_routes_en, Res.string.pos_w18_onb_tab_sales_routes_ar),
+                                    glyph = Glyph.COMPASS,
+                                )
+                                SetupHubTab.BACKUP -> PosTabItem(
+                                    id = tab.name,
+                                    label = posText(Res.string.pos_w18_onb_tab_backup_en, Res.string.pos_w18_onb_tab_backup_ar),
+                                    glyph = Glyph.SHIELD,
+                                )
+                                SetupHubTab.GO_LIVE -> PosTabItem(
+                                    id = tab.name,
+                                    label = posText(Res.string.pos_w18_onb_tab_golive_en, Res.string.pos_w18_onb_tab_golive_ar),
+                                    glyph = Glyph.CHECK_CIRCLE,
+                                )
+                            }
+                        }
                         PosTabBar(
                             tabs = setupTabs,
-                            selectedIndex = SetupHubTab.entries.indexOf(setupHubTab),
+                            selectedIndex = visibleSetupTabs.indexOf(activeSetupTab).coerceAtLeast(0),
                             onSelect = { idx ->
-                                setupHubTab = SetupHubTab.entries.getOrElse(idx) { SetupHubTab.STORE_WAREHOUSES }
+                                val next = visibleSetupTabs.getOrElse(idx) { SetupHubTab.STORE_MODE }
+                                setupHubTab = next
+                                if (next in setOf(SetupHubTab.WAREHOUSES, SetupHubTab.PAYMENTS, SetupHubTab.SALES_ROUTES) &&
+                                    !localBusy && !state.formFrozen
+                                ) {
+                                    controller.selectSetupConfigurationKind(next.directoryCursor, token)
+                                }
                             },
                         )
                     }
-                    when (setupHubTab) {
-                        SetupHubTab.STORE_WAREHOUSES -> item(key = "setup-store-quick-bar") {
-                            val pageForms = state.page?.forms.orEmpty()
-                            val hasWarehouseForm = pageForms.any { it.action == LocalAction.WAREHOUSE_CONFIGURE }
-                            val hasTenderForm = pageForms.any { it.action == LocalAction.TENDER_CONFIGURE }
-                            val hasRouteForm = pageForms.any { it.action == LocalAction.SALES_ROUTE_CONFIGURE }
-                            PosCard(padding = PaddingValues(16.dp)) {
-                                FlowRow(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                                ) {
-                                    listOf(
-                                        SetupConfigDirectoryKind.WAREHOUSES to posText(Res.string.pos_w12_b4_setup_warehouses_en, Res.string.pos_w12_b4_setup_warehouses_ar),
-                                        SetupConfigDirectoryKind.PAYMENT_METHODS to posText(Res.string.pos_w12_b4_setup_payment_methods_en, Res.string.pos_w12_b4_setup_payment_methods_ar),
-                                        SetupConfigDirectoryKind.SALES_ROUTES to posText(Res.string.pos_w12_b4_setup_sales_routes_en, Res.string.pos_w12_b4_setup_sales_routes_ar),
-                                    ).forEach { (kind, label) ->
-                                        PosChip(
-                                            selected = setupConfigKind == kind,
-                                            enabled = !localBusy && !state.formFrozen,
-                                            onClick = {
-                                                setupConfigKind = kind
-                                                controller.selectSetupConfigurationKind(kind.cursor, token)
-                                            },
-                                            label = label,
+                    when (activeSetupTab) {
+                        SetupHubTab.STORE_MODE -> item(key = "setup-store-mode-tab") {
+                            val setupView = localSetupController?.state?.collectAsState()?.value
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                StoreModeAndOnboardingCard(
+                                    localSetupController = localSetupController,
+                                    setupView = setupView,
+                                    remoteMasterClient = runtimePresentation.remoteMasterClient,
+                                    onReopenOwnerOnboarding = onReopenOwnerOnboarding,
+                                )
+                                LocalBackgroundGraceSettingsCard()
+                                if (runtime.hasStationHardwareSettings()) {
+                                    PosCard(
+                                        padding = PaddingValues(16.dp),
+                                        modifier = Modifier.spotlightAnchor(TrainingAnchorIds.SETTINGS_HARDWARE),
+                                    ) {
+                                        CardHeading(
+                                            title = posText(Res.string.pos_w18_onb_station_hw_title_en, Res.string.pos_w18_onb_station_hw_title_ar),
+                                            subtitle = posText(Res.string.pos_w18_onb_station_hw_sub_en, Res.string.pos_w18_onb_station_hw_sub_ar),
+                                        )
+                                        PosSecondaryButton(
+                                            text = posText(Res.string.pos_w12_b4_setup_station_hardware_en, Res.string.pos_w12_b4_setup_station_hardware_ar),
+                                            onClick = { runtime.navigate(NavigationAction.Push(AppRoute.StationSettings(AppArea.SETUP)), token) },
+                                            glyph = Glyph.PRINTER,
                                         )
                                     }
                                 }
-                                if (hasWarehouseForm || hasTenderForm || hasRouteForm) {
-                                    FlowRow(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                                    ) {
-                                        if (hasWarehouseForm) PosPrimaryButton(
+                            }
+                        }
+                        SetupHubTab.WAREHOUSES -> item(key = "setup-warehouses-header") {
+                            val hasWarehouseForm = state.page?.forms.orEmpty().any { it.action == LocalAction.WAREHOUSE_CONFIGURE }
+                            PosCard(padding = PaddingValues(16.dp)) {
+                                FlowRow(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    CardHeading(
+                                        title = posText(Res.string.pos_w18_onb_tab_warehouses_en, Res.string.pos_w18_onb_tab_warehouses_ar),
+                                        subtitle = posText(Res.string.pos_w18_onb_warehouses_sub_en, Res.string.pos_w18_onb_warehouses_sub_ar),
+                                    )
+                                    if (hasWarehouseForm) {
+                                        PosPrimaryButton(
                                             text = posText(Res.string.pos_w12_b4_setup_add_warehouse_en, Res.string.pos_w12_b4_setup_add_warehouse_ar),
                                             onClick = { controller.openForm(LocalAction.WAREHOUSE_CONFIGURE, token) },
                                             enabled = state.canStart,
                                             glyph = Glyph.PLUS,
                                         )
-                                        if (hasTenderForm) PosSecondaryButton(
+                                    }
+                                }
+                            }
+                        }
+                        SetupHubTab.PAYMENTS -> item(key = "setup-payments-header") {
+                            val hasTenderForm = state.page?.forms.orEmpty().any { it.action == LocalAction.TENDER_CONFIGURE }
+                            PosCard(padding = PaddingValues(16.dp)) {
+                                FlowRow(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    CardHeading(
+                                        title = posText(Res.string.pos_w18_onb_tab_payments_en, Res.string.pos_w18_onb_tab_payments_ar),
+                                        subtitle = posText(Res.string.pos_w18_onb_payments_sub_en, Res.string.pos_w18_onb_payments_sub_ar),
+                                    )
+                                    if (hasTenderForm) {
+                                        PosPrimaryButton(
                                             text = posText(Res.string.pos_w12_b4_setup_add_payment_method_en, Res.string.pos_w12_b4_setup_add_payment_method_ar),
                                             onClick = { controller.openForm(LocalAction.TENDER_CONFIGURE, token) },
                                             enabled = state.canStart,
                                             glyph = Glyph.PLUS,
                                         )
-                                        if (hasRouteForm) PosSecondaryButton(
+                                    }
+                                }
+                            }
+                        }
+                        SetupHubTab.SALES_ROUTES -> item(key = "setup-sales-routes-header") {
+                            val hasRouteForm = state.page?.forms.orEmpty().any { it.action == LocalAction.SALES_ROUTE_CONFIGURE }
+                            PosCard(padding = PaddingValues(16.dp)) {
+                                FlowRow(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    CardHeading(
+                                        title = posText(Res.string.pos_w18_onb_tab_sales_routes_en, Res.string.pos_w18_onb_tab_sales_routes_ar),
+                                        subtitle = posText(Res.string.pos_w18_onb_sales_routes_sub_en, Res.string.pos_w18_onb_sales_routes_sub_ar),
+                                    )
+                                    if (hasRouteForm) {
+                                        PosPrimaryButton(
                                             text = posText(Res.string.pos_w12_b4_setup_add_sales_route_en, Res.string.pos_w12_b4_setup_add_sales_route_ar),
                                             onClick = { controller.openForm(LocalAction.SALES_ROUTE_CONFIGURE, token) },
                                             enabled = state.canStart,
@@ -448,7 +515,7 @@ internal fun LocalWorkflowScreen(
                                 }
                             }
                         }
-                        SetupHubTab.BACKUP_STORAGE -> item(key = "setup-backup-storage-tab") {
+                        SetupHubTab.BACKUP -> item(key = "setup-backup-storage-tab") {
                             if (localSetupController != null) {
                                 val setupView by localSetupController.state.collectAsState()
                                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -477,81 +544,18 @@ internal fun LocalWorkflowScreen(
                                         title = posText(Res.string.pos_w12_b4_setup_backup_local_title_en, Res.string.pos_w12_b4_setup_backup_local_title_ar),
                                         subtitle = posText(Res.string.pos_w12_b4_setup_backup_local_body_en, Res.string.pos_w12_b4_setup_backup_local_body_ar),
                                     )
-                                    if (runtime.hasStationHardwareSettings()) {
-                                        PosSecondaryButton(
-                                            text = posText(Res.string.pos_w12_b4_setup_station_hardware_en, Res.string.pos_w12_b4_setup_station_hardware_ar),
-                                            onClick = { runtime.navigate(NavigationAction.Push(AppRoute.StationSettings(AppArea.SETUP)), token) },
-                                            glyph = Glyph.SETTINGS,
-                                        )
-                                    }
                                 }
                             }
                         }
-                        SetupHubTab.ADVANCED_SUPPORT -> item(key = "setup-advanced-support-tab") {
-                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                PosCard(padding = PaddingValues(18.dp)) {
-                                    CardHeading(
-                                        title = posText(Res.string.pos_w12_b4_setup_golive_title_en, Res.string.pos_w12_b4_setup_golive_title_ar),
-                                        subtitle = posText(Res.string.pos_w12_b4_setup_golive_sub_en, Res.string.pos_w12_b4_setup_golive_sub_ar),
-                                    )
-                                    if (uiHints.canOpenSetupClosure) {
-                                        PosPrimaryButton(
-                                            text = posText(Res.string.pos_w12_b4_setup_open_golive_en, Res.string.pos_w12_b4_setup_open_golive_ar),
-                                            onClick = { runtime.navigate(NavigationAction.Push(AppRoute.SetupClosure), token) },
-                                            glyph = Glyph.CHECK_CIRCLE,
-                                        )
-                                    } else {
-                                        Notice(
-                                            posText(Res.string.pos_w12_b4_setup_golive_readonly_en, Res.string.pos_w12_b4_setup_golive_readonly_ar),
-                                            info = true,
-                                        )
-                                    }
-                                    if (runtime.hasStationHardwareSettings()) {
-                                        PosSecondaryButton(
-                                            text = posText(Res.string.pos_w12_b4_setup_station_hardware_en, Res.string.pos_w12_b4_setup_station_hardware_ar),
-                                            onClick = { runtime.navigate(NavigationAction.Push(AppRoute.StationSettings(AppArea.SETUP)), token) },
-                                            glyph = Glyph.PRINTER,
-                                        )
-                                    }
-                                }
-                                PosCard(padding = PaddingValues(18.dp)) {
-                                    CardHeading(
-                                        title = posText(Res.string.pos_w12_b4_setup_tab_advanced_en, Res.string.pos_w12_b4_setup_tab_advanced_ar),
-                                        subtitle = posText(Res.string.pos_w12_b4_setup_advanced_sub_en, Res.string.pos_w12_b4_setup_advanced_sub_ar),
-                                    )
-                                    ConfirmRow(
-                                        label = posText(Res.string.pos_w12_b4_setup_advanced_toggle_en, Res.string.pos_w12_b4_setup_advanced_toggle_ar),
-                                        checked = showSetupAdvancedSupport,
-                                        enabled = !localBusy,
-                                    ) { showSetupAdvancedSupport = it }
-                                    if (showSetupAdvancedSupport) {
-                                        val complianceRecords = state.page?.records.orEmpty().filter {
-                                            it.reference.kind in setOf(
-                                                LocalRecordKind.RETURN_RIGHTS_CURRENT,
-                                                LocalRecordKind.RETURN_RIGHTS_PUBLICATION,
-                                            )
-                                        }
-                                        complianceRecords.forEach { rec ->
-                                            PosSecondaryButton(
-                                                text = LocalAppLanguage.current.text(rec.title),
-                                                onClick = {
-                                                    setupHubTab = SetupHubTab.STORE_WAREHOUSES
-                                                    controller.selectRecord(rec.reference, token)
-                                                },
-                                                enabled = !localBusy && !state.formFrozen,
-                                            )
-                                        }
-                                        SavedOperationsBody(
-                                            state = state,
-                                            controller = controller,
-                                            token = token,
-                                            invoiceOnly = modePolicy.isInvoiceOnly,
-                                            localBusy = localBusy,
-                                            onOpenPendingDrawer = { runtime.openPendingDrawer() },
-                                        )
-                                    }
-                                }
-                            }
+                        SetupHubTab.GO_LIVE -> item(key = "setup-go-live-tab") {
+                            LocalGoLiveChecklistCards(
+                                runtime = runtime,
+                                token = token,
+                                model = model,
+                                onOpenFullSetupClosure = {
+                                    runtime.navigate(NavigationAction.Push(AppRoute.SetupClosure), token)
+                                },
+                            )
                         }
                     }
                 }
@@ -683,7 +687,8 @@ internal fun LocalWorkflowScreen(
                                 )
                             }
                         } else null,
-                        hideDefaultActionsCard = isDedicatedSetupHub,
+                        hideDefaultActionsCard = isDedicatedSetupHub ||
+                            (showQuickAddSupplierEntry && state.page?.forms?.all { it.action == LocalAction.SUPPLIER_CREATE } == true),
                     )
                 }
                 if (!catalogDedicatedSubViewOpen) {

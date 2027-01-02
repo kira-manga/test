@@ -173,6 +173,9 @@ public class IosSelfOwnedOriginalNamespace private constructor(
         lease.assertContinuity()
     }
 
+    /** Brackets a synchronous frame with full uncached continuity at entry and exit. */
+    public fun <T> withContinuityBracket(block: () -> T): T = lease.withContinuityBracket(block)
+
     /** Applies and verifies backup exclusion + iOS Data Protection on an owned database file inside [databaseDirectoryPath] (#443). */
     public fun applyAndVerifyDatabaseFileProtection(path: String) {
         lease.applyAndVerifyDatabaseFileProtection(path)
@@ -306,6 +309,7 @@ internal class IosPrivateNamespaceLease private constructor(
 
     private val lifecycleLock: NSRecursiveLock = NSRecursiveLock()
     private var phase: Phase = Phase.OPEN
+    private var continuityBracketDepth: Int = 0
 
     private inline fun <T> withLifecycleLock(block: () -> T): T {
         lifecycleLock.lock()
@@ -313,6 +317,23 @@ internal class IosPrivateNamespaceLease private constructor(
             block()
         } finally {
             lifecycleLock.unlock()
+        }
+    }
+
+    fun <T> withContinuityBracket(block: () -> T): T = withLifecycleLock {
+        if (continuityBracketDepth > 0) {
+            check(phase == Phase.OPEN) { "iOS original namespace is not open" }
+            boot.elapsedMillis()
+            return@withLifecycleLock block()
+        }
+        assertContinuityUncached()
+        continuityBracketDepth = 1
+        try {
+            val result = block()
+            assertContinuityUncached()
+            result
+        } finally {
+            continuityBracketDepth = 0
         }
     }
 
@@ -382,15 +403,11 @@ internal class IosPrivateNamespaceLease private constructor(
         createExclusiveFileInDirectory(rootPath, rootFd, name, bytes, maximumBytes)
     }
 
-    fun readJournalFile(journalScope: String, name: String, maximumBytes: Int): ByteArray? = withLifecycleLock {
+    fun readJournalFile(journalScope: String, name: String, maximumBytes: Int): ByteArray? = withContinuityBracket {
         requireSafeJournalScope(journalScope)
         require(maximumBytes in 1..SelfOwnedIosNativeProfileV1.MAXIMUM_CLIENT_JOURNAL_FILE_BYTES)
-        assertContinuity()
         val scopeDirFd = openExistingJournalScopeDir(journalScope)
-        if (scopeDirFd < 0) {
-            assertContinuity()
-            return@withLifecycleLock null
-        }
+        if (scopeDirFd < 0) return@withContinuityBracket null
         try {
             val scopePath = "$rootPath/$JOURNALS_DIR/$journalScope"
             readFileFromDirectory(scopePath, name, maximumBytes)
@@ -399,10 +416,9 @@ internal class IosPrivateNamespaceLease private constructor(
         }
     }
 
-    fun replaceJournalFileAtomic(journalScope: String, name: String, bytes: ByteArray, maximumBytes: Int) = withLifecycleLock {
+    fun replaceJournalFileAtomic(journalScope: String, name: String, bytes: ByteArray, maximumBytes: Int) = withContinuityBracket {
         requireSafeJournalScope(journalScope)
         require(maximumBytes in 1..SelfOwnedIosNativeProfileV1.MAXIMUM_CLIENT_JOURNAL_FILE_BYTES)
-        assertContinuity()
         val scopeDirFd = ensureJournalScopeDir(journalScope)
         try {
             val scopePath = "$rootPath/$JOURNALS_DIR/$journalScope"
@@ -412,10 +428,9 @@ internal class IosPrivateNamespaceLease private constructor(
         }
     }
 
-    fun createExclusiveJournalFile(journalScope: String, name: String, bytes: ByteArray, maximumBytes: Int) = withLifecycleLock {
+    fun createExclusiveJournalFile(journalScope: String, name: String, bytes: ByteArray, maximumBytes: Int) = withContinuityBracket {
         requireSafeJournalScope(journalScope)
         require(maximumBytes in 1..SelfOwnedIosNativeProfileV1.MAXIMUM_CLIENT_JOURNAL_FILE_BYTES)
-        assertContinuity()
         val scopeDirFd = ensureJournalScopeDir(journalScope)
         try {
             val scopePath = "$rootPath/$JOURNALS_DIR/$journalScope"
@@ -425,40 +440,29 @@ internal class IosPrivateNamespaceLease private constructor(
         }
     }
 
-    fun listJournalFileNames(journalScope: String, prefix: String = ""): List<String> = withLifecycleLock {
+    fun listJournalFileNames(journalScope: String, prefix: String = ""): List<String> = withContinuityBracket {
         requireSafeJournalScope(journalScope)
-        assertContinuity()
         val scopeDirFd = openExistingJournalScopeDir(journalScope)
-        if (scopeDirFd < 0) {
-            assertContinuity()
-            return@withLifecycleLock emptyList()
-        }
+        if (scopeDirFd < 0) return@withContinuityBracket emptyList()
         try {
             val scopePath = "$rootPath/$JOURNALS_DIR/$journalScope"
-            val entries = listRegularNamesInDirectory(scopePath, prefix)
-            assertContinuity()
-            entries
+            listRegularNamesInDirectory(scopePath, prefix)
         } finally {
             closeChecked(scopeDirFd)
         }
     }
 
-    fun deleteJournalFileIfPresent(journalScope: String, name: String) = withLifecycleLock {
+    fun deleteJournalFileIfPresent(journalScope: String, name: String) = withContinuityBracket {
         requireSafeJournalScope(journalScope)
         requireSafeFileName(name)
-        assertContinuity()
         val scopeDirFd = openExistingJournalScopeDir(journalScope)
-        if (scopeDirFd < 0) {
-            assertContinuity()
-            return@withLifecycleLock
-        }
+        if (scopeDirFd < 0) return@withContinuityBracket
         try {
             val destPath = "$rootPath/$JOURNALS_DIR/$journalScope/$name"
             if (unlink(destPath) != 0) {
                 check(errno == ENOENT) { "iOS per-owner journal file delete failed: errno=$errno" }
             }
             fsyncChecked(scopeDirFd)
-            assertContinuity()
         } finally {
             closeChecked(scopeDirFd)
         }
@@ -739,6 +743,15 @@ internal class IosPrivateNamespaceLease private constructor(
     }
 
     fun assertContinuity() = withLifecycleLock {
+        check(phase == Phase.OPEN) { "iOS original namespace is not open" }
+        if (continuityBracketDepth > 0) {
+            boot.elapsedMillis()
+            return@withLifecycleLock
+        }
+        assertContinuityUncached()
+    }
+
+    private fun assertContinuityUncached() {
         check(phase == Phase.OPEN) { "iOS original namespace is not open" }
         boot.elapsedMillis()
         val currentUid = geteuid().toInt()

@@ -1,0 +1,114 @@
+<resources>
+    <!-- Wave 18: Cash Drawer Raw-ID Elimination + Reports Flattening & Manager Pulse Merge (EN LTR + AR RTL) -->
+
+    <!-- Cash Drawer: Subtle Technical Details Popovers -->
+    <string name="pos_w18_drawer_tech_details_title_en">Shift Details</string>
+    <string name="pos_w18_drawer_tech_details_title_ar">تفاصيل الوردية</string>
+    <string name="pos_w18_drawer_tech_details_safe_title_en">Safe Details</string>
+    <string name="pos_w18_drawer_tech_details_safe_title_ar">تفاصيل الخزنة</string>
+    <string name="pos_w18_drawer_tech_details_drawer_title_en">Drawer Details</string>
+    <string name="pos_w18_drawer_tech_details_drawer_title_ar">تفاصيل الدرج</string>
+    <string name="pos_w18_drawer_tech_details_transfer_title_en">Transfer Details</string>
+    <string name="pos_w18_drawer_tech_details_transfer_title_ar">تفاصيل التحويل</string>
+    <string name="pos_w18_drawer_tech_details_sub_en">Reference identifiers for support and reconciliation.</string>
+    <string name="pos_w18_drawer_tech_details_sub_ar">رموز مرجعية للدعم والمطابقة.</string>
+    <string name="pos_w18_drawer_tech_session_id_en">Session ID</string>
+    <string name="pos_w18_drawer_tech_session_id_ar">معرّف الوردية</string>
+    <string name="pos_w18_drawer_tech_drawer_id_en">Drawer ID</string>
+    <string name="pos_w18_drawer_tech_drawer_id_ar">معرّف الدرج</string>
+    <string name="pos_w18_drawer_tech_safe_id_en">Safe ID</string>
+    <string name="pos_w18_drawer_tech_safe_id_ar">معرّف الخزنة</string>
+    <string name="pos_w18_drawer_tech_transfer_id_en">Transfer ID</string>
+    <string name="pos_w18_drawer_tech_transfer_id_ar">معرّف التحويل</string>
+    <string name="pos_w18_drawer_tech_record_id_en">Record ID</string>
+    <string name="pos_w18_drawer_tech_record_id_ar">معرّف السجل</string>
+    <string name="pos_w18_drawer_tech_revision_en">Revision</string>
+    <string name="pos_w18_drawer_tech_revision_ar">الإصدار</string>
+    <string name="pos_w18_drawer_copy_en">Copy</string>
+    <string name="pos_w18_drawer_copy_ar">نسخ</string>
+    <string name="pos_w18_drawer_copied_en">Copied</string>
+    <string name="pos_w18_drawer_copied_ar">تم النسخ</string>
+
+    <!-- Cash Drawer: Support Reference Lookup Modal & Human-Friendly Pickers -->
+    <string name="pos_w18_drawer_support_lookup_btn_en">Support lookup by reference</string>
+    <string name="pos_w18_drawer_support_lookup_btn_ar">بحث الدعم برمز المرجع</string>
+    <string name="pos_w18_drawer_support_lookup_title_en">Support Reference Lookup</string>
+    <string name="pos_w18_drawer_support_lookup_title_ar">البحث برمز المرجع</string>
+    <string name="pos_w18_drawer_support_lookup_sub_en">Enter an exact reference code provided by support or another terminal.</string>
+    <string name="pos_w18_drawer_support_lookup_sub_ar">أدخل رمز المرجع الدقيق المقدّم من الدعم أو جهاز آخر.</string>
+    <string name="pos_w18_drawer_support_lookup_apply_en">Apply Reference</string>
+    <string name="pos_w18_drawer_support_lookup_apply_ar">تطبيق المرجع</string>
+
+    <string name="pos_w18_drawer_issue_float_picker_label_en">Target Open Shift</string>
+    <string name="pos_w18_drawer_issue_float_picker_label_ar">الوردية المفتوحة المستهدفة</string>
+    <string name="pos_w18_drawer_issue_float_picker_placeholder_en">Choose an open shift</string>
+    <string name="pos_w18_drawer_issue_float_picker_placeholder_ar">اختر وردية مفتوحة</string>
+    <string name="pos_w18_drawer_issue_float_picker_empty_en">No open shifts listed. Use the info button beside this field for manual reference lookup.</string>
+    <string name="pos_w18_drawer_issue_float_picker_empty_ar">لا توجد ورديات مفتوحة مدرجة. استخدم زر المعلومات بجانب هذا الحقل للبحث اليدوي بالمرجع.</string>
+    <string name="pos_w18_drawer_selected_shift_fallback_en">Selected shift</string>
+    <string name="pos_w18_drawer_selected_shift_fallback_ar">الوردية المحددة</string>
+
+    <string name="pos_w18_drawer_receive_safe_picker_label_en">Pending Safe Transfer</string>
+    <string name="pos_w18_drawer_receive_safe_picker_label_ar">تحويل الخزنة المعلّق</string>
+    <string name="pos_w18_drawer_receive_safe_picker_placeholder_en">Choose a pending transfer</string>
+    <string name="pos_w18_drawer_receive_safe_picker_placeholder_ar">اختر تحويلًا معلّقًا</string>
+    <string name="pos_w18_drawer_selected_transfer_fallback_en">Selected transfer</string>
+    <string name="pos_w18_drawer_selected_transfer_fallback_ar">التحويل المحدد</string>
+    <string name="pos_w18_drawer_transfer_item_title_en">Safe Transfer</string>
+    <string name="pos_w18_drawer_transfer_item_title_ar">تحويل خزنة</string>
+
+    <string name="pos_w18_drawer_assign_handler_picker_label_en">Branch Employee</string>
+    <string name="pos_w18_drawer_assign_handler_picker_label_ar">موظف الفرع</string>
+    <string name="pos_w18_drawer_assign_handler_picker_placeholder_en">Search branch employees</string>
+    <string name="pos_w18_drawer_assign_handler_picker_placeholder_ar">ابحث عن موظفي الفرع</string>
+    <string name="pos_w18_drawer_selected_employee_fallback_en">Selected employee</string>
+    <string name="pos_w18_drawer_selected_employee_fallback_ar">الموظف المحدد</string>
+    <string name="pos_w18_drawer_employee_you_badge_en">You</string>
+    <string name="pos_w18_drawer_employee_you_badge_ar">أنت</string>
+    <string name="pos_w18_drawer_employee_active_badge_en">Active</string>
+    <string name="pos_w18_drawer_employee_active_badge_ar">نشط</string>
+
+    <string name="pos_w18_drawer_history_picker_label_en">Find a Closed Shift</string>
+    <string name="pos_w18_drawer_history_picker_label_ar">البحث عن وردية مغلقة</string>
+    <string name="pos_w18_drawer_history_picker_placeholder_en">Search by drawer, date, or status</string>
+    <string name="pos_w18_drawer_history_picker_placeholder_ar">ابحث بالدرج أو التاريخ أو الحالة</string>
+
+    <string name="pos_w18_drawer_controls_support_lookup_title_en">Support Lookup Views</string>
+    <string name="pos_w18_drawer_controls_support_lookup_title_ar">طرق البحث للدعم</string>
+    <string name="pos_w18_drawer_controls_support_lookup_sub_en">Switch to a reference-code view when assisting with a specific shift, transfer, or safe.</string>
+    <string name="pos_w18_drawer_controls_support_lookup_sub_ar">انتقل إلى عرض البحث برمز المرجع عند المتابعة لوردية أو تحويل أو خزنة محددة.</string>
+
+    <!-- Reports & Manager Pulse Merge -->
+    <string name="pos_w18_rpt_view_selector_label_en">Report View</string>
+    <string name="pos_w18_rpt_view_selector_label_ar">عرض التقرير</string>
+    <string name="pos_w18_rpt_date_overview_hint_en">Applies to Overview summary</string>
+    <string name="pos_w18_rpt_date_overview_hint_ar">ينطبق على ملخص الفترة</string>
+    <string name="pos_w18_rpt_inspect_tenders_modal_title_en">Sale Tender Breakdown</string>
+    <string name="pos_w18_rpt_inspect_tenders_modal_title_ar">تفصيل وسائل الدفع للمبيعة</string>
+    <string name="pos_w18_rpt_inspect_tenders_modal_sub_en">Recorded payment tenders and reconciled history for this paid sale.</string>
+    <string name="pos_w18_rpt_inspect_tenders_modal_sub_ar">وسائل الدفع المسجّلة وسجل التسوية لهذه المبيعة المدفوعة.</string>
+    <string name="pos_w18_rpt_sale_lookup_modal_title_en">Find Sale by Reference</string>
+    <string name="pos_w18_rpt_sale_lookup_modal_title_ar">البحث عن مبيعة برمز المرجع</string>
+    <string name="pos_w18_rpt_sale_lookup_modal_sub_en">Enter an exact sale reference code to inspect its tender breakdown.</string>
+    <string name="pos_w18_rpt_sale_lookup_modal_sub_ar">أدخل رمز مرجع المبيعة الدقيق لعرض تفصيل وسائل الدفع.</string>
+    <string name="pos_w18_rpt_sale_lookup_btn_en">Lookup sale by reference</string>
+    <string name="pos_w18_rpt_sale_lookup_btn_ar">بحث عن مبيعة بالمرجع</string>
+    <string name="pos_w18_rpt_info_btn_title_en">Report Details</string>
+    <string name="pos_w18_rpt_info_btn_title_ar">تفاصيل التقرير</string>
+    <string name="pos_w18_rpt_info_btn_sub_en">Live branch snapshot metadata and reporting rules.</string>
+    <string name="pos_w18_rpt_info_btn_sub_ar">بيانات لقطة الفرع الحية وقواعد التقرير.</string>
+    <string name="pos_w18_rpt_export_info_title_en">Export Details &amp; Limits</string>
+    <string name="pos_w18_rpt_export_info_title_ar">تفاصيل وحدود التصدير</string>
+    <string name="pos_w18_rpt_pulse_title_en">Branch Pulse</string>
+    <string name="pos_w18_rpt_pulse_title_ar">نبض الفرع</string>
+    <string name="pos_w18_rpt_pulse_safe_drops_en">Safe Transfers</string>
+    <string name="pos_w18_rpt_pulse_safe_drops_ar">تحويلات الخزنة</string>
+    <string name="pos_w18_rpt_pulse_pending_count_en">%1$s pending</string>
+    <string name="pos_w18_rpt_pulse_pending_count_ar">%1$s معلّق</string>
+    <string name="pos_w18_rpt_pulse_all_settled_en">All settled</string>
+    <string name="pos_w18_rpt_pulse_all_settled_ar">مكتمل بالكامل</string>
+    <string name="pos_w18_rpt_section_label_en">Section</string>
+    <string name="pos_w18_rpt_section_label_ar">القسم</string>
+    <string name="pos_w18_rpt_sale_id_field_en">Sale reference code</string>
+    <string name="pos_w18_rpt_sale_id_field_ar">رمز مرجع المبيعة</string>
+</resources>

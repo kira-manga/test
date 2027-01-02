@@ -1,0 +1,109 @@
+<resources>
+    <!-- Wave 18: Shared Workflow Technical Details, Multi-Register Drawer Readiness & Cashier Waiting UX (EN LTR + AR RTL) -->
+
+    <!-- Common Technical Details Popup Labels -->
+    <string name="pos_w18_details_close_en">Close</string>
+    <string name="pos_w18_details_close_ar">إغلاق</string>
+    <string name="pos_w18_details_copy_en">Copy</string>
+    <string name="pos_w18_details_copy_ar">نسخ</string>
+    <string name="pos_w18_details_copied_en">Copied</string>
+    <string name="pos_w18_details_copied_ar">تم النسخ</string>
+    <string name="pos_w18_details_title_en">Reference details</string>
+    <string name="pos_w18_details_title_ar">تفاصيل المرجع</string>
+    <string name="pos_w18_details_support_title_en">Support details</string>
+    <string name="pos_w18_details_support_title_ar">تفاصيل الدعم</string>
+    <string name="pos_w18_details_technical_title_en">Technical references</string>
+    <string name="pos_w18_details_technical_title_ar">المراجع التقنية</string>
+    <string name="pos_w18_details_record_id_en">Record reference</string>
+    <string name="pos_w18_details_record_id_ar">مرجع السجل</string>
+    <string name="pos_w18_details_revision_en">Revision</string>
+    <string name="pos_w18_details_revision_ar">الإصدار</string>
+    <string name="pos_w18_details_original_title_en">Full reference</string>
+    <string name="pos_w18_details_original_title_ar">المرجع الكامل</string>
+    <string name="pos_w18_details_selected_item_en">Selected item</string>
+    <string name="pos_w18_details_selected_item_ar">عنصر محدد</string>
+    <string name="pos_w18_details_record_fallback_en">Record</string>
+    <string name="pos_w18_details_record_fallback_ar">سجل</string>
+    <string name="pos_w18_details_item_fallback_en">Item</string>
+    <string name="pos_w18_details_item_fallback_ar">عنصر</string>
+    <string name="pos_w18_details_line_refs_title_en">Line references</string>
+    <string name="pos_w18_details_line_refs_title_ar">مراجع البند</string>
+    <string name="pos_w18_details_enrollment_title_en">Request details</string>
+    <string name="pos_w18_details_enrollment_title_ar">تفاصيل الطلب</string>
+
+    <!-- Multi-Register All Drawers In Use & Cashier Waiting States (P0-4 / P1-1) -->
+    <string name="pos_w18_cash_all_drawers_title_en">All drawers are in use</string>
+    <string name="pos_w18_cash_all_drawers_title_ar">جميع الأدراج قيد الاستخدام</string>
+    <string name="pos_w18_cash_all_drawers_manager_sub_en">All drawers are currently in use on another register. Add %1$s and open your shift in one tap.</string>
+    <string name="pos_w18_cash_all_drawers_manager_sub_ar">جميع الأدراج قيد الاستخدام حاليًا على جهاز آخر. أضف %1$s وافتح ورديتك بضغطة واحدة.</string>
+    <string name="pos_w18_cash_all_drawers_manager_cta_en">Add Register Drawer &amp; Open Shift</string>
+    <string name="pos_w18_cash_all_drawers_manager_cta_ar">إضافة درج جديد وفتح الوردية</string>
+    <string name="pos_w18_cash_all_drawers_cashier_sub_en">All cash drawers are currently in use by another cashier. Ask a manager to add another drawer or close an open shift.</string>
+    <string name="pos_w18_cash_all_drawers_cashier_sub_ar">جميع أدراج النقدية قيد الاستخدام حاليًا من قِبل كاشير آخر. اطلب من المدير إضافة درج آخر أو إغلاق وردية مفتوحة.</string>
+    <string name="pos_w18_cash_needs_activation_title_en">Cash drawer waiting for activation</string>
+    <string name="pos_w18_cash_needs_activation_title_ar">درج النقدية بانتظار التفعيل</string>
+    <string name="pos_w18_cash_needs_activation_sub_en">Ask a manager or owner to sign in once to activate your cash drawer.</string>
+    <string name="pos_w18_cash_needs_activation_sub_ar">اطلب من المدير أو المالك تسجيل الدخول مرة واحدة لتفعيل درج النقدية لحسابك.</string>
+    <string name="pos_w18_cash_needs_drawer_title_en">No register drawer set up yet</string>
+    <string name="pos_w18_cash_needs_drawer_title_ar">لم يتم إعداد درج كاشير بعد</string>
+    <string name="pos_w18_cash_needs_drawer_sub_en">Ask a manager or owner to add a cash drawer for this branch, then tap Refresh.</string>
+    <string name="pos_w18_cash_needs_drawer_sub_ar">اطلب من المدير أو المالك إضافة درج نقدية لهذا الفرع، ثم اضغط على تحديث.</string>
+    <string name="pos_w18_cash_refresh_cta_en">Refresh</string>
+    <string name="pos_w18_cash_refresh_cta_ar">تحديث</string>
+    <string name="pos_w18_cash_add_drawer_failed_en">Could not add a new register drawer right now. Check Pending Actions or try again.</string>
+    <string name="pos_w18_cash_add_drawer_failed_ar">تعذرت إضافة درج جديد حاليًا. راجع العمليات المعلّقة أو حاول مجددًا.</string>
+
+    <!-- Wave 18 Holistic UX Fix: Plain Payment Correction Prompt, Cash Shift Overflow & Saved Operations Info -->
+    <string name="pos_w18_payment_correction_sale_prompt_en">Enter a sale receipt reference and tap Refresh to review its original payment and linked corrections.</string>
+    <string name="pos_w18_payment_correction_sale_prompt_ar">أدخل مرجع عملية البيع واضغط تحديث لمراجعة الدفع الأصلي والتصحيحات المرتبطة.</string>
+    <string name="pos_w18_cash_shift_options_en">Shift options</string>
+    <string name="pos_w18_cash_shift_options_ar">خيارات الوردية</string>
+    <string name="pos_w18_cash_back_to_shift_en">Back to shift</string>
+    <string name="pos_w18_cash_back_to_shift_ar">العودة للوردية</string>
+    <string name="pos_w18_cash_close_to_safe_active_en">Close to safe enabled</string>
+    <string name="pos_w18_cash_close_to_safe_active_ar">التسليم للخزنة مفعّل</string>
+    <string name="pos_w18_saved_ops_info_desc_en">Saved operations and lookup</string>
+    <string name="pos_w18_saved_ops_info_desc_ar">العمليات المحفوظة والبحث</string>
+
+    <!-- Wave 18 Pass 2 Polish: Localized Units, Tenders, Statuses, Activities & Plain Errors -->
+    <string name="pos_w18_unit_kg_en">kg</string>
+    <string name="pos_w18_unit_kg_ar">كجم</string>
+    <string name="pos_w18_native_device_error_en">Device verification did not complete. Please try again.</string>
+    <string name="pos_w18_native_device_error_ar">لم يكتمل التحقق على هذا الجهاز. يرجى المحاولة مرة أخرى.</string>
+    <string name="pos_w18_file_op_failed_en">File action could not be completed. Please try again.</string>
+    <string name="pos_w18_file_op_failed_ar">تعذر إتمام عملية الملف. يرجى المحاولة مرة أخرى.</string>
+    <string name="pos_w18_tender_cash_en">Cash</string>
+    <string name="pos_w18_tender_cash_ar">نقدي</string>
+    <string name="pos_w18_tender_card_en">Card</string>
+    <string name="pos_w18_tender_card_ar">بطاقة</string>
+    <string name="pos_w18_tender_transfer_en">Bank transfer</string>
+    <string name="pos_w18_tender_transfer_ar">تحويل بنكي</string>
+    <string name="pos_w18_tender_wallet_en">Mobile wallet</string>
+    <string name="pos_w18_tender_wallet_ar">محفظة إلكترونية</string>
+    <string name="pos_w18_tender_credit_en">Account credit</string>
+    <string name="pos_w18_tender_credit_ar">آجل</string>
+    <string name="pos_w18_status_pending_en">Pending</string>
+    <string name="pos_w18_status_pending_ar">قيد الانتظار</string>
+    <string name="pos_w18_status_unresolved_en">Needs confirmation</string>
+    <string name="pos_w18_status_unresolved_ar">بانتظار التأكيد</string>
+    <string name="pos_w18_status_in_progress_en">In progress</string>
+    <string name="pos_w18_status_in_progress_ar">قيد التنفيذ</string>
+    <string name="pos_w18_status_completed_en">Completed</string>
+    <string name="pos_w18_status_completed_ar">مكتمل</string>
+    <string name="pos_w18_status_failed_en">Did not complete</string>
+    <string name="pos_w18_status_failed_ar">لم يكتمل</string>
+    <string name="pos_w18_status_cancelled_en">Cancelled</string>
+    <string name="pos_w18_status_cancelled_ar">ملغى</string>
+    <string name="pos_w18_activity_restaurant_en">Restaurant</string>
+    <string name="pos_w18_activity_restaurant_ar">مطعم</string>
+    <string name="pos_w18_activity_cafe_en">Café</string>
+    <string name="pos_w18_activity_cafe_ar">مقهى</string>
+    <string name="pos_w18_activity_clothing_en">Clothing &amp; Apparel</string>
+    <string name="pos_w18_activity_clothing_ar">ملابس وأزياء</string>
+    <string name="pos_w18_activity_supermarket_en">Supermarket &amp; Grocery</string>
+    <string name="pos_w18_activity_supermarket_ar">سوبرماركت وبقالة</string>
+    <string name="pos_w18_activity_retail_en">Retail Store</string>
+    <string name="pos_w18_activity_retail_ar">متجر تجزئة</string>
+    <string name="pos_w18_activity_general_en">General Store</string>
+    <string name="pos_w18_activity_general_ar">متجر عام</string>
+</resources>

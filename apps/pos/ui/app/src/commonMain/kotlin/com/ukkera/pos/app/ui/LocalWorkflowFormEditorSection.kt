@@ -95,34 +95,36 @@ private fun resolveDraftCurrency(values: Map<LocalField, LocalDraftValue>): Curr
 }
 
 @Composable
-private fun TechnicalPlumbingSummary(
+private fun TechnicalPlumbingInfoButton(
     fields: List<LocalFormField.Scalar>,
     values: Map<LocalField, LocalDraftValue>,
+    title: String,
+    subtitle: String? = null,
 ) {
+    if (fields.isEmpty()) return
     val language = LocalAppLanguage.current
-    ExpandableDetailsSection(
-        title = posText(Res.string.pos_w12_b4_technical_references_en, Res.string.pos_w12_b4_technical_references_ar),
-        subtitle = posText(Res.string.pos_w12_b4_technical_references_sub_en, Res.string.pos_w12_b4_technical_references_sub_ar),
-        initiallyExpanded = false,
-    ) {
-        fields.forEach { field ->
-            val draft = values[field.field] ?: LocalDraftValue()
-            val display = when (val sel = draft.selected) {
-                is LocalScalarValue.Flag -> if (sel.value) posText(Res.string.pos_w12_b4_yes_en, Res.string.pos_w12_b4_yes_ar)
-                else posText(Res.string.pos_w12_b4_no_en, Res.string.pos_w12_b4_no_ar)
-                else -> draft.text.ifEmpty { "—" }
-            }
-            if (field.kind == LocalInputKind.IDENTIFIER) {
-                IdentifierText(language.text(field.label), display)
-            } else {
-                Text(
-                    "${language.text(field.label)}: $display",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Muted,
-                )
-            }
+    val yesLabel = posText(Res.string.pos_w12_b4_yes_en, Res.string.pos_w12_b4_yes_ar)
+    val noLabel = posText(Res.string.pos_w12_b4_no_en, Res.string.pos_w12_b4_no_ar)
+    val entries = fields.map { field ->
+        val draft = values[field.field] ?: LocalDraftValue()
+        val display = when (val sel = draft.selected) {
+            is LocalScalarValue.Flag -> if (sel.value) yesLabel else noLabel
+            else -> draft.text.ifEmpty { "—" }
         }
+        PosTechnicalDetailEntry(
+            label = language.text(field.label),
+            value = display,
+            monospace = field.kind == LocalInputKind.IDENTIFIER,
+        )
     }
+    PosInfoDetailsButton(
+        title = title,
+        subtitle = subtitle,
+        entries = entries,
+        closeLabel = posText(Res.string.pos_w18_details_close_en, Res.string.pos_w18_details_close_ar),
+        copyLabel = posText(Res.string.pos_w18_details_copy_en, Res.string.pos_w18_details_copy_ar),
+        copiedLabel = posText(Res.string.pos_w18_details_copied_en, Res.string.pos_w18_details_copied_ar),
+    )
 }
 
 /**
@@ -296,6 +298,14 @@ internal fun LazyListScope.workflowFormEditorItems(
                     CardHeading(
                         title = language.text(form.descriptor.title),
                         subtitle = form.descriptor.explanation?.let { language.text(it) },
+                    )
+                }
+                if (technicalScalars.isNotEmpty()) {
+                    TechnicalPlumbingInfoButton(
+                        fields = technicalScalars,
+                        values = form.values,
+                        title = posText(Res.string.pos_w18_details_technical_title_en, Res.string.pos_w18_details_technical_title_ar),
+                        subtitle = posText(Res.string.pos_w12_b4_technical_references_sub_en, Res.string.pos_w12_b4_technical_references_sub_ar),
                     )
                 }
             }
@@ -508,12 +518,23 @@ internal fun LazyListScope.workflowFormEditorItems(
             val tokens = LocalUkkeraTokens.current
             PosCard(padding = PaddingValues(16.dp)) {
                 val number = language.digits((lineOffset + index + 1).toString())
+                val lineTechnical = if (foodForm) emptyList() else group.columns.filter {
+                    it.isTechnicalPlumbingField() && state.issue?.let { issue -> issue.field == it.field && issue.lineId == line.lineId } != true
+                }
+                val lineVisible = if (foodForm) group.columns.filterNot { it.readOnly } else group.columns.filterNot { it in lineTechnical }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     StatusPill(text = copy(Copy.LINE_NUMBER, number), info = true)
+                    if (lineTechnical.isNotEmpty()) {
+                        TechnicalPlumbingInfoButton(
+                            fields = lineTechnical,
+                            values = line.values,
+                            title = posText(Res.string.pos_w18_details_line_refs_title_en, Res.string.pos_w18_details_line_refs_title_ar),
+                        )
+                    }
                     Spacer(Modifier.weight(1f))
                     if (group.allowDuplicateLines) {
                         PosSecondaryButton(
@@ -542,10 +563,6 @@ internal fun LazyListScope.workflowFormEditorItems(
                     FoodDraftSelectionHeader(line)
                     FoodDraftDetails(group.columns, line.values, line.lineId)
                 }
-                val lineTechnical = if (foodForm) emptyList() else group.columns.filter {
-                    it.isTechnicalPlumbingField() && state.issue?.let { issue -> issue.field == it.field && issue.lineId == line.lineId } != true
-                }
-                val lineVisible = if (foodForm) group.columns.filterNot { it.readOnly } else group.columns.filterNot { it in lineTechnical }
                 if (lineVisible.isNotEmpty()) {
                     HorizontalDivider(color = tokens.border.subtle)
                     ResponsiveScalarFieldGrid(
@@ -558,9 +575,6 @@ internal fun LazyListScope.workflowFormEditorItems(
                         onChange = { f, next -> controller.edit(f, next, token, line.lineId) },
                         useQuantityStepper = true,
                     )
-                }
-                if (lineTechnical.isNotEmpty()) {
-                    TechnicalPlumbingSummary(lineTechnical, line.values)
                 }
             }
         }
@@ -607,9 +621,6 @@ internal fun LazyListScope.workflowFormEditorItems(
             enabled = displayCurrent && !localBusy && !state.recoveryRequired,
             remoteMasterClient = remoteMasterClient,
         ) { controller.previewFood(token) }
-    }
-    if (technicalScalars.isNotEmpty()) item(key = "form-technical-references") {
-        TechnicalPlumbingSummary(technicalScalars, form.values)
     }
     if (!routineAutoComplete) form.descriptor.confirmation?.let { confirmation ->
         item(key = "form-confirmation-row") {

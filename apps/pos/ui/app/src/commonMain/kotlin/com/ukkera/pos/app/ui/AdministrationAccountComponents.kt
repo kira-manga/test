@@ -1,21 +1,17 @@
 package com.ukkera.pos.app.ui
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.LocalAdministrationController
 import com.ukkera.pos.app.LocalAdministrationWorkspace
 import com.ukkera.pos.app.navigation.NavigationToken
+import com.ukkera.pos.app.resources.*
 import com.ukkera.pos.security.AuthenticationPurpose
 import com.ukkera.pos.security.LocalAccountSummary
 import com.ukkera.pos.security.LocalAdministrationAction
@@ -35,7 +32,6 @@ import com.ukkera.pos.security.LocalDeviceAdmission
 import com.ukkera.pos.security.LocalSessionRecord
 import com.ukkera.pos.security.SessionStatus
 import com.ukkera.pos.types.DomainId
-import com.ukkera.pos.app.resources.*
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -47,6 +43,8 @@ internal fun AccountDirectoryRow(
 ) {
     val tokens = LocalUkkeraTokens.current
     val openEmployeeLabel = posText(Res.string.pos_admin_open_employee_en, Res.string.pos_admin_open_employee_ar)
+    val staffFallback = posText(Res.string.pos_w17_adm_staff_member_fallback_en, Res.string.pos_w17_adm_staff_member_fallback_ar)
+    val displayTitle = sanitizeDisplayTitle(account.login.value, staffFallback)
     PosCard(
         modifier = modifier,
         padding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
@@ -74,9 +72,7 @@ internal fun AccountDirectoryRow(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(
-                    text = account.login.value.ifBlank {
-                        posText(Res.string.pos_w17_adm_staff_member_fallback_en, Res.string.pos_w17_adm_staff_member_fallback_ar)
-                    },
+                    text = displayTitle,
                     style = MaterialTheme.typography.titleMedium,
                     color = TextPrimary,
                     maxLines = 1,
@@ -101,9 +97,13 @@ internal fun AccountDirectoryRow(
 }
 
 @Composable
-private fun AccountStatusPills(account: LocalAccountSummary) {
+internal fun AccountStatusPills(account: LocalAccountSummary) {
     StatusPill(
-        text = if (account.enabled) posText(Res.string.pos_admin_enabled_en, Res.string.pos_admin_enabled_ar) else posText(Res.string.pos_admin_disabled_en, Res.string.pos_admin_disabled_ar),
+        text = if (account.enabled) {
+            posText(Res.string.pos_admin_enabled_en, Res.string.pos_admin_enabled_ar)
+        } else {
+            posText(Res.string.pos_admin_disabled_en, Res.string.pos_admin_disabled_ar)
+        },
         caution = !account.enabled,
     )
     StatusPill(
@@ -133,12 +133,51 @@ private fun AccountStatusPills(account: LocalAccountSummary) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun AccountDetailHeader(account: LocalAccountSummary) {
-    val initial = account.login.value.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "?"
+internal fun AccountDetailHeader(
+    account: LocalAccountSummary,
+    extraDetailEntries: List<PosTechnicalDetailEntry> = emptyList(),
+    extraDetailContent: (@Composable ColumnScope.() -> Unit)? = null,
+    trailingActions: (@Composable () -> Unit)? = null,
+) {
+    val staffFallback = posText(Res.string.pos_w17_adm_staff_member_fallback_en, Res.string.pos_w17_adm_staff_member_fallback_ar)
+    val displayName = sanitizeDisplayTitle(account.login.value, staffFallback)
+    val initial = displayName.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "?"
+    val detailEntries = buildList {
+        add(PosTechnicalDetailEntry(posText(Res.string.pos_admin_employee_id_en, Res.string.pos_admin_employee_id_ar), account.actorId.value))
+        add(
+            PosTechnicalDetailEntry(
+                posText(Res.string.pos_admin_account_status_en, Res.string.pos_admin_account_status_ar),
+                if (account.enabled) {
+                    posText(Res.string.pos_admin_enabled_en, Res.string.pos_admin_enabled_ar)
+                } else {
+                    posText(Res.string.pos_admin_disabled_en, Res.string.pos_admin_disabled_ar)
+                },
+                monospace = false,
+            ),
+        )
+        add(
+            PosTechnicalDetailEntry(
+                posText(Res.string.pos_admin_credential_en, Res.string.pos_admin_credential_ar),
+                if (account.credentialPresent) {
+                    posText(Res.string.pos_admin_present_secret_never_displayed_en, Res.string.pos_admin_present_secret_never_displayed_ar)
+                } else {
+                    posText(Res.string.pos_admin_absent_activation_required_en, Res.string.pos_admin_absent_activation_required_ar)
+                },
+                monospace = false,
+            ),
+        )
+        add(PosTechnicalDetailEntry(posText(Res.string.pos_admin_account_revision_en, Res.string.pos_admin_account_revision_ar), account.accountRevision.value.toString()))
+        add(PosTechnicalDetailEntry(posText(Res.string.pos_admin_credential_revision_en, Res.string.pos_admin_credential_revision_ar), account.credentialRevision.value.toString()))
+        add(PosTechnicalDetailEntry(posText(Res.string.pos_admin_policy_revision_en, Res.string.pos_admin_policy_revision_ar), account.policyRevision.value.toString()))
+        add(PosTechnicalDetailEntry(posText(Res.string.pos_admin_authentication_configuration_revisio_en, Res.string.pos_admin_authentication_configuration_revisio_ar), account.configurationRevision.value.toString()))
+        add(PosTechnicalDetailEntry(posText(Res.string.pos_admin_retained_active_session_count_not_to_en, Res.string.pos_admin_retained_active_session_count_not_to_ar), account.activeSessionCount.toString()))
+        addAll(extraDetailEntries)
+    }
+
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.Top,
     ) {
         Surface(
             modifier = Modifier.size(44.dp),
@@ -153,55 +192,46 @@ internal fun AccountDetailHeader(account: LocalAccountSummary) {
                 )
             }
         }
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            CardHeading(account.login.value)
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            CardHeading(
+                title = displayName,
+                subtitle = posText(
+                    Res.string.pos_w18_adm_login_subtitle_en,
+                    Res.string.pos_w18_adm_login_subtitle_ar,
+                    BilingualRtlFormatting.isolateCode("@${account.login.value}"),
+                ),
+            )
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                StatusPill(
-                    text = if (account.enabled) posText(Res.string.pos_admin_enabled_en, Res.string.pos_admin_enabled_ar) else posText(Res.string.pos_admin_disabled_en, Res.string.pos_admin_disabled_ar),
-                    caution = !account.enabled,
-                )
-                StatusPill(
-                    text = if (account.credentialPresent) {
-                        posText(Res.string.pos_admin_password_set_en, Res.string.pos_admin_password_set_ar)
-                    } else {
-                        posText(Res.string.pos_admin_activation_required_en, Res.string.pos_admin_activation_required_ar)
-                    },
-                    info = account.credentialPresent,
-                    caution = !account.credentialPresent,
-                )
+                AccountStatusPills(account)
             }
         }
-    }
-    ExpandableDetailsSection(
-        title = posText(Res.string.pos_admin_account_identifiers_revisions_en, Res.string.pos_admin_account_identifiers_revisions_ar),
-        subtitle = posText(Res.string.pos_admin_employee_id_revisions_retained_sessi_en, Res.string.pos_admin_employee_id_revisions_retained_sessi_ar),
-        initiallyExpanded = false,
-    ) {
-        ReviewField(posText(Res.string.pos_admin_employee_id_en, Res.string.pos_admin_employee_id_ar), account.actorId.value)
-        ReviewField(posText(Res.string.pos_admin_account_status_en, Res.string.pos_admin_account_status_ar), if (account.enabled) posText(Res.string.pos_admin_enabled_en, Res.string.pos_admin_enabled_ar) else posText(Res.string.pos_admin_disabled_en, Res.string.pos_admin_disabled_ar), code = false)
-        ReviewField(
-            posText(Res.string.pos_admin_credential_en, Res.string.pos_admin_credential_ar),
-            if (account.credentialPresent) posText(Res.string.pos_admin_present_secret_never_displayed_en, Res.string.pos_admin_present_secret_never_displayed_ar)
-            else posText(Res.string.pos_admin_absent_activation_required_en, Res.string.pos_admin_absent_activation_required_ar),
-            code = false,
-        )
-        ReviewField(posText(Res.string.pos_admin_account_revision_en, Res.string.pos_admin_account_revision_ar), account.accountRevision.value.toString())
-        ReviewField(posText(Res.string.pos_admin_credential_revision_en, Res.string.pos_admin_credential_revision_ar), account.credentialRevision.value.toString())
-        ReviewField(posText(Res.string.pos_admin_policy_revision_en, Res.string.pos_admin_policy_revision_ar), account.policyRevision.value.toString())
-        ReviewField(posText(Res.string.pos_admin_authentication_configuration_revisio_en, Res.string.pos_admin_authentication_configuration_revisio_ar), account.configurationRevision.value.toString())
-        ReviewField(posText(Res.string.pos_admin_retained_active_session_count_not_to_en, Res.string.pos_admin_retained_active_session_count_not_to_ar), account.activeSessionCount.toString())
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            PosInfoDetailsButton(
+                title = posText(Res.string.pos_w18_adm_account_info_title_en, Res.string.pos_w18_adm_account_info_title_ar),
+                subtitle = posText(Res.string.pos_w18_adm_account_info_sub_en, Res.string.pos_w18_adm_account_info_sub_ar),
+                entries = detailEntries,
+                closeLabel = posText(Res.string.pos_w18_adm_close_en, Res.string.pos_w18_adm_close_ar),
+                copyLabel = posText(Res.string.pos_w18_adm_copy_en, Res.string.pos_w18_adm_copy_ar),
+                copiedLabel = posText(Res.string.pos_w18_adm_copied_en, Res.string.pos_w18_adm_copied_ar),
+                extraContent = extraDetailContent,
+            )
+            trailingActions?.invoke()
+        }
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun DeviceSummary(
     device: LocalDeviceAdmission,
     selected: Boolean,
     index: Int? = null,
+    extraDetailEntries: List<PosTechnicalDetailEntry> = emptyList(),
 ) {
     val language = LocalAppLanguage.current
     val tokens = LocalUkkeraTokens.current
@@ -217,6 +247,33 @@ internal fun DeviceSummary(
             Res.string.pos_w17_adm_device_default_name_ar,
         )
     }
+    val sortedCapabilities = remember(device.capabilities) { device.capabilities.sorted().joinToString("\n") }
+    val deviceDetailEntries = buildList {
+        add(PosTechnicalDetailEntry(posText(Res.string.pos_admin_device_id_en, Res.string.pos_admin_device_id_ar), device.deviceId.value))
+        add(PosTechnicalDetailEntry(posText(Res.string.pos_admin_admission_revision_en, Res.string.pos_admin_admission_revision_ar), device.revision.value.toString()))
+        if (selected) {
+            add(
+                PosTechnicalDetailEntry(
+                    posText(Res.string.pos_admin_public_key_identifier_en, Res.string.pos_admin_public_key_identifier_ar),
+                    device.publicKeyIdentifier ?: posText(Res.string.pos_admin_absent_en, Res.string.pos_admin_absent_ar),
+                ),
+            )
+            add(
+                PosTechnicalDetailEntry(
+                    posText(Res.string.pos_admin_public_fingerprint_en, Res.string.pos_admin_public_fingerprint_ar),
+                    device.publicFingerprint ?: posText(Res.string.pos_admin_absent_a50ad9_en, Res.string.pos_admin_absent_a50ad9_ar),
+                ),
+            )
+            add(
+                PosTechnicalDetailEntry(
+                    posText(Res.string.pos_admin_declared_capability_codes_en, Res.string.pos_admin_declared_capability_codes_ar),
+                    sortedCapabilities.ifEmpty { posText(Res.string.pos_admin_none_en, Res.string.pos_admin_none_ar) },
+                ),
+            )
+        }
+        addAll(extraDetailEntries)
+    }
+
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -244,40 +301,33 @@ internal fun DeviceSummary(
                 overflow = TextOverflow.Ellipsis,
             )
             StatusPill(
-                text = if (device.admitted) posText(Res.string.pos_admin_admitted_en, Res.string.pos_admin_admitted_ar) else posText(Res.string.pos_admin_revoked_not_admitted_en, Res.string.pos_admin_revoked_not_admitted_ar),
+                text = if (device.admitted) {
+                    posText(Res.string.pos_admin_admitted_en, Res.string.pos_admin_admitted_ar)
+                } else {
+                    posText(Res.string.pos_admin_revoked_not_admitted_en, Res.string.pos_admin_revoked_not_admitted_ar)
+                },
                 caution = !device.admitted,
             )
         }
+        PosInfoDetailsButton(
+            title = posText(Res.string.pos_w18_adm_device_info_title_en, Res.string.pos_w18_adm_device_info_title_ar),
+            subtitle = friendlyTitle,
+            entries = deviceDetailEntries,
+            closeLabel = posText(Res.string.pos_w18_adm_close_en, Res.string.pos_w18_adm_close_ar),
+            copyLabel = posText(Res.string.pos_w18_adm_copy_en, Res.string.pos_w18_adm_copy_ar),
+            copiedLabel = posText(Res.string.pos_w18_adm_copied_en, Res.string.pos_w18_adm_copied_ar),
+        )
     }
     if (selected) {
         Notice(
             posText(Res.string.pos_admin_admission_and_declared_capabilities_en, Res.string.pos_admin_admission_and_declared_capabilities_ar),
             info = true,
         )
-        ExpandableDetailsSection(
-            title = posText(Res.string.pos_admin_device_details_en, Res.string.pos_admin_device_details_ar),
-            initiallyExpanded = false,
-        ) {
-            ReviewField(posText(Res.string.pos_admin_device_id_en, Res.string.pos_admin_device_id_ar), device.deviceId.value)
-            ReviewField(posText(Res.string.pos_admin_admission_revision_en, Res.string.pos_admin_admission_revision_ar), device.revision.value.toString())
-            ReviewField(posText(Res.string.pos_admin_public_key_identifier_en, Res.string.pos_admin_public_key_identifier_ar), device.publicKeyIdentifier ?: posText(Res.string.pos_admin_absent_en, Res.string.pos_admin_absent_ar))
-            ReviewField(posText(Res.string.pos_admin_public_fingerprint_en, Res.string.pos_admin_public_fingerprint_ar), device.publicFingerprint ?: posText(Res.string.pos_admin_absent_a50ad9_en, Res.string.pos_admin_absent_a50ad9_ar))
-            val sortedCapabilities = remember(device.capabilities) { device.capabilities.sorted().joinToString("\n") }
-            ReviewField(posText(Res.string.pos_admin_declared_capability_codes_en, Res.string.pos_admin_declared_capability_codes_ar), sortedCapabilities.ifEmpty { posText(Res.string.pos_admin_none_en, Res.string.pos_admin_none_ar) })
-        }
-    } else {
-        ExpandableDetailsSection(
-            title = posText(Res.string.pos_admin_device_details_en, Res.string.pos_admin_device_details_ar),
-            initiallyExpanded = false,
-        ) {
-            ReviewField(posText(Res.string.pos_admin_device_id_en, Res.string.pos_admin_device_id_ar), device.deviceId.value)
-            ReviewField(posText(Res.string.pos_admin_admission_revision_en, Res.string.pos_admin_admission_revision_ar), device.revision.value.toString())
-        }
     }
 }
 
 @Composable
-private fun authenticationPurposeLabel(purpose: AuthenticationPurpose): String = when (purpose) {
+internal fun authenticationPurposeLabel(purpose: AuthenticationPurpose): String = when (purpose) {
     AuthenticationPurpose.INTERACTIVE -> posText(Res.string.pos_w12_b6_adm_purpose_interactive_en, Res.string.pos_w12_b6_adm_purpose_interactive_ar)
     AuthenticationPurpose.PRIVILEGED_APPROVAL -> posText(Res.string.pos_w12_b6_adm_purpose_approval_en, Res.string.pos_w12_b6_adm_purpose_approval_ar)
     AuthenticationPurpose.PREPARED_LOCAL_RECOVERY -> posText(Res.string.pos_w12_b6_adm_purpose_recovery_en, Res.string.pos_w12_b6_adm_purpose_recovery_ar)
@@ -294,33 +344,41 @@ internal fun RetainedSession(
     onRevokeSession: ((DomainId) -> Unit)? = null,
 ) {
     val sessionTitle = authenticationPurposeLabel(session.authenticationPurpose)
-    PosCard {
+    val sessionEntries = listOf(
+        PosTechnicalDetailEntry(posText(Res.string.pos_admin_session_en, Res.string.pos_admin_session_ar), session.sessionId.value),
+        PosTechnicalDetailEntry(posText(Res.string.pos_admin_device_id_en, Res.string.pos_admin_device_id_ar), session.deviceId.value),
+        PosTechnicalDetailEntry(posText(Res.string.pos_admin_original_generation_en, Res.string.pos_admin_original_generation_ar), session.generation.value.toString()),
+        PosTechnicalDetailEntry(
+            posText(Res.string.pos_admin_authentication_purpose_code_en, Res.string.pos_admin_authentication_purpose_code_ar),
+            sessionTitle,
+            monospace = false,
+        ),
+    )
+
+    PosCard(subtle = true, padding = PaddingValues(14.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            CardHeading(title = sessionTitle)
-            StatusPill(
-                text = if (session.status == SessionStatus.ACTIVE) {
-                    posText(Res.string.pos_admin_retained_active_en, Res.string.pos_admin_retained_active_ar)
-                } else {
-                    posText(Res.string.pos_admin_revoked_en, Res.string.pos_admin_revoked_ar)
-                },
-                caution = session.status != SessionStatus.ACTIVE,
-            )
-        }
-        ExpandableDetailsSection(
-            title = posText(Res.string.pos_w12_b6_adm_session_details_en, Res.string.pos_w12_b6_adm_session_details_ar),
-            initiallyExpanded = false,
-        ) {
-            ReviewField(posText(Res.string.pos_admin_session_en, Res.string.pos_admin_session_ar), session.sessionId.value)
-            ReviewField(posText(Res.string.pos_admin_device_id_en, Res.string.pos_admin_device_id_ar), session.deviceId.value)
-            ReviewField(posText(Res.string.pos_admin_original_generation_en, Res.string.pos_admin_original_generation_ar), session.generation.value.toString())
-            ReviewField(
-                posText(Res.string.pos_admin_authentication_purpose_code_en, Res.string.pos_admin_authentication_purpose_code_ar),
-                authenticationPurposeLabel(session.authenticationPurpose),
-                code = false,
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                CardHeading(title = sessionTitle)
+                StatusPill(
+                    text = if (session.status == SessionStatus.ACTIVE) {
+                        posText(Res.string.pos_admin_retained_active_en, Res.string.pos_admin_retained_active_ar)
+                    } else {
+                        posText(Res.string.pos_admin_revoked_en, Res.string.pos_admin_revoked_ar)
+                    },
+                    caution = session.status != SessionStatus.ACTIVE,
+                )
+            }
+            PosInfoDetailsButton(
+                title = posText(Res.string.pos_w18_adm_session_info_title_en, Res.string.pos_w18_adm_session_info_title_ar),
+                subtitle = sessionTitle,
+                entries = sessionEntries,
+                closeLabel = posText(Res.string.pos_w18_adm_close_en, Res.string.pos_w18_adm_close_ar),
+                copyLabel = posText(Res.string.pos_w18_adm_copy_en, Res.string.pos_w18_adm_copy_ar),
+                copiedLabel = posText(Res.string.pos_w18_adm_copied_en, Res.string.pos_w18_adm_copied_ar),
             )
         }
         if (session.status == SessionStatus.ACTIVE) {
@@ -339,4 +397,3 @@ internal fun RetainedSession(
         }
     }
 }
-

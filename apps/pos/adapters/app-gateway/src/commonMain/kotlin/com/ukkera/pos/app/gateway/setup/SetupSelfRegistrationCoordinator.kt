@@ -2,6 +2,7 @@ package com.ukkera.pos.app.gateway.setup
 
 import com.ukkera.pos.app.LocalEnrollmentResult
 import com.ukkera.pos.app.LocalText
+import com.ukkera.pos.app.setup.LocalBranchOperatingMode
 import com.ukkera.pos.app.setup.LocalBranchRegistrationInfoV1
 import com.ukkera.pos.app.setup.LocalBusinessType
 import com.ukkera.pos.app.setup.LocalEmployeeRolePreset
@@ -57,6 +58,7 @@ internal class SetupSelfRegistrationCoordinator(
     private val managerAuthVerifier: (suspend (SecurityAction, LocalSetupManagerCredentials?) -> Boolean)? = null,
     private val pollIntervalMillis: Long = SELF_REGISTRATION_POLL_INTERVAL_MILLIS,
     private val onEmployeeCreated: suspend (com.ukkera.pos.security.BranchScope, DomainId, Boolean) -> Boolean = { _, _, _ -> true },
+    private val operatingModeLocked: () -> LocalBranchOperatingMode = { LocalBranchOperatingMode.TEAM },
 ) {
     internal class ConnectedLanClientHandle(
         val client: LocalSetupLanClient,
@@ -234,6 +236,20 @@ internal class SetupSelfRegistrationCoordinator(
             ): LocalRpcSelfRegistrationStatusResponse? {
                 var ownedPassword: CharArray? = passwordCopy
                 return try {
+                    quickStore.ensureQuickProfileCacheLoadedUnlocked()
+                    if (withSetupLock(gate) { operatingModeLocked() == LocalBranchOperatingMode.SOLO }) {
+                        ownedPassword?.fill('\u0000')
+                        ownedPassword = null
+                        PosDiag.info(
+                            component = "setup.self_reg",
+                            event = "submit_refused_solo_mode",
+                            fields = mapOf("requestId" to requestId.value, "deviceId" to sourceDeviceId.value),
+                        )
+                        return LocalRpcSelfRegistrationStatusResponse(
+                            requestId = requestId.value,
+                            status = LocalSelfRegistrationStatus.SOLO_MODE_ACTIVE.name,
+                        )
+                    }
                     val cleanLogin = login.trim().lowercase()
                     val cleanName = displayName.trim()
                     val role = runCatching { LocalEmployeeRolePreset.valueOf(requestedRole) }.getOrNull()
@@ -413,12 +429,26 @@ internal class SetupSelfRegistrationCoordinator(
                 sourceDeviceId: DomainId,
                 requestId: DomainId,
             ): LocalRpcSelfRegistrationStatusResponse? {
+                quickStore.ensureQuickProfileCacheLoadedUnlocked()
                 val now = elapsedOrNull()
                 return withSetupLock(gate) {
                     if (isRetiringLocked()) return@withSetupLock null
                     pruneExpiredSelfRegistrationsLocked(now)
-                    val rec = pendingSelfRegistrations[requestId] ?: return@withSetupLock null
-                    if (rec.sourceDeviceId != sourceDeviceId) return@withSetupLock null
+                    val rec = pendingSelfRegistrations[requestId]
+                    if (rec != null && rec.sourceDeviceId != sourceDeviceId) return@withSetupLock null
+                    if (rec != null && rec.view.status != LocalSelfRegistrationStatus.PENDING) {
+                        return@withSetupLock LocalRpcSelfRegistrationStatusResponse(
+                            requestId = requestId.value,
+                            status = rec.view.status.name,
+                        )
+                    }
+                    if (operatingModeLocked() == LocalBranchOperatingMode.SOLO) {
+                        return@withSetupLock LocalRpcSelfRegistrationStatusResponse(
+                            requestId = requestId.value,
+                            status = LocalSelfRegistrationStatus.SOLO_MODE_ACTIVE.name,
+                        )
+                    }
+                    if (rec == null) return@withSetupLock null
                     LocalRpcSelfRegistrationStatusResponse(
                         requestId = requestId.value,
                         status = rec.view.status.name,
@@ -534,6 +564,21 @@ internal class SetupSelfRegistrationCoordinator(
                     }
                     return@launch
                 }
+                if (submitted == LocalSelfRegistrationStatus.SOLO_MODE_ACTIVE) {
+                    PosDiag.info(
+                        component = "setup.self_reg",
+                        event = "submit_remote_solo_mode_active",
+                        fields = mapOf("requestId" to requestId.value),
+                    )
+                    withSetupLock(gate) {
+                        if (!isRetiringLocked() && clientSelfRegPollJob === remoteJobRef) {
+                            clientSelfRegStatus = LocalSelfRegistrationStatus.SOLO_MODE_ACTIVE
+                            clientSelfRegError = SOLO_MODE_ACTIVE_TEXT
+                            publishLocked()
+                        }
+                    }
+                    return@launch
+                }
                 withSetupLock(gate) {
                     if (!isRetiringLocked() && clientSelfRegPollJob === remoteJobRef) {
                         clientSelfRegStatus = submitted
@@ -641,6 +686,9 @@ internal class SetupSelfRegistrationCoordinator(
                                         if (polled == LocalSelfRegistrationStatus.USERNAME_TAKEN) {
                                             clientSelfRegStatus = null
                                             clientSelfRegError = DUPLICATE_USERNAME_TEXT
+                                        } else if (polled == LocalSelfRegistrationStatus.SOLO_MODE_ACTIVE) {
+                                            clientSelfRegStatus = LocalSelfRegistrationStatus.SOLO_MODE_ACTIVE
+                                            clientSelfRegError = SOLO_MODE_ACTIVE_TEXT
                                         } else {
                                             clientSelfRegStatus = polled
                                             clientSelfRegError = null
@@ -837,6 +885,7 @@ internal class SetupSelfRegistrationCoordinator(
             if (clientSelfRegStatus == LocalSelfRegistrationStatus.REJECTED ||
                 clientSelfRegStatus == LocalSelfRegistrationStatus.EXPIRED ||
                 clientSelfRegStatus == LocalSelfRegistrationStatus.USERNAME_TAKEN ||
+                clientSelfRegStatus == LocalSelfRegistrationStatus.SOLO_MODE_ACTIVE ||
                 clientSelfRegError != null
             ) {
                 clientSelfRegStatus = null
@@ -1274,6 +1323,10 @@ internal class SetupSelfRegistrationCoordinator(
         val DUPLICATE_USERNAME_TEXT: LocalText = LocalText(
             "This username is already taken. Choose a different username and try again.",
             "اسم المستخدم هذا مستخدم بالفعل. اختر اسم مستخدم آخر وأعد المحاولة.",
+        )
+        val SOLO_MODE_ACTIVE_TEXT: LocalText = LocalText(
+            "This store is currently in Solo Mode (single device). Ask the store Owner to switch to Team / Multi-Device Mode in Settings → Store Mode.",
+            "هذا المتجر يعمل حاليًا في الوضع الفردي (جهاز واحد). اطلب من مالك المتجر التبديل إلى وضع الفريق / متعدد الأجهزة من الإعدادات ← وضع المتجر.",
         )
     }
 }

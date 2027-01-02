@@ -254,8 +254,8 @@
     <string name="setup_help_ar">استكشف الخطوات الثماني المطلوبة. تُصفّر علامات التدريب عند الخروج ولا يمكنها تشغيل فرع فعلي.</string>
     <string name="setup_0_en">Company &amp; branch</string>
     <string name="setup_0_ar">الشركة والفرع</string>
-    <string name="setup_0_body_en">Confirm the authorized company owner, activities, branch, EGP currency, Africa/Cairo business time and legal identity.</string>
-    <string name="setup_0_body_ar">تأكيد مسؤول الشركة المخوّل والأنشطة والفرع والجنيه المصري وتوقيت العمل Africa/Cairo والهوية القانونية.</string>
+    <string name="setup_0_body_en">Confirm the authorized company owner, activities, branch, EGP currency, local business time and legal identity.</string>
+    <string name="setup_0_body_ar">تأكيد مسؤول الشركة المخوّل والأنشطة والفرع والجنيه المصري وتوقيت العمل المحلي والهوية القانونية.</string>
     <string name="setup_1_en">Sales &amp; policy</string>
     <string name="setup_1_ar">المبيعات والسياسات</string>
     <string name="setup_1_body_en">Review channels, tax, charges, returns, prices, permission templates and configured limits.</string>

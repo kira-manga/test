@@ -29,6 +29,7 @@ import com.ukkera.pos.types.Revision
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
 
 /**
@@ -50,6 +51,7 @@ internal class LocalWorkflowReadViewCoordinator(
         val policyRevision: Revision,
     )
     private val lifetimeId = DomainId.random()
+    private val pollGate = Mutex()
     private var retainedQuery: LocalWorkflowQuery? = null
     private var selectorCacheBinding: SelectorCacheBinding? = null
     private var lastSelectorSessionGeneration: Long = 0L
@@ -244,15 +246,21 @@ internal class LocalWorkflowReadViewCoordinator(
     }
 
     /** Pull EVERY contributing selector: a clock-sensitive secondary projection may change
-     * even when the anchor and durable branch sequence do not. */
+     * even when the anchor and durable branch sequence do not. Mild coalescing via [pollGate]
+     * ensures overlapping slow polls never stack. */
     suspend fun poll(access: GatewayAccess, query: LocalWorkflowQuery,
         render: suspend (GatewayAccess, LocalWorkflowQuery) -> LocalWorkflowPage,
-        pollingAllowed: () -> Boolean): LocalWorkflowReadUpdate? = try {
-        pollOnce(access, query, render, pollingAllowed)
-    } catch (_: PollingDeferred) {
-        null
-    } catch (_: MasterLocalOnlyRead) {
-        null
+        pollingAllowed: () -> Boolean): LocalWorkflowReadUpdate? {
+        if (!pollGate.tryLock()) return null
+        return try {
+            pollOnce(access, query, render, pollingAllowed)
+        } catch (_: PollingDeferred) {
+            null
+        } catch (_: MasterLocalOnlyRead) {
+            null
+        } finally {
+            pollGate.unlock()
+        }
     }
 
     private suspend fun pollOnce(access: GatewayAccess, query: LocalWorkflowQuery,

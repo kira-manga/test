@@ -2,6 +2,7 @@ package com.ukkera.pos.app.ui
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -38,6 +39,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.LocalAction
@@ -46,6 +48,7 @@ import com.ukkera.pos.app.LocalPendingOperation
 import com.ukkera.pos.app.LocalPendingPhase
 import com.ukkera.pos.app.LocalRecord
 import com.ukkera.pos.app.LocalRecordKind
+import com.ukkera.pos.app.LocalRecordValue
 import com.ukkera.pos.app.LocalRecordedDecision
 import com.ukkera.pos.app.LocalRetailBusy
 import com.ukkera.pos.app.LocalRetailWorkspace
@@ -285,6 +288,88 @@ internal fun CashDrawerKickEffect(
     }
 }
 
+@Composable
+private fun OriginalOperationLookupFields(
+    state: LocalWorkspaceState,
+    controller: LocalWorkflowController,
+    token: NavigationToken,
+    localBusy: Boolean,
+) {
+    OutlinedTextField(
+        value = state.originalLookupInput,
+        onValueChange = { controller.changeOriginalOperationId(it, token) },
+        label = { Text(posText(Res.string.pos_workflow_original_operation_id_en, Res.string.pos_workflow_original_operation_id_ar)) },
+        enabled = !localBusy,
+        singleLine = true,
+        shape = RoundedCornerShape(LocalUkkeraTokens.current.radius.xl),
+        modifier = Modifier.fillMaxWidth(),
+    )
+    PosSecondaryButton(
+        text = posText(Res.string.pos_workflow_look_up_original_result_en, Res.string.pos_workflow_look_up_original_result_ar),
+        onClick = { controller.lookupOriginal(token) },
+        enabled = !localBusy && state.canLookupOriginal,
+        glyph = Glyph.SEARCH,
+    )
+    state.originalLookupProblem?.let {
+        Notice(localProblem(it), caution = true, code = "POS-OPS-035", screen = "workflow.results.and.records.section")
+    }
+}
+
+@Composable
+private fun OriginalOperationSupportInfoButton(
+    state: LocalWorkspaceState,
+    controller: LocalWorkflowController,
+    token: NavigationToken,
+    localBusy: Boolean,
+) {
+    PosInfoDetailsButton(
+        title = posText(Res.string.pos_w12_b2_support_details_en, Res.string.pos_w12_b2_support_details_ar),
+        entries = emptyList(),
+        closeLabel = posText(Res.string.pos_w18_details_close_en, Res.string.pos_w18_details_close_ar),
+        copyLabel = posText(Res.string.pos_w18_details_copy_en, Res.string.pos_w18_details_copy_ar),
+        copiedLabel = posText(Res.string.pos_w18_details_copied_en, Res.string.pos_w18_details_copied_ar),
+        extraContent = {
+            OriginalOperationLookupFields(state, controller, token, localBusy)
+        },
+    )
+}
+
+@Composable
+private fun TechnicalValuesInfoButton(
+    technicalValues: List<LocalRecordValue>,
+    originalTitle: String? = null,
+) {
+    val language = LocalAppLanguage.current
+    val fullRefLabel = posText(Res.string.pos_w18_details_original_title_en, Res.string.pos_w18_details_original_title_ar)
+    val entries = remember(technicalValues, originalTitle, language, fullRefLabel) {
+        buildList {
+            if (!originalTitle.isNullOrBlank()) {
+                add(PosTechnicalDetailEntry(label = fullRefLabel, value = originalTitle, monospace = true))
+            }
+            technicalValues.forEach { entry ->
+                val valueText = language.text(entry.value).trim()
+                if (valueText.isNotEmpty()) {
+                    add(
+                        PosTechnicalDetailEntry(
+                            label = language.text(entry.label),
+                            value = valueText,
+                            monospace = entry.value.english == entry.value.arabic || containsRawTechnicalId(valueText),
+                        ),
+                    )
+                }
+            }
+        }
+    }
+    if (entries.isEmpty()) return
+    PosInfoDetailsButton(
+        title = posText(Res.string.pos_w18_details_title_en, Res.string.pos_w18_details_title_ar),
+        entries = entries,
+        closeLabel = posText(Res.string.pos_w18_details_close_en, Res.string.pos_w18_details_close_ar),
+        copyLabel = posText(Res.string.pos_w18_details_copy_en, Res.string.pos_w18_details_copy_ar),
+        copiedLabel = posText(Res.string.pos_w18_details_copied_en, Res.string.pos_w18_details_copied_ar),
+    )
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun SavedOperationsBody(
@@ -360,29 +445,6 @@ internal fun SavedOperationsBody(
             )
         }
     }
-    ExpandableDetailsSection(
-        title = posText(Res.string.pos_w12_b2_support_details_en, Res.string.pos_w12_b2_support_details_ar),
-        initiallyExpanded = remember { state.originalLookupInput.isNotBlank() || state.originalLookupProblem != null },
-    ) {
-        OutlinedTextField(
-            value = state.originalLookupInput,
-            onValueChange = { controller.changeOriginalOperationId(it, token) },
-            label = { Text(posText(Res.string.pos_workflow_original_operation_id_en, Res.string.pos_workflow_original_operation_id_ar)) },
-            enabled = !localBusy,
-            singleLine = true,
-            shape = RoundedCornerShape(LocalUkkeraTokens.current.radius.xl),
-            modifier = Modifier.fillMaxWidth(),
-        )
-        PosSecondaryButton(
-            text = posText(Res.string.pos_workflow_look_up_original_result_en, Res.string.pos_workflow_look_up_original_result_ar),
-            onClick = { controller.lookupOriginal(token) },
-            enabled = !localBusy && state.canLookupOriginal,
-            glyph = Glyph.SEARCH,
-        )
-        state.originalLookupProblem?.let {
-            Notice(localProblem(it), caution = true, code = "POS-OPS-035", screen = "workflow.results.and.records.section")
-        }
-    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -420,11 +482,18 @@ internal fun LazyListScope.workflowSavedAndOperationItems(
         }
     } else {
         if (!state.managerOrderReview && hasActiveSavedOperations &&
-            (matchingPending.isNotEmpty() || state.pendingProblem != null || !state.pendingLoaded || state.operation != null)
+            (matchingPending.isNotEmpty() || state.pendingProblem != null || state.operation != null)
         ) {
             item(key = "workflow-saved-operations-active") {
                 PosCard(padding = PaddingValues(18.dp)) {
-                    CardHeading(copy(Copy.PENDING_OPERATIONS))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        CardHeading(copy(Copy.PENDING_OPERATIONS), modifier = Modifier.weight(1f))
+                        OriginalOperationSupportInfoButton(state, controller, token, localBusy)
+                    }
                     SavedOperationsBody(
                         state = state,
                         controller = controller,
@@ -475,14 +544,34 @@ internal fun LazyListScope.workflowSavedAndOperationItems(
                 )
                 is LocalOperationResult.Unresolved -> PosCard(padding = PaddingValues(18.dp)) {
                     val read = state.operationRead?.takeIf { state.operationId == result.operationId }
-                    Notice(
-                        if (read?.recorded == true) posText(Res.string.pos_workflow_the_original_outcome_was_recorded_ea_en, Res.string.pos_workflow_the_original_outcome_was_recorded_ea_ar)
-                        else copy(Copy.OPERATION_UNKNOWN),
-                        caution = true,
-                        modifier = Modifier.semantics { liveRegion = if (read?.recorded == true) LiveRegionMode.Polite else LiveRegionMode.Assertive },
-                        code = "POS-OPS-034",
-                        screen = "workflow.results.and.records.section",
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.Top,
+                    ) {
+                        Notice(
+                            if (read?.recorded == true) posText(Res.string.pos_workflow_the_original_outcome_was_recorded_ea_en, Res.string.pos_workflow_the_original_outcome_was_recorded_ea_ar)
+                            else copy(Copy.OPERATION_UNKNOWN),
+                            caution = true,
+                            modifier = Modifier.weight(1f).semantics { liveRegion = if (read?.recorded == true) LiveRegionMode.Polite else LiveRegionMode.Assertive },
+                            code = "POS-OPS-034",
+                            screen = "workflow.results.and.records.section",
+                        )
+                        PosInfoDetailsButton(
+                            title = posText(Res.string.pos_w18_details_support_title_en, Res.string.pos_w18_details_support_title_ar),
+                            entries = listOf(
+                                PosTechnicalDetailEntry(
+                                    label = copy(Copy.OPERATION_ID),
+                                    value = result.operationId.value,
+                                    monospace = true,
+                                ),
+                            ),
+                            closeLabel = posText(Res.string.pos_w18_details_close_en, Res.string.pos_w18_details_close_ar),
+                            copyLabel = posText(Res.string.pos_w18_details_copy_en, Res.string.pos_w18_details_copy_ar),
+                            copiedLabel = posText(Res.string.pos_w18_details_copied_en, Res.string.pos_w18_details_copied_ar),
+                            modifier = Modifier.semantics { stateDescription = result.operationId.value },
+                        )
+                    }
                     if (read != null && !read.recorded) {
                         Notice(posText(Res.string.pos_workflow_read_the_original_request_with_curre_en, Res.string.pos_workflow_read_the_original_request_with_curre_ar), info = true)
                     }
@@ -507,14 +596,76 @@ internal fun LazyListScope.workflowSavedAndOperationItems(
                             )
                         }
                     }
-                    IdentifierText(copy(Copy.OPERATION_ID), result.operationId.value)
                 }
                 is LocalOperationResult.Recorded -> PosCard(padding = PaddingValues(18.dp)) {
-                    StatusPill(
-                        text = recordedStatus(result.decision),
-                        error = result.decision == LocalRecordedDecision.REJECTED,
-                        caution = result.decision == LocalRecordedDecision.RECORDED_ONLY,
-                    )
+                    val opIdLabel = copy(Copy.OPERATION_ID)
+                    val foodResultCodeLabel = foodCopy(FoodCopy.RESULT_CODE)
+                    val foodOrderIdLabel = foodCopy(FoodCopy.ORDER_ID)
+                    val foodOrderStorageLabel = foodCopy(FoodCopy.ORDER_STORAGE)
+                    val foodPortionIdLabel = foodCopy(FoodCopy.PORTION_ID)
+                    val foodPortionDomainLabel = foodCopy(FoodCopy.PORTION_DOMAIN)
+                    val foodIssueIdLabel = foodCopy(FoodCopy.ISSUE_ID)
+                    val recordedDetailEntries = remember(
+                        result.operationId,
+                        result.food,
+                        opIdLabel,
+                        foodResultCodeLabel,
+                        foodOrderIdLabel,
+                        foodOrderStorageLabel,
+                        foodPortionIdLabel,
+                        foodPortionDomainLabel,
+                        foodIssueIdLabel,
+                    ) {
+                        buildList {
+                            add(PosTechnicalDetailEntry(label = opIdLabel, value = result.operationId.value, monospace = true))
+                            result.food?.let { food ->
+                                add(PosTechnicalDetailEntry(label = foodResultCodeLabel, value = food.code, monospace = true))
+                                food.orderId?.let { id ->
+                                    add(PosTechnicalDetailEntry(label = foodOrderIdLabel, value = id.value, monospace = true))
+                                }
+                                food.orderStorageRevision?.let { rev ->
+                                    add(PosTechnicalDetailEntry(label = foodOrderStorageLabel, value = rev.value.toString(), monospace = true))
+                                }
+                                food.portions.forEach { portion ->
+                                    add(PosTechnicalDetailEntry(label = foodPortionIdLabel, value = portion.portionId.value, monospace = true))
+                                    add(PosTechnicalDetailEntry(label = foodPortionDomainLabel, value = portion.preparationDomainRevision.value.toString(), monospace = true))
+                                    portion.originalIssueId?.let { issueId ->
+                                        add(PosTechnicalDetailEntry(label = foodIssueIdLabel, value = issueId.value, monospace = true))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    val semanticTechnicalIds = remember(result.operationId, result.food) {
+                        buildList {
+                            add(result.operationId.value)
+                            result.food?.orderId?.value?.let(::add)
+                            result.food?.portions?.forEach { portion ->
+                                add(portion.portionId.value)
+                                portion.originalIssueId?.value?.let(::add)
+                            }
+                        }.joinToString(" ")
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        StatusPill(
+                            text = recordedStatus(result.decision),
+                            error = result.decision == LocalRecordedDecision.REJECTED,
+                            caution = result.decision == LocalRecordedDecision.RECORDED_ONLY,
+                        )
+                        Spacer(Modifier.weight(1f))
+                        PosInfoDetailsButton(
+                            title = posText(Res.string.pos_w18_details_support_title_en, Res.string.pos_w18_details_support_title_ar),
+                            entries = recordedDetailEntries,
+                            closeLabel = posText(Res.string.pos_w18_details_close_en, Res.string.pos_w18_details_close_ar),
+                            copyLabel = posText(Res.string.pos_w18_details_copy_en, Res.string.pos_w18_details_copy_ar),
+                            copiedLabel = posText(Res.string.pos_w18_details_copied_en, Res.string.pos_w18_details_copied_ar),
+                            modifier = Modifier.semantics { stateDescription = semanticTechnicalIds },
+                        )
+                    }
                     Text(
                         language.text(result.message),
                         style = MaterialTheme.typography.bodyLarge,
@@ -552,7 +703,6 @@ internal fun LazyListScope.workflowSavedAndOperationItems(
                             glyph = Glyph.CHECK,
                         )
                     }
-                    IdentifierText(copy(Copy.OPERATION_ID), result.operationId.value)
                 }
             }
         }
@@ -581,12 +731,23 @@ internal fun LazyListScope.workflowPageRecordsItems(
         page.returnRights?.let { rights ->
             item(key = "return-rights-header") {
                 val language = LocalAppLanguage.current
+                val (techAttribution, primaryAttribution) = remember(rights.attribution) {
+                    rights.attribution.partition { isTechnicalRecordValue(it) }
+                }
                 PosCard(padding = PaddingValues(18.dp)) {
-                    CardHeading(
-                        if (rights.historical) posText(Res.string.pos_workflow_historical_return_rights_policy_en, Res.string.pos_workflow_historical_return_rights_policy_ar)
-                        else posText(Res.string.pos_workflow_current_return_rights_policy_en, Res.string.pos_workflow_current_return_rights_policy_ar),
-                    )
-                    RecordValues(rights.attribution)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        CardHeading(
+                            if (rights.historical) posText(Res.string.pos_workflow_historical_return_rights_policy_en, Res.string.pos_workflow_historical_return_rights_policy_ar)
+                            else posText(Res.string.pos_workflow_current_return_rights_policy_en, Res.string.pos_workflow_current_return_rights_policy_ar),
+                            modifier = Modifier.weight(1f),
+                        )
+                        TechnicalValuesInfoButton(techAttribution)
+                    }
+                    if (primaryAttribution.isNotEmpty()) RecordValues(primaryAttribution)
                     Text(language.text(rights.continuingRights), style = MaterialTheme.typography.bodyMedium, color = Muted)
                 }
             }
@@ -595,8 +756,20 @@ internal fun LazyListScope.workflowPageRecordsItems(
                 key = { "rights-${it.categoryCode}-${it.reasonCode}" },
                 contentType = { "rights-rule" },
             ) { rule ->
+                val (techRuleValues, primaryRuleValues) = remember(rule.values) {
+                    rule.values.partition { isTechnicalRecordValue(it) }
+                }
                 PosCard(subtle = true, padding = PaddingValues(14.dp)) {
-                    RecordValues(rule.values)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.Top,
+                    ) {
+                        Box(modifier = Modifier.weight(1f)) {
+                            if (primaryRuleValues.isNotEmpty()) RecordValues(primaryRuleValues)
+                        }
+                        TechnicalValuesInfoButton(techRuleValues)
+                    }
                 }
             }
         }
@@ -646,7 +819,7 @@ internal fun LazyListScope.workflowPageRecordsItems(
                     PosEmptyState(
                         glyph = Glyph.SEARCH,
                         title = posText(Res.string.pos_workflow_look_up_an_original_sale_en, Res.string.pos_workflow_look_up_an_original_sale_ar),
-                        subtitle = posText(Res.string.pos_workflow_enter_payment_correction_sale_uuid_a_en, Res.string.pos_workflow_enter_payment_correction_sale_uuid_a_ar),
+                        subtitle = posText(Res.string.pos_w18_payment_correction_sale_prompt_en, Res.string.pos_w18_payment_correction_sale_prompt_ar),
                     )
                 } else {
                     val hasTopRefreshButton = state.workflow == LocalWorkflow.RETURNS ||
@@ -792,10 +965,23 @@ internal fun LazyListScope.workflowPageRecordsItems(
             if (state.managerOrderReview) page.managerQuoteDetails?.let { details ->
                 details.originalQuote?.let { original ->
                     item(key = "manager-original-quote") {
+                        val (techValues, primaryValues) = remember(original.values) {
+                            original.values.partition { isTechnicalRecordValue(it) }
+                        }
                         PosCard(padding = PaddingValues(18.dp)) {
-                            CardHeading(posText(Res.string.pos_workflow_original_pricing_snapshot_en, Res.string.pos_workflow_original_pricing_snapshot_ar))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                CardHeading(
+                                    posText(Res.string.pos_workflow_original_pricing_snapshot_en, Res.string.pos_workflow_original_pricing_snapshot_ar),
+                                    modifier = Modifier.weight(1f),
+                                )
+                                TechnicalValuesInfoButton(techValues)
+                            }
                             Notice(posText(Res.string.pos_workflow_exact_amounts_are_stored_ratios_not_en, Res.string.pos_workflow_exact_amounts_are_stored_ratios_not_ar), info = true)
-                            RecordValues(original.values)
+                            if (primaryValues.isNotEmpty()) RecordValues(primaryValues)
                         }
                     }
                     items(
@@ -804,9 +990,24 @@ internal fun LazyListScope.workflowPageRecordsItems(
                         contentType = { "manager-original-section" },
                     ) { section ->
                         val language = LocalAppLanguage.current
+                        val rawTitle = language.text(section.title)
+                        val cleanTitle = sanitizeDisplayTitle(rawTitle, posText(Res.string.pos_w18_details_record_fallback_en, Res.string.pos_w18_details_record_fallback_ar))
+                        val (techValues, primaryValues) = remember(section.values) {
+                            section.values.partition { isTechnicalRecordValue(it) }
+                        }
                         PosCard(padding = PaddingValues(18.dp)) {
-                            CardHeading(language.text(section.title))
-                            RecordValues(section.values)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                CardHeading(cleanTitle, modifier = Modifier.weight(1f))
+                                TechnicalValuesInfoButton(
+                                    technicalValues = techValues,
+                                    originalTitle = rawTitle.takeIf { it != cleanTitle },
+                                )
+                            }
+                            if (primaryValues.isNotEmpty()) RecordValues(primaryValues)
                         }
                     }
                 }
@@ -829,8 +1030,20 @@ internal fun LazyListScope.workflowPageRecordsItems(
                     key = { "manager-component-${it.key}" },
                     contentType = { "manager-component" },
                 ) { component ->
+                    val (techValues, primaryValues) = remember(component.values) {
+                        component.values.partition { isTechnicalRecordValue(it) }
+                    }
                     PosCard(padding = PaddingValues(18.dp)) {
-                        RecordValues(component.values)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.Top,
+                        ) {
+                            Box(modifier = Modifier.weight(1f)) {
+                                if (primaryValues.isNotEmpty()) RecordValues(primaryValues)
+                            }
+                            TechnicalValuesInfoButton(techValues)
+                        }
                     }
                 }
             }
@@ -869,46 +1082,33 @@ internal fun LazyListScope.workflowIdleFooterItems(
         LocalSupplierCashPanel(controller.supplierPhysical, state, token, branchCurrency = branchCurrency)
     }
     if (!state.managerOrderReview && !hasActiveSavedOperations && !hideIdleLookupFooter) item(key = "workflow-saved-operations-idle") {
-        if (isRegisterRecovery) {
-            ExpandableDetailsSection(
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            PosInfoDetailsButton(
                 title = copy(Copy.PENDING_OPERATIONS),
                 subtitle = posText(Res.string.pos_workflow_check_or_look_up_a_saved_operation_b_en, Res.string.pos_workflow_check_or_look_up_a_saved_operation_b_ar),
-                initiallyExpanded = false,
-                tag = "workflow-saved-operations-disclosure",
-            ) {
-                SavedOperationsBody(state, controller, token, invoiceOnly, localBusy, onOpenPendingDrawer = onOpenPendingDrawer)
-            }
-        } else {
-            var showLookup by remember(state.workflow) { mutableStateOf(false) }
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    TextButton(
-                        onClick = { showLookup = !showLookup },
-                        modifier = Modifier.touchTarget().testTag("workflow-saved-operations-disclosure"),
-                    ) {
-                        PosIcon(
-                            if (showLookup) Glyph.CHEVRON_DOWN else Glyph.SEARCH,
-                            tint = Muted,
-                            modifier = Modifier.size(15.dp),
-                        )
-                        Text(
-                            " " + posText(Res.string.pos_workflow_lookup_operation_en, Res.string.pos_workflow_lookup_operation_ar),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = Muted,
-                        )
-                    }
-                }
-                if (showLookup) {
-                    PosCard(padding = PaddingValues(16.dp)) {
-                        CardHeading(copy(Copy.PENDING_OPERATIONS))
-                        SavedOperationsBody(state, controller, token, invoiceOnly, localBusy, onOpenPendingDrawer = onOpenPendingDrawer)
-                    }
-                }
-            }
+                entries = emptyList(),
+                closeLabel = posText(Res.string.pos_w18_details_close_en, Res.string.pos_w18_details_close_ar),
+                copyLabel = posText(Res.string.pos_w18_details_copy_en, Res.string.pos_w18_details_copy_ar),
+                copiedLabel = posText(Res.string.pos_w18_details_copied_en, Res.string.pos_w18_details_copied_ar),
+                testTag = "workflow-saved-operations-disclosure",
+                contentDescription = posText(Res.string.pos_w18_saved_ops_info_desc_en, Res.string.pos_w18_saved_ops_info_desc_ar),
+                extraContent = {
+                    SavedOperationsBody(
+                        state = state,
+                        controller = controller,
+                        token = token,
+                        invoiceOnly = invoiceOnly,
+                        localBusy = localBusy,
+                        onOpenPendingDrawer = onOpenPendingDrawer,
+                    )
+                    HorizontalDivider(color = LocalUkkeraTokens.current.border.subtle)
+                    OriginalOperationLookupFields(state, controller, token, localBusy)
+                },
+            )
         }
     }
 }
@@ -953,11 +1153,41 @@ internal fun ReviewSavedOperationDialog(
     val (techSummary, primarySummary) = remember(operation.summary) {
         operation.summary.partition { isTechnicalRecordValue(it) }
     }
+    val opIdLabel = copy(Copy.OPERATION_ID)
+    val reviewDetailEntries = remember(operation.operationId, techSummary, language, opIdLabel) {
+        buildList {
+            add(PosTechnicalDetailEntry(label = opIdLabel, value = operation.operationId.value, monospace = true))
+            techSummary.forEach { entry ->
+                val valueText = language.text(entry.value).trim()
+                if (valueText.isNotEmpty()) {
+                    add(
+                        PosTechnicalDetailEntry(
+                            label = language.text(entry.label),
+                            value = valueText,
+                            monospace = entry.value.english == entry.value.arabic || containsRawTechnicalId(valueText),
+                        ),
+                    )
+                }
+            }
+        }
+    }
     PosModalSheet(
         visible = true,
         onDismissRequest = onDismiss,
         title = copy(Copy.REVIEW_SAVED),
-        subtitle = language.text(operation.label),
+        subtitle = sanitizeDisplayTitle(
+            language.text(operation.label),
+            posText(Res.string.pos_w18_details_record_fallback_en, Res.string.pos_w18_details_record_fallback_ar),
+        ),
+        headerActions = {
+            PosInfoDetailsButton(
+                title = posText(Res.string.pos_w18_details_title_en, Res.string.pos_w18_details_title_ar),
+                entries = reviewDetailEntries,
+                closeLabel = posText(Res.string.pos_w18_details_close_en, Res.string.pos_w18_details_close_ar),
+                copyLabel = posText(Res.string.pos_w18_details_copy_en, Res.string.pos_w18_details_copy_ar),
+                copiedLabel = posText(Res.string.pos_w18_details_copied_en, Res.string.pos_w18_details_copied_ar),
+            )
+        },
         footer = {
             PosSecondaryButton(
                 text = copy(Copy.CLOSE),
@@ -978,13 +1208,6 @@ internal fun ReviewSavedOperationDialog(
         ) {
             if (primarySummary.isNotEmpty()) RecordValues(primarySummary)
             Text(copy(Copy.NO_RECOLLECT), style = MaterialTheme.typography.bodySmall, color = Muted)
-            ExpandableDetailsSection(
-                title = posText(Res.string.pos_w17_records_reference_details_en, Res.string.pos_w17_records_reference_details_ar),
-                initiallyExpanded = false,
-            ) {
-                IdentifierText(copy(Copy.OPERATION_ID), operation.operationId.value)
-                if (techSummary.isNotEmpty()) RecordValues(techSummary)
-            }
         }
     }
 }

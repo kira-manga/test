@@ -39,76 +39,249 @@ public fun TrainingVisualDiagram(
         TrainingVisualKind.SINGLE_VS_MULTI_DEVICE -> SingleVsMultiDeviceVisualCard(modifier = modifier)
         TrainingVisualKind.PAIRING_FLOW -> MultiDevicePairingVisualCard(modifier = modifier)
         TrainingVisualKind.ROLE_ACCESS_MATRIX -> RoleAccessMatrixVisualCard(modifier = modifier)
+        TrainingVisualKind.OWNER_ONBOARDING_FLOW -> OwnerOnboardingVisualCard(modifier = modifier)
     }
 }
 
 /**
- * Side-by-side (wide) or stacked (compact) visual comparison of Single-Device Store
- * vs. Multi-Device Store modes in EN LTR and AR RTL.
+ * Side-by-side (wide) or stacked (compact) visual comparison of Solo Mode
+ * vs. Team / Multi-Device Mode in EN LTR and AR RTL, plus the Settings -> Store Mode note.
  */
 @Composable
 public fun SingleVsMultiDeviceVisualCard(
     modifier: Modifier = Modifier,
 ) {
     val tokens = LocalUkkeraTokens.current
-    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-        val wide = maxWidth >= 460.dp
-        if (wide) {
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(tokens.spacing.space2),
+    ) {
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            val wide = maxWidth >= 460.dp
+            if (wide) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(tokens.spacing.space3),
+                ) {
+                    StoreModeOptionCard(
+                        glyph = Glyph.GRID,
+                        title = posText(Res.string.pos_w18_trn_vis_solo_title_en, Res.string.pos_w18_trn_vis_solo_title_ar),
+                        badge = posText(Res.string.pos_w17_trn_vis_single_badge_en, Res.string.pos_w17_trn_vis_single_badge_ar),
+                        body = posText(Res.string.pos_w17_trn_vis_single_body_en, Res.string.pos_w17_trn_vis_single_body_ar),
+                        bestFor = posText(Res.string.pos_w17_trn_vis_single_best_en, Res.string.pos_w17_trn_vis_single_best_ar),
+                        accentBg = tokens.brand.container,
+                        accentBorder = tokens.brand.containerBorder,
+                        accentIconTint = tokens.brand.primary,
+                        infoBadge = true,
+                        modifier = Modifier.weight(1f),
+                    )
+                    StoreModeOptionCard(
+                        glyph = Glyph.DEVICES,
+                        title = posText(Res.string.pos_w18_trn_vis_team_title_en, Res.string.pos_w18_trn_vis_team_title_ar),
+                        badge = posText(Res.string.pos_w17_trn_vis_multi_badge_en, Res.string.pos_w17_trn_vis_multi_badge_ar),
+                        body = posText(Res.string.pos_w17_trn_vis_multi_body_en, Res.string.pos_w17_trn_vis_multi_body_ar),
+                        bestFor = posText(Res.string.pos_w17_trn_vis_multi_best_en, Res.string.pos_w17_trn_vis_multi_best_ar),
+                        accentBg = tokens.status.success.surface,
+                        accentBorder = tokens.status.success.border,
+                        accentIconTint = tokens.status.success.action,
+                        infoBadge = false,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            } else {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(tokens.spacing.space2),
+                ) {
+                    StoreModeOptionCard(
+                        glyph = Glyph.GRID,
+                        title = posText(Res.string.pos_w18_trn_vis_solo_title_en, Res.string.pos_w18_trn_vis_solo_title_ar),
+                        badge = posText(Res.string.pos_w17_trn_vis_single_badge_en, Res.string.pos_w17_trn_vis_single_badge_ar),
+                        body = posText(Res.string.pos_w17_trn_vis_single_body_en, Res.string.pos_w17_trn_vis_single_body_ar),
+                        bestFor = posText(Res.string.pos_w17_trn_vis_single_best_en, Res.string.pos_w17_trn_vis_single_best_ar),
+                        accentBg = tokens.brand.container,
+                        accentBorder = tokens.brand.containerBorder,
+                        accentIconTint = tokens.brand.primary,
+                        infoBadge = true,
+                    )
+                    StoreModeOptionCard(
+                        glyph = Glyph.DEVICES,
+                        title = posText(Res.string.pos_w18_trn_vis_team_title_en, Res.string.pos_w18_trn_vis_team_title_ar),
+                        badge = posText(Res.string.pos_w17_trn_vis_multi_badge_en, Res.string.pos_w17_trn_vis_multi_badge_ar),
+                        body = posText(Res.string.pos_w17_trn_vis_multi_body_en, Res.string.pos_w17_trn_vis_multi_body_ar),
+                        bestFor = posText(Res.string.pos_w17_trn_vis_multi_best_en, Res.string.pos_w17_trn_vis_multi_best_ar),
+                        accentBg = tokens.status.success.surface,
+                        accentBorder = tokens.status.success.border,
+                        accentIconTint = tokens.status.success.action,
+                        infoBadge = false,
+                    )
+                }
+            }
+        }
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            color = tokens.status.info.surface,
+            shape = RoundedCornerShape(tokens.radius.md),
+            border = BorderStroke(1.dp, tokens.status.info.border),
+        ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(tokens.spacing.space3),
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                StoreModeOptionCard(
-                    glyph = Glyph.GRID,
-                    title = posText(Res.string.pos_w17_trn_vis_single_title_en, Res.string.pos_w17_trn_vis_single_title_ar),
-                    badge = posText(Res.string.pos_w17_trn_vis_single_badge_en, Res.string.pos_w17_trn_vis_single_badge_ar),
-                    body = posText(Res.string.pos_w17_trn_vis_single_body_en, Res.string.pos_w17_trn_vis_single_body_ar),
-                    bestFor = posText(Res.string.pos_w17_trn_vis_single_best_en, Res.string.pos_w17_trn_vis_single_best_ar),
-                    accentBg = tokens.brand.container,
-                    accentBorder = tokens.brand.containerBorder,
-                    accentIconTint = tokens.brand.primary,
-                    infoBadge = true,
-                    modifier = Modifier.weight(1f),
+                PosIcon(
+                    glyph = Glyph.INFO,
+                    tint = tokens.status.info.text,
+                    size = 14.dp,
                 )
-                StoreModeOptionCard(
-                    glyph = Glyph.DEVICES,
-                    title = posText(Res.string.pos_w17_trn_vis_multi_title_en, Res.string.pos_w17_trn_vis_multi_title_ar),
-                    badge = posText(Res.string.pos_w17_trn_vis_multi_badge_en, Res.string.pos_w17_trn_vis_multi_badge_ar),
-                    body = posText(Res.string.pos_w17_trn_vis_multi_body_en, Res.string.pos_w17_trn_vis_multi_body_ar),
-                    bestFor = posText(Res.string.pos_w17_trn_vis_multi_best_en, Res.string.pos_w17_trn_vis_multi_best_ar),
-                    accentBg = tokens.status.success.surface,
-                    accentBorder = tokens.status.success.border,
-                    accentIconTint = tokens.status.success.action,
-                    infoBadge = false,
-                    modifier = Modifier.weight(1f),
+                Text(
+                    text = posText(
+                        Res.string.pos_w18_trn_vis_modes_switch_note_en,
+                        Res.string.pos_w18_trn_vis_modes_switch_note_ar,
+                    ),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = tokens.status.info.text,
                 )
             }
-        } else {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(tokens.spacing.space2),
+        }
+    }
+}
+
+/**
+ * Clean 4-step visual strip showing the first-login Owner Onboarding Wizard in EN LTR and AR RTL:
+ * 1. Solo or Team Mode -> 2. Cash Drawer & Safe -> 3. Default Supplier -> 4. Pair Devices (Team).
+ */
+@Composable
+public fun OwnerOnboardingVisualCard(
+    modifier: Modifier = Modifier,
+) {
+    val tokens = LocalUkkeraTokens.current
+    val language = LocalAppLanguage.current
+    val steps = listOf(
+        Triple(
+            language.digits("1"),
+            posText(Res.string.pos_w18_trn_vis_onb_step1_title_en, Res.string.pos_w18_trn_vis_onb_step1_title_ar),
+            posText(Res.string.pos_w18_trn_vis_onb_step1_sub_en, Res.string.pos_w18_trn_vis_onb_step1_sub_ar),
+        ),
+        Triple(
+            language.digits("2"),
+            posText(Res.string.pos_w18_trn_vis_onb_step2_title_en, Res.string.pos_w18_trn_vis_onb_step2_title_ar),
+            posText(Res.string.pos_w18_trn_vis_onb_step2_sub_en, Res.string.pos_w18_trn_vis_onb_step2_sub_ar),
+        ),
+        Triple(
+            language.digits("3"),
+            posText(Res.string.pos_w18_trn_vis_onb_step3_title_en, Res.string.pos_w18_trn_vis_onb_step3_title_ar),
+            posText(Res.string.pos_w18_trn_vis_onb_step3_sub_en, Res.string.pos_w18_trn_vis_onb_step3_sub_ar),
+        ),
+        Triple(
+            language.digits("4"),
+            posText(Res.string.pos_w18_trn_vis_onb_step4_title_en, Res.string.pos_w18_trn_vis_onb_step4_title_ar),
+            posText(Res.string.pos_w18_trn_vis_onb_step4_sub_en, Res.string.pos_w18_trn_vis_onb_step4_sub_ar),
+        ),
+    )
+
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(tokens.spacing.space2),
+    ) {
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            when {
+                maxWidth >= 560.dp -> {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        steps.forEachIndexed { index, (num, title, subtitle) ->
+                            PairingStepNode(
+                                stepNumber = num,
+                                title = title,
+                                subtitle = subtitle,
+                                isFinal = index == steps.lastIndex,
+                                modifier = Modifier.weight(1f),
+                            )
+                            if (index < steps.lastIndex) {
+                                PosIcon(
+                                    glyph = Glyph.ARROW_FORWARD,
+                                    tint = tokens.brand.primary,
+                                    size = 14.dp,
+                                )
+                            }
+                        }
+                    }
+                }
+                maxWidth >= 340.dp -> {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        listOf(steps.subList(0, 2), steps.subList(2, 4)).forEachIndexed { rowIndex, rowItems ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                rowItems.forEachIndexed { colIndex, (num, title, subtitle) ->
+                                    val absoluteIndex = rowIndex * 2 + colIndex
+                                    PairingStepNode(
+                                        stepNumber = num,
+                                        title = title,
+                                        subtitle = subtitle,
+                                        isFinal = absoluteIndex == steps.lastIndex,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    if (colIndex == 0) {
+                                        PosIcon(
+                                            glyph = Glyph.ARROW_FORWARD,
+                                            tint = tokens.brand.primary,
+                                            size = 14.dp,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                else -> {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        steps.forEachIndexed { index, (num, title, subtitle) ->
+                            PairingStepNode(
+                                stepNumber = num,
+                                title = title,
+                                subtitle = subtitle,
+                                isFinal = index == steps.lastIndex,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            color = tokens.status.success.surface,
+            shape = RoundedCornerShape(tokens.radius.md),
+            border = BorderStroke(1.dp, tokens.status.success.border),
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                StoreModeOptionCard(
-                    glyph = Glyph.GRID,
-                    title = posText(Res.string.pos_w17_trn_vis_single_title_en, Res.string.pos_w17_trn_vis_single_title_ar),
-                    badge = posText(Res.string.pos_w17_trn_vis_single_badge_en, Res.string.pos_w17_trn_vis_single_badge_ar),
-                    body = posText(Res.string.pos_w17_trn_vis_single_body_en, Res.string.pos_w17_trn_vis_single_body_ar),
-                    bestFor = posText(Res.string.pos_w17_trn_vis_single_best_en, Res.string.pos_w17_trn_vis_single_best_ar),
-                    accentBg = tokens.brand.container,
-                    accentBorder = tokens.brand.containerBorder,
-                    accentIconTint = tokens.brand.primary,
-                    infoBadge = true,
+                PosIcon(
+                    glyph = Glyph.CHECK_CIRCLE,
+                    tint = tokens.status.success.text,
+                    size = 14.dp,
                 )
-                StoreModeOptionCard(
-                    glyph = Glyph.DEVICES,
-                    title = posText(Res.string.pos_w17_trn_vis_multi_title_en, Res.string.pos_w17_trn_vis_multi_title_ar),
-                    badge = posText(Res.string.pos_w17_trn_vis_multi_badge_en, Res.string.pos_w17_trn_vis_multi_badge_ar),
-                    body = posText(Res.string.pos_w17_trn_vis_multi_body_en, Res.string.pos_w17_trn_vis_multi_body_ar),
-                    bestFor = posText(Res.string.pos_w17_trn_vis_multi_best_en, Res.string.pos_w17_trn_vis_multi_best_ar),
-                    accentBg = tokens.status.success.surface,
-                    accentBorder = tokens.status.success.border,
-                    accentIconTint = tokens.status.success.action,
-                    infoBadge = false,
+                Text(
+                    text = posText(
+                        Res.string.pos_w18_trn_vis_onb_footer_en,
+                        Res.string.pos_w18_trn_vis_onb_footer_ar,
+                    ),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = tokens.status.success.text,
                 )
             }
         }

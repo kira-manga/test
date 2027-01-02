@@ -226,6 +226,7 @@ internal class WorkflowOperationLifecycleCoordinator(
                 if (!ended) notifyPendingIfCurrent()
                 return@runWork
             }
+            context.runtime.notifyBranchDataMutated()
             context.mutableState.update { it.copy(busy = LocalWorkBusy.ACKNOWLEDGING) }
             val acknowledgement = context.gateway.acknowledgeRecorded(intent.operationId)
             currentCoroutineContext().ensureActive()
@@ -364,6 +365,9 @@ internal class WorkflowOperationLifecycleCoordinator(
             currentCoroutineContext().ensureActive()
             if (context.isTicketCurrent(ticket)) {
                 applyOperation(operationId, result)
+                if (result is LocalOperationResult.Recorded && result.decision == LocalRecordedDecision.APPLIED) {
+                    context.runtime.notifyBranchDataMutated()
+                }
                 val ended = (result as? LocalOperationResult.Unresolved)?.problem in setOf(LocalServiceProblem.DENIED, LocalServiceProblem.SESSION_ENDED)
                 if (!ended) notifyPendingIfCurrent()
             }
@@ -446,7 +450,12 @@ internal class WorkflowOperationLifecycleCoordinator(
         context.runWork(LocalWorkBusy.LOOKUP, null) { ticket ->
             val result = context.gateway.lookup(operationId)
             currentCoroutineContext().ensureActive()
-            if (context.isTicketCurrent(ticket)) applyOperation(operationId, result)
+            if (context.isTicketCurrent(ticket)) {
+                applyOperation(operationId, result)
+                if (result is LocalOperationResult.Recorded && result.decision == LocalRecordedDecision.APPLIED) {
+                    context.runtime.notifyBranchDataMutated()
+                }
+            }
         }
     }
 
@@ -485,6 +494,9 @@ internal class WorkflowOperationLifecycleCoordinator(
                             pendingCursor = null,
                             pendingPageIsFirst = true,
                         )
+                    }
+                    if (pendingOp.recordedDecision == LocalRecordedDecision.APPLIED) {
+                        context.runtime.notifyBranchDataMutated()
                     }
                     val pending = try { context.gateway.pending() }
                     catch (cancelled: CancellationException) { throw cancelled }
@@ -572,6 +584,9 @@ internal class WorkflowOperationLifecycleCoordinator(
                     }
                     context.mutableState.update { it.copy(recordedAcknowledged = true, acknowledgementProblem = null,
                         pending = emptyList(), pendingLoaded = false, pendingCursor = null, pendingPageIsFirst = true) }
+                    if (recorded.decision == LocalRecordedDecision.APPLIED) {
+                        context.runtime.notifyBranchDataMutated()
+                    }
                     applyRecordedFollowUpNavigation(recorded)
                     val pending = try { context.gateway.pending() }
                     catch (cancelled: CancellationException) { throw cancelled }

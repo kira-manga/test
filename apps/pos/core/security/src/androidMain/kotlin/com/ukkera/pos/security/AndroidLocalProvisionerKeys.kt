@@ -81,6 +81,7 @@ internal class AndroidLocalProvisionerKeys(
 
     /** Explicit founding only; prior original intent is forced BEFORE every native generation. */
     override fun prepareOriginalKeys() {
+        environment.requireCurrentUncached()
         assertOriginalNamespace()
         for (role in SelfOwnedNativeKeyRoleV1.entries) {
             var original = requireBootstrap()
@@ -141,6 +142,16 @@ internal class AndroidLocalProvisionerKeys(
             block()
         } finally {
             companyKeysVerifiedDepth.set(depth)
+        }
+    }
+
+    override fun <T> withOperationVerificationScope(block: () -> T): T = registry.withContinuityBracket {
+        val company = registry.companyBootstrapRecord()
+        if (company != null && company.complete() && company.original.enrollmentStarted) {
+            assertAllCompanyKeys()
+            withCompanyKeysAlreadyVerifiedBracket(block)
+        } else {
+            block()
         }
     }
 
@@ -269,6 +280,7 @@ internal class AndroidLocalProvisionerKeys(
     }
 
     override fun prepareCompanyKeys() {
+        environment.requireCurrentUncached()
         val initial = requireCompanyBootstrap()
         if (initial.original.enrollmentStarted) keyFailure()
         prepareOriginalKeys()
@@ -383,29 +395,32 @@ internal class AndroidLocalProvisionerKeys(
 
     /** Exact independent head action plus forced original intent; the native P-256 root never signs catalog bytes as Ed25519. */
     override fun signBusinessPublicationEndorsement(record: NativeCompanyBusinessPublicationRecordV1,
-        approval: AndroidLocalInstallerAuthentication.BusinessPublicationHeadApproval): ByteArray {
-        val original = requireCompanyBootstrap()
-        val retained = registry.readBusinessPublications(this)?.records?.singleOrNull { it.originalActionId == record.originalActionId }
-            ?: keyFailure()
-        if (retained != record || record.phase != CompanyBusinessPublicationPhase.SIGNING_INTENT) keyFailure()
-        val head = requireNotNull(record.head)
-        if (head.accountRevision != approval.accountRevision || head.credentialRevision != approval.credentialRevision ||
-            head.boot != approval.boot || head.expiresElapsedMillis != approval.expires) keyFailure()
-        val actionBytes = NativeCompanyBusinessPublicationWireV1.actionMessage(record, original)
-        val digest = try { sha256(actionBytes) } finally { actionBytes.fill(0) }
-        approval.owner.requireBusinessPublicationStillCurrent(approval,
-            registry.readCompanyState(this) ?: keyFailure(), record.originalActionId, digest)
-        val message = NativeCompanyBusinessPublicationWireV1.endorsementMessage(record, original)
-        return try {
-            val signature = AndroidP256Primitives.sign(checkedKey(SelfOwnedNativeKeyRoleV1.ROOT) as PrivateKey, message)
+        approval: AndroidLocalInstallerAuthentication.BusinessPublicationHeadApproval): ByteArray = registry.withContinuityBracket {
+        assertAllCompanyKeys()
+        withCompanyKeysAlreadyVerifiedBracket {
+            val original = requireCompanyBootstrap()
+            val retained = registry.readBusinessPublications(this)?.records?.singleOrNull { it.originalActionId == record.originalActionId }
+                ?: keyFailure()
+            if (retained != record || record.phase != CompanyBusinessPublicationPhase.SIGNING_INTENT) keyFailure()
+            val head = requireNotNull(record.head)
+            if (head.accountRevision != approval.accountRevision || head.credentialRevision != approval.credentialRevision ||
+                head.boot != approval.boot || head.expiresElapsedMillis != approval.expires) keyFailure()
+            val actionBytes = NativeCompanyBusinessPublicationWireV1.actionMessage(record, original)
+            val digest = try { sha256(actionBytes) } finally { actionBytes.fill(0) }
+            approval.owner.requireBusinessPublicationStillCurrent(approval,
+                registry.readCompanyState(this) ?: keyFailure(), record.originalActionId, digest)
+            val message = NativeCompanyBusinessPublicationWireV1.endorsementMessage(record, original)
             try {
-                checkedKey(SelfOwnedNativeKeyRoleV1.ROOT)
-                approval.owner.requireBusinessPublicationStillCurrent(approval,
-                    registry.readCompanyState(this) ?: keyFailure(), record.originalActionId, digest)
-                if (registry.readBusinessPublications(this)?.records?.singleOrNull { it.originalActionId == record.originalActionId } != record) keyFailure()
-                signature
-            } catch (failure: Throwable) { signature.fill(0); throw failure }
-        } finally { message.fill(0) }
+                val signature = AndroidP256Primitives.sign(checkedKey(SelfOwnedNativeKeyRoleV1.ROOT) as PrivateKey, message)
+                try {
+                    checkedKey(SelfOwnedNativeKeyRoleV1.ROOT)
+                    approval.owner.requireBusinessPublicationStillCurrent(approval,
+                        registry.readCompanyState(this) ?: keyFailure(), record.originalActionId, digest)
+                    if (registry.readBusinessPublications(this)?.records?.singleOrNull { it.originalActionId == record.originalActionId } != record) keyFailure()
+                    signature
+                } catch (failure: Throwable) { signature.fill(0); throw failure }
+            } finally { message.fill(0) }
+        }
     }
 
     /** Historical verification uses the actual original native root and unchanged Ed25519 content. */
@@ -429,31 +444,34 @@ internal class AndroidLocalProvisionerKeys(
 
     /** Dedicated employee domain under the ORIGINAL root, after exact forced signing intent. */
     override fun signEmployeeEnrollmentEndorsement(record: NativeEmployeeEnrollmentRecordV1,
-        approval: AndroidLocalInstallerAuthentication.EmployeeEnrollmentHeadApproval): ByteArray {
-        val original = requireCompanyBootstrap()
-        val retained = registry.readEmployeeEnrollments(this)?.records?.singleOrNull { it.originalActionId == record.originalActionId }
-            ?: keyFailure()
-        if (retained != record || record.phase != LocalEmployeeEnrollmentPhase.SIGNING_INTENT) keyFailure()
-        val head = requireNotNull(record.approvedHead)
-        if (head.accountRevision != approval.accountRevision || head.credentialRevision != approval.credentialRevision ||
-            head.osBootCount != approval.boot || head.deadlineElapsedMillis != approval.expires ||
-            head.retainedRevision != approval.retainedRevision || record.target.rootId != original.original.rootId ||
-            record.target.headAuthorityId != original.headAuthorityId || record.target.headEnrollmentId != original.headEnrollmentId) keyFailure()
-        val action = NativeEmployeeEnrollmentWireV1.actionMessage(record)
-        val digest = try { sha256(action) } finally { action.fill(0) }
-        approval.owner.requireEmployeeEnrollmentStillCurrent(approval,
-            registry.readCompanyState(this) ?: keyFailure(), record.originalActionId, digest)
-        val message = NativeEmployeeEnrollmentWireV1.endorsementMessage(record)
-        return try {
-            val signature = AndroidP256Primitives.sign(checkedKey(SelfOwnedNativeKeyRoleV1.ROOT) as PrivateKey, message)
+        approval: AndroidLocalInstallerAuthentication.EmployeeEnrollmentHeadApproval): ByteArray = registry.withContinuityBracket {
+        assertAllCompanyKeys()
+        withCompanyKeysAlreadyVerifiedBracket {
+            val original = requireCompanyBootstrap()
+            val retained = registry.readEmployeeEnrollments(this)?.records?.singleOrNull { it.originalActionId == record.originalActionId }
+                ?: keyFailure()
+            if (retained != record || record.phase != LocalEmployeeEnrollmentPhase.SIGNING_INTENT) keyFailure()
+            val head = requireNotNull(record.approvedHead)
+            if (head.accountRevision != approval.accountRevision || head.credentialRevision != approval.credentialRevision ||
+                head.osBootCount != approval.boot || head.deadlineElapsedMillis != approval.expires ||
+                head.retainedRevision != approval.retainedRevision || record.target.rootId != original.original.rootId ||
+                record.target.headAuthorityId != original.headAuthorityId || record.target.headEnrollmentId != original.headEnrollmentId) keyFailure()
+            val action = NativeEmployeeEnrollmentWireV1.actionMessage(record)
+            val digest = try { sha256(action) } finally { action.fill(0) }
+            approval.owner.requireEmployeeEnrollmentStillCurrent(approval,
+                registry.readCompanyState(this) ?: keyFailure(), record.originalActionId, digest)
+            val message = NativeEmployeeEnrollmentWireV1.endorsementMessage(record)
             try {
-                checkedKey(SelfOwnedNativeKeyRoleV1.ROOT)
-                approval.owner.requireEmployeeEnrollmentStillCurrent(approval,
-                    registry.readCompanyState(this) ?: keyFailure(), record.originalActionId, digest)
-                if (registry.readEmployeeEnrollments(this)?.records?.singleOrNull { it.originalActionId == record.originalActionId } != record) keyFailure()
-                signature
-            } catch (failure: Throwable) { signature.fill(0); throw failure }
-        } finally { message.fill(0) }
+                val signature = AndroidP256Primitives.sign(checkedKey(SelfOwnedNativeKeyRoleV1.ROOT) as PrivateKey, message)
+                try {
+                    checkedKey(SelfOwnedNativeKeyRoleV1.ROOT)
+                    approval.owner.requireEmployeeEnrollmentStillCurrent(approval,
+                        registry.readCompanyState(this) ?: keyFailure(), record.originalActionId, digest)
+                    if (registry.readEmployeeEnrollments(this)?.records?.singleOrNull { it.originalActionId == record.originalActionId } != record) keyFailure()
+                    signature
+                } catch (failure: Throwable) { signature.fill(0); throw failure }
+            } finally { message.fill(0) }
+        }
     }
 
     /** Historical certificate verification is not approval renewal or permission to dispatch. */
@@ -470,31 +488,34 @@ internal class AndroidLocalProvisionerKeys(
 
     /** Dedicated complete employee-policy domain under the ORIGINAL root, after exact forced signing intent. */
     override fun signEmployeePolicyActivationEndorsement(record: NativeEmployeePolicyActivationRecordV1,
-        approval: AndroidLocalInstallerAuthentication.EmployeePolicyActivationHeadApproval): ByteArray {
-        val original = requireCompanyBootstrap()
-        val retained = registry.readEmployeePolicyActivations(this)?.records?.singleOrNull { it.originalActionId == record.originalActionId }
-            ?: keyFailure()
-        if (retained != record || record.phase != LocalEmployeePolicyActivationPhase.SIGNING_INTENT) keyFailure()
-        val head = requireNotNull(record.approvedHead)
-        if (head.accountRevision != approval.accountRevision || head.credentialRevision != approval.credentialRevision ||
-            head.osBootCount != approval.boot || head.deadlineElapsedMillis != approval.expires ||
-            head.retainedRevision != approval.retainedRevision || record.target.rootId != original.original.rootId ||
-            record.target.headAuthorityId != original.headAuthorityId || record.target.headEnrollmentId != original.headEnrollmentId) keyFailure()
-        val action = NativeEmployeePolicyActivationWireV1.actionMessage(record)
-        val digest = try { sha256(action) } finally { action.fill(0) }
-        approval.owner.requireEmployeePolicyActivationStillCurrent(approval,
-            registry.readCompanyState(this) ?: keyFailure(), record.originalActionId, digest)
-        val message = NativeEmployeePolicyActivationWireV1.endorsementMessage(record)
-        return try {
-            val signature = AndroidP256Primitives.sign(checkedKey(SelfOwnedNativeKeyRoleV1.ROOT) as PrivateKey, message)
+        approval: AndroidLocalInstallerAuthentication.EmployeePolicyActivationHeadApproval): ByteArray = registry.withContinuityBracket {
+        assertAllCompanyKeys()
+        withCompanyKeysAlreadyVerifiedBracket {
+            val original = requireCompanyBootstrap()
+            val retained = registry.readEmployeePolicyActivations(this)?.records?.singleOrNull { it.originalActionId == record.originalActionId }
+                ?: keyFailure()
+            if (retained != record || record.phase != LocalEmployeePolicyActivationPhase.SIGNING_INTENT) keyFailure()
+            val head = requireNotNull(record.approvedHead)
+            if (head.accountRevision != approval.accountRevision || head.credentialRevision != approval.credentialRevision ||
+                head.osBootCount != approval.boot || head.deadlineElapsedMillis != approval.expires ||
+                head.retainedRevision != approval.retainedRevision || record.target.rootId != original.original.rootId ||
+                record.target.headAuthorityId != original.headAuthorityId || record.target.headEnrollmentId != original.headEnrollmentId) keyFailure()
+            val action = NativeEmployeePolicyActivationWireV1.actionMessage(record)
+            val digest = try { sha256(action) } finally { action.fill(0) }
+            approval.owner.requireEmployeePolicyActivationStillCurrent(approval,
+                registry.readCompanyState(this) ?: keyFailure(), record.originalActionId, digest)
+            val message = NativeEmployeePolicyActivationWireV1.endorsementMessage(record)
             try {
-                checkedKey(SelfOwnedNativeKeyRoleV1.ROOT)
-                approval.owner.requireEmployeePolicyActivationStillCurrent(approval,
-                    registry.readCompanyState(this) ?: keyFailure(), record.originalActionId, digest)
-                if (registry.readEmployeePolicyActivations(this)?.records?.singleOrNull { it.originalActionId == record.originalActionId } != record) keyFailure()
-                signature
-            } catch (failure: Throwable) { signature.fill(0); throw failure }
-        } finally { message.fill(0) }
+                val signature = AndroidP256Primitives.sign(checkedKey(SelfOwnedNativeKeyRoleV1.ROOT) as PrivateKey, message)
+                try {
+                    checkedKey(SelfOwnedNativeKeyRoleV1.ROOT)
+                    approval.owner.requireEmployeePolicyActivationStillCurrent(approval,
+                        registry.readCompanyState(this) ?: keyFailure(), record.originalActionId, digest)
+                    if (registry.readEmployeePolicyActivations(this)?.records?.singleOrNull { it.originalActionId == record.originalActionId } != record) keyFailure()
+                    signature
+                } catch (failure: Throwable) { signature.fill(0); throw failure }
+            } finally { message.fill(0) }
+        }
     }
 
     /** Historical certificate verification is not approval renewal or permission to dispatch. */

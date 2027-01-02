@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -29,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -44,6 +44,50 @@ private val RETAIL_GOOD_DURABLE_STATES = setOf(
     LocalRetailDurableState.FINANCIALLY_APPLIED,
     LocalRetailDurableState.SUPERVISOR_REVIEW_RECORDED,
     LocalRetailDurableState.COLLECTION_PREPARED,
+)
+
+/** Flat section container used inside the single outer [PosCard] so there is zero nested card soup. */
+@Composable
+private fun RetailFlatStepSection(
+    accentSurface: Boolean = false,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val tokens = LocalUkkeraTokens.current
+    Surface(
+        color = if (accentSurface) tokens.surface.card else tokens.surface.sunken,
+        shape = RoundedCornerShape(tokens.radius.xl),
+        border = BorderStroke(1.dp, if (accentSurface) tokens.border.default else tokens.border.subtle),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            content = content,
+        )
+    }
+}
+
+@Composable
+private fun progressDetailEntries(value: LocalRetailPhysicalProgress): List<PosTechnicalDetailEntry> = buildList {
+    add(PosTechnicalDetailEntry(posText(Res.string.pos_workflow_operation_being_viewed_en, Res.string.pos_workflow_operation_being_viewed_ar), value.operationId.value))
+    value.originalRecordingOperationId?.let {
+        add(PosTechnicalDetailEntry(posText(Res.string.pos_w17_food_reference_label_en, Res.string.pos_w17_food_reference_label_ar), it.value))
+    }
+    value.recordingOperationId?.let {
+        add(PosTechnicalDetailEntry(posText(Res.string.pos_w17_food_saved_reference_en, Res.string.pos_w17_food_saved_reference_ar), it.value))
+    }
+    value.resolutionOperationId?.let {
+        add(PosTechnicalDetailEntry(posText(Res.string.pos_workflow_reserved_resolution_operation_en, Res.string.pos_workflow_reserved_resolution_operation_ar), it.value))
+    }
+}
+
+@Composable
+private fun instructionDetailEntries(value: LocalRetailInstructionDisplay): List<PosTechnicalDetailEntry> = listOf(
+    PosTechnicalDetailEntry(posText(Res.string.pos_workflow_original_start_operation_en, Res.string.pos_workflow_original_start_operation_ar), value.operationId.value),
+    PosTechnicalDetailEntry(posText(Res.string.pos_workflow_document_attempt_target_en, Res.string.pos_workflow_document_attempt_target_ar), value.documentId.value),
+    PosTechnicalDetailEntry(posText(Res.string.pos_workflow_original_cash_session_unchanged_en, Res.string.pos_workflow_original_cash_session_unchanged_ar), value.cashSessionId.value),
+    PosTechnicalDetailEntry(posText(Res.string.pos_food_original_observation_id_en, Res.string.pos_food_original_observation_id_ar), value.recordingOperationId.value),
+    PosTechnicalDetailEntry(posText(Res.string.pos_workflow_pre_reserved_resolution_id_en, Res.string.pos_workflow_pre_reserved_resolution_id_ar), value.resolutionOperationId.value),
 )
 
 /** Only rendered inside the already-active Nav3 entry, never an outgoing animation snapshot. */
@@ -88,6 +132,8 @@ internal fun LocalRetailPhysicalScreen(
         state.pendingLoaded ||
         state.facts.isNotEmpty() ||
         state.review != null
+    var controlsExpanded by remember(parent.workflow, parent.reference) { mutableStateOf(false) }
+
     val panelTitle = when (parent.workflow) {
         LocalWorkflow.FOOD -> if (foodRefundLane) posText(Res.string.pos_w17_pay_card_title_food_refund_en, Res.string.pos_w17_pay_card_title_food_refund_ar)
         else posText(Res.string.pos_w17_pay_card_title_food_collect_en, Res.string.pos_w17_pay_card_title_food_collect_ar)
@@ -107,6 +153,32 @@ internal fun LocalRetailPhysicalScreen(
         parent.workflow == LocalWorkflow.EXCEPTIONS -> Glyph.SHIELD
         else -> Glyph.WALLET
     }
+
+    val operations = remember(state.selected, state.saved) {
+        listOfNotNull(state.selected) + state.saved.filterNot { it.operationId == state.selected?.operationId }
+    }
+    // Progressive active-step focus: determine whether a past completed progress notice can fold into header ⓘ.
+    val hasLiveOrStagedStep = live != null || state.busy == LocalRetailBusy.STARTING || state.capture != null || state.preview != null
+    val progressHasActionableCta = state.progress?.let { progress ->
+        (!refundOnly && progress.collectionId != null) ||
+            (progress.state in setOf(LocalRetailDurableState.SQL_ORIGINAL_PENDING, LocalRetailDurableState.SQL_RESOLUTION_PENDING) &&
+                progress.recordingOperationId != null && progress.phase != null) ||
+            (state.selected?.recorded == true && state.selected?.operationId == progress.operationId)
+    } == true
+    val foldPastProgressIntoHeader = state.progress != null &&
+        (hasLiveOrStagedStep || state.payment != null) &&
+        !progressHasActionableCta &&
+        state.progress?.state in RETAIL_GOOD_DURABLE_STATES
+
+    val headerInfoEntries = buildList {
+        if (foldPastProgressIntoHeader) {
+            state.progress?.let { addAll(progressDetailEntries(it)) }
+        }
+        state.payment?.let { ctx ->
+            add(PosTechnicalDetailEntry(posText(Res.string.pos_w17_food_reference_label_en, Res.string.pos_w17_food_reference_label_ar), ctx.collectionId.value))
+        }
+    }
+
     val bodyContent: @Composable ColumnScope.() -> Unit = {
         PosFixedProgressSlot(visible = state.working)
         if (state.working) {
@@ -130,7 +202,7 @@ internal fun LocalRetailPhysicalScreen(
 
         if (live != null || state.busy == LocalRetailBusy.STARTING) {
             if (live != null && controller.instructionCurrent(token)) {
-                PosCard(subtle = true, padding = PaddingValues(16.dp)) {
+                RetailFlatStepSection(accentSurface = true) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -153,6 +225,10 @@ internal fun LocalRetailPhysicalScreen(
                             fontWeight = FontWeight.Bold,
                             color = tokens.text.primary,
                             modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Assertive },
+                        )
+                        StatusPill(
+                            text = posText(Res.string.pos_w18_food_pay_active_step_en, Res.string.pos_w18_food_pay_active_step_ar),
+                            info = true,
                         )
                     }
                     RetailInstructionDetails(live)
@@ -200,7 +276,29 @@ internal fun LocalRetailPhysicalScreen(
             }
         } else {
             state.capture?.let { captured ->
-                PosCard(subtle = true, padding = PaddingValues(16.dp)) {
+                RetailFlatStepSection(accentSurface = true) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        StatusPill(
+                            text = posText(Res.string.pos_w18_food_pay_active_step_en, Res.string.pos_w18_food_pay_active_step_ar),
+                            caution = true,
+                        )
+                        Spacer(Modifier.weight(1f))
+                        state.operationId?.let { id ->
+                            PosLocalizedInfoButton(
+                                title = posText(Res.string.pos_w18_food_info_payment_ref_en, Res.string.pos_w18_food_info_payment_ref_ar),
+                                entries = listOf(
+                                    PosTechnicalDetailEntry(
+                                        posText(Res.string.pos_w17_food_reference_label_en, Res.string.pos_w17_food_reference_label_ar),
+                                        id.value,
+                                    ),
+                                ),
+                            )
+                        }
+                    }
                     Notice(
                         when (captured) {
                             is LocalRetailPhysicalCapture.CapturedInMemory -> posText(Res.string.pos_w17_pay_capture_saved_en, Res.string.pos_w17_pay_capture_saved_ar)
@@ -220,18 +318,27 @@ internal fun LocalRetailPhysicalScreen(
                             enabled = ready,
                             glyph = Glyph.REFRESH,
                         )
-                        ExpandableDetailsSection(
-                            title = posText(Res.string.pos_w17_records_reference_details_en, Res.string.pos_w17_records_reference_details_ar),
-                            initiallyExpanded = false,
-                        ) {
-                            IdentifierText(posText(Res.string.pos_w17_food_reference_label_en, Res.string.pos_w17_food_reference_label_ar), id.value)
-                        }
                     }
                 }
             }
             state.preview?.let { preview ->
-                PosCard(subtle = true, padding = PaddingValues(16.dp)) {
-                    CardHeading(language.text(preview.title))
+                RetailFlatStepSection(accentSurface = true) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        CardHeading(language.text(preview.title), modifier = Modifier.weight(1f))
+                        PosLocalizedInfoButton(
+                            title = posText(Res.string.pos_w18_food_info_payment_ref_en, Res.string.pos_w18_food_info_payment_ref_ar),
+                            entries = listOf(
+                                PosTechnicalDetailEntry(
+                                    posText(Res.string.pos_w17_food_reference_label_en, Res.string.pos_w17_food_reference_label_ar),
+                                    preview.operationId.value,
+                                ),
+                            ),
+                        )
+                    }
                     RetailValues(preview.summary)
                     Notice(posText(Res.string.pos_w17_pay_preview_note_en, Res.string.pos_w17_pay_preview_note_ar), info = true)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -251,50 +358,45 @@ internal fun LocalRetailPhysicalScreen(
                             )
                         }
                     }
-                    ExpandableDetailsSection(
-                        title = posText(Res.string.pos_w17_records_reference_details_en, Res.string.pos_w17_records_reference_details_ar),
-                        initiallyExpanded = false,
-                    ) {
-                        IdentifierText(posText(Res.string.pos_w17_food_reference_label_en, Res.string.pos_w17_food_reference_label_ar), preview.operationId.value)
+                }
+            }
+            if (state.preview == null) {
+                operations.forEach { saved ->
+                    key(saved.operationId.value) {
+                        if (refundOnly && saved.financialKind == null) {
+                            Notice(posText(Res.string.pos_w17_pay_supervisor_saved_note_en, Res.string.pos_w17_pay_supervisor_saved_note_ar), info = true)
+                        }
+                        RetailSavedCard(
+                            saved,
+                            ready,
+                            start = { controller.start(saved.operationId, token) },
+                            sql = { controller.continueSql(saved.operationId, token) },
+                            recover = { controller.recover(saved.operationId, token) },
+                        )
                     }
                 }
             }
-            val operations = remember(state.selected, state.saved) {
-                listOfNotNull(state.selected) + state.saved.filterNot { it.operationId == state.selected?.operationId }
-            }
-            operations.forEach { saved ->
-                key(saved.operationId.value) {
-                    if (refundOnly && saved.financialKind == null) {
-                        Notice(posText(Res.string.pos_w17_pay_supervisor_saved_note_en, Res.string.pos_w17_pay_supervisor_saved_note_ar), info = true)
-                    }
-                    RetailSavedCard(
-                        saved,
-                        ready,
-                        start = { controller.start(saved.operationId, token) },
-                        sql = { controller.continueSql(saved.operationId, token) },
-                        recover = { controller.recover(saved.operationId, token) },
-                    )
-                }
-            }
-            state.progress?.let { progress ->
-                RetailProgress(progress)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (!refundOnly && progress.collectionId != null) {
-                        PosSecondaryButton(
-                            text = posText(Res.string.pos_w17_pay_open_collection_en, Res.string.pos_w17_pay_open_collection_ar),
-                            onClick = openCollection,
-                            enabled = ready,
-                            glyph = Glyph.WALLET,
-                        )
-                    }
-                    RetailApplicationAction(progress, controller, token, ready)
-                    if (state.selected?.recorded == true && state.selected?.operationId == progress.operationId) {
-                        PosPrimaryButton(
-                            text = posText(Res.string.pos_w12_b2_confirm_and_clear_en, Res.string.pos_w12_b2_confirm_and_clear_ar),
-                            onClick = { controller.acknowledge(token) },
-                            enabled = ready,
-                            glyph = Glyph.CHECK,
-                        )
+            if (!foldPastProgressIntoHeader) {
+                state.progress?.let { progress ->
+                    RetailProgress(progress)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (!refundOnly && progress.collectionId != null) {
+                            PosSecondaryButton(
+                                text = posText(Res.string.pos_w17_pay_open_collection_en, Res.string.pos_w17_pay_open_collection_ar),
+                                onClick = openCollection,
+                                enabled = ready,
+                                glyph = Glyph.WALLET,
+                            )
+                        }
+                        RetailApplicationAction(progress, controller, token, ready)
+                        if (state.selected?.recorded == true && state.selected?.operationId == progress.operationId) {
+                            PosPrimaryButton(
+                                text = posText(Res.string.pos_w12_b2_confirm_and_clear_en, Res.string.pos_w12_b2_confirm_and_clear_ar),
+                                onClick = { controller.acknowledge(token) },
+                                enabled = ready,
+                                glyph = Glyph.CHECK,
+                            )
+                        }
                     }
                 }
             }
@@ -302,95 +404,113 @@ internal fun LocalRetailPhysicalScreen(
                 FoodRefundPhysicalReadPanel(state, controller, token, ready)
                 FoodRefundSupervisorPanel(state, controller, token, ready)
             } else {
-                Text(
-                    posText(Res.string.pos_w17_pay_controls_heading_en, Res.string.pos_w17_pay_controls_heading_ar),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = tokens.text.primary,
-                )
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (!refundOnly && parent.reference?.kind == LocalRecordKind.ORDER) {
-                        PosPrimaryButton(
-                            text = posText(Res.string.pos_w12_b2_start_payment_collection_en, Res.string.pos_w12_b2_start_payment_collection_ar),
-                            onClick = { controller.beginCollection(token) },
-                            enabled = ready,
-                            glyph = Glyph.WALLET,
-                        )
-                    }
-                    if (!refundOnly && (parent.reference?.kind in setOf(LocalRecordKind.COLLECTION, LocalRecordKind.FOOD_COLLECTION) ||
-                            parent.workflow == LocalWorkflow.FOOD && parent.foodQuery is LocalFoodUiQuery.Collection || state.progress?.collectionId != null)
-                    ) {
-                        PosPrimaryButton(
-                            text = posText(Res.string.pos_w17_pay_check_balance_en, Res.string.pos_w17_pay_check_balance_ar),
-                            onClick = { controller.loadPayment(token) },
-                            enabled = ready,
-                            glyph = Glyph.WALLET,
-                        )
-                    }
-                    if (parent.workflow != LocalWorkflow.FOOD) {
-                        PosSecondaryButton(
-                            text = posText(Res.string.pos_w17_pay_view_return_dues_en, Res.string.pos_w17_pay_view_return_dues_ar),
-                            onClick = { controller.loadRefunds(token) },
-                            enabled = ready,
-                            glyph = Glyph.REFRESH,
-                        )
-                    }
-                    if (refundOnly && parent.reference?.let { it.kind == LocalRecordKind.RETURN_FINANCE && it.parentId != null } == true) {
-                        PosPrimaryButton(
-                            text = posText(Res.string.pos_w17_pay_view_this_return_due_en, Res.string.pos_w17_pay_view_this_return_due_ar),
-                            onClick = { controller.loadAcceptedRefunds(token) },
-                            enabled = ready,
-                            glyph = Glyph.WALLET,
-                        )
-                    }
-                    PosSecondaryButton(
-                        text = posText(Res.string.pos_w12_b2_refresh_pending_payments_en, Res.string.pos_w12_b2_refresh_pending_payments_ar),
-                        onClick = { controller.loadPending(token) },
-                        enabled = ready,
-                        glyph = Glyph.PENDING,
+                if (!hasLiveOrStagedStep) {
+                    HorizontalDivider(color = tokens.border.subtle)
+                    Text(
+                        posText(Res.string.pos_w17_pay_controls_heading_en, Res.string.pos_w17_pay_controls_heading_ar),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = tokens.text.primary,
                     )
-                    if (parent.workflow == LocalWorkflow.FOOD) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (!refundOnly && parent.reference?.kind == LocalRecordKind.ORDER) {
+                            PosPrimaryButton(
+                                text = posText(Res.string.pos_w12_b2_start_payment_collection_en, Res.string.pos_w12_b2_start_payment_collection_ar),
+                                onClick = { controller.beginCollection(token) },
+                                enabled = ready,
+                                glyph = Glyph.WALLET,
+                            )
+                        }
+                        if (!refundOnly && (parent.reference?.kind in setOf(LocalRecordKind.COLLECTION, LocalRecordKind.FOOD_COLLECTION) ||
+                                parent.workflow == LocalWorkflow.FOOD && parent.foodQuery is LocalFoodUiQuery.Collection || state.progress?.collectionId != null)
+                        ) {
+                            PosPrimaryButton(
+                                text = posText(Res.string.pos_w17_pay_check_balance_en, Res.string.pos_w17_pay_check_balance_ar),
+                                onClick = { controller.loadPayment(token) },
+                                enabled = ready,
+                                glyph = Glyph.WALLET,
+                            )
+                        }
+                        if (parent.workflow != LocalWorkflow.FOOD) {
+                            PosSecondaryButton(
+                                text = posText(Res.string.pos_w17_pay_view_return_dues_en, Res.string.pos_w17_pay_view_return_dues_ar),
+                                onClick = { controller.loadRefunds(token) },
+                                enabled = ready,
+                                glyph = Glyph.REFRESH,
+                            )
+                        }
+                        if (refundOnly && parent.reference?.let { it.kind == LocalRecordKind.RETURN_FINANCE && it.parentId != null } == true) {
+                            PosPrimaryButton(
+                                text = posText(Res.string.pos_w17_pay_view_this_return_due_en, Res.string.pos_w17_pay_view_this_return_due_ar),
+                                onClick = { controller.loadAcceptedRefunds(token) },
+                                enabled = ready,
+                                glyph = Glyph.WALLET,
+                            )
+                        }
                         PosSecondaryButton(
-                            text = posText(Res.string.pos_w17_pay_pending_adjustments_en, Res.string.pos_w17_pay_pending_adjustments_ar),
-                            onClick = { controller.loadPending(token, resolutions = true) },
+                            text = posText(Res.string.pos_w12_b2_refresh_pending_payments_en, Res.string.pos_w12_b2_refresh_pending_payments_ar),
+                            onClick = { controller.loadPending(token) },
                             enabled = ready,
-                            glyph = Glyph.REFRESH,
+                            glyph = Glyph.PENDING,
                         )
-                    }
-                    if (state.nextFactAfter != null) {
-                        PosSecondaryButton(
-                            text = posText(Res.string.pos_w17_pay_next_page_en, Res.string.pos_w17_pay_next_page_ar),
-                            onClick = { controller.loadPending(token, true) },
-                            enabled = ready,
-                            glyph = Glyph.ARROW_FORWARD,
-                        )
+                        if (parent.workflow == LocalWorkflow.FOOD) {
+                            PosSecondaryButton(
+                                text = posText(Res.string.pos_w17_pay_pending_adjustments_en, Res.string.pos_w17_pay_pending_adjustments_ar),
+                                onClick = { controller.loadPending(token, resolutions = true) },
+                                enabled = ready,
+                                glyph = Glyph.REFRESH,
+                            )
+                        }
+                        if (state.nextFactAfter != null) {
+                            PosSecondaryButton(
+                                text = posText(Res.string.pos_w17_pay_next_page_en, Res.string.pos_w17_pay_next_page_ar),
+                                onClick = { controller.loadPending(token, true) },
+                                enabled = ready,
+                                glyph = Glyph.ARROW_FORWARD,
+                            )
+                        }
                     }
                 }
-                if (!refundOnly) state.payment?.let { context ->
-                    PosCard(subtle = true, padding = PaddingValues(16.dp)) {
-                        Surface(
-                            color = tokens.status.success.surface,
-                            shape = RoundedCornerShape(tokens.radius.xl),
-                            border = BorderStroke(1.dp, tokens.status.success.border),
+                if (!refundOnly && state.preview == null && state.capture == null) state.payment?.let { context ->
+                    RetailFlatStepSection(accentSurface = true) {
+                        Row(
                             modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically,
+                            Surface(
+                                color = tokens.status.success.surface,
+                                shape = RoundedCornerShape(tokens.radius.xl),
+                                border = BorderStroke(1.dp, tokens.status.success.border),
+                                modifier = Modifier.weight(1f),
                             ) {
-                                Text(
-                                    posText(Res.string.pos_w17_pay_remaining_label_en, Res.string.pos_w17_pay_remaining_label_ar),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = tokens.status.success.text,
-                                )
-                                Text(
-                                    retailMoney(context.remaining),
-                                    style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
-                                    fontWeight = FontWeight.Bold,
-                                    color = tokens.status.success.text,
-                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        posText(Res.string.pos_w17_pay_remaining_label_en, Res.string.pos_w17_pay_remaining_label_ar),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = tokens.status.success.text,
+                                    )
+                                    Text(
+                                        retailMoney(context.remaining),
+                                        style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
+                                        fontWeight = FontWeight.Bold,
+                                        color = tokens.status.success.text,
+                                    )
+                                }
                             }
+                            PosLocalizedInfoButton(
+                                title = posText(Res.string.pos_w18_food_info_payment_ref_en, Res.string.pos_w18_food_info_payment_ref_ar),
+                                entries = listOf(
+                                    PosTechnicalDetailEntry(
+                                        posText(Res.string.pos_w17_food_reference_label_en, Res.string.pos_w17_food_reference_label_ar),
+                                        context.collectionId.value,
+                                    ),
+                                ),
+                            )
                         }
                         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
                             val wide = maxWidth >= 640.dp
@@ -459,12 +579,6 @@ internal fun LocalRetailPhysicalScreen(
                                 )
                             }
                         }
-                        ExpandableDetailsSection(
-                            title = posText(Res.string.pos_w17_records_reference_details_en, Res.string.pos_w17_records_reference_details_ar),
-                            initiallyExpanded = false,
-                        ) {
-                            IdentifierText(posText(Res.string.pos_w17_food_reference_label_en, Res.string.pos_w17_food_reference_label_ar), context.collectionId.value)
-                        }
                     }
                 }
                 if (state.duesLoaded) RetailRefundReadPage(state, controller, token, ready)
@@ -496,12 +610,116 @@ internal fun LocalRetailPhysicalScreen(
                         RetailApplicationAction(fact, controller, token, ready)
                     }
                 }
-                ExpandableDetailsSection(
-                    title = posText(Res.string.pos_w12_b2_support_id_lookup_en, Res.string.pos_w12_b2_support_id_lookup_ar),
-                    subtitle = posText(Res.string.pos_w12_b2_support_id_lookup_sub_en, Res.string.pos_w12_b2_support_id_lookup_sub_ar),
-                    initiallyExpanded = state.review != null || state.recoveryId.isNotBlank(),
-                    tag = "retail-support-id-lookup-disclosure",
-                ) {
+                state.review?.let { review ->
+                    val reviewActorEntries = buildList {
+                        review.originalActorId?.let {
+                            add(PosTechnicalDetailEntry(posText(Res.string.pos_w17_food_cashier_reference_en, Res.string.pos_w17_food_cashier_reference_ar), it.value))
+                        }
+                        review.recordingActorId?.let {
+                            add(PosTechnicalDetailEntry(posText(Res.string.pos_w17_food_recorder_reference_en, Res.string.pos_w17_food_recorder_reference_ar), it.value))
+                        }
+                    }
+                    RetailFlatStepSection(accentSurface = true) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            CardHeading(
+                                posText(Res.string.pos_w17_pay_supervisor_card_title_en, Res.string.pos_w17_pay_supervisor_card_title_ar),
+                                modifier = Modifier.weight(1f),
+                            )
+                            if (reviewActorEntries.isNotEmpty()) {
+                                PosLocalizedInfoButton(
+                                    title = posText(Res.string.pos_w17_records_reference_details_en, Res.string.pos_w17_records_reference_details_ar),
+                                    entries = reviewActorEntries,
+                                )
+                            }
+                        }
+                        review.reviewDisplay?.let { RetailInstructionDetails(it) }
+                        RetailValues(review.reviewValues)
+                        val usable = !refundOnly || (review.financialKind == LocalRetailFinancialKind.REFUND &&
+                            review.subject == LocalPaymentSubject.RETAIL &&
+                            review.reviewDisplay?.kind == LocalRetailPhysicalKind.REFUND)
+                        if (!usable) {
+                            Notice(
+                                posText(Res.string.pos_w17_pay_supervisor_wrong_type_en, Res.string.pos_w17_pay_supervisor_wrong_type_ar),
+                                caution = true,
+                                code = "POS-OPS-015",
+                                screen = "retail.physical.screen",
+                            )
+                        }
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (usable && !review.originalApplied) {
+                                PosPrimaryButton(
+                                    text = posText(Res.string.pos_w17_pay_supervisor_apply_original_en, Res.string.pos_w17_pay_supervisor_apply_original_ar),
+                                    onClick = { controller.supervisorApply(LocalRetailObservationPhase.ORIGINAL, token) },
+                                    enabled = ready,
+                                    glyph = Glyph.CHECK,
+                                )
+                            }
+                            if (usable && review.resolutionRecorded && review.originalApplied) {
+                                PosPrimaryButton(
+                                    text = posText(Res.string.pos_w17_pay_supervisor_apply_resolution_en, Res.string.pos_w17_pay_supervisor_apply_resolution_ar),
+                                    onClick = { controller.supervisorApply(LocalRetailObservationPhase.RESOLUTION, token) },
+                                    enabled = ready,
+                                    glyph = Glyph.CHECK,
+                                )
+                            }
+                        }
+                        val display = review.reviewDisplay
+                        if (usable && review.originalUnknown && !review.resolutionRecorded && display != null) {
+                            Notice(
+                                posText(Res.string.pos_w17_pay_supervisor_resolve_hint_en, Res.string.pos_w17_pay_supervisor_resolve_hint_ar),
+                                caution = true,
+                                code = "POS-OPS-014",
+                                screen = "retail.physical.screen",
+                            )
+                            RetailObservationEditor(
+                                display,
+                                state.observation,
+                                ready,
+                                resolution = true,
+                                choose = { controller.chooseObservation(it, token) },
+                                change = { field, value -> controller.changeInput(field, value, token) },
+                                confirm = { controller.confirmObservation(it, token) },
+                            )
+                            PosPrimaryButton(
+                                text = posText(Res.string.pos_w17_pay_supervisor_save_resolution_en, Res.string.pos_w17_pay_supervisor_save_resolution_ar),
+                                onClick = { controller.resolve(token) },
+                                enabled = ready && state.observation.confirmed,
+                                glyph = Glyph.CHECK,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    val panelHeaderInfoButton: @Composable () -> Unit = {
+        PosLocalizedInfoButton(
+            title = posText(Res.string.pos_w18_food_info_support_lookup_en, Res.string.pos_w18_food_info_support_lookup_ar),
+            subtitle = posText(Res.string.pos_w12_b2_support_id_lookup_sub_en, Res.string.pos_w12_b2_support_id_lookup_sub_ar),
+            entries = headerInfoEntries,
+            testTag = "retail-support-id-lookup-disclosure",
+            extraContent = {
+                if (foldPastProgressIntoHeader) {
+                    state.progress?.let { past ->
+                        Text(
+                            posText(Res.string.pos_w18_food_pay_recent_status_en, Res.string.pos_w18_food_pay_recent_status_ar),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = tokens.text.primary,
+                        )
+                        Text(
+                            language.text(past.message),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = tokens.text.secondary,
+                        )
+                        HorizontalDivider(color = tokens.border.subtle)
+                    }
+                }
+                if (!foodRefundLane) {
                     RetailInput(
                         state.recoveryId,
                         posText(Res.string.pos_w17_pay_supervisor_lookup_label_en, Res.string.pos_w17_pay_supervisor_lookup_label_ar),
@@ -537,112 +755,49 @@ internal fun LocalRetailPhysicalScreen(
                             )
                         }
                     }
-                    state.review?.let { review ->
-                        PosCard(subtle = true, padding = PaddingValues(16.dp)) {
-                            CardHeading(posText(Res.string.pos_w17_pay_supervisor_card_title_en, Res.string.pos_w17_pay_supervisor_card_title_ar))
-                            review.reviewDisplay?.let { RetailInstructionDetails(it) }
-                            RetailValues(review.reviewValues)
-                            val usable = !refundOnly || (review.financialKind == LocalRetailFinancialKind.REFUND &&
-                                review.subject == LocalPaymentSubject.RETAIL &&
-                                review.reviewDisplay?.kind == LocalRetailPhysicalKind.REFUND)
-                            if (!usable) {
-                                Notice(
-                                    posText(Res.string.pos_w17_pay_supervisor_wrong_type_en, Res.string.pos_w17_pay_supervisor_wrong_type_ar),
-                                    caution = true,
-                                    code = "POS-OPS-015",
-                                    screen = "retail.physical.screen",
-                                )
-                            }
-                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                if (usable && !review.originalApplied) {
-                                    PosPrimaryButton(
-                                        text = posText(Res.string.pos_w17_pay_supervisor_apply_original_en, Res.string.pos_w17_pay_supervisor_apply_original_ar),
-                                        onClick = { controller.supervisorApply(LocalRetailObservationPhase.ORIGINAL, token) },
-                                        enabled = ready,
-                                        glyph = Glyph.CHECK,
-                                    )
-                                }
-                                if (usable && review.resolutionRecorded && review.originalApplied) {
-                                    PosPrimaryButton(
-                                        text = posText(Res.string.pos_w17_pay_supervisor_apply_resolution_en, Res.string.pos_w17_pay_supervisor_apply_resolution_ar),
-                                        onClick = { controller.supervisorApply(LocalRetailObservationPhase.RESOLUTION, token) },
-                                        enabled = ready,
-                                        glyph = Glyph.CHECK,
-                                    )
-                                }
-                            }
-                            val display = review.reviewDisplay
-                            if (usable && review.originalUnknown && !review.resolutionRecorded && display != null) {
-                                Notice(
-                                    posText(Res.string.pos_w17_pay_supervisor_resolve_hint_en, Res.string.pos_w17_pay_supervisor_resolve_hint_ar),
-                                    caution = true,
-                                    code = "POS-OPS-014",
-                                    screen = "retail.physical.screen",
-                                )
-                                RetailObservationEditor(
-                                    display,
-                                    state.observation,
-                                    ready,
-                                    resolution = true,
-                                    choose = { controller.chooseObservation(it, token) },
-                                    change = { field, value -> controller.changeInput(field, value, token) },
-                                    confirm = { controller.confirmObservation(it, token) },
-                                )
-                                PosPrimaryButton(
-                                    text = posText(Res.string.pos_w17_pay_supervisor_save_resolution_en, Res.string.pos_w17_pay_supervisor_save_resolution_ar),
-                                    onClick = { controller.resolve(token) },
-                                    enabled = ready && state.observation.confirmed,
-                                    glyph = Glyph.CHECK,
-                                )
-                            }
-                            if (review.originalActorId != null || review.recordingActorId != null) {
-                                ExpandableDetailsSection(
-                                    title = posText(Res.string.pos_w17_records_reference_details_en, Res.string.pos_w17_records_reference_details_ar),
-                                    initiallyExpanded = false,
-                                ) {
-                                    review.originalActorId?.let { IdentifierText(posText(Res.string.pos_w17_food_cashier_reference_en, Res.string.pos_w17_food_cashier_reference_ar), it.value) }
-                                    review.recordingActorId?.let { IdentifierText(posText(Res.string.pos_w17_food_recorder_reference_en, Res.string.pos_w17_food_recorder_reference_ar), it.value) }
-                                }
-                            }
-                        }
-                    }
+                    HorizontalDivider(color = tokens.border.subtle)
                 }
-            }
-        }
-        ExpandableDetailsSection(
-            title = posText(Res.string.pos_w17_pay_how_it_works_title_en, Res.string.pos_w17_pay_how_it_works_title_ar),
-            subtitle = posText(Res.string.pos_w17_pay_how_it_works_sub_en, Res.string.pos_w17_pay_how_it_works_sub_ar),
-            initiallyExpanded = false,
-        ) {
-            Text(
-                posText(Res.string.pos_w17_pay_how_it_works_body_en, Res.string.pos_w17_pay_how_it_works_body_ar),
-                style = MaterialTheme.typography.bodySmall,
-                color = tokens.text.secondary,
-            )
-        }
+                Text(
+                    posText(Res.string.pos_w17_pay_how_it_works_title_en, Res.string.pos_w17_pay_how_it_works_title_ar),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = tokens.text.primary,
+                )
+                Text(
+                    posText(Res.string.pos_w17_pay_how_it_works_body_en, Res.string.pos_w17_pay_how_it_works_body_ar),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = tokens.text.secondary,
+                )
+            },
+        )
     }
-    if (hasActiveWork) {
-        PosCard(padding = PaddingValues(18.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Surface(color = tokens.brand.container, shape = RoundedCornerShape(12.dp)) {
-                    PosIcon(panelGlyph, tint = tokens.brand.action, modifier = Modifier.padding(10.dp).size(20.dp))
-                }
-                CardHeading(panelTitle, panelSubtitle, modifier = Modifier.weight(1f))
+
+    PosCard(padding = PaddingValues(18.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Surface(color = tokens.brand.container, shape = RoundedCornerShape(12.dp)) {
+                PosIcon(panelGlyph, tint = tokens.brand.action, modifier = Modifier.padding(10.dp).size(20.dp))
             }
+            CardHeading(panelTitle, panelSubtitle, modifier = Modifier.weight(1f))
+            panelHeaderInfoButton()
+            if (!hasActiveWork) {
+                PosSecondaryButton(
+                    text = if (controlsExpanded) {
+                        posText(Res.string.pos_w18_food_pay_hide_controls_en, Res.string.pos_w18_food_pay_hide_controls_ar)
+                    } else {
+                        posText(Res.string.pos_w18_food_pay_open_controls_en, Res.string.pos_w18_food_pay_open_controls_ar)
+                    },
+                    onClick = { controlsExpanded = !controlsExpanded },
+                    glyph = if (controlsExpanded) Glyph.CHEVRON_DOWN else Glyph.CHEVRON_RIGHT,
+                    modifier = Modifier.testTag("retail-physical-panel-disclosure"),
+                )
+            }
+        }
+        if (hasActiveWork || controlsExpanded) {
             bodyContent()
         }
-    } else {
-        ExpandableDetailsSection(
-            title = panelTitle,
-            subtitle = panelSubtitle,
-            initiallyExpanded = false,
-            tag = "retail-physical-panel-disclosure",
-            content = bodyContent,
-        )
     }
 }
 
@@ -655,11 +810,37 @@ private fun FoodRefundSupervisorPanel(
     token: NavigationToken,
     enabled: Boolean,
 ) {
-    PosCard(subtle = true, padding = PaddingValues(16.dp)) {
-        CardHeading(
-            posText(Res.string.pos_w17_pay_supervisor_food_heading_en, Res.string.pos_w17_pay_supervisor_food_heading_ar),
-            posText(Res.string.pos_w17_pay_supervisor_food_summary_en, Res.string.pos_w17_pay_supervisor_food_summary_ar),
-        )
+    val review = state.review?.takeIf {
+        it.subject == LocalPaymentSubject.FOOD &&
+            it.financialKind == LocalRetailFinancialKind.REFUND &&
+            it.state == LocalRetailDurableState.SUPERVISOR_REVIEW_RECORDED
+    }
+    val actorEntries = buildList {
+        review?.originalActorId?.let {
+            add(PosTechnicalDetailEntry(posText(Res.string.pos_w17_food_cashier_reference_en, Res.string.pos_w17_food_cashier_reference_ar), it.value))
+        }
+        review?.recordingActorId?.let {
+            add(PosTechnicalDetailEntry(posText(Res.string.pos_w17_food_recorder_reference_en, Res.string.pos_w17_food_recorder_reference_ar), it.value))
+        }
+    }
+    RetailFlatStepSection {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.Top,
+        ) {
+            CardHeading(
+                posText(Res.string.pos_w17_pay_supervisor_food_heading_en, Res.string.pos_w17_pay_supervisor_food_heading_ar),
+                posText(Res.string.pos_w17_pay_supervisor_food_summary_en, Res.string.pos_w17_pay_supervisor_food_summary_ar),
+                modifier = Modifier.weight(1f),
+            )
+            if (actorEntries.isNotEmpty()) {
+                PosLocalizedInfoButton(
+                    title = posText(Res.string.pos_w17_records_reference_details_en, Res.string.pos_w17_records_reference_details_ar),
+                    entries = actorEntries,
+                )
+            }
+        }
         RetailInput(
             state.recoveryId,
             posText(Res.string.pos_w17_pay_supervisor_lookup_label_en, Res.string.pos_w17_pay_supervisor_lookup_label_ar),
@@ -671,11 +852,7 @@ private fun FoodRefundSupervisorPanel(
             enabled = enabled,
             glyph = Glyph.SHIELD,
         )
-        val review = state.review?.takeIf {
-            it.subject == LocalPaymentSubject.FOOD &&
-                it.financialKind == LocalRetailFinancialKind.REFUND &&
-                it.state == LocalRetailDurableState.SUPERVISOR_REVIEW_RECORDED
-        } ?: return@PosCard
+        if (review == null) return@RetailFlatStepSection
         HorizontalDivider(color = LocalUkkeraTokens.current.border.subtle)
         review.reviewDisplay?.let { RetailInstructionDetails(it) }
         RetailValues(review.reviewValues)
@@ -726,15 +903,6 @@ private fun FoodRefundSupervisorPanel(
                 enabled = enabled && state.observation.confirmed,
                 glyph = Glyph.CHECK,
             )
-        }
-        if (review.originalActorId != null || review.recordingActorId != null) {
-            ExpandableDetailsSection(
-                title = posText(Res.string.pos_w17_records_reference_details_en, Res.string.pos_w17_records_reference_details_ar),
-                initiallyExpanded = false,
-            ) {
-                review.originalActorId?.let { IdentifierText(posText(Res.string.pos_w17_food_cashier_reference_en, Res.string.pos_w17_food_cashier_reference_ar), it.value) }
-                review.recordingActorId?.let { IdentifierText(posText(Res.string.pos_w17_food_recorder_reference_en, Res.string.pos_w17_food_recorder_reference_ar), it.value) }
-            }
         }
     }
 }
@@ -789,41 +957,52 @@ private fun RetailRefundReadPage(
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         chunk.forEach { due ->
                             key(due.returnId.value, due.originalPaymentId.value) {
-                                PosCard(subtle = true, padding = PaddingValues(14.dp), modifier = Modifier.weight(1f)) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically,
+                                Surface(
+                                    color = tokens.surface.sunken,
+                                    shape = RoundedCornerShape(tokens.radius.xl),
+                                    border = BorderStroke(1.dp, tokens.border.subtle),
+                                    modifier = Modifier.weight(1f),
+                                ) {
+                                    Column(
+                                        modifier = Modifier.fillMaxWidth().padding(14.dp),
+                                        verticalArrangement = Arrangement.spacedBy(10.dp),
                                     ) {
-                                        Text(
-                                            retailMoney(due.amount),
-                                            style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
-                                            fontWeight = FontWeight.Bold,
-                                            color = tokens.text.primary,
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Text(
+                                                retailMoney(due.amount),
+                                                style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
+                                                fontWeight = FontWeight.Bold,
+                                                color = tokens.text.primary,
+                                                modifier = Modifier.weight(1f),
+                                            )
+                                            StatusPill(text = localizedTenderLabel(due.tender, LocalAppLanguage.current), info = true)
+                                            PosLocalizedInfoButton(
+                                                title = posText(Res.string.pos_w18_food_info_refund_ref_en, Res.string.pos_w18_food_info_refund_ref_ar),
+                                                entries = listOf(
+                                                    PosTechnicalDetailEntry(posText(Res.string.pos_workflow_accepted_return_en, Res.string.pos_workflow_accepted_return_ar), due.returnId.value),
+                                                    PosTechnicalDetailEntry(posText(Res.string.pos_workflow_original_sale_en, Res.string.pos_workflow_original_sale_ar), due.saleId.value),
+                                                    PosTechnicalDetailEntry(posText(Res.string.pos_workflow_original_payment_en, Res.string.pos_workflow_original_payment_ar), due.originalPaymentId.value),
+                                                ),
+                                            )
+                                        }
+                                        if (due.unresolved) {
+                                            Notice(
+                                                posText(Res.string.pos_w17_pay_refund_unresolved_en, Res.string.pos_w17_pay_refund_unresolved_ar),
+                                                caution = true,
+                                                code = "POS-OPS-012",
+                                                screen = "retail.physical.screen",
+                                            )
+                                        }
+                                        PosPrimaryButton(
+                                            text = posText(Res.string.pos_w17_pay_refund_prepare_cta_en, Res.string.pos_w17_pay_refund_prepare_cta_ar),
+                                            onClick = { controller.prepareRefund(due.returnId, due.originalPaymentId, token) },
+                                            enabled = enabled && !due.unresolved,
+                                            glyph = Glyph.WALLET,
                                         )
-                                        StatusPill(text = due.tender, info = true)
-                                    }
-                                    if (due.unresolved) {
-                                        Notice(
-                                            posText(Res.string.pos_w17_pay_refund_unresolved_en, Res.string.pos_w17_pay_refund_unresolved_ar),
-                                            caution = true,
-                                            code = "POS-OPS-012",
-                                            screen = "retail.physical.screen",
-                                        )
-                                    }
-                                    PosPrimaryButton(
-                                        text = posText(Res.string.pos_w17_pay_refund_prepare_cta_en, Res.string.pos_w17_pay_refund_prepare_cta_ar),
-                                        onClick = { controller.prepareRefund(due.returnId, due.originalPaymentId, token) },
-                                        enabled = enabled && !due.unresolved,
-                                        glyph = Glyph.WALLET,
-                                    )
-                                    ExpandableDetailsSection(
-                                        title = posText(Res.string.pos_w17_records_reference_details_en, Res.string.pos_w17_records_reference_details_ar),
-                                        initiallyExpanded = false,
-                                    ) {
-                                        IdentifierText(posText(Res.string.pos_workflow_accepted_return_en, Res.string.pos_workflow_accepted_return_ar), due.returnId.value)
-                                        IdentifierText(posText(Res.string.pos_workflow_original_sale_en, Res.string.pos_workflow_original_sale_ar), due.saleId.value)
-                                        IdentifierText(posText(Res.string.pos_workflow_original_payment_en, Res.string.pos_workflow_original_payment_ar), due.originalPaymentId.value)
                                     }
                                 }
                             }
@@ -847,10 +1026,10 @@ private fun RetailRefundReadPage(
     }
     state.refundRecoveries.forEach { recovery ->
         key(recovery.returnId.value, recovery.attemptId.value) {
-            PosCard(subtle = true, padding = PaddingValues(14.dp)) {
+            RetailFlatStepSection {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
@@ -858,11 +1037,21 @@ private fun RetailRefundReadPage(
                         style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
                         fontWeight = FontWeight.Bold,
                         color = tokens.text.primary,
+                        modifier = Modifier.weight(1f),
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        StatusPill(text = recovery.tender, info = true)
-                        StatusPill(text = recovery.status, caution = true)
-                    }
+                    StatusPill(text = localizedTenderLabel(recovery.tender, LocalAppLanguage.current), info = true)
+                    StatusPill(text = localizedRecoveryStatusLabel(recovery.status, LocalAppLanguage.current), caution = true)
+                    PosLocalizedInfoButton(
+                        title = posText(Res.string.pos_w18_food_info_refund_ref_en, Res.string.pos_w18_food_info_refund_ref_ar),
+                        entries = buildList {
+                            add(PosTechnicalDetailEntry(posText(Res.string.pos_workflow_existing_refund_attempt_en, Res.string.pos_workflow_existing_refund_attempt_ar), recovery.attemptId.value))
+                            add(PosTechnicalDetailEntry(posText(Res.string.pos_w17_food_reference_label_en, Res.string.pos_w17_food_reference_label_ar), recovery.intentOperationId.value))
+                            add(PosTechnicalDetailEntry(posText(Res.string.pos_workflow_existing_attempt_s_paying_session_en, Res.string.pos_workflow_existing_attempt_s_paying_session_ar), recovery.cashSessionId.value))
+                            recovery.recordingOperationId?.let {
+                                add(PosTechnicalDetailEntry(posText(Res.string.pos_w17_food_saved_reference_en, Res.string.pos_w17_food_saved_reference_ar), it.value))
+                            }
+                        },
+                    )
                 }
                 if (recovery.protocolVersion == 3 && recovery.recordingOperationId != null) {
                     PosPrimaryButton(
@@ -878,15 +1067,6 @@ private fun RetailRefundReadPage(
                         code = "POS-OPS-010",
                         screen = "retail.physical.screen",
                     )
-                }
-                ExpandableDetailsSection(
-                    title = posText(Res.string.pos_w17_records_reference_details_en, Res.string.pos_w17_records_reference_details_ar),
-                    initiallyExpanded = false,
-                ) {
-                    IdentifierText(posText(Res.string.pos_workflow_existing_refund_attempt_en, Res.string.pos_workflow_existing_refund_attempt_ar), recovery.attemptId.value)
-                    IdentifierText(posText(Res.string.pos_w17_food_reference_label_en, Res.string.pos_w17_food_reference_label_ar), recovery.intentOperationId.value)
-                    IdentifierText(posText(Res.string.pos_workflow_existing_attempt_s_paying_session_en, Res.string.pos_workflow_existing_attempt_s_paying_session_ar), recovery.cashSessionId.value)
-                    recovery.recordingOperationId?.let { IdentifierText(posText(Res.string.pos_w17_food_saved_reference_en, Res.string.pos_w17_food_saved_reference_ar), it.value) }
                 }
             }
         }
@@ -913,7 +1093,7 @@ private fun RetailSavedCard(
     var confirmation by remember(value.operationId) { mutableStateOf(false) }
     val language = LocalAppLanguage.current
     val tokens = LocalUkkeraTokens.current
-    PosCard(subtle = true, padding = PaddingValues(16.dp)) {
+    RetailFlatStepSection(accentSurface = !value.recorded) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -934,6 +1114,15 @@ private fun RetailSavedCard(
                 },
                 caution = value.dispatched && !value.recorded,
                 info = !value.dispatched && !value.recorded,
+            )
+            PosLocalizedInfoButton(
+                title = posText(Res.string.pos_w18_food_info_payment_ref_en, Res.string.pos_w18_food_info_payment_ref_ar),
+                entries = listOf(
+                    PosTechnicalDetailEntry(
+                        posText(Res.string.pos_w17_food_saved_reference_en, Res.string.pos_w17_food_saved_reference_ar),
+                        value.operationId.value,
+                    ),
+                ),
             )
         }
         RetailValues(value.summary)
@@ -983,12 +1172,6 @@ private fun RetailSavedCard(
                 glyph = Glyph.REFRESH,
             )
         }
-        ExpandableDetailsSection(
-            title = posText(Res.string.pos_w17_records_reference_details_en, Res.string.pos_w17_records_reference_details_ar),
-            initiallyExpanded = false,
-        ) {
-            IdentifierText(posText(Res.string.pos_w17_food_saved_reference_en, Res.string.pos_w17_food_saved_reference_ar), value.operationId.value)
-        }
     }
     PosModalSheet(
         visible = confirmation,
@@ -1029,8 +1212,8 @@ internal fun RetailInstructionDetails(value: LocalRetailInstructionDisplay) {
             modifier = Modifier.fillMaxWidth(),
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
@@ -1038,8 +1221,13 @@ internal fun RetailInstructionDetails(value: LocalRetailInstructionDisplay) {
                     style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
                     fontWeight = FontWeight.Bold,
                     color = tokens.text.primary,
+                    modifier = Modifier.weight(1f),
                 )
-                StatusPill(text = value.tender, info = true)
+                StatusPill(text = localizedTenderLabel(value.tender, LocalAppLanguage.current), info = true)
+                PosLocalizedInfoButton(
+                    title = posText(Res.string.pos_w18_food_info_payment_ref_en, Res.string.pos_w18_food_info_payment_ref_ar),
+                    entries = instructionDetailEntries(value),
+                )
             }
         }
         Text(
@@ -1047,16 +1235,6 @@ internal fun RetailInstructionDetails(value: LocalRetailInstructionDisplay) {
             style = MaterialTheme.typography.bodySmall,
             color = tokens.text.secondary,
         )
-        ExpandableDetailsSection(
-            title = posText(Res.string.pos_w17_records_reference_details_en, Res.string.pos_w17_records_reference_details_ar),
-            initiallyExpanded = false,
-        ) {
-            IdentifierText(posText(Res.string.pos_workflow_original_start_operation_en, Res.string.pos_workflow_original_start_operation_ar), value.operationId.value)
-            IdentifierText(posText(Res.string.pos_workflow_document_attempt_target_en, Res.string.pos_workflow_document_attempt_target_ar), value.documentId.value)
-            IdentifierText(posText(Res.string.pos_workflow_original_cash_session_unchanged_en, Res.string.pos_workflow_original_cash_session_unchanged_ar), value.cashSessionId.value)
-            IdentifierText(posText(Res.string.pos_food_original_observation_id_en, Res.string.pos_food_original_observation_id_ar), value.recordingOperationId.value)
-            IdentifierText(posText(Res.string.pos_workflow_pre_reserved_resolution_id_en, Res.string.pos_workflow_pre_reserved_resolution_id_ar), value.resolutionOperationId.value)
-        }
     }
 }
 
@@ -1293,13 +1471,26 @@ internal fun RetailInput(
 @Composable
 internal fun RetailValues(values: List<LocalRecordValue>) {
     val (tech, primary) = remember(values) { values.partition { isTechnicalRecordValue(it) } }
-    if (primary.isNotEmpty()) RecordValues(primary)
-    if (tech.isNotEmpty()) {
-        ExpandableDetailsSection(
-            title = posText(Res.string.pos_w17_records_reference_details_en, Res.string.pos_w17_records_reference_details_ar),
-            initiallyExpanded = false,
+    val techEntries = recordValuesToDetailEntries(tech)
+    if (primary.isNotEmpty() || techEntries.isNotEmpty()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.Top,
         ) {
-            RecordValues(tech)
+            if (primary.isNotEmpty()) {
+                Column(modifier = Modifier.weight(1f)) {
+                    RecordValues(primary)
+                }
+            } else {
+                Spacer(Modifier.weight(1f))
+            }
+            if (techEntries.isNotEmpty()) {
+                PosLocalizedInfoButton(
+                    title = posText(Res.string.pos_w17_records_reference_details_en, Res.string.pos_w17_records_reference_details_ar),
+                    entries = techEntries,
+                )
+            }
         }
     }
 }
@@ -1308,26 +1499,37 @@ internal fun RetailValues(values: List<LocalRecordValue>) {
 internal fun RetailProgress(value: LocalRetailPhysicalProgress) {
     val language = LocalAppLanguage.current
     val isGoodState = value.state in RETAIL_GOOD_DURABLE_STATES
-    PosCard(subtle = true, padding = PaddingValues(14.dp)) {
-        StatusPill(
-            text = when (value.state) {
-                LocalRetailDurableState.SAVED_NOT_DISPATCHED -> posText(Res.string.pos_w17_pay_status_saved_en, Res.string.pos_w17_pay_status_saved_ar)
-                LocalRetailDurableState.DISPATCH_UNRESOLVED -> posText(Res.string.pos_w17_pay_status_pending_en, Res.string.pos_w17_pay_status_pending_ar)
-                LocalRetailDurableState.START_RECORDED_NO_INSTRUCTION -> posText(Res.string.pos_w17_pay_status_started_en, Res.string.pos_w17_pay_status_started_ar)
-                LocalRetailDurableState.COLLECTION_PREPARED -> posText(Res.string.pos_w17_pay_status_prepared_en, Res.string.pos_w17_pay_status_prepared_ar)
-                LocalRetailDurableState.STOCK_HELD_NO_INSTRUCTION -> posText(Res.string.pos_w17_pay_status_stock_held_en, Res.string.pos_w17_pay_status_stock_held_ar)
-                LocalRetailDurableState.SQL_ORIGINAL_PENDING -> posText(Res.string.pos_w17_pay_status_needs_apply_en, Res.string.pos_w17_pay_status_needs_apply_ar)
-                LocalRetailDurableState.SQL_RESOLUTION_PENDING -> posText(Res.string.pos_w17_pay_status_resolution_pending_en, Res.string.pos_w17_pay_status_resolution_pending_ar)
-                LocalRetailDurableState.OBSERVATION_APPLIED_UNRESOLVED -> posText(Res.string.pos_w17_pay_status_unresolved_en, Res.string.pos_w17_pay_status_unresolved_ar)
-                LocalRetailDurableState.OBSERVATION_APPLIED_NO_MONEY -> posText(Res.string.pos_w17_pay_status_not_paid_en, Res.string.pos_w17_pay_status_not_paid_ar)
-                LocalRetailDurableState.OBSERVATION_ALREADY_APPLIED -> posText(Res.string.pos_w17_pay_status_already_applied_en, Res.string.pos_w17_pay_status_already_applied_ar)
-                LocalRetailDurableState.FINANCIALLY_APPLIED -> posText(Res.string.pos_w17_pay_status_completed_en, Res.string.pos_w17_pay_status_completed_ar)
-                LocalRetailDurableState.REJECTED -> posText(Res.string.pos_w17_pay_status_declined_en, Res.string.pos_w17_pay_status_declined_ar)
-                LocalRetailDurableState.SUPERVISOR_REVIEW_RECORDED -> posText(Res.string.pos_w17_pay_status_reviewed_en, Res.string.pos_w17_pay_status_reviewed_ar)
-            },
-            caution = !isGoodState && value.state != LocalRetailDurableState.REJECTED,
-            error = value.state == LocalRetailDurableState.REJECTED,
-        )
+    RetailFlatStepSection {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            StatusPill(
+                text = when (value.state) {
+                    LocalRetailDurableState.SAVED_NOT_DISPATCHED -> posText(Res.string.pos_w17_pay_status_saved_en, Res.string.pos_w17_pay_status_saved_ar)
+                    LocalRetailDurableState.DISPATCH_UNRESOLVED -> posText(Res.string.pos_w17_pay_status_pending_en, Res.string.pos_w17_pay_status_pending_ar)
+                    LocalRetailDurableState.START_RECORDED_NO_INSTRUCTION -> posText(Res.string.pos_w17_pay_status_started_en, Res.string.pos_w17_pay_status_started_ar)
+                    LocalRetailDurableState.COLLECTION_PREPARED -> posText(Res.string.pos_w17_pay_status_prepared_en, Res.string.pos_w17_pay_status_prepared_ar)
+                    LocalRetailDurableState.STOCK_HELD_NO_INSTRUCTION -> posText(Res.string.pos_w17_pay_status_stock_held_en, Res.string.pos_w17_pay_status_stock_held_ar)
+                    LocalRetailDurableState.SQL_ORIGINAL_PENDING -> posText(Res.string.pos_w17_pay_status_needs_apply_en, Res.string.pos_w17_pay_status_needs_apply_ar)
+                    LocalRetailDurableState.SQL_RESOLUTION_PENDING -> posText(Res.string.pos_w17_pay_status_resolution_pending_en, Res.string.pos_w17_pay_status_resolution_pending_ar)
+                    LocalRetailDurableState.OBSERVATION_APPLIED_UNRESOLVED -> posText(Res.string.pos_w17_pay_status_unresolved_en, Res.string.pos_w17_pay_status_unresolved_ar)
+                    LocalRetailDurableState.OBSERVATION_APPLIED_NO_MONEY -> posText(Res.string.pos_w17_pay_status_not_paid_en, Res.string.pos_w17_pay_status_not_paid_ar)
+                    LocalRetailDurableState.OBSERVATION_ALREADY_APPLIED -> posText(Res.string.pos_w17_pay_status_already_applied_en, Res.string.pos_w17_pay_status_already_applied_ar)
+                    LocalRetailDurableState.FINANCIALLY_APPLIED -> posText(Res.string.pos_w17_pay_status_completed_en, Res.string.pos_w17_pay_status_completed_ar)
+                    LocalRetailDurableState.REJECTED -> posText(Res.string.pos_w17_pay_status_declined_en, Res.string.pos_w17_pay_status_declined_ar)
+                    LocalRetailDurableState.SUPERVISOR_REVIEW_RECORDED -> posText(Res.string.pos_w17_pay_status_reviewed_en, Res.string.pos_w17_pay_status_reviewed_ar)
+                },
+                caution = !isGoodState && value.state != LocalRetailDurableState.REJECTED,
+                error = value.state == LocalRetailDurableState.REJECTED,
+            )
+            Spacer(Modifier.weight(1f))
+            PosLocalizedInfoButton(
+                title = posText(Res.string.pos_w17_records_reference_details_en, Res.string.pos_w17_records_reference_details_ar),
+                entries = progressDetailEntries(value),
+            )
+        }
         Notice(
             language.text(value.message),
             caution = !isGoodState,
@@ -1335,14 +1537,5 @@ internal fun RetailProgress(value: LocalRetailPhysicalProgress) {
             code = "POS-OPS-007",
             screen = "retail.physical.screen",
         )
-        ExpandableDetailsSection(
-            title = posText(Res.string.pos_w17_records_reference_details_en, Res.string.pos_w17_records_reference_details_ar),
-            initiallyExpanded = false,
-        ) {
-            IdentifierText(posText(Res.string.pos_workflow_operation_being_viewed_en, Res.string.pos_workflow_operation_being_viewed_ar), value.operationId.value)
-            value.originalRecordingOperationId?.let { IdentifierText(posText(Res.string.pos_w17_food_reference_label_en, Res.string.pos_w17_food_reference_label_ar), it.value) }
-            value.recordingOperationId?.let { IdentifierText(posText(Res.string.pos_w17_food_saved_reference_en, Res.string.pos_w17_food_saved_reference_ar), it.value) }
-            value.resolutionOperationId?.let { IdentifierText(posText(Res.string.pos_workflow_reserved_resolution_operation_en, Res.string.pos_workflow_reserved_resolution_operation_ar), it.value) }
-        }
     }
 }

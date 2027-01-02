@@ -292,7 +292,47 @@ internal class DesktopOriginalNamespaceV2(
         closedStablePins.remove(pin)
     }
 
+    private val continuityBracketDepth = ThreadLocal.withInitial { 0 }
+
+    /**
+     * Synchronous same-thread continuity bracket around a single Room frame's native operations:
+     * runs real uncached [assertContinuityUncached] and [DesktopOriginalEnvironment.withCurrentBracket]
+     * at entry and exit while avoiding repeated directory/ACL/service re-checks within the frame.
+     */
+    override fun <T> withContinuityBracket(block: () -> T): T {
+        val depth = continuityBracketDepth.get() ?: 0
+        if (depth > 0) {
+            desktopKnown(phase == Phase.OPEN)
+            work.requireActive()
+            return block()
+        }
+        val desktopEnv = environment as? DesktopOriginalEnvironment
+        val run: () -> T = {
+            assertContinuityUncached()
+            continuityBracketDepth.set(1)
+            try {
+                val result = block()
+                assertContinuityUncached()
+                result
+            } finally {
+                continuityBracketDepth.set(0)
+            }
+        }
+        return if (desktopEnv != null) desktopEnv.withCurrentBracket(run) else run()
+    }
+
     override fun assertContinuity() {
+        desktopKnown(phase == Phase.OPEN)
+        if ((continuityBracketDepth.get() ?: 0) > 0) {
+            work.requireActive()
+            return
+        }
+        val desktopEnv = environment as? DesktopOriginalEnvironment
+        if (desktopEnv != null) desktopEnv.withCurrentBracket { assertContinuityUncached() }
+        else assertContinuityUncached()
+    }
+
+    private fun assertContinuityUncached() {
         desktopKnown(phase == Phase.OPEN)
         environment.requireCurrent()
         val opened = requireNotNull(directory)
@@ -316,11 +356,11 @@ internal class DesktopOriginalNamespaceV2(
     }
 
     private fun replace(name: String, bytes: ByteArray) {
-        assertContinuity()
+        assertContinuityUncached()
         val opened = requireNotNull(directory)
         val actual = opened.replaceAndRead(name, bytes, maximum(name), checkContinuity = false)
         snapshots[name]?.second?.fill(0); snapshots[name] = actual
-        assertContinuity()
+        assertContinuityUncached()
     }
 
     override fun closeNative() {

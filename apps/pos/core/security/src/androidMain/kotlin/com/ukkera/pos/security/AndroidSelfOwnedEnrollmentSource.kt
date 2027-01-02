@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.os.Build
 import android.os.Process
+import android.os.SystemClock
 import android.os.UserManager
 import android.provider.Settings
 import android.system.ErrnoException
@@ -96,6 +97,8 @@ internal class AndroidSelfOwnedEnvironment private constructor(
     private val work: AndroidOwnedInstallationWork,
     private val observationKind: DirectoryObservation,
     override val profile: SelfOwnedNativeProfileV1,
+    private val userManager: UserManager,
+    @Volatile private var lastFullVerifyElapsedMs: Long,
 ): SelfOwnedOriginalEnvironment {
     private enum class DirectoryObservation { PREPARATION, EXISTING_ORIGINAL }
 
@@ -117,13 +120,22 @@ internal class AndroidSelfOwnedEnvironment private constructor(
         requireCurrent()
     }
 
+    /** Uncached existing-original check for open/install/key-generation boundaries. */
+    internal fun requireExistingOriginalObservationUncached() {
+        work.requireActive()
+        if (observationKind != DirectoryObservation.EXISTING_ORIGINAL) {
+            selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
+        }
+        requireCurrentUncached()
+    }
+
     private val currentBracketDepth = ThreadLocal.withInitial { 0 }
     private val bracketVolumeUuid = ThreadLocal<String?>()
 
     /**
      * Synchronous same-thread bracket around a single non-suspending native operation:
-     * runs real uncached [requireCurrentUncached] at entry and exit while avoiding ~1,000
-     * nested Binder IPCs to PackageManager/Settings/StorageManager inside validation loops.
+     * runs [requireCurrent] at entry and cheap live user/UID/work checks at exit while avoiding
+     * ~1,000 nested Binder IPCs to PackageManager/Settings/StorageManager inside validation loops.
      */
     internal fun <T> withCurrentBracket(block: () -> T): T {
         val depth = currentBracketDepth.get() ?: 0
@@ -131,12 +143,13 @@ internal class AndroidSelfOwnedEnvironment private constructor(
             work.requireActive()
             return block()
         }
-        requireCurrentUncached()
+        requireCurrent()
         currentBracketDepth.set(1)
         bracketVolumeUuid.set(null)
         return try {
             val result = block()
-            requireCurrentUncached()
+            requireLightweightCurrent()
+            work.requireActive()
             result
         } finally {
             bracketVolumeUuid.set(null)
@@ -155,19 +168,37 @@ internal class AndroidSelfOwnedEnvironment private constructor(
             bracketVolumeUuid.set(volume)
             return volume
         }
-        requireCurrentUncached()
+        requireCurrent()
         val volume = AndroidNativeStorageVolume.uuidForPath(application,
             File(noBackupDirectory, profile.provisionerDirectoryName)).toString()
-        requireCurrentUncached()
+        requireCurrent()
         return volume
     }
 
     override fun requireSupportedProtection(protection: SelfOwnedKeyProtectionV1) = requireNativeSelfOwnedProtection(protection)
 
+    private fun requireLightweightCurrent() {
+        if (Build.VERSION.SDK_INT < SelfOwnedInstallationProfileV1.MINIMUM_ANDROID_API) {
+            selfOwnedFail(SelfOwnedInstallationFailureV1.UNSUPPORTED_PLATFORM)
+        }
+        if (application.applicationContext !== application || application.isDeviceProtectedStorage) {
+            selfOwnedFail(SelfOwnedInstallationFailureV1.INVALID_APPLICATION)
+        }
+        if (!userManager.isUserUnlocked) selfOwnedFail(SelfOwnedInstallationFailureV1.USER_LOCKED)
+        if (Process.myUid() != captured.target.applicationUid) {
+            selfOwnedFail(SelfOwnedInstallationFailureV1.INVALID_APPLICATION)
+        }
+    }
+
     override fun requireCurrent() {
         work.requireActive()
         if ((currentBracketDepth.get() ?: 0) > 0) return
-        requireCurrentUncached()
+        requireLightweightCurrent()
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastFullVerifyElapsedMs >= FULL_VERIFY_TTL_MS) {
+            requireCurrentUncached()
+        }
+        work.requireActive()
     }
 
     internal fun requireCurrentUncached() {
@@ -179,6 +210,7 @@ internal class AndroidSelfOwnedEnvironment private constructor(
             actual.updatedAt != captured.updatedAt || actual.existingDirectories != captured.existingDirectories) {
             selfOwnedFail(SelfOwnedInstallationFailureV1.INVALID_APPLICATION)
         }
+        lastFullVerifyElapsedMs = SystemClock.elapsedRealtime()
         work.requireActive()
     }
 
@@ -194,11 +226,17 @@ internal class AndroidSelfOwnedEnvironment private constructor(
     )
 
     companion object {
+        private const val FULL_VERIFY_TTL_MS = 10_000L
+
         fun capture(application: Application, work: AndroidOwnedInstallationWork,
             profile: SelfOwnedNativeProfileV1): AndroidSelfOwnedEnvironment {
             work.requireActive()
-            return AndroidSelfOwnedEnvironment(application, observe(application, DirectoryObservation.PREPARATION),
-                work, DirectoryObservation.PREPARATION, profile).also { it.requireCurrent() }
+            val user = application.getSystemService(Context.USER_SERVICE) as? UserManager
+                ?: selfOwnedFail(SelfOwnedInstallationFailureV1.UNAVAILABLE)
+            val initial = observe(application, DirectoryObservation.PREPARATION)
+            return AndroidSelfOwnedEnvironment(application, initial,
+                work, DirectoryObservation.PREPARATION, profile, user, SystemClock.elapsedRealtime())
+                .also { it.requireCurrentUncached() }
         }
 
         /**
@@ -210,9 +248,12 @@ internal class AndroidSelfOwnedEnvironment private constructor(
             work: AndroidOwnedInstallationWork,
             profile: SelfOwnedNativeProfileV1): AndroidSelfOwnedEnvironment {
             work.requireActive()
-            return AndroidSelfOwnedEnvironment(application,
-                observe(application, DirectoryObservation.EXISTING_ORIGINAL), work,
-                DirectoryObservation.EXISTING_ORIGINAL, profile).also { it.requireCurrent() }
+            val user = application.getSystemService(Context.USER_SERVICE) as? UserManager
+                ?: selfOwnedFail(SelfOwnedInstallationFailureV1.UNAVAILABLE)
+            val initial = observe(application, DirectoryObservation.EXISTING_ORIGINAL)
+            return AndroidSelfOwnedEnvironment(application, initial, work,
+                DirectoryObservation.EXISTING_ORIGINAL, profile, user, SystemClock.elapsedRealtime())
+                .also { it.requireCurrentUncached() }
         }
 
         private fun existingDirectories(data: File, noBackup: File, uid: Int): ExistingDirectories {

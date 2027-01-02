@@ -3,6 +3,7 @@ package com.ukkera.pos.app.gateway.setup.ipc
 import com.ukkera.pos.app.gateway.setup.LocalSetupPairingDocumentExportResult
 import com.ukkera.pos.app.gateway.setup.LocalSetupPairingDocumentImportResult
 import com.ukkera.pos.app.gateway.setup.LocalSetupPairingDocuments
+import com.ukkera.pos.app.setup.LocalBranchOperatingMode
 import com.ukkera.pos.app.setup.LocalSetupController
 import com.ukkera.pos.app.setup.LocalSetupEmployeePolicyTarget
 import com.ukkera.pos.app.setup.LocalSetupFirstAccountInput
@@ -281,6 +282,10 @@ public class DesktopRemoteSetupController private constructor(
         call("refreshPendingEmployeeRegistrations")
     override fun clearClientEmployeeRegistration(): Unit =
         call("clearClientEmployeeRegistration")
+    override fun setBranchOperatingMode(mode: LocalBranchOperatingMode): Unit =
+        send(IpcMessage.Command("setBranchOperatingMode", kind = mode.name))
+    override fun completeOwnerOnboarding(mode: LocalBranchOperatingMode?): Unit =
+        send(IpcMessage.Command("completeOwnerOnboarding", kind = mode?.name))
     override fun refreshExistingLocalRoleState(): Unit =
         call("refreshExistingLocalRoleState")
     override fun resetLocalDeviceRole(allowActiveReset: Boolean, openClientAfter: Boolean): Unit =

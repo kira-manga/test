@@ -11,8 +11,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -85,15 +87,17 @@ internal fun LocalPurchasingDocumentCard(
 
     val language = LocalAppLanguage.current
     val tokens = LocalUkkeraTokens.current
+    val fallbackSupplier = posText(Res.string.pos_w18_sp_fallback_supplier_en, Res.string.pos_w18_sp_fallback_supplier_ar)
+    val fallbackDocument = posText(Res.string.pos_w18_sp_fallback_document_en, Res.string.pos_w18_sp_fallback_document_ar)
     val targets = controller.purchasingDocumentDownloadTargets(token)
-    val supplierOptions = remember(state.page, language) {
+    val supplierOptions = remember(state.page, language, fallbackSupplier) {
         val fromRecords = state.page?.records.orEmpty()
             .filter { it.reference.kind == LocalRecordKind.SUPPLIER }
             .map { rec ->
                 PosPickerOption(
                     id = rec.reference.id.value,
                     value = rec.reference,
-                    title = language.text(rec.title),
+                    title = sanitizeDisplayTitle(language.text(rec.title), fallbackSupplier),
                     badge = rec.status?.let { language.text(it) },
                 )
             }
@@ -106,19 +110,19 @@ internal fun LocalPurchasingDocumentCard(
                 PosPickerOption(
                     id = choice.reference.id.value,
                     value = choice.reference,
-                    title = language.text(choice.label),
+                    title = sanitizeDisplayTitle(language.text(choice.label), fallbackSupplier),
                 )
             }
         (fromRecords + fromForms).distinctBy { it.id }
     }
-    val parentDocOptions = remember(state.page, targets, language) {
+    val parentDocOptions = remember(state.page, targets, language, fallbackDocument) {
         val fromRecords = state.page?.records.orEmpty()
             .filter { it.reference.kind == LocalRecordKind.PURCHASING_DOCUMENT }
             .map { rec ->
                 PosPickerOption(
                     id = rec.reference.id.value,
                     value = rec.reference,
-                    title = language.text(rec.title),
+                    title = sanitizeDisplayTitle(language.text(rec.title), fallbackDocument),
                     badge = rec.status?.let { language.text(it) },
                 )
             }
@@ -128,7 +132,7 @@ internal fun LocalPurchasingDocumentCard(
                 PosPickerOption(
                     id = rec.reference.id.value,
                     value = rec.reference,
-                    title = language.text(rec.title),
+                    title = sanitizeDisplayTitle(language.text(rec.title), fallbackDocument),
                 )
             }
         (fromRecords + fromTargets).distinctBy { it.id }
@@ -183,35 +187,59 @@ internal fun LocalPurchasingDocumentCard(
             )
         }
         documents.completionRetry?.let { retry ->
-            PosCard(subtle = true) {
-                CardHeading(posText(Res.string.pos_workflow_review_an_attachment_completion_retr_en, Res.string.pos_workflow_review_an_attachment_completion_retr_ar))
-                ExpandableDetailsSection(
-                    title = posText(Res.string.pos_w12_b3_technical_ids_en, Res.string.pos_w12_b3_technical_ids_ar),
-                    initiallyExpanded = false,
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = tokens.surface.sunken,
+                shape = RoundedCornerShape(tokens.radius.xl),
+                border = BorderStroke(1.dp, tokens.border.subtle),
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    IdentifierText(posText(Res.string.pos_workflow_saved_child_document_id_en, Res.string.pos_workflow_saved_child_document_id_ar), retry.documentId.value)
-                    IdentifierText(posText(Res.string.pos_workflow_immutable_refused_completion_operati_en, Res.string.pos_workflow_immutable_refused_completion_operati_ar), retry.refusedCompleteOperationId.value)
-                }
-                Notice(posText(Res.string.pos_workflow_enter_the_parent_s_current_attachmen_en, Res.string.pos_workflow_enter_the_parent_s_current_attachmen_ar), info = true)
-                DocumentaryInput(retry.parentAttachmentsRevision, posText(Res.string.pos_workflow_reviewed_parent_attachments_revision_en, Res.string.pos_workflow_reviewed_parent_attachments_revision_ar),
-                    ready && !retry.saveAttempted, integer = true,
-                    error = documents.inputIssue?.field == LocalPurchasingDocumentField.PARENT_ATTACHMENTS_REVISION) {
-                    controller.editPurchasingDocumentCompletionRevision(it, token)
-                }
-                documents.inputIssue?.let { Notice(language.text(it.message), caution = true, code = "POS-PUR-007", screen = "purchasing.document.card") }
-                if (retry.saveAttempted) Notice(posText(Res.string.pos_workflow_the_reviewed_revision_and_original_r_en, Res.string.pos_workflow_the_reviewed_revision_and_original_r_ar), info = true)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PosPrimaryButton(
-                        text = posText(Res.string.pos_workflow_save_reviewed_completion_retry_en, Res.string.pos_workflow_save_reviewed_completion_retry_ar),
-                        glyph = Glyph.CHECK,
-                        onClick = { controller.savePurchasingDocumentCompletionRetry(token) },
-                        enabled = ready,
-                    )
-                    PosSecondaryButton(
-                        text = posText(Res.string.pos_w17_cp_doc_clear_en, Res.string.pos_w17_cp_doc_clear_ar),
-                        onClick = { controller.discardPurchasingDocument(token) },
-                        enabled = ready,
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        CardHeading(
+                            title = posText(Res.string.pos_workflow_review_an_attachment_completion_retr_en, Res.string.pos_workflow_review_an_attachment_completion_retr_ar),
+                            modifier = Modifier.weight(1f),
+                        )
+                        PurchasingDocumentInfoButton(
+                            entries = listOf(
+                                PosTechnicalDetailEntry(
+                                    label = posText(Res.string.pos_workflow_saved_child_document_id_en, Res.string.pos_workflow_saved_child_document_id_ar),
+                                    value = retry.documentId.value,
+                                ),
+                                PosTechnicalDetailEntry(
+                                    label = posText(Res.string.pos_workflow_immutable_refused_completion_operati_en, Res.string.pos_workflow_immutable_refused_completion_operati_ar),
+                                    value = retry.refusedCompleteOperationId.value,
+                                ),
+                            ),
+                        )
+                    }
+                    Notice(posText(Res.string.pos_workflow_enter_the_parent_s_current_attachmen_en, Res.string.pos_workflow_enter_the_parent_s_current_attachmen_ar), info = true)
+                    DocumentaryInput(retry.parentAttachmentsRevision, posText(Res.string.pos_workflow_reviewed_parent_attachments_revision_en, Res.string.pos_workflow_reviewed_parent_attachments_revision_ar),
+                        ready && !retry.saveAttempted, integer = true,
+                        error = documents.inputIssue?.field == LocalPurchasingDocumentField.PARENT_ATTACHMENTS_REVISION) {
+                        controller.editPurchasingDocumentCompletionRevision(it, token)
+                    }
+                    documents.inputIssue?.let { Notice(language.text(it.message), caution = true, code = "POS-PUR-007", screen = "purchasing.document.card") }
+                    if (retry.saveAttempted) Notice(posText(Res.string.pos_workflow_the_reviewed_revision_and_original_r_en, Res.string.pos_workflow_the_reviewed_revision_and_original_r_ar), info = true)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        PosPrimaryButton(
+                            text = posText(Res.string.pos_workflow_save_reviewed_completion_retry_en, Res.string.pos_workflow_save_reviewed_completion_retry_ar),
+                            glyph = Glyph.CHECK,
+                            onClick = { controller.savePurchasingDocumentCompletionRetry(token) },
+                            enabled = ready,
+                        )
+                        PosSecondaryButton(
+                            text = posText(Res.string.pos_w17_cp_doc_clear_en, Res.string.pos_w17_cp_doc_clear_ar),
+                            onClick = { controller.discardPurchasingDocument(token) },
+                            enabled = ready,
+                        )
+                    }
                 }
             }
         }
@@ -245,74 +273,107 @@ internal fun LocalPurchasingDocumentCard(
                 if (sources.sources.isEmpty()) Text(posText(Res.string.pos_workflow_no_private_sources_are_available_und_en, Res.string.pos_workflow_no_private_sources_are_available_und_ar), style = MaterialTheme.typography.bodySmall, color = Muted)
                 sources.sources.forEach { source -> key(source.documentId.value) {
                     val transfer = documents.transfers[source.documentId]
-                    PosCard(subtle = true) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Surface(
-                                color = tokens.surface.card,
-                                shape = RoundedCornerShape(tokens.radius.lg),
-                                border = BorderStroke(1.dp, tokens.border.default),
-                            ) {
-                                PosIcon(
-                                    glyph = Glyph.ORDER,
-                                    tint = tokens.brand.action,
-                                    modifier = Modifier.padding(8.dp).size(18.dp),
-                                )
-                            }
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(
-                                    source.originalFileName,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = tokens.text.primary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                Text(
-                                    posText(
-                                        Res.string.pos_w17_cp_doc_saved_size_en,
-                                        Res.string.pos_w17_cp_doc_saved_size_ar,
-                                        formatStorageBytes(source.originalByteLength.toLong(), language),
-                                    ),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = tokens.text.secondary,
-                                )
-                            }
-                            if (transfer == null) {
-                                StatusPill(
-                                    text = posText(Res.string.pos_w17_cp_doc_status_local_en, Res.string.pos_w17_cp_doc_status_local_ar),
-                                    info = true,
-                                )
-                            }
-                        }
-                        if (transfer != null) DocumentaryTransferStatus(transfer)
-                        ExpandableDetailsSection(
-                            title = posText(Res.string.pos_w12_b3_technical_ids_en, Res.string.pos_w12_b3_technical_ids_ar),
-                            initiallyExpanded = false,
-                        ) {
-                            IdentifierText(posText(Res.string.pos_workflow_saved_document_id_en, Res.string.pos_workflow_saved_document_id_ar), source.documentId.value)
-                            source.parentOriginalId?.let { IdentifierText(posText(Res.string.pos_workflow_parent_original_id_en, Res.string.pos_workflow_parent_original_id_ar), it.value) }
-                            documents.completionOriginalRefusals[source.documentId]?.let { operationId ->
-                                IdentifierText(posText(Res.string.pos_workflow_retained_original_refused_completion_en, Res.string.pos_workflow_retained_original_refused_completion_ar), operationId.value)
-                            }
-                        }
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            PosPrimaryButton(
-                                text = posText(Res.string.pos_w17_cp_doc_transfer_btn_en, Res.string.pos_w17_cp_doc_transfer_btn_ar),
-                                glyph = Glyph.UPLOAD,
-                                onClick = { controller.transferPurchasingDocument(source.documentId, token) },
-                                enabled = ready && !documents.hasDraft,
+                    val sourceDetailEntries = buildList {
+                        add(
+                            PosTechnicalDetailEntry(
+                                label = posText(Res.string.pos_workflow_saved_document_id_en, Res.string.pos_workflow_saved_document_id_ar),
+                                value = source.documentId.value,
+                            ),
+                        )
+                        source.parentOriginalId?.let { parentId ->
+                            add(
+                                PosTechnicalDetailEntry(
+                                    label = posText(Res.string.pos_workflow_parent_original_id_en, Res.string.pos_workflow_parent_original_id_ar),
+                                    value = parentId.value,
+                                ),
                             )
-                            val completionSaved = documents.completionSaveResult.let { it is LocalPurchasingDocumentSourceResult.Saved && it.documentId == source.documentId }
-                            if (source.parentOriginalId != null && transfer is LocalPurchasingDocumentTransferResult.Rejected &&
-                                transfer.code == "purchasing.document.stale_revision" && !completionSaved) {
-                                PosSecondaryButton(
-                                    text = posText(Res.string.pos_workflow_review_current_parent_revision_en, Res.string.pos_workflow_review_current_parent_revision_ar),
-                                    onClick = { controller.reviewPurchasingDocumentCompletion(source.documentId, token) },
+                        }
+                        documents.completionOriginalRefusals[source.documentId]?.let { operationId ->
+                            add(
+                                PosTechnicalDetailEntry(
+                                    label = posText(Res.string.pos_workflow_retained_original_refused_completion_en, Res.string.pos_workflow_retained_original_refused_completion_ar),
+                                    value = operationId.value,
+                                ),
+                            )
+                        }
+                        if (transfer is LocalPurchasingDocumentTransferResult.Rejected && transfer.code.isNotBlank()) {
+                            add(
+                                PosTechnicalDetailEntry(
+                                    label = posText(Res.string.pos_w18_sp_doc_refusal_code_en, Res.string.pos_w18_sp_doc_refusal_code_ar),
+                                    value = transfer.code,
+                                ),
+                            )
+                        }
+                    }
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        color = tokens.surface.sunken,
+                        shape = RoundedCornerShape(tokens.radius.xl),
+                        border = BorderStroke(1.dp, tokens.border.subtle),
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Surface(
+                                    color = tokens.surface.card,
+                                    shape = RoundedCornerShape(tokens.radius.lg),
+                                    border = BorderStroke(1.dp, tokens.border.default),
+                                ) {
+                                    PosIcon(
+                                        glyph = Glyph.ORDER,
+                                        tint = tokens.brand.action,
+                                        modifier = Modifier.padding(8.dp).size(18.dp),
+                                    )
+                                }
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(
+                                        source.originalFileName,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = tokens.text.primary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        posText(
+                                            Res.string.pos_w17_cp_doc_saved_size_en,
+                                            Res.string.pos_w17_cp_doc_saved_size_ar,
+                                            formatStorageBytes(source.originalByteLength.toLong(), language),
+                                        ),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = tokens.text.secondary,
+                                    )
+                                }
+                                if (transfer == null) {
+                                    StatusPill(
+                                        text = posText(Res.string.pos_w17_cp_doc_status_local_en, Res.string.pos_w17_cp_doc_status_local_ar),
+                                        info = true,
+                                    )
+                                }
+                                PurchasingDocumentInfoButton(entries = sourceDetailEntries)
+                            }
+                            if (transfer != null) DocumentaryTransferStatus(transfer, showCodeInline = false)
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                PosPrimaryButton(
+                                    text = posText(Res.string.pos_w17_cp_doc_transfer_btn_en, Res.string.pos_w17_cp_doc_transfer_btn_ar),
+                                    glyph = Glyph.UPLOAD,
+                                    onClick = { controller.transferPurchasingDocument(source.documentId, token) },
                                     enabled = ready && !documents.hasDraft,
                                 )
+                                val completionSaved = documents.completionSaveResult.let { it is LocalPurchasingDocumentSourceResult.Saved && it.documentId == source.documentId }
+                                if (source.parentOriginalId != null && transfer is LocalPurchasingDocumentTransferResult.Rejected &&
+                                    transfer.code == "purchasing.document.stale_revision" && !completionSaved) {
+                                    PosSecondaryButton(
+                                        text = posText(Res.string.pos_workflow_review_current_parent_revision_en, Res.string.pos_workflow_review_current_parent_revision_ar),
+                                        onClick = { controller.reviewPurchasingDocumentCompletion(source.documentId, token) },
+                                        enabled = ready && !documents.hasDraft,
+                                    )
+                                }
                             }
                         }
                     }
@@ -326,7 +387,32 @@ internal fun LocalPurchasingDocumentCard(
         }
         orphanTransfers.forEach { (documentId, transfer) ->
             key("orphan-transfer-${documentId.value}") {
-                DocumentaryTransferStatus(transfer)
+                val orphanEntries = buildList {
+                    add(
+                        PosTechnicalDetailEntry(
+                            label = posText(Res.string.pos_reports_document_id_en, Res.string.pos_reports_document_id_ar),
+                            value = documentId.value,
+                        ),
+                    )
+                    if (transfer is LocalPurchasingDocumentTransferResult.Rejected && transfer.code.isNotBlank()) {
+                        add(
+                            PosTechnicalDetailEntry(
+                                label = posText(Res.string.pos_w18_sp_doc_refusal_code_en, Res.string.pos_w18_sp_doc_refusal_code_ar),
+                                value = transfer.code,
+                            ),
+                        )
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        DocumentaryTransferStatus(transfer, showCodeInline = false)
+                    }
+                    PurchasingDocumentInfoButton(entries = orphanEntries)
+                }
             }
         }
 
@@ -335,48 +421,99 @@ internal fun LocalPurchasingDocumentCard(
         CardHeading(posText(Res.string.pos_workflow_download_a_captured_original_en, Res.string.pos_workflow_download_a_captured_original_ar))
         if (targets.isEmpty()) Text(posText(Res.string.pos_workflow_select_a_captured_original_in_the_do_en, Res.string.pos_workflow_select_a_captured_original_in_the_do_ar), style = MaterialTheme.typography.bodySmall, color = Muted)
         targets.forEach { target -> key("download-${target.reference.id.value}") {
-            PosCard(subtle = true) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+            val cleanTitle = sanitizeDisplayTitle(language.text(target.title), fallbackDocument)
+            val targetIdLabel = if (target.reference.kind == LocalRecordKind.PURCHASING_DOCUMENT_ATTACHMENT) {
+                posText(Res.string.pos_workflow_attachment_id_en, Res.string.pos_workflow_attachment_id_ar)
+            } else {
+                posText(Res.string.pos_workflow_original_id_en, Res.string.pos_workflow_original_id_ar)
+            }
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = tokens.surface.sunken,
+                shape = RoundedCornerShape(tokens.radius.xl),
+                border = BorderStroke(1.dp, tokens.border.subtle),
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    PosIcon(Glyph.ORDER, tint = tokens.brand.action, size = 18.dp)
-                    Text(
-                        language.text(target.title),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = tokens.text.primary,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                ExpandableDetailsSection(
-                    title = posText(Res.string.pos_w12_b3_technical_ids_en, Res.string.pos_w12_b3_technical_ids_ar),
-                    initiallyExpanded = false,
-                ) {
-                    IdentifierText((if (target.reference.kind == LocalRecordKind.PURCHASING_DOCUMENT_ATTACHMENT) posText(Res.string.pos_workflow_attachment_id_en, Res.string.pos_workflow_attachment_id_ar) else posText(Res.string.pos_workflow_original_id_en, Res.string.pos_workflow_original_id_ar)), target.reference.id.value)
-                }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PosSecondaryButton(
-                        text = posText(Res.string.pos_workflow_preview_captured_media_en, Res.string.pos_workflow_preview_captured_media_ar),
-                        glyph = Glyph.EYE,
-                        onClick = { controller.previewPurchasingDocumentMedia(target.reference.id, token) },
-                        enabled = ready && !documents.hasDraft,
-                    )
-                    PosPrimaryButton(
-                        text = posText(Res.string.pos_w17_cp_doc_download_btn_en, Res.string.pos_w17_cp_doc_download_btn_ar),
-                        glyph = Glyph.DOWNLOAD,
-                        onClick = { controller.downloadPurchasingDocument(target.reference.id, token) },
-                        enabled = ready && fileBound && !documents.hasDraft,
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        PosIcon(Glyph.ORDER, tint = tokens.brand.action, size = 18.dp)
+                        Text(
+                            cleanTitle,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = tokens.text.primary,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        target.status?.let { st ->
+                            StatusPill(text = language.text(st), info = true)
+                        }
+                        PurchasingDocumentInfoButton(
+                            entries = listOf(
+                                PosTechnicalDetailEntry(
+                                    label = targetIdLabel,
+                                    value = target.reference.id.value,
+                                ),
+                            ),
+                        )
+                    }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        PosSecondaryButton(
+                            text = posText(Res.string.pos_workflow_preview_captured_media_en, Res.string.pos_workflow_preview_captured_media_ar),
+                            glyph = Glyph.EYE,
+                            onClick = { controller.previewPurchasingDocumentMedia(target.reference.id, token) },
+                            enabled = ready && !documents.hasDraft,
+                        )
+                        PosPrimaryButton(
+                            text = posText(Res.string.pos_w17_cp_doc_download_btn_en, Res.string.pos_w17_cp_doc_download_btn_ar),
+                            glyph = Glyph.DOWNLOAD,
+                            onClick = { controller.downloadPurchasingDocument(target.reference.id, token) },
+                            enabled = ready && fileBound && !documents.hasDraft,
+                        )
+                    }
                 }
             }
         } }
         documents.mediaPreview?.let { preview ->
-            PosCard(subtle = true) {
-                Column(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = tokens.surface.sunken,
+                shape = RoundedCornerShape(tokens.radius.xl),
+                border = BorderStroke(1.dp, tokens.border.subtle),
+            ) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(14.dp)
+                        .semantics { liveRegion = LiveRegionMode.Polite },
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     when (preview) {
                         is LocalPurchasingDocumentMediaPreviewResult.Loaded -> {
-                            CardHeading(posText(Res.string.pos_workflow_scoped_session_media_preview_en, Res.string.pos_workflow_scoped_session_media_preview_ar))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                CardHeading(
+                                    title = posText(Res.string.pos_workflow_scoped_session_media_preview_en, Res.string.pos_workflow_scoped_session_media_preview_ar),
+                                    modifier = Modifier.weight(1f),
+                                )
+                                PurchasingDocumentInfoButton(
+                                    entries = listOf(
+                                        PosTechnicalDetailEntry(
+                                            label = posText(Res.string.pos_workflow_previewed_document_id_en, Res.string.pos_workflow_previewed_document_id_ar),
+                                            value = preview.documentId.value,
+                                        ),
+                                    ),
+                                )
+                            }
                             val thumbnail = controller.activePurchasingDocumentPreviewThumbnail(preview.documentId, token)
                             if (thumbnail != null) {
                                 Image(
@@ -397,12 +534,6 @@ internal fun LocalPurchasingDocumentCard(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = Muted,
                             )
-                            ExpandableDetailsSection(
-                                title = posText(Res.string.pos_w12_b3_technical_ids_en, Res.string.pos_w12_b3_technical_ids_ar),
-                                initiallyExpanded = false,
-                            ) {
-                                IdentifierText(posText(Res.string.pos_workflow_previewed_document_id_en, Res.string.pos_workflow_previewed_document_id_ar), preview.documentId.value)
-                            }
                             PosSecondaryButton(
                                 text = posText(Res.string.pos_workflow_close_media_preview_en, Res.string.pos_workflow_close_media_preview_ar),
                                 glyph = Glyph.CLOSE,
@@ -411,12 +542,26 @@ internal fun LocalPurchasingDocumentCard(
                             )
                         }
                         is LocalPurchasingDocumentMediaPreviewResult.Unavailable -> {
-                            Notice(posText(Res.string.pos_workflow_scoped_media_preview_is_unavailable_en, Res.string.pos_workflow_scoped_media_preview_is_unavailable_ar), caution = true, code = "POS-PUR-005", screen = "purchasing.document.card")
-                            ExpandableDetailsSection(
-                                title = posText(Res.string.pos_w12_b3_technical_ids_en, Res.string.pos_w12_b3_technical_ids_ar),
-                                initiallyExpanded = false,
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                IdentifierText(posText(Res.string.pos_reports_document_id_en, Res.string.pos_reports_document_id_ar), preview.documentId.value)
+                                Notice(
+                                    posText(Res.string.pos_workflow_scoped_media_preview_is_unavailable_en, Res.string.pos_workflow_scoped_media_preview_is_unavailable_ar),
+                                    caution = true,
+                                    code = "POS-PUR-005",
+                                    screen = "purchasing.document.card",
+                                    modifier = Modifier.weight(1f),
+                                )
+                                PurchasingDocumentInfoButton(
+                                    entries = listOf(
+                                        PosTechnicalDetailEntry(
+                                            label = posText(Res.string.pos_reports_document_id_en, Res.string.pos_reports_document_id_ar),
+                                            value = preview.documentId.value,
+                                        ),
+                                    ),
+                                )
                             }
                         }
                     }
@@ -462,7 +607,16 @@ private fun DocumentaryForm(
             controller.newPurchasingDocumentId(token)
         }
     }
-    PosCard(subtle = true) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = tokens.surface.sunken,
+        shape = RoundedCornerShape(tokens.radius.xl),
+        border = BorderStroke(1.dp, tokens.border.subtle),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
         CardHeading(documentaryKind(draft.kind))
         val issueField = documents.inputIssue?.field
         val edit: (LocalPurchasingDocumentField, String) -> Unit = { field, value -> controller.editPurchasingDocument(field, value, token) }
@@ -549,52 +703,64 @@ private fun DocumentaryForm(
                 style = MaterialTheme.typography.bodySmall, color = Muted)
         }
 
-        // Link to existing record / correction & manual reference UUIDs (collapsed by default unless errored)
-        val linkFieldHasError = issueField in setOf(
-            LocalPurchasingDocumentField.SUPPLIER_ID,
-            LocalPurchasingDocumentField.SUPPLIER_REVISION,
-            LocalPurchasingDocumentField.PARENT_ORIGINAL_ID,
-            LocalPurchasingDocumentField.PARENT_ATTACHMENTS_REVISION,
-            LocalPurchasingDocumentField.CORRECTION_OF,
-            LocalPurchasingDocumentField.DOCUMENT_ID,
+        // Support lookup / manual record references live in a 1-step modal sheet (zero raw UUID fields inline)
+        var showManualLinksSheet by remember(draft.kind) { mutableStateOf(false) }
+        PosSecondaryButton(
+            text = posText(Res.string.pos_w18_sp_manual_refs_title_en, Res.string.pos_w18_sp_manual_refs_title_ar),
+            glyph = Glyph.INFO,
+            onClick = { showManualLinksSheet = true },
+            enabled = true,
         )
-        ExpandableDetailsSection(
-            title = posText(Res.string.pos_w17_cp_doc_link_section_en, Res.string.pos_w17_cp_doc_link_section_ar),
-            subtitle = posText(Res.string.pos_w17_cp_doc_link_section_sub_en, Res.string.pos_w17_cp_doc_link_section_sub_ar),
-            initiallyExpanded = linkFieldHasError,
+        PosModalSheet(
+            visible = showManualLinksSheet,
+            onDismissRequest = { showManualLinksSheet = false },
+            title = posText(Res.string.pos_w18_sp_manual_refs_title_en, Res.string.pos_w18_sp_manual_refs_title_ar),
+            subtitle = posText(Res.string.pos_w18_sp_manual_refs_sub_en, Res.string.pos_w18_sp_manual_refs_sub_ar),
+            maxDialogWidth = 560.dp,
+            footer = {
+                PosPrimaryButton(
+                    text = posText(Res.string.pos_w18_sp_done_en, Res.string.pos_w18_sp_done_ar),
+                    onClick = { showManualLinksSheet = false },
+                )
+            },
         ) {
-            Wave17ResponsivePair(
-                first = {
-                    DocumentaryDraftField(draft.supplierId, LocalPurchasingDocumentField.SUPPLIER_ID, posResolvedText(AppLanguage.ENGLISH, Res.string.pos_workflow_exact_supplier_id_en, Res.string.pos_workflow_exact_supplier_id_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_workflow_exact_supplier_id_en, Res.string.pos_workflow_exact_supplier_id_ar), editable, issueField, edit)
-                },
-                second = {
-                    DocumentaryDraftField(draft.supplierRevision, LocalPurchasingDocumentField.SUPPLIER_REVISION, posResolvedText(AppLanguage.ENGLISH, Res.string.pos_workflow_current_supplier_revision_en, Res.string.pos_workflow_current_supplier_revision_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_workflow_current_supplier_revision_en, Res.string.pos_workflow_current_supplier_revision_ar), editable, issueField, edit, integer = true)
-                },
-            )
-            when (draft.kind) {
-                LocalPurchasingDocumentKind.PRIMARY -> Unit
-                LocalPurchasingDocumentKind.ATTACHMENT -> {
-                    Wave17ResponsivePair(
-                        first = {
-                            DocumentaryDraftField(draft.parentOriginalId, LocalPurchasingDocumentField.PARENT_ORIGINAL_ID, posResolvedText(AppLanguage.ENGLISH, Res.string.pos_workflow_captured_parent_original_id_en, Res.string.pos_workflow_captured_parent_original_id_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_workflow_captured_parent_original_id_en, Res.string.pos_workflow_captured_parent_original_id_ar), editable, issueField, edit)
-                        },
-                        second = {
-                            DocumentaryDraftField(draft.parentAttachmentsRevision, LocalPurchasingDocumentField.PARENT_ATTACHMENTS_REVISION, posResolvedText(AppLanguage.ENGLISH, Res.string.pos_workflow_current_parent_attachments_revision_en, Res.string.pos_workflow_current_parent_attachments_revision_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_workflow_current_parent_attachments_revision_en, Res.string.pos_workflow_current_parent_attachments_revision_ar), editable, issueField, edit, integer = true)
-                        },
+            Column(
+                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Wave17ResponsivePair(
+                    first = {
+                        DocumentaryDraftField(draft.supplierId, LocalPurchasingDocumentField.SUPPLIER_ID, posResolvedText(AppLanguage.ENGLISH, Res.string.pos_workflow_exact_supplier_id_en, Res.string.pos_workflow_exact_supplier_id_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_workflow_exact_supplier_id_en, Res.string.pos_workflow_exact_supplier_id_ar), editable, issueField, edit)
+                    },
+                    second = {
+                        DocumentaryDraftField(draft.supplierRevision, LocalPurchasingDocumentField.SUPPLIER_REVISION, posResolvedText(AppLanguage.ENGLISH, Res.string.pos_workflow_current_supplier_revision_en, Res.string.pos_workflow_current_supplier_revision_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_workflow_current_supplier_revision_en, Res.string.pos_workflow_current_supplier_revision_ar), editable, issueField, edit, integer = true)
+                    },
+                )
+                when (draft.kind) {
+                    LocalPurchasingDocumentKind.PRIMARY -> Unit
+                    LocalPurchasingDocumentKind.ATTACHMENT -> {
+                        Wave17ResponsivePair(
+                            first = {
+                                DocumentaryDraftField(draft.parentOriginalId, LocalPurchasingDocumentField.PARENT_ORIGINAL_ID, posResolvedText(AppLanguage.ENGLISH, Res.string.pos_workflow_captured_parent_original_id_en, Res.string.pos_workflow_captured_parent_original_id_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_workflow_captured_parent_original_id_en, Res.string.pos_workflow_captured_parent_original_id_ar), editable, issueField, edit)
+                            },
+                            second = {
+                                DocumentaryDraftField(draft.parentAttachmentsRevision, LocalPurchasingDocumentField.PARENT_ATTACHMENTS_REVISION, posResolvedText(AppLanguage.ENGLISH, Res.string.pos_workflow_current_parent_attachments_revision_en, Res.string.pos_workflow_current_parent_attachments_revision_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_workflow_current_parent_attachments_revision_en, Res.string.pos_workflow_current_parent_attachments_revision_ar), editable, issueField, edit, integer = true)
+                            },
+                        )
+                    }
+                    LocalPurchasingDocumentKind.CORRECTION -> {
+                        DocumentaryDraftField(draft.correctionOf, LocalPurchasingDocumentField.CORRECTION_OF, posResolvedText(AppLanguage.ENGLISH, Res.string.pos_workflow_original_document_id_being_corrected_en, Res.string.pos_workflow_original_document_id_being_corrected_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_workflow_original_document_id_being_corrected_en, Res.string.pos_workflow_original_document_id_being_corrected_ar), editable, issueField, edit)
+                    }
+                }
+                DocumentaryDraftField(draft.documentId, LocalPurchasingDocumentField.DOCUMENT_ID, posResolvedText(AppLanguage.ENGLISH, Res.string.pos_w18_sp_doc_ref_id_en, Res.string.pos_w18_sp_doc_ref_id_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_w18_sp_doc_ref_id_en, Res.string.pos_w18_sp_doc_ref_id_ar), editable, issueField, edit)
+                if (draft.documentId.isEmpty()) {
+                    PosSecondaryButton(
+                        text = posText(Res.string.pos_workflow_create_a_new_document_id_en, Res.string.pos_workflow_create_a_new_document_id_ar),
+                        glyph = Glyph.REFRESH,
+                        onClick = { controller.newPurchasingDocumentId(token) },
+                        enabled = editable,
                     )
                 }
-                LocalPurchasingDocumentKind.CORRECTION -> {
-                    DocumentaryDraftField(draft.correctionOf, LocalPurchasingDocumentField.CORRECTION_OF, posResolvedText(AppLanguage.ENGLISH, Res.string.pos_workflow_original_document_id_being_corrected_en, Res.string.pos_workflow_original_document_id_being_corrected_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_workflow_original_document_id_being_corrected_en, Res.string.pos_workflow_original_document_id_being_corrected_ar), editable, issueField, edit)
-                }
-            }
-            DocumentaryDraftField(draft.documentId, LocalPurchasingDocumentField.DOCUMENT_ID, posResolvedText(AppLanguage.ENGLISH, Res.string.pos_workflow_document_id_lowercase_uuid_en, Res.string.pos_workflow_document_id_lowercase_uuid_ar), posResolvedText(AppLanguage.ARABIC, Res.string.pos_workflow_document_id_lowercase_uuid_en, Res.string.pos_workflow_document_id_lowercase_uuid_ar), editable, issueField, edit)
-            if (draft.documentId.isEmpty()) {
-                PosSecondaryButton(
-                    text = posText(Res.string.pos_workflow_create_a_new_document_id_en, Res.string.pos_workflow_create_a_new_document_id_ar),
-                    glyph = Glyph.REFRESH,
-                    onClick = { controller.newPurchasingDocumentId(token) },
-                    enabled = editable,
-                )
             }
         }
 
@@ -605,9 +771,14 @@ private fun DocumentaryForm(
             enabled = editable && fileBound,
         )
         documents.selectedFile?.let { file ->
-            PosCard {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = tokens.surface.card,
+                shape = RoundedCornerShape(tokens.radius.lg),
+                border = BorderStroke(1.dp, tokens.border.default),
+            ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().padding(12.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -653,7 +824,24 @@ private fun DocumentaryForm(
                 enabled = ready,
             )
         }
+        }
     }
+}
+
+@Composable
+private fun PurchasingDocumentInfoButton(
+    entries: List<PosTechnicalDetailEntry>,
+    modifier: Modifier = Modifier,
+) {
+    PosInfoDetailsButton(
+        title = posText(Res.string.pos_w18_sp_doc_details_title_en, Res.string.pos_w18_sp_doc_details_title_ar),
+        subtitle = posText(Res.string.pos_w18_sp_doc_details_sub_en, Res.string.pos_w18_sp_doc_details_sub_ar),
+        entries = entries,
+        closeLabel = posText(Res.string.pos_w18_sp_close_en, Res.string.pos_w18_sp_close_ar),
+        copyLabel = posText(Res.string.pos_w18_sp_copy_en, Res.string.pos_w18_sp_copy_ar),
+        copiedLabel = posText(Res.string.pos_w18_sp_copied_en, Res.string.pos_w18_sp_copied_ar),
+        modifier = modifier,
+    )
 }
 
 @Composable
@@ -691,7 +879,10 @@ private fun DocumentaryPrivateSaveStatus(result: LocalPurchasingDocumentSourceRe
 }
 
 @Composable
-private fun DocumentaryTransferStatus(result: LocalPurchasingDocumentTransferResult) {
+private fun DocumentaryTransferStatus(
+    result: LocalPurchasingDocumentTransferResult,
+    showCodeInline: Boolean = true,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
         when (result) {
             is LocalPurchasingDocumentTransferResult.Captured -> {
@@ -699,7 +890,9 @@ private fun DocumentaryTransferStatus(result: LocalPurchasingDocumentTransferRes
             }
             is LocalPurchasingDocumentTransferResult.Rejected -> {
                 StatusPill(posText(Res.string.pos_workflow_recorded_refusal_original_retained_en, Res.string.pos_workflow_recorded_refusal_original_retained_ar), caution = true)
-                Text(result.code, style = MaterialTheme.typography.bodySmall, color = Muted)
+                if (showCodeInline) {
+                    Text(result.code, style = MaterialTheme.typography.bodySmall, color = Muted)
+                }
             }
             is LocalPurchasingDocumentTransferResult.Unresolved -> {
                 StatusPill(posText(Res.string.pos_workflow_transfer_unresolved_resume_same_sour_en, Res.string.pos_workflow_transfer_unresolved_resume_same_sour_ar), caution = true)
@@ -739,5 +932,8 @@ private fun documentaryFileProblem(problem: LocalPurchasingDocumentFileProblem):
     LocalPurchasingDocumentFileProblem.PERMISSION_DENIED -> posText(Res.string.pos_workflow_the_native_file_provider_denied_acce_en, Res.string.pos_workflow_the_native_file_provider_denied_acce_ar)
     LocalPurchasingDocumentFileProblem.IO_FAILED, LocalPurchasingDocumentFileProblem.CLOSE_FAILED,
     LocalPurchasingDocumentFileProblem.OUTPUT_MISMATCH, LocalPurchasingDocumentFileProblem.CLEANUP_FAILED,
-    LocalPurchasingDocumentFileProblem.ALREADY_USED -> posText(Res.string.pos_workflow_native_file_handling_did_not_complet_en, Res.string.pos_workflow_native_file_handling_did_not_complet_ar, problem.name)
+    LocalPurchasingDocumentFileProblem.ALREADY_USED -> posText(
+        com.ukkera.pos.app.resources.Res.string.pos_w18_file_op_failed_en,
+        com.ukkera.pos.app.resources.Res.string.pos_w18_file_op_failed_ar,
+    )
 }

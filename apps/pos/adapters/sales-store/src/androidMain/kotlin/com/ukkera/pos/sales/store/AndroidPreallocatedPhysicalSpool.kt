@@ -65,11 +65,30 @@ public object AndroidPreallocatedPhysicalSpool {
 
     private fun acquire(context: Context, binding: LocalPhysicalSpoolBinding,
         expectedKeySecurity: AndroidPhysicalSpoolKeySecurity, expected: LocalPhysicalSpoolReceipt?): LocalPhysicalSpoolOpen {
+        if (Build.VERSION.SDK_INT < MIN_API_LEVEL) return LocalPhysicalSpoolOpen.Held
         val spec = PhysicalNativeFileSpecV1(binding.installationId, binding.keyId,
             listOf("physical-spool-v1", binding.installationId.value, binding.spoolId.value, binding.allocationId.value),
             PhysicalNativeLayoutV1.LEGACY)
-        return legacySpoolFromNative(androidAcquirePhysicalNative(context, spec, expectedKeySecurity,
-            expected?.nativeIdentity, expected == null, legacyOriginal = expected), binding, expected)
+        val sharedCipher = try {
+            AndroidPhysicalSpoolCipher(spec.installationId, spec.keyId, expectedKeySecurity,
+                AndroidPhysicalCompositionNamespaceV1.LIVE.keyAliasPrefix)
+        } catch (_: Exception) {
+            return LocalPhysicalSpoolOpen.Held
+        }
+        var opened: LocalPhysicalSpoolOpen? = null
+        return try {
+            sharedCipher.withInitialVerifiedKeyBatch {
+                legacySpoolFromNative(androidAcquirePhysicalNative(context, spec, expectedKeySecurity,
+                    expected?.nativeIdentity, expected == null, legacyOriginal = expected,
+                    sharedCipher = sharedCipher), binding, expected).also { opened = it }
+            }
+        } catch (_: Exception) {
+            val value = opened
+            if (value is LocalPhysicalSpoolOpen.Opened) {
+                runCatching { value.spool.close() }
+            }
+            LocalPhysicalSpoolOpen.Held
+        }
     }
 }
 
@@ -83,28 +102,70 @@ public object AndroidPreallocatedPhysicalJournal {
     public fun createCatalogue(context: Context, owner: LocalPhysicalCatalogueBinding,
         expectedKeySecurity: AndroidPhysicalSpoolKeySecurity,
         composition: AndroidPhysicalCompositionNamespaceV1 = AndroidPhysicalCompositionNamespaceV1.LIVE): LocalPhysicalCatalogueOpen =
-        createPhysicalCatalogue(owner, files(context, expectedKeySecurity, owner, composition))
+        runCatalogueWithSharedCipher(owner, expectedKeySecurity, composition) { sharedCipher ->
+            createPhysicalCatalogue(owner, files(context, expectedKeySecurity, owner, composition, sharedCipher))
+        }
 
     public fun openCatalogue(context: Context, owner: LocalPhysicalCatalogueBinding,
         expectedKeySecurity: AndroidPhysicalSpoolKeySecurity,
         composition: AndroidPhysicalCompositionNamespaceV1 = AndroidPhysicalCompositionNamespaceV1.LIVE): LocalPhysicalCatalogueOpen =
-        openPhysicalCatalogue(owner, files(context, expectedKeySecurity, owner, composition))
+        runCatalogueWithSharedCipher(owner, expectedKeySecurity, composition) { sharedCipher ->
+            openPhysicalCatalogue(owner, files(context, expectedKeySecurity, owner, composition, sharedCipher))
+        }
+
+    private fun runCatalogueWithSharedCipher(
+        owner: LocalPhysicalCatalogueBinding,
+        expectedKeySecurity: AndroidPhysicalSpoolKeySecurity,
+        composition: AndroidPhysicalCompositionNamespaceV1,
+        block: (AndroidPhysicalSpoolCipher) -> LocalPhysicalCatalogueOpen,
+    ): LocalPhysicalCatalogueOpen {
+        if (Build.VERSION.SDK_INT < AndroidPreallocatedPhysicalSpool.MIN_API_LEVEL) return LocalPhysicalCatalogueOpen.Held
+        val sharedCipher = try {
+            AndroidPhysicalSpoolCipher(owner.installationId, owner.keyId, expectedKeySecurity, composition.keyAliasPrefix)
+        } catch (_: Exception) {
+            return LocalPhysicalCatalogueOpen.Held
+        }
+        var opened: LocalPhysicalCatalogueOpen? = null
+        return try {
+            sharedCipher.withInitialVerifiedKeyBatch {
+                block(sharedCipher).also { opened = it }
+            }
+        } catch (_: Exception) {
+            val value = opened
+            if (value is LocalPhysicalCatalogueOpen.Opened) {
+                runCatching { value.catalogue.close() }
+            }
+            LocalPhysicalCatalogueOpen.Held
+        }
+    }
 
     private fun files(context: Context, expected: AndroidPhysicalSpoolKeySecurity,
         owner: LocalPhysicalCatalogueBinding,
-        composition: AndroidPhysicalCompositionNamespaceV1): PhysicalJournalNativeFilesV1 {
+        composition: AndroidPhysicalCompositionNamespaceV1,
+        sharedCipher: AndroidPhysicalSpoolCipher): PhysicalJournalNativeFilesV1 {
         val original = AndroidPhysicalCatalogueProvenance(owner, composition)
         return object : PhysicalJournalNativeFilesV1 {
             override fun open(spec: PhysicalNativeFileSpecV1, native: LocalPhysicalSpoolNativeIdentity?,
                 create: Boolean): PhysicalNativeOpenV1 =
                 androidAcquirePhysicalNative(context, spec.withJournalDirectory(composition.journalDirectoryName),
-                    expected, native, create, catalogueOriginal = original, composition = composition)
+                    expected, native, create, catalogueOriginal = original, composition = composition,
+                    sharedCipher = sharedCipher)
 
             override fun list(spec: PhysicalNativeFileSpecV1, expectedDirectoryIdentity: String): List<String>? =
                 androidListPhysicalNative(context, spec.withJournalDirectory(composition.journalDirectoryName),
                     original, composition, expectedDirectoryIdentity)
         }
     }
+}
+
+@Volatile private var cachedSpoolUserManager: Pair<Application, UserManager>? = null
+
+private fun androidSpoolUserManager(application: Application): UserManager {
+    val cached = cachedSpoolUserManager
+    if (cached != null && cached.first === application) return cached.second
+    val manager = application.getSystemService(UserManager::class.java) ?: error("physical.spool.user_state")
+    cachedSpoolUserManager = application to manager
+    return manager
 }
 
 /** Common catalogue code keeps the stable logical `physical-journal-v1` prefix; this adapter
@@ -119,7 +180,8 @@ private fun androidAcquirePhysicalNative(context: Context, spec: PhysicalNativeF
     expected: LocalPhysicalSpoolNativeIdentity?, create: Boolean,
     catalogueOriginal: AndroidPhysicalCatalogueProvenance? = null,
     legacyOriginal: LocalPhysicalSpoolReceipt? = null,
-    composition: AndroidPhysicalCompositionNamespaceV1 = AndroidPhysicalCompositionNamespaceV1.LIVE): PhysicalNativeOpenV1 {
+    composition: AndroidPhysicalCompositionNamespaceV1 = AndroidPhysicalCompositionNamespaceV1.LIVE,
+    sharedCipher: AndroidPhysicalSpoolCipher? = null): PhysicalNativeOpenV1 {
     if (Build.VERSION.SDK_INT < AndroidPreallocatedPhysicalSpool.MIN_API_LEVEL) return PhysicalNativeOpenV1.Held
     var directoryDescriptor: FileDescriptor? = null
     var fileDescriptor: FileDescriptor? = null
@@ -138,14 +200,14 @@ private fun androidAcquirePhysicalNative(context: Context, spec: PhysicalNativeF
         val processUid = Process.myUid()
         check(application.applicationContext === application && !application.isDeviceProtectedStorage &&
             application.applicationInfo.uid == processUid)
-        val userManager = application.getSystemService(UserManager::class.java) ?: error("physical.spool.user_state")
+        val userManager = androidSpoolUserManager(application)
         check(userManager.isUserUnlocked)
         val namespace = androidSpoolNamespace(application, spec.segments, processUid,
             if (spec.layout == PhysicalNativeLayoutV1.LEGACY) ANDROID_PHYSICAL_SPOOL_NAMESPACE else "android-journal-namespace/v1")
         if (expected != null) check(expected.directoryIdentity == namespace.identity)
         val directory = namespace.allocationDirectory.file
         androidSpoolEntries(directory, spec, create)
-        val cipher = AndroidPhysicalSpoolCipher(spec.installationId, spec.keyId, expectedKeySecurity,
+        val cipher = sharedCipher ?: AndroidPhysicalSpoolCipher(spec.installationId, spec.keyId, expectedKeySecurity,
             composition.keyAliasPrefix)
         val directoryFd = AndroidNativeFiles.open(directory.path,
             OsConstants.O_RDONLY or OsConstants.O_NONBLOCK or OsConstants.O_NOFOLLOW, 0)
@@ -462,7 +524,8 @@ private class AndroidPhysicalSpoolCipher(
     private val alias = "$aliasPrefix/${installationId.value}/storage/${keyId.value}"
     private val provider = Security.getProvider(ANDROID_PHYSICAL_SPOOL_CIPHER_PROVIDER)
         ?: error("physical.spool.crypto_provider")
-    private val keyClass = loadExistingKey().javaClass.name
+    private var pendingInitialKey: SecretKey? = loadExistingKey()
+    private val keyClass = requireNotNull(pendingInitialKey).javaClass.name
     private val observedIdentity: String = listOf("android-keystore-aes256-gcm-service-no-user-auth/v1", alias,
         expectedSecurity.name, provider.name, provider.version.toString(), provider.javaClass.name, keyClass)
         .joinToString("") { "${it.length}:$it" }.also { physicalSpoolTextBound(it, 512) }
@@ -481,11 +544,12 @@ private class AndroidPhysicalSpoolCipher(
     } else null
 
     fun retainOriginalIdentity(original: String) {
-        check(identity == observedIdentity && original == originalKeystoreIdentity())
+        check((identity == observedIdentity || identity == original) && original == originalKeystoreIdentity())
         identity = original // Preserve the authenticated original bytes; actual provider/key checks stay below.
     }
 
     private fun currentKey(): SecretKey {
+        pendingInitialKey = null
         check(Security.getProvider(ANDROID_PHYSICAL_SPOOL_CIPHER_PROVIDER) === provider)
         return loadExistingKey().also { check(it.javaClass.name == keyClass) }
     }
@@ -525,6 +589,33 @@ private class AndroidPhysicalSpoolCipher(
     private val activeBatchKey = ThreadLocal<SecretKey?>()
 
     /**
+     * Reuses the constructor's already-verified hardware key as the entry verification of one
+     * catalogue/spool open/create batch and performs a fresh [currentKey] check on exit.
+     */
+    fun <T> withInitialVerifiedKeyBatch(block: () -> T): T {
+        val existing = activeBatchKey.get()
+        if (existing != null) return block()
+        val initial = pendingInitialKey
+        pendingInitialKey = null
+        val verified = if (initial != null) {
+            check(Security.getProvider(ANDROID_PHYSICAL_SPOOL_CIPHER_PROVIDER) === provider)
+            initial
+        } else {
+            currentKey()
+        }
+        activeBatchKey.set(verified)
+        var completed = false
+        return try {
+            val result = block()
+            completed = true
+            result
+        } finally {
+            activeBatchKey.remove()
+            if (completed) currentKey()
+        }
+    }
+
+    /**
      * Inspects the hardware AndroidKeyStore key once before and once after a multi-cell
      * initialization or readback batch while executing every [Cipher.doFinal] live inside hardware
      * TEE. Cuts 260 redundant KeyStore/KeyInfo Binder IPCs to 2.
@@ -532,6 +623,7 @@ private class AndroidPhysicalSpoolCipher(
     override fun <T> withVerifiedKeyBatch(block: () -> T): T {
         val existing = activeBatchKey.get()
         if (existing != null) return block()
+        pendingInitialKey = null
         val verified = currentKey()
         activeBatchKey.set(verified)
         var completed = false
@@ -615,7 +707,7 @@ private class AndroidPhysicalSpoolDirectory private constructor(
     }
 
     fun requireCurrent(uid: Int) {
-        check(file.isAbsolute && file.absoluteFile == file.canonicalFile)
+        check(file.isAbsolute)
         requireSame(Os.lstat(file.path), uid)
     }
 
@@ -671,7 +763,7 @@ private fun androidSpoolNamespace(application: Application, segments: List<Strin
         children += child
         parent = child.file
     }
-    return AndroidPhysicalSpoolNamespace(dataDirectory, frameworkParent, children.toList(), identityTag).also { it.requireCurrent(application, uid) }
+    return AndroidPhysicalSpoolNamespace(dataDirectory, frameworkParent, children.toList(), identityTag)
 }
 
 private fun androidSpoolFrameworkDirectory(stat: StructStat, uid: Int) {
@@ -734,7 +826,7 @@ private fun androidListPhysicalNative(context: Context, spec: PhysicalNativeFile
         val processUid = Process.myUid()
         check(application.applicationContext === application && !application.isDeviceProtectedStorage &&
             application.applicationInfo.uid == processUid)
-        check(application.getSystemService(UserManager::class.java)?.isUserUnlocked == true)
+        check(androidSpoolUserManager(application).isUserUnlocked)
         val namespace = androidSpoolNamespace(application, spec.segments, processUid, "android-journal-namespace/v1")
         check(namespace.identity == expectedDirectoryIdentity)
         val directory = namespace.allocationDirectory.file

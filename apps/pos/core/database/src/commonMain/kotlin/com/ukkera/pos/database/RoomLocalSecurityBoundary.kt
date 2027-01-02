@@ -57,7 +57,7 @@ private suspend fun <T> localSecurityWriterInternal(
     currentCoroutineContext().ensureActive()
     val result = try {
         val invoke: suspend (Transactor) -> RoomLocalSecurityOutcome<T> = { connection ->
-            requireDurableWriter(connection)
+            if (readOnly) requireDurableReadConnection(database, connection) else requireDurableWriter(connection)
             localSecurityBody { block(connection) }
         }
         if (readOnly) database.runtimeReadOnlyWriterConnection(invoke)

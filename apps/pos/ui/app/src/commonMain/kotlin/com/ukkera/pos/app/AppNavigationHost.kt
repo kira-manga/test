@@ -47,6 +47,7 @@ internal fun NavigationHost(
     onEmployeePolicyRequest: ((LocalSetupEmployeePolicyTarget) -> Unit)?,
     onMasterServiceRequest: (() -> Unit)?,
     localSetupController: LocalSetupController? = null,
+    onReopenOwnerOnboarding: (() -> Unit)? = null,
     registerCashierSearch: ((() -> Unit)?) -> Unit,
 ) {
     val rootScope = runtime.rootScope
@@ -90,6 +91,7 @@ internal fun NavigationHost(
                                 onEmployeePolicyRequest,
                                 onMasterServiceRequest,
                                 localSetupController,
+                                onReopenOwnerOnboarding,
                                 registerCashierSearch,
                             )
                         }
@@ -155,6 +157,7 @@ private fun EntryAdapter(
     onEmployeePolicyRequest: ((LocalSetupEmployeePolicyTarget) -> Unit)?,
     onMasterServiceRequest: (() -> Unit)?,
     localSetupController: LocalSetupController?,
+    onReopenOwnerOnboarding: (() -> Unit)?,
     registerCashierSearch: ((() -> Unit)?) -> Unit,
 ) {
     val entryState by model.state.collectAsState()
@@ -182,6 +185,7 @@ private fun EntryAdapter(
             onEmployeePolicyRequest,
             registerSearchShortcut = registerCashierSearch,
             localSetupController = localSetupController,
+            onReopenOwnerOnboarding = onReopenOwnerOnboarding,
         )
         return
     }

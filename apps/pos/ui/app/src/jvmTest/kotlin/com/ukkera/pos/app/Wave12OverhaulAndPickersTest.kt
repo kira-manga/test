@@ -26,6 +26,8 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.filterToOne
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -853,13 +855,19 @@ class Wave12OverhaulAndPickersTest {
                 onNodeWithText("New custom template").performClick()
                 waitForIdle()
                 // Human-readable permission labels (never raw SecurityAction enum strings)
-                onNodeWithText("Create & ring up sales").performScrollTo().assertIsDisplayed()
+                onAllNodesWithText("Create & ring up sales")
+                    .filterToOne(hasClickAction())
+                    .performScrollTo()
+                    .assertIsDisplayed()
                 onNodeWithText("ORDER_CREATE").assertDoesNotExist()
                 // Duration control + quantity stepper visible
                 onNodeWithText("Approval validity", substring = true).performScrollTo().assertIsDisplayed()
                 onNodeWithText("Max concurrent sessions", substring = true).performScrollTo().assertIsDisplayed()
                 // Select a limit-bearing permission ("Discount" -> AMOUNT_AND_PERCENTAGE)
-                onNodeWithText("Discount").performScrollTo().performClick()
+                onAllNodesWithText("Discount")
+                    .filterToOne(hasClickAction())
+                    .performScrollTo()
+                    .performClick()
                 waitForIdle()
                 onNodeWithText("Maximum amount", substring = true).performScrollTo().assertIsDisplayed()
                 onNodeWithText("Maximum percentage", substring = true).performScrollTo().assertIsDisplayed()
@@ -902,13 +910,13 @@ class Wave12OverhaulAndPickersTest {
                 }
             }
             waitForIdle()
-            onNodeWithText("Printer & Drawer").assertIsDisplayed()
-            onNodeWithText("Barcode Scanner").assertIsDisplayed()
-            onNodeWithText("Weighing Scale").assertIsDisplayed()
+            onNodeWithText("Printer & Drawer").performScrollTo().assertIsDisplayed()
+            onNodeWithText("Barcode Scanner").performScrollTo().assertIsDisplayed()
+            onNodeWithText("Weighing Scale").performScrollTo().assertIsDisplayed()
             // Printer OFF collapses connection inputs
             onNodeWithText("Printer IP / Hostname").assertDoesNotExist()
             // Toggling Printer ON expands connection inputs
-            onNodeWithText("Enable thermal printer on this station").performClick()
+            onNodeWithText("Enable thermal printer on this station").performScrollTo().performClick()
             waitForIdle()
             onNodeWithText("Printer IP / Hostname").performScrollTo().assertIsDisplayed()
         }
@@ -1103,19 +1111,20 @@ class Wave12OverhaulAndPickersTest {
                     settleUi()
                     captureVerifiedPng(dir, "desktop_10_staff_devices_roles_$suffix.png", DESKTOP_W, DESKTOP_H)
 
-                    // 11. desktop_11_settings_setup_closure_{en,ar}.png — Verify 3 everyday Settings Hub tabs (Setup Closure moved inside Advanced & Support in Wave 14), then capture Setup Closure Configuration
+                    // 11. desktop_11_settings_setup_closure_{en,ar}.png — Verify Wave 18 flattened Settings Hub tabs, then capture Setup Closure Configuration
                     runOnUiThread { rt.selectPrimaryArea(AppArea.SETUP, rt.navigator.token()) }
-                    val storeTab = if (isEn) "Store & Warehouses" else "المتجر والمخازن"
-                    val backupTab = if (isEn) "Backup & Storage" else "النسخ الاحتياطي والتخزين"
-                    val advancedTab = if (isEn) "Advanced & Support" else "إعدادات متقدمة والدعم"
+                    val storeModeTab = if (isEn) "Store Mode" else "وضع المتجر"
+                    val warehousesTab = if (isEn) "Warehouses" else "المخازن"
+                    val backupTab = if (isEn) "Backup" else "النسخ الاحتياطي"
                     waitUntil(timeoutMillis = 8_000) {
-                        onAllNodesWithText(storeTab).fetchSemanticsNodes().isNotEmpty()
+                        onAllNodesWithText(storeModeTab).fetchSemanticsNodes().isNotEmpty()
                     }
+                    onNodeWithText(warehousesTab).assertIsDisplayed()
                     onNodeWithText(backupTab).assertIsDisplayed()
-                    onNodeWithText(advancedTab).assertIsDisplayed()
                     runOnUiThread { rt.navigate(NavigationAction.Push(AppRoute.SetupConfiguration), rt.navigator.token()) }
+                    val cairoLabel = if (isEn) "Cairo" else "القاهرة"
                     waitUntil(timeoutMillis = 8_000) {
-                        onAllNodesWithText("Africa/Cairo", substring = true).fetchSemanticsNodes().isNotEmpty()
+                        onAllNodesWithText(cairoLabel, substring = true).fetchSemanticsNodes().isNotEmpty()
                     }
                     settleUi()
                     captureVerifiedPng(dir, "desktop_11_settings_setup_closure_$suffix.png", DESKTOP_W, DESKTOP_H)
@@ -1220,9 +1229,9 @@ class Wave12OverhaulAndPickersTest {
                         rt.selectPrimaryArea(AppArea.SETUP, rt.navigator.token())
                         rt.navigator.state.value.confirmation?.let { rt.confirmLeave(it.id) }
                     }
-                    val storeTab = if (isEn) "Store & Warehouses" else "المتجر والمخازن"
+                    val storeModeTab = if (isEn) "Store Mode" else "وضع المتجر"
                     waitUntil(timeoutMillis = 8_000) {
-                        onAllNodesWithText(storeTab).fetchSemanticsNodes().isNotEmpty()
+                        onAllNodesWithText(storeModeTab).fetchSemanticsNodes().isNotEmpty()
                     }
                     settleUi()
                     captureVerifiedPng(dir, "tablet_03_settings_hub_$suffix.png", TABLET_W, TABLET_H)

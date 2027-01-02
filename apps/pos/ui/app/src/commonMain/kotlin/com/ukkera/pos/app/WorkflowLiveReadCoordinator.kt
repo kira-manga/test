@@ -40,8 +40,10 @@ internal class WorkflowCoordinatorContext(
     val load: (String?, Boolean) -> Unit,
     val currentQuery: (String?) -> LocalWorkflowQuery,
     val runWork: (LocalWorkBusy, CharArray?, suspend (WorkflowRequestTicket) -> Unit) -> Unit,
+    val isFastRegisterPausingBackgroundPoll: () -> Boolean = { false },
 ) {
     val state: LocalWorkspaceState get() = mutableState.value
+    val fastRegisterPausesBackgroundPoll: Boolean get() = isFastRegisterPausingBackgroundPoll()
     val modePolicy: WorkspaceModePolicy get() = session.display.workspaceMode.policy
     val invoiceAction: LocalAction? get() = modePolicy.invoiceAction
     val invoiceOnly: Boolean get() = modePolicy.isInvoiceOnly
@@ -85,6 +87,9 @@ internal class WorkflowLiveReadCoordinator(
     private var visibleReadQuery: LocalWorkflowQuery? = null
     private var deferredReadUpdate: Pair<LocalWorkflowQuery, LocalWorkflowReadUpdate>? = null
     private var consecutiveRestartRequiredCount = 0
+    private var acceptedBranchDataVersion: Long = -1L
+
+    fun isStaleFor(version: Long): Boolean = acceptedBranchDataVersion in 0L until version
 
     fun startLiveReadUpdates(activationEpoch: Long) {
         val views = context.gateway as? LocalWorkflowLiveViews ?: return
@@ -125,7 +130,7 @@ internal class WorkflowLiveReadCoordinator(
                                     else -> update
                                 }
                                 deferredReadUpdate = query to owned
-                                if (!applyDeferredReadUpdate())
+                                if (!applyDeferredReadUpdate() && !context.state.liveUpdatesDeferred)
                                     context.mutableState.update { it.copy(liveUpdatesDeferred = true) }
                             }
                         }
@@ -136,6 +141,7 @@ internal class WorkflowLiveReadCoordinator(
     }
 
     private fun checkoutCanPoll(): Boolean {
+        if (context.fastRegisterPausesBackgroundPoll) return false
         val checkout = context.state
         val payment = retailPhysical.state.value
         return !checkout.working && checkout.form == null && checkout.formInput == null &&
@@ -156,7 +162,9 @@ internal class WorkflowLiveReadCoordinator(
         if (!context.isCurrent() || liveReadSelection.value?.query != retained.first) return true
         if (!canAdoptLiveRead()) return false
         deferredReadUpdate = null // Linearize before applyPage invokes child guard callbacks.
-        context.mutableState.update { it.copy(liveUpdatesDeferred = false) }
+        if (context.state.liveUpdatesDeferred) {
+            context.mutableState.update { it.copy(liveUpdatesDeferred = false) }
+        }
         when (val update = retained.second) {
             is LocalWorkflowReadUpdate.Available -> {
                 consecutiveRestartRequiredCount = 0
@@ -202,6 +210,7 @@ internal class WorkflowLiveReadCoordinator(
         visibleReadQuery = null
         deferredReadUpdate = null
         consecutiveRestartRequiredCount = 0
+        acceptedBranchDataVersion = -1L
     }
 
     fun clearOnDenied() {
@@ -213,6 +222,7 @@ internal class WorkflowLiveReadCoordinator(
     fun onPageAccepted(query: LocalWorkflowQuery) {
         deferredReadUpdate = null
         visibleReadQuery = query
+        acceptedBranchDataVersion = context.runtime.branchDataVersion.value
     }
 
     fun onReadingWorkCompleted() {
@@ -538,6 +548,84 @@ internal class WorkflowLiveReadCoordinator(
                     context.readUnavailable(result.problem)
                 }
             }
+        if (context.isTicketCurrent(ticket) && documentaryCurrent()) readPurchasingDocumentSources(ticket)
+        }
+    }
+
+    /**
+     * Re-fetches fresh `pending()` + `read(query)` under [LocalWorkBusy.READING] WITHOUT clearing
+     * `page = null` (eliminating skeleton flash on tab resume), atomically swapping the page via
+     * [applyPage] and clearing `page = null` ONLY on [LocalReadResult.Unavailable].
+     */
+    fun refreshInPlace() {
+        if (!invoiceWorkspaceCompatible()) return
+        if (!foodCheckWorkspaceCompatible()) return
+        if (!customerReceiptWorkspaceCompatible()) { context.readUnavailable(LocalServiceProblem.INVALID_INPUT); return }
+        if (context.state.working || context.blocksParentWork()) return
+        if (context.state.workflow == LocalWorkflow.REPORTS &&
+            (context.state.branchReportQuery.after != null || context.state.branchReportQuery.expectedBranchRevision != null)
+        ) {
+            context.mutableState.update {
+                it.copy(branchReportQuery = it.branchReportQuery.copy(after = null, expectedBranchRevision = null))
+            }
+        }
+        val query = currentQuery(null)
+        if (context.paymentCorrectionsOnly && !query.isPaymentCorrectionUiQuery()) {
+            context.readUnavailable(LocalServiceProblem.INVALID_INPUT)
+            return
+        }
+        val reportQuery = query.branchReport
+        if (query.workflow == LocalWorkflow.REPORTS && reportQuery?.section == LocalBranchReportSection.RETAIL_TENDER_BREAKDOWNS &&
+            reportQuery.selectedSaleId == null
+        ) {
+            return
+        }
+        consecutiveRestartRequiredCount = 0
+        liveReadSelection.value = null // Fence an old selector before any read can suspend.
+        visibleReadQuery = query
+        deferredReadUpdate = null
+        if (context.state.readProblem != null || context.state.liveUpdatesDeferred || context.state.pendingProblem != null) {
+            context.mutableState.update {
+                it.copy(
+                    readProblem = null,
+                    reconnectingFromOffline = it.reconnectingFromOffline || it.readProblem in connectivityReadProblems,
+                    pendingProblem = null,
+                    liveUpdatesDeferred = false,
+                )
+            }
+        }
+        context.runWork(LocalWorkBusy.READING, null) { ticket ->
+            if (query.workflow != LocalWorkflow.REPORTS && !query.workflow.isManagerOrderReview(query.search)) {
+                val pending = try { context.gateway.pending() }
+                catch (cancelled: CancellationException) { throw cancelled }
+                catch (_: Exception) { LocalPendingResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
+                currentCoroutineContext().ensureActive()
+                if (!context.isTicketCurrent(ticket)) return@runWork
+                applyPending(pending, null)
+            }
+            if (!context.isTicketCurrent(ticket)) return@runWork
+            val result = try { context.gateway.read(query) }
+            catch (cancelled: CancellationException) { throw cancelled }
+            catch (_: Exception) { LocalReadResult.Unavailable(LocalServiceProblem.UNAVAILABLE) }
+            currentCoroutineContext().ensureActive()
+            if (!context.isTicketCurrent(ticket)) return@runWork
+            when (result) {
+                is LocalReadResult.Available -> {
+                    consecutiveRestartRequiredCount = 0
+                    applyPage(query, result.page)
+                }
+                is LocalReadResult.Unavailable -> {
+                    if (result.problem == LocalServiceProblem.READ_RESTART_REQUIRED) {
+                        if (consecutiveRestartRequiredCount < MAX_AUTOMATIC_RESTART_RETRIES) {
+                            deferredReadUpdate = query to LocalWorkflowReadUpdate.RestartRequired
+                        } else {
+                            visibleReadQuery = null
+                            liveReadSelection.value = null
+                        }
+                    }
+                    context.readUnavailable(result.problem)
+                }
+            }
             if (context.isTicketCurrent(ticket) && documentaryCurrent()) readPurchasingDocumentSources(ticket)
         }
     }
@@ -596,9 +684,23 @@ internal class WorkflowLiveReadCoordinator(
             context.state.priceDraft?.takeIf { it.controls == metadata }?.copy(issue = null)
                 ?: LocalPricePreviewDraft(metadata, preview?.quantity?.canonical.orEmpty(), preview?.channel)
         }
+        val snapshot = snapshotPage(page)
         onPageAccepted(query)
-        context.mutableState.update { it.copy(page = snapshotPage(page), readProblem = null, reconnectingFromOffline = false, priceDraft = draft, liveUpdatesDeferred = false) }
-        context.activateSupplierPhysical()
+        val cur = context.state
+        val pageUnchanged = cur.page == snapshot && cur.readProblem == null &&
+            !cur.reconnectingFromOffline && cur.priceDraft == draft && !cur.liveUpdatesDeferred
+        if (!pageUnchanged) {
+            context.mutableState.update {
+                it.copy(
+                    page = snapshot,
+                    readProblem = null,
+                    reconnectingFromOffline = false,
+                    priceDraft = draft,
+                    liveUpdatesDeferred = false,
+                )
+            }
+            context.activateSupplierPhysical()
+        }
     }
 
     private fun applyBranchReportPage(query: LocalWorkflowQuery, page: LocalWorkflowPage) {
@@ -620,8 +722,14 @@ internal class WorkflowLiveReadCoordinator(
             context.readUnavailable(LocalServiceProblem.REPORT_RESTART_REQUIRED)
             return
         }
+        val snapshot = snapshotPage(page)
         onPageAccepted(query)
-        context.mutableState.update { it.copy(page = snapshotPage(page), readProblem = null, reconnectingFromOffline = false, liveUpdatesDeferred = false) }
+        val cur = context.state
+        if (cur.page != snapshot || cur.readProblem != null || cur.reconnectingFromOffline || cur.liveUpdatesDeferred) {
+            context.mutableState.update {
+                it.copy(page = snapshot, readProblem = null, reconnectingFromOffline = false, liveUpdatesDeferred = false)
+            }
+        }
     }
 
     fun applyPending(result: LocalPendingResult, cursor: String?) {
@@ -650,9 +758,21 @@ internal class WorkflowLiveReadCoordinator(
             return
         }
         when (result) {
-            is LocalPendingResult.Available -> context.mutableState.update { cur -> cur.copy(
-                pending = result.operations.map { it.copy(summary = it.summary.toList()) }, pendingLoaded = true, pendingProblem = null,
-                pendingCursor = result.nextCursor, pendingPageIsFirst = cursor == null) }
+            is LocalPendingResult.Available -> {
+                val ops = result.operations.map { it.copy(summary = it.summary.toList()) }
+                val isFirst = cursor == null
+                val cur = context.state
+                if (cur.pending != ops || !cur.pendingLoaded || cur.pendingProblem != null ||
+                    cur.pendingCursor != result.nextCursor || cur.pendingPageIsFirst != isFirst
+                ) {
+                    context.mutableState.update {
+                        it.copy(
+                            pending = ops, pendingLoaded = true, pendingProblem = null,
+                            pendingCursor = result.nextCursor, pendingPageIsFirst = isFirst,
+                        )
+                    }
+                }
+            }
             is LocalPendingResult.Unavailable -> {
                 com.ukkera.pos.diagnostics.PosDiag.warn(
                     component = "ui.workflow",

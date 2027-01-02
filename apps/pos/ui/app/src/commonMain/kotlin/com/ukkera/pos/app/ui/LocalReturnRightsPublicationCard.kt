@@ -4,8 +4,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -20,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -27,6 +30,7 @@ import com.ukkera.pos.app.*
 import com.ukkera.pos.app.navigation.NavigationToken
 import com.ukkera.pos.security.SelfOwnedInstallationFailureV1
 import com.ukkera.pos.types.DomainId
+import com.ukkera.pos.types.OperationId
 import com.ukkera.pos.types.Revision
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
@@ -43,11 +47,12 @@ internal class LocalReturnRightsEntryDrafts {
     val retainedActionId = mutableStateOf<DomainId?>(null)
     val approvalHeld = mutableStateOf(false)
     val notice = mutableStateOf<LocalText?>(null)
+    val uncertainOperationId = mutableStateOf<OperationId?>(null)
     val hasDraft: Boolean get() = editor.value != null
     fun retireAttachment() { lifetime.retire() }
     fun clear(denied: Boolean = false) {
         try { lifetime.retire(denied) }
-        finally { editor.value = null; retainedActionId.value = null; approvalHeld.value = false; notice.value = null }
+        finally { editor.value = null; retainedActionId.value = null; approvalHeld.value = false; notice.value = null; uncertainOperationId.value = null }
     }
 }
 
@@ -100,6 +105,7 @@ internal fun LocalReturnRightsPublicationCard(runtime: UkkeraRuntime, token: Nav
     var original by drafts.retainedActionId
     var approvalHeld by drafts.approvalHeld
     var notice by drafts.notice
+    var uncertainOperationId by drafts.uncertainOperationId
 
     fun entryOwns(): Boolean = drafts.lifetime.isCurrent(identity) &&
         runtime.ownsLocalAttachment(session, latestToken, attachment)
@@ -128,6 +134,7 @@ internal fun LocalReturnRightsPublicationCard(runtime: UkkeraRuntime, token: Nav
                 original = result.publication.originalActionId
                 completed = result.publication; review = null; editor = null
                 headLogin = ""; headSecret = ""; exactApproved = false; approvalHeld = true
+                uncertainOperationId = null
                 notice = posLocalText(Res.string.pos_admin_company_signing_completed_employee_b_en, Res.string.pos_admin_company_signing_completed_employee_b_ar)
             }
             is LocalReturnRightsPublicationResult.Unavailable -> unavailable(result.problem, result.nativeReason)
@@ -223,7 +230,29 @@ internal fun LocalReturnRightsPublicationCard(runtime: UkkeraRuntime, token: Nav
         )
         PosFixedProgressSlot(visible = working || loadingStatus)
         problem?.let { Notice(localProblem(it), caution = true, screen = "catalog.return_rights", code = "POS-CAT-020") }
-        notice?.let { Notice(language.text(it), info = true, screen = "catalog.return_rights") }
+        notice?.let { noticeText ->
+            val pendingOp = uncertainOperationId
+            if (pendingOp != null) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Notice(language.text(noticeText), info = true, screen = "catalog.return_rights", modifier = Modifier.weight(1f))
+                    Wave18InfoDetailsButton(
+                        title = posText(Res.string.pos_w18_cp_uncertain_details_title_en, Res.string.pos_w18_cp_uncertain_details_title_ar),
+                        entries = listOf(
+                            PosTechnicalDetailEntry(
+                                posText(Res.string.pos_w18_cp_action_ref_label_en, Res.string.pos_w18_cp_action_ref_label_ar),
+                                pendingOp.value,
+                            ),
+                        ),
+                    )
+                }
+            } else {
+                Notice(language.text(noticeText), info = true, screen = "catalog.return_rights")
+            }
+        }
         if (stagedNeedsPending) {
             PosPrimaryButton(
                 text = posText(Res.string.pos_w12_b3_open_pending_actions_en, Res.string.pos_w12_b3_open_pending_actions_ar),
@@ -239,7 +268,7 @@ internal fun LocalReturnRightsPublicationCard(runtime: UkkeraRuntime, token: Nav
                     glyph = Glyph.PLUS,
                     onClick = {
                         if (ready() && latestMayStart && status?.mayPrepare == true) {
-                            editor = ReturnRightsEditor(policy = DomainId.random().value); original = null; approvalHeld = false; notice = null; stagedNeedsPending = false; syncGuard()
+                            editor = ReturnRightsEditor(policy = DomainId.random().value); original = null; approvalHeld = false; notice = null; uncertainOperationId = null; stagedNeedsPending = false; syncGuard()
                         }
                     },
                     enabled = ready() && mayStartNew && status?.mayPrepare == true,
@@ -283,12 +312,23 @@ internal fun LocalReturnRightsPublicationCard(runtime: UkkeraRuntime, token: Nav
             if (input.frozen) Notice(posResolvedText(language, Res.string.pos_admin_input_is_frozen_after_retention_was_en, Res.string.pos_admin_input_is_frozen_after_retention_was_ar), info = true, screen = "catalog.return_rights")
         }
         original?.let { id ->
-            ExpandableDetailsSection(
-                title = posText(Res.string.pos_w17_cp_tech_signing_title_en, Res.string.pos_w17_cp_tech_signing_title_ar),
-                subtitle = id.value.takeLast(12),
-                initiallyExpanded = false,
+            HorizontalDivider(color = LocalUkkeraTokens.current.border.subtle)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                IdentifierText(posResolvedText(language, Res.string.pos_admin_original_native_action_en, Res.string.pos_admin_original_native_action_ar, ""), id.value)
+                Text(
+                    posText(Res.string.pos_w18_cp_retained_action_title_en, Res.string.pos_w18_cp_retained_action_title_ar),
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.weight(1f),
+                )
+                Wave18InfoDetailsButton(
+                    title = posText(Res.string.pos_w17_cp_tech_signing_title_en, Res.string.pos_w17_cp_tech_signing_title_ar),
+                    entries = listOf(
+                        PosTechnicalDetailEntry(posResolvedText(language, Res.string.pos_admin_original_native_action_en, Res.string.pos_admin_original_native_action_ar, ""), id.value),
+                    ),
+                )
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 PosSecondaryButton(text = posResolvedText(language, Res.string.pos_admin_re_read_original_review_en, Res.string.pos_admin_re_read_original_review_ar), onClick = { runAction {
@@ -301,20 +341,23 @@ internal fun LocalReturnRightsPublicationCard(runtime: UkkeraRuntime, token: Nav
         }
         review?.let { exact ->
             ReturnRightsPreview(exact.preview)
-            PosCard(subtle = true) {
+            HorizontalDivider(color = LocalUkkeraTokens.current.border.subtle)
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Wave17IconHeader(
                     glyph = Glyph.SHIELD,
                     title = posText(Res.string.pos_w17_cp_owner_confirm_title_en, Res.string.pos_w17_cp_owner_confirm_title_ar),
                     subtitle = posResolvedText(language, Res.string.pos_admin_company_head_en, Res.string.pos_admin_company_head_ar, exact.displayAction.companyName, exact.displayAction.headName),
+                    trailing = {
+                        Wave18InfoDetailsButton(
+                            title = posText(Res.string.pos_w17_cp_tech_signing_title_en, Res.string.pos_w17_cp_tech_signing_title_ar),
+                            subtitle = posText(Res.string.pos_w17_cp_tech_signing_sub_en, Res.string.pos_w17_cp_tech_signing_sub_ar),
+                            entries = listOf(
+                                PosTechnicalDetailEntry(posResolvedText(language, Res.string.pos_admin_original_root_fingerprint_en, Res.string.pos_admin_original_root_fingerprint_ar, ""), exact.displayAction.rootFingerprint),
+                                PosTechnicalDetailEntry(posResolvedText(language, Res.string.pos_admin_exact_content_digest_en, Res.string.pos_admin_exact_content_digest_ar, ""), exact.displayAction.proposal.contentDigest.value),
+                            ),
+                        )
+                    },
                 )
-                ExpandableDetailsSection(
-                    title = posText(Res.string.pos_w17_cp_tech_signing_title_en, Res.string.pos_w17_cp_tech_signing_title_ar),
-                    subtitle = posText(Res.string.pos_w17_cp_tech_signing_sub_en, Res.string.pos_w17_cp_tech_signing_sub_ar),
-                    initiallyExpanded = false,
-                ) {
-                    IdentifierText(posResolvedText(language, Res.string.pos_admin_original_root_fingerprint_en, Res.string.pos_admin_original_root_fingerprint_ar, ""), exact.displayAction.rootFingerprint)
-                    IdentifierText(posResolvedText(language, Res.string.pos_admin_exact_content_digest_en, Res.string.pos_admin_exact_content_digest_ar, ""), exact.displayAction.proposal.contentDigest.value)
-                }
                 if (approvalHeld) Notice(posResolvedText(language, Res.string.pos_admin_an_approval_was_attempted_recover_or_en, Res.string.pos_admin_an_approval_was_attempted_recover_or_ar), caution = true, code = "POS-CAT-019", screen = "return.rights.publication.card")
                 Wave17ResponsivePair(
                     first = {
@@ -356,13 +399,12 @@ internal fun LocalReturnRightsPublicationCard(runtime: UkkeraRuntime, token: Nav
             }
         }
         completed?.let { output ->
-            ReturnRightsPreview(output.preview)
-            ExpandableDetailsSection(
-                title = posText(Res.string.pos_w17_cp_tech_signing_title_en, Res.string.pos_w17_cp_tech_signing_title_ar),
-                initiallyExpanded = false,
-            ) {
-                IdentifierText(posResolvedText(language, Res.string.pos_admin_original_root_fingerprint_en, Res.string.pos_admin_original_root_fingerprint_ar, ""), output.rootFingerprint)
-            }
+            ReturnRightsPreview(
+                preview = output.preview,
+                extraEntries = listOf(
+                    PosTechnicalDetailEntry(posResolvedText(language, Res.string.pos_admin_original_root_fingerprint_en, Res.string.pos_admin_original_root_fingerprint_ar, ""), output.rootFingerprint),
+                ),
+            )
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 PosPrimaryButton(
                     text = posText(Res.string.pos_w12_b3_activate_now_en, Res.string.pos_w12_b3_activate_now_ar),
@@ -380,6 +422,7 @@ internal fun LocalReturnRightsPublicationCard(runtime: UkkeraRuntime, token: Nav
                                     submitted.decision == LocalRecordedDecision.APPLIED
                                 runtime.notifyPendingChanged()
                                 if (entryOwned) {
+                                    uncertainOperationId = null
                                     notice = if (liveDone) {
                                         posLocalText(Res.string.pos_w12_b3_activated_live_en, Res.string.pos_w12_b3_activated_live_ar)
                                     } else {
@@ -396,7 +439,8 @@ internal fun LocalReturnRightsPublicationCard(runtime: UkkeraRuntime, token: Nav
                             is LocalStageResult.Uncertain -> {
                                 runtime.notifyPendingChanged()
                                 if (entryOwned) {
-                                    notice = posLocalText(Res.string.pos_admin_staging_is_uncertain_recover_the_ori_cfad35_en, Res.string.pos_admin_staging_is_uncertain_recover_the_ori_cfad35_ar, result.operationId.value)
+                                    uncertainOperationId = result.operationId
+                                    notice = posLocalText(Res.string.pos_w18_cp_staging_uncertain_en, Res.string.pos_w18_cp_staging_uncertain_ar)
                                     markStaged()
                                 }
                                 if (owns()) {
@@ -420,6 +464,7 @@ internal fun LocalReturnRightsPublicationCard(runtime: UkkeraRuntime, token: Nav
                             is LocalStageResult.Staged -> {
                                 runtime.notifyPendingChanged()
                                 if (entryOwned) {
+                                    uncertainOperationId = null
                                     notice = posLocalText(Res.string.pos_admin_original_activation_saved_explicitly_en, Res.string.pos_admin_original_activation_saved_explicitly_ar)
                                     markStaged()
                                 }
@@ -432,7 +477,8 @@ internal fun LocalReturnRightsPublicationCard(runtime: UkkeraRuntime, token: Nav
                             is LocalStageResult.Uncertain -> {
                                 runtime.notifyPendingChanged()
                                 if (entryOwned) {
-                                    notice = posLocalText(Res.string.pos_admin_staging_is_uncertain_recover_the_ori_cfad35_en, Res.string.pos_admin_staging_is_uncertain_recover_the_ori_cfad35_ar, result.operationId.value)
+                                    uncertainOperationId = result.operationId
+                                    notice = posLocalText(Res.string.pos_w18_cp_staging_uncertain_en, Res.string.pos_w18_cp_staging_uncertain_ar)
                                     markStaged()
                                 }
                                 if (owns()) {
@@ -449,20 +495,38 @@ internal fun LocalReturnRightsPublicationCard(runtime: UkkeraRuntime, token: Nav
             }
         }
         if (editor == null && review == null && completed == null) status?.references?.let { references ->
-            references.drop(page * 8).take(8).forEach { ref ->
+            references.drop(page * 8).take(8).forEachIndexed { idx, ref ->
                 val itemLabel = posResolvedText(
                     language,
-                    Res.string.pos_w12_b3_return_policy_item_label_en,
-                    Res.string.pos_w12_b3_return_policy_item_label_ar,
-                    ref.publicationId.value.takeLast(6).uppercase(),
+                    Res.string.pos_w18_cp_return_policy_item_en,
+                    Res.string.pos_w18_cp_return_policy_item_ar,
+                    language.digits((page * 8 + idx + 1).toString()),
                 )
-                PosSecondaryButton(
-                    text = "$itemLabel · ${language.text(ref.phase.authoringLabel())}",
-                    onClick = { runAction {
-                        val result = gateway.review(ref.originalActionId); currentCoroutineContext().ensureActive(); if (owns()) adopt(result)
-                    } },
-                    enabled = ready(),
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(itemLabel, style = MaterialTheme.typography.titleSmall)
+                        StatusPill(text = language.text(ref.phase.authoringLabel()), info = true)
+                    }
+                    Wave18InfoDetailsButton(
+                        title = itemLabel,
+                        entries = listOf(
+                            PosTechnicalDetailEntry(posText(Res.string.pos_w18_cp_publication_ref_label_en, Res.string.pos_w18_cp_publication_ref_label_ar), ref.publicationId.value),
+                            PosTechnicalDetailEntry(posText(Res.string.pos_w18_cp_entity_ref_label_en, Res.string.pos_w18_cp_entity_ref_label_ar), ref.entityId.value),
+                            PosTechnicalDetailEntry(posText(Res.string.pos_w18_cp_action_ref_label_en, Res.string.pos_w18_cp_action_ref_label_ar), ref.originalActionId.value),
+                        ),
+                    )
+                    PosSecondaryButton(
+                        text = posResolvedText(language, Res.string.pos_admin_open_en, Res.string.pos_admin_open_ar),
+                        onClick = { runAction {
+                            val result = gateway.review(ref.originalActionId); currentCoroutineContext().ensureActive(); if (owns()) adopt(result)
+                        } },
+                        enabled = ready(),
+                    )
+                }
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (page > 0) PosSecondaryButton(text = posResolvedText(language, Res.string.pos_admin_previous_en, Res.string.pos_admin_previous_ar), onClick = { if (ready()) page-- }, enabled = ready())
@@ -511,6 +575,34 @@ private fun String.toIntStrict(): Int {
 private fun ReturnRightsEditorFields(input: ReturnRightsEditor, enabled: Boolean, change: (ReturnRightsEditor) -> Unit) {
     val language = LocalAppLanguage.current
     fun rule(index: Int, value: ReturnRightsRuleEditor) { change(input.copy(rules = input.rules.mapIndexed { i, r -> if (i == index) value else r })) }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            posText(Res.string.pos_w18_cp_policy_draft_header_en, Res.string.pos_w18_cp_policy_draft_header_ar),
+            style = MaterialTheme.typography.titleSmall,
+            modifier = Modifier.weight(1f),
+        )
+        Wave18InfoDetailsButton(
+            title = posText(Res.string.pos_w18_cp_manual_ids_btn_en, Res.string.pos_w18_cp_manual_ids_btn_ar),
+            subtitle = posText(Res.string.pos_w18_cp_manual_ids_sub_en, Res.string.pos_w18_cp_manual_ids_sub_ar),
+            entries = listOf(
+                PosTechnicalDetailEntry(posResolvedText(language, Res.string.pos_admin_original_publication_id_en, Res.string.pos_admin_original_publication_id_ar, ""), input.publicationId.value),
+                PosTechnicalDetailEntry(posText(Res.string.pos_w18_cp_return_policy_ref_title_en, Res.string.pos_w18_cp_return_policy_ref_title_ar), input.policy),
+            ),
+            extraContent = {
+                PublicationField(input.policy, posText(Res.string.pos_admin_policy_id_explicit_existing_new_uuid_en, Res.string.pos_admin_policy_id_explicit_existing_new_uuid_ar), enabled) { change(input.copy(policy = it)) }
+                PosSecondaryButton(
+                    text = posText(Res.string.pos_w12_b3_regenerate_id_en, Res.string.pos_w12_b3_regenerate_id_ar),
+                    glyph = Glyph.REFRESH,
+                    onClick = { if (enabled) change(input.copy(policy = DomainId.random().value)) },
+                    enabled = enabled,
+                )
+            },
+        )
+    }
     Wave17ResponsivePair(
         first = {
             PublicationField(input.revision, posText(Res.string.pos_admin_company_revision_explicit_decimal_in_en, Res.string.pos_admin_company_revision_explicit_decimal_in_ar), enabled, KeyboardType.Number) { change(input.copy(revision = it)) }
@@ -558,10 +650,27 @@ private fun ReturnRightsEditorFields(input: ReturnRightsEditor, enabled: Boolean
         val ruleLabel = row.category.ifBlank {
             posResolvedText(language, Res.string.pos_w12_b3_rule_unnamed_en, Res.string.pos_w12_b3_rule_unnamed_ar)
         }
-        ExpandableDetailsSection(
-            title = posResolvedText(language, Res.string.pos_w12_b3_rule_summary_en, Res.string.pos_w12_b3_rule_summary_ar, index + 1, ruleLabel),
-            initiallyExpanded = index == 0,
-        ) {
+        HorizontalDivider(color = LocalUkkeraTokens.current.border.subtle)
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    posResolvedText(language, Res.string.pos_w12_b3_rule_summary_en, Res.string.pos_w12_b3_rule_summary_ar, index + 1, ruleLabel),
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.weight(1f),
+                )
+                if (input.rules.size > 1) {
+                    PosSecondaryButton(
+                        text = posResolvedText(language, Res.string.pos_admin_remove_rule_en, Res.string.pos_admin_remove_rule_ar),
+                        glyph = Glyph.TRASH,
+                        onClick = { if (enabled) change(input.copy(rules = input.rules.filterIndexed { i, _ -> i != index })) },
+                        enabled = enabled,
+                    )
+                }
+            }
             PublicationField(row.category, posResolvedText(language, Res.string.pos_admin_exact_category_code_en, Res.string.pos_admin_exact_category_code_ar), enabled) { rule(index, row.copy(category = it)) }
             Text(posText(Res.string.pos_w17_cp_return_reason_label_en, Res.string.pos_w17_cp_return_reason_label_ar), style = MaterialTheme.typography.labelMedium, color = Muted)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -670,14 +779,6 @@ private fun ReturnRightsEditorFields(input: ReturnRightsEditor, enabled: Boolean
                     )
                 }
             }
-            if (input.rules.size > 1) {
-                PosSecondaryButton(
-                    text = posResolvedText(language, Res.string.pos_admin_remove_rule_en, Res.string.pos_admin_remove_rule_ar),
-                    glyph = Glyph.TRASH,
-                    onClick = { if (enabled) change(input.copy(rules = input.rules.filterIndexed { i, _ -> i != index })) },
-                    enabled = enabled,
-                )
-            }
         }
     }
     PosSecondaryButton(
@@ -686,20 +787,6 @@ private fun ReturnRightsEditorFields(input: ReturnRightsEditor, enabled: Boolean
         onClick = { if (enabled && input.rules.size < 128) change(input.copy(rules = input.rules + ReturnRightsRuleEditor())) },
         enabled = enabled && input.rules.size < 128,
     )
-    ExpandableDetailsSection(
-        title = posText(Res.string.pos_w17_cp_enter_id_manually_en, Res.string.pos_w17_cp_enter_id_manually_ar),
-        subtitle = input.policy.takeLast(12).ifBlank { null },
-        initiallyExpanded = false,
-    ) {
-        PublicationField(input.policy, posText(Res.string.pos_admin_policy_id_explicit_existing_new_uuid_en, Res.string.pos_admin_policy_id_explicit_existing_new_uuid_ar), enabled) { change(input.copy(policy = it)) }
-        PosSecondaryButton(
-            text = posText(Res.string.pos_w12_b3_regenerate_id_en, Res.string.pos_w12_b3_regenerate_id_ar),
-            glyph = Glyph.REFRESH,
-            onClick = { if (enabled) change(input.copy(policy = DomainId.random().value)) },
-            enabled = enabled,
-        )
-        IdentifierText(posResolvedText(language, Res.string.pos_admin_original_publication_id_en, Res.string.pos_admin_original_publication_id_ar, ""), input.publicationId.value)
-    }
 }
 
 @Composable
@@ -720,11 +807,34 @@ private fun PublicationField(
 }
 
 @Composable
-private fun ReturnRightsPreview(preview: LocalReturnRightsPublicationPreview) {
+private fun ReturnRightsPreview(
+    preview: LocalReturnRightsPublicationPreview,
+    extraEntries: List<PosTechnicalDetailEntry> = emptyList(),
+) {
     val language = LocalAppLanguage.current
     val definition = preview.definition
-    PosCard(subtle = true) {
-        Text(posText(Res.string.pos_admin_exact_retained_documentary_review_en, Res.string.pos_admin_exact_retained_documentary_review_ar), style = MaterialTheme.typography.titleSmall)
+    HorizontalDivider(color = LocalUkkeraTokens.current.border.subtle)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                posText(Res.string.pos_admin_exact_retained_documentary_review_en, Res.string.pos_admin_exact_retained_documentary_review_ar),
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.weight(1f),
+            )
+            Wave18InfoDetailsButton(
+                title = posText(Res.string.pos_w17_cp_tech_signing_title_en, Res.string.pos_w17_cp_tech_signing_title_ar),
+                subtitle = posText(Res.string.pos_w17_cp_tech_signing_sub_en, Res.string.pos_w17_cp_tech_signing_sub_ar),
+                entries = listOf(
+                    PosTechnicalDetailEntry(posText(Res.string.pos_admin_company_en, Res.string.pos_admin_company_ar, ""), "${preview.companyId.value} / ${definition.policyId.value} / ${definition.companyRevision.value}"),
+                    PosTechnicalDetailEntry(posText(Res.string.pos_admin_publication_en, Res.string.pos_admin_publication_ar), definition.publicationId.value),
+                    PosTechnicalDetailEntry(posText(Res.string.pos_admin_documentary_https_source_not_fetched_en, Res.string.pos_admin_documentary_https_source_not_fetched_ar), "${definition.jurisdictionCode} · ${definition.legalSourceUri}", monospace = false),
+                ) + extraEntries,
+            )
+        }
         Wave17SummaryRow(
             label = posText(Res.string.pos_w12_b3_source_date_label_en, Res.string.pos_w12_b3_source_date_label_ar),
             value = formatDisplayDate(definition.legalSourceAccessDate, language),
@@ -736,22 +846,14 @@ private fun ReturnRightsPreview(preview: LocalReturnRightsPublicationPreview) {
         if (definition.continuingRights.english.isNotBlank()) Text(definition.continuingRights.english, style = MaterialTheme.typography.bodySmall)
         if (definition.continuingRights.arabic.isNotBlank()) Text(definition.continuingRights.arabic, style = MaterialTheme.typography.bodySmall)
         definition.rules.forEach { row ->
-            PosCard {
+            HorizontalDivider(color = LocalUkkeraTokens.current.border.subtle)
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text("${row.categoryCode} · ${language.text(row.reason.authoringLabel())}", style = MaterialTheme.typography.titleSmall)
                 Text(language.text(row.treatment.authoringLabel()), style = MaterialTheme.typography.bodySmall, color = Muted)
                 Text(posResolvedText(language, Res.string.pos_admin_receipt_days_resolution_days_en, Res.string.pos_admin_receipt_days_resolution_days_ar, row.receiptWindowDays ?: "Not specified", row.coveredResolutionDays ?: "Not specified", row.receiptWindowDays ?: "غير محدد", row.coveredResolutionDays ?: "غير محدد"), style = MaterialTheme.typography.bodySmall)
                 Text(posResolvedText(language, Res.string.pos_admin_exception_en, Res.string.pos_admin_exception_ar) + (row.exceptionBasis?.let { language.text(it.authoringLabel()) }
                     ?: posResolvedText(language, Res.string.pos_admin_not_specified_en, Res.string.pos_admin_not_specified_ar)), style = MaterialTheme.typography.bodySmall, color = Muted)
             }
-        }
-        ExpandableDetailsSection(
-            title = posText(Res.string.pos_w17_cp_tech_signing_title_en, Res.string.pos_w17_cp_tech_signing_title_ar),
-            subtitle = posText(Res.string.pos_w17_cp_tech_signing_sub_en, Res.string.pos_w17_cp_tech_signing_sub_ar),
-            initiallyExpanded = false,
-        ) {
-            IdentifierText(posText(Res.string.pos_admin_company_en, Res.string.pos_admin_company_ar, ""), "${preview.companyId.value} / ${definition.policyId.value} / ${definition.companyRevision.value}")
-            IdentifierText(posText(Res.string.pos_admin_publication_en, Res.string.pos_admin_publication_ar), definition.publicationId.value)
-            Text("${definition.jurisdictionCode} · ${definition.legalSourceUri}", style = MaterialTheme.typography.bodySmall, color = Muted)
         }
     }
 }

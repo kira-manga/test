@@ -1,0 +1,75 @@
+<resources>
+    <!-- Wave 18 W18-UI-STOCK-PURCH: Quick Stock In, Add Supplier, Purchasing Documents & Supplier Cash Panel (EN + AR) -->
+
+    <!-- Technical Details Modal Controls -->
+    <string name="pos_w18_sp_close_en">Close</string>
+    <string name="pos_w18_sp_close_ar">إغلاق</string>
+    <string name="pos_w18_sp_copy_en">Copy</string>
+    <string name="pos_w18_sp_copy_ar">نسخ</string>
+    <string name="pos_w18_sp_copied_en">Copied</string>
+    <string name="pos_w18_sp_copied_ar">تم النسخ</string>
+
+    <!-- Display Title Sanitization Fallbacks -->
+    <string name="pos_w18_sp_fallback_product_en">Product</string>
+    <string name="pos_w18_sp_fallback_product_ar">منتج</string>
+    <string name="pos_w18_sp_fallback_supplier_en">Supplier</string>
+    <string name="pos_w18_sp_fallback_supplier_ar">مورد</string>
+    <string name="pos_w18_sp_fallback_warehouse_en">Warehouse</string>
+    <string name="pos_w18_sp_fallback_warehouse_ar">مخزن</string>
+    <string name="pos_w18_sp_fallback_document_en">Supplier document</string>
+    <string name="pos_w18_sp_fallback_document_ar">مستند مورد</string>
+    <string name="pos_w18_sp_fallback_invoice_en">Purchase invoice</string>
+    <string name="pos_w18_sp_fallback_invoice_ar">فاتورة شراء</string>
+    <string name="pos_w18_sp_fallback_payout_en">Supplier payout</string>
+    <string name="pos_w18_sp_fallback_payout_ar">دفع للمورد</string>
+
+    <!-- Purchasing Documents Details & Controls -->
+    <string name="pos_w18_sp_doc_details_title_en">Document details</string>
+    <string name="pos_w18_sp_doc_details_title_ar">تفاصيل المستند</string>
+    <string name="pos_w18_sp_doc_details_sub_en">System identifiers and transfer references</string>
+    <string name="pos_w18_sp_doc_details_sub_ar">معرّفات النظام ومراجع النقل</string>
+    <string name="pos_w18_sp_doc_ref_id_en">Document reference ID</string>
+    <string name="pos_w18_sp_doc_ref_id_ar">معرّف مرجع المستند</string>
+    <string name="pos_w18_sp_doc_refusal_code_en">Refusal code</string>
+    <string name="pos_w18_sp_doc_refusal_code_ar">رمز الرفض</string>
+    <string name="pos_w18_sp_doc_manual_link_toggle_en">Manual record links</string>
+    <string name="pos_w18_sp_doc_manual_link_toggle_ar">روابط السجلات اليدوية</string>
+
+    <!-- Supplier Cash Progressive Steps & Details -->
+    <string name="pos_w18_sp_payout_details_title_en">Payout details</string>
+    <string name="pos_w18_sp_payout_details_title_ar">تفاصيل الدفع</string>
+    <string name="pos_w18_sp_payout_details_sub_en">System identifiers and operation references</string>
+    <string name="pos_w18_sp_payout_details_sub_ar">معرّفات النظام ومراجع العملية</string>
+    <string name="pos_w18_sp_step_counter_en">Step %1$d of %2$d · %3$s</string>
+    <string name="pos_w18_sp_step_counter_ar">الخطوة %1$d من %2$d · %3$s</string>
+    <string name="pos_w18_sp_step_prepare_en">Prepare payout</string>
+    <string name="pos_w18_sp_step_prepare_ar">تجهيز الدفع</string>
+    <string name="pos_w18_sp_step_save_en">Confirm &amp; save</string>
+    <string name="pos_w18_sp_step_save_ar">التأكيد والحفظ</string>
+    <string name="pos_w18_sp_step_start_en">Start payout</string>
+    <string name="pos_w18_sp_step_start_ar">بدء الدفع</string>
+    <string name="pos_w18_sp_step_observe_en">Record outcome</string>
+    <string name="pos_w18_sp_step_observe_ar">تسجيل النتيجة</string>
+    <string name="pos_w18_sp_step_apply_en">Apply &amp; finish</string>
+    <string name="pos_w18_sp_step_apply_ar">التطبيق والإنهاء</string>
+    <string name="pos_w18_sp_new_payout_toggle_en">New payout</string>
+    <string name="pos_w18_sp_new_payout_toggle_ar">دفعة جديدة</string>
+    <string name="pos_w18_sp_saved_payouts_toggle_en">Saved &amp; recovery</string>
+    <string name="pos_w18_sp_saved_payouts_toggle_ar">المحفوظة والاسترداد</string>
+
+    <!-- Wave 18 Fix: Support Lookup / Manual References Modal & Flat Panel Controls -->
+    <string name="pos_w18_sp_manual_refs_title_en">Manual references</string>
+    <string name="pos_w18_sp_manual_refs_title_ar">المراجع اليدوية</string>
+    <string name="pos_w18_sp_manual_refs_sub_en">Enter or adjust record references for support or manual linking</string>
+    <string name="pos_w18_sp_manual_refs_sub_ar">أدخل مراجع السجلات أو عدّلها للدعم أو الربط اليدوي</string>
+    <string name="pos_w18_sp_support_lookup_title_en">Support lookup</string>
+    <string name="pos_w18_sp_support_lookup_title_ar">بحث الدعم</string>
+    <string name="pos_w18_sp_support_lookup_sub_en">Look up an existing payout record or review its saved evidence</string>
+    <string name="pos_w18_sp_support_lookup_sub_ar">ابحث عن سجل دفع حالي أو راجع مستنداته المحفوظة</string>
+    <string name="pos_w18_sp_payout_open_en">Open</string>
+    <string name="pos_w18_sp_payout_open_ar">فتح</string>
+    <string name="pos_w18_sp_payout_hide_en">Hide</string>
+    <string name="pos_w18_sp_payout_hide_ar">إخفاء</string>
+    <string name="pos_w18_sp_done_en">Done</string>
+    <string name="pos_w18_sp_done_ar">تم</string>
+</resources>

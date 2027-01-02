@@ -80,7 +80,7 @@ internal fun LocalSetupRetainedReadmissionScreen(controller: LocalSetupControlle
                                 PosCard {
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
                                         CardHeading(
@@ -94,6 +94,36 @@ internal fun LocalSetupRetainedReadmissionScreen(controller: LocalSetupControlle
                                             },
                                             caution = cautionStage,
                                             info = !cautionStage && selected.stage != LocalSetupRetainedReadmissionStage.VERIFIED,
+                                        )
+                                        val readmissionEntries = buildList {
+                                            add(
+                                                PosTechnicalDetailEntry(
+                                                    label = posText(Res.string.pos_admin_device_en, Res.string.pos_admin_device_ar),
+                                                    value = selected.deviceId.value,
+                                                ),
+                                            )
+                                            add(
+                                                PosTechnicalDetailEntry(
+                                                    label = posText(Res.string.pos_setup_original_company_fingerprint_en, Res.string.pos_setup_original_company_fingerprint_ar),
+                                                    value = selected.rootFingerprint,
+                                                ),
+                                            )
+                                            selected.challenge?.let { challenge ->
+                                                add(
+                                                    PosTechnicalDetailEntry(
+                                                        label = posText(Res.string.pos_setup_readmission_revision_en, Res.string.pos_setup_readmission_revision_ar),
+                                                        value = challenge.requested.admission.revision.value.toString(),
+                                                    ),
+                                                )
+                                            }
+                                        }
+                                        PosInfoDetailsButton(
+                                            title = posText(Res.string.pos_w18_stp_readmission_details_title_en, Res.string.pos_w18_stp_readmission_details_title_ar),
+                                            subtitle = posText(Res.string.pos_w17_stp_security_details_sub_en, Res.string.pos_w17_stp_security_details_sub_ar),
+                                            entries = readmissionEntries,
+                                            closeLabel = posText(Res.string.pos_w18_stp_details_close_en, Res.string.pos_w18_stp_details_close_ar),
+                                            copyLabel = posText(Res.string.pos_w18_stp_details_copy_en, Res.string.pos_w18_stp_details_copy_ar),
+                                            copiedLabel = posText(Res.string.pos_w18_stp_details_copied_en, Res.string.pos_w18_stp_details_copied_ar),
                                         )
                                     }
                                     Notice(posText(Res.string.pos_setup_the_previous_connection_has_been_clo_en, Res.string.pos_setup_the_previous_connection_has_been_clo_ar), info = true)
@@ -204,17 +234,6 @@ internal fun LocalSetupRetainedReadmissionScreen(controller: LocalSetupControlle
                                             glyph = Glyph.CHECK_CIRCLE,
                                             modifier = Modifier.fillMaxWidth(),
                                         )
-                                    }
-                                    ExpandableDetailsSection(
-                                        title = posText(Res.string.pos_w17_stp_security_details_en, Res.string.pos_w17_stp_security_details_ar),
-                                        subtitle = posText(Res.string.pos_w17_stp_security_details_sub_en, Res.string.pos_w17_stp_security_details_sub_ar),
-                                        initiallyExpanded = false,
-                                    ) {
-                                        ReviewField(posText(Res.string.pos_admin_device_en, Res.string.pos_admin_device_ar), selected.deviceId.value)
-                                        ReviewField(posText(Res.string.pos_setup_original_company_fingerprint_en, Res.string.pos_setup_original_company_fingerprint_ar), selected.rootFingerprint)
-                                        selected.challenge?.let { challenge ->
-                                            ReviewField(posText(Res.string.pos_setup_readmission_revision_en, Res.string.pos_setup_readmission_revision_ar), challenge.requested.admission.revision.value.toString())
-                                        }
                                     }
                                 }
                             }

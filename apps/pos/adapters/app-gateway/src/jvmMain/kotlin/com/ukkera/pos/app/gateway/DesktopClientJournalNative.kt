@@ -173,6 +173,9 @@ internal class DesktopClientJournalNative(
     private var lock: FileLock? = null
     private var lockStamp: DesktopFileStamp? = null
     private var ownerId: String? = null
+    private var lastPublishedFileStamp: DesktopFileStamp? = null
+    private var lastPublishedDirSynced: Boolean = false
+    private var lastPublishedArchiveDirSynced: Boolean = false
     private val posix: Boolean get() = parent.fileSystem.supportedFileAttributeViews().contains("posix")
 
     override fun openCustody(rootName: String, journalId: DomainId, archive: Boolean, enroll: Boolean,
@@ -246,6 +249,7 @@ internal class DesktopClientJournalNative(
         }
         requireFile(before, maximum, allowEmpty = false)
         Files.delete(path)
+        lastPublishedArchiveDirSynced = false
         syncDirectory(archiveDirectory)
         assertBase()
     }
@@ -260,7 +264,11 @@ internal class DesktopClientJournalNative(
         val before = stamp(path)
         requireFile(before, maximum, allowEmpty = false, allowTwoLinks = allowTwoLinks)
         val bytes = FileChannel.open(path, StandardOpenOption.READ, LinkOption.NOFOLLOW_LINKS).use { channel ->
-            if (force) channel.force(true)
+            if (force) {
+                val alreadySynced = lastPublishedFileStamp?.let { before.sameFile(it) } == true
+                lastPublishedFileStamp = null
+                if (!alreadySynced) channel.force(true)
+            }
             readExact(channel, before.size.toInt())
         }
         try {
@@ -271,6 +279,9 @@ internal class DesktopClientJournalNative(
 
     override fun writeNewFile(name: String, bytes: ByteArray, maximum: Int): ClientJournalMark {
         known(bytes.size in 1..maximum, "write_size_bounds")
+        lastPublishedFileStamp = null
+        lastPublishedDirSynced = false
+        lastPublishedArchiveDirSynced = false
         val path = directory.resolve(name)
         createPrivateFile(path).use { channel ->
             writeAll(channel, bytes, 0)
@@ -319,10 +330,16 @@ internal class DesktopClientJournalNative(
             known(linked.links == 2 && linked.sameFile(stamp(temporary)), "archive_link_mismatch")
             Files.delete(temporary)
             syncDirectory(directory)
+            lastPublishedArchiveDirSynced = true
+            lastPublishedDirSynced = true
         } else {
             Files.move(temporary, destination, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
             syncDirectory(directory)
+            lastPublishedDirSynced = true
+            lastPublishedArchiveDirSynced = false
         }
+        val destStamp = stamp(destination)
+        lastPublishedFileStamp = destStamp
         val after = Files.readAllBytes(destination)
         try { known(after.contentEquals(ciphertext), "publish_readback_mismatch") } finally { after.fill(0) }
         assertBase()
@@ -343,6 +360,9 @@ internal class DesktopClientJournalNative(
             beforeRemove()
             known(before.sameFile(stamp(temporary)), "temp_pre_delete_stamp")
             work.requireActive()
+            lastPublishedFileStamp = null
+            lastPublishedDirSynced = false
+            lastPublishedArchiveDirSynced = false
             Files.delete(temporary)
             syncDirectory(directory)
             if (archive) syncDirectory(archiveDirectory)
@@ -350,12 +370,18 @@ internal class DesktopClientJournalNative(
     }
 
     override fun syncDirectories(archive: Boolean) {
-        if (archive) syncDirectory(archiveDirectory)
-        syncDirectory(directory)
+        val dirSynced = lastPublishedDirSynced
+        val archiveSynced = lastPublishedArchiveDirSynced
+        lastPublishedDirSynced = false
+        lastPublishedArchiveDirSynced = false
+        if (archive && !archiveSynced) syncDirectory(archiveDirectory)
+        if (!dirSynced) syncDirectory(directory)
     }
 
     override fun removeWriteAhead() {
         work.requireActive()
+        lastPublishedFileStamp = null
+        lastPublishedDirSynced = false
         Files.delete(directory.resolve(ClientJournalWriteCodecV1.FILE_NAME))
         syncDirectory(directory)
     }
@@ -394,6 +420,9 @@ internal class DesktopClientJournalNative(
         known(readViewResetChannel == null && readViewResetLock == null, "release_rv_open")
         lock?.let { held -> if (held.isValid) held.release(); lock = null }
         lockChannel?.close(); lockChannel = null
+        lastPublishedFileStamp = null
+        lastPublishedDirSynced = false
+        lastPublishedArchiveDirSynced = false
         held.clear()
     }
 

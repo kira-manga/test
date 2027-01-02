@@ -51,6 +51,24 @@ internal fun LocalFoodPricePreviewPanel(
                 subtitle = posText(Res.string.pos_w17_food_preview_sub_en, Res.string.pos_w17_food_preview_sub_ar),
                 modifier = Modifier.weight(1f),
             )
+            if (preview != null && preview.lines.isNotEmpty()) {
+                val lineEntries = preview.lines.mapIndexed { index, line ->
+                    val itemLabel = posResolvedText(
+                        language,
+                        Res.string.pos_w12_b5_preview_item_number_en,
+                        Res.string.pos_w12_b5_preview_item_number_ar,
+                        language.digits((index + 1).toString()),
+                    )
+                    PosTechnicalDetailEntry(
+                        label = "$itemLabel · ${posResolvedText(language, Res.string.pos_food_commercial_line_en, Res.string.pos_food_commercial_line_ar)}",
+                        value = line.lineId.value,
+                    )
+                }
+                PosLocalizedInfoButton(
+                    title = posResolvedText(language, Res.string.pos_w12_b5_preview_line_ids_en, Res.string.pos_w12_b5_preview_line_ids_ar),
+                    entries = lineEntries,
+                )
+            }
             PosSecondaryButton(
                 text = posText(Res.string.pos_w17_food_preview_refresh_en, Res.string.pos_w17_food_preview_refresh_ar),
                 onClick = read,
@@ -191,25 +209,6 @@ internal fun LocalFoodPricePreviewPanel(
                             fontWeight = FontWeight.Bold,
                             color = tokens.status.success.text,
                         )
-                    }
-                }
-                if (result.lines.isNotEmpty()) {
-                    ExpandableDetailsSection(
-                        title = posResolvedText(language, Res.string.pos_w12_b5_preview_line_ids_en, Res.string.pos_w12_b5_preview_line_ids_ar),
-                        initiallyExpanded = false,
-                    ) {
-                        result.lines.forEachIndexed { index, line ->
-                            val itemLabel = posResolvedText(
-                                language,
-                                Res.string.pos_w12_b5_preview_item_number_en,
-                                Res.string.pos_w12_b5_preview_item_number_ar,
-                                language.digits((index + 1).toString()),
-                            )
-                            FoodIdentifier(
-                                "$itemLabel · ${posResolvedText(language, Res.string.pos_food_commercial_line_en, Res.string.pos_food_commercial_line_ar)}",
-                                line.lineId.value,
-                            )
-                        }
                     }
                 }
             }

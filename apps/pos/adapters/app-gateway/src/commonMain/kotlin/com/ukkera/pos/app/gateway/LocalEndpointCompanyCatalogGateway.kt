@@ -109,11 +109,12 @@ public class LocalEndpointCompanyCatalogGateway(
             if (cut.page.catalogRevision?.value == Long.MAX_VALUE) throw GatewayFailure(LocalServiceProblem.RETRY_LATER)
             // This NEW local publication's revision follows the actual selected-catalog cut;
             // it is not a fabricated central-company release or client wall-clock observation.
-            val product = productDefinition(draft)
+            val completedDefinitions = nativeDefinitions()
+            val product = productDefinition(draft, completedDefinitions)
             val definition = definition(draft, cut.page.catalogRevision?.next() ?: Revision(0), cut.reply.observedAt, capability,
                 product, draft.variantValues.map { LocalVariantValueV1(it.axisId, it.value) })
             if (localCatalogProductShapeRejection(definition) != null) throw GatewayFailure(LocalServiceProblem.INVALID_INPUT)
-            validateUnitsBeforeSigning(definition)
+            validateUnitsBeforeSigning(definition, completedDefinitions)
             val bytes = LocalConfigurationCodec.canonicalPublication(definition)
             val proposal = try { CompanyBusinessPublicationProposal(journal.owner.scope.company(),
                 CompanyBusinessPublicationKind.CATALOG_SKU_V1, definition.publicationId, definition.skuId, bytes) }
@@ -157,8 +158,9 @@ public class LocalEndpointCompanyCatalogGateway(
                     // SIGNING_INTENT remains the native owner's uncertain outcome, not a
                     // fresh-signing opportunity or a reason to replace its original body.
                     if (retained.phase == CompanyBusinessPublicationPhase.PREPARED) {
-                        validateUnitsBeforeSigning(exact)
-                        if (exact.productDefinition != null) validateProductBeforeSigning(exact)
+                        val completedDefinitions = nativeDefinitions()
+                        validateUnitsBeforeSigning(exact, completedDefinitions)
+                        if (exact.productDefinition != null) validateProductBeforeSigning(exact, completedDefinitions)
                     }
                     access.checkCurrent()
                     // Separate password-authenticated company-head action. Employee activation
@@ -394,11 +396,10 @@ public class LocalEndpointCompanyCatalogGateway(
         return existingNativeUnits().firstOrNull { it.code.normalizedKey == key }?.id
     }
 
-    private fun validateUnitsBeforeSigning(sku: LocalPublishedSkuV1) {
+    private fun validateUnitsBeforeSigning(sku: LocalPublishedSkuV1, completed: List<LocalPublishedSkuV1> = nativeDefinitions()) {
         if (localCatalogUnitShapeRejection(sku) != null) {
             throw GatewayFailure(LocalServiceProblem.INVALID_INPUT)
         }
-        val completed = nativeDefinitions()
         if (localCatalogUnitHistoryRejection(completed + sku) != null) {
             throw GatewayFailure(LocalServiceProblem.INVALID_INPUT)
         }
@@ -462,10 +463,9 @@ public class LocalEndpointCompanyCatalogGateway(
         return null
     }
 
-    private fun validateProductBeforeSigning(sku: LocalPublishedSkuV1) {
+    private fun validateProductBeforeSigning(sku: LocalPublishedSkuV1, completed: List<LocalPublishedSkuV1> = nativeDefinitions()) {
         val product = sku.productDefinition ?: return
         if (localCatalogProductShapeRejection(sku) != null) throw GatewayFailure(LocalServiceProblem.INVALID_INPUT)
-        val completed = nativeDefinitions()
         when (val selected = selectLocalCatalogProductVersion(sku.productId, completed)) {
             is LocalCatalogProductSelectionV1.Conflict -> throw GatewayFailure(LocalServiceProblem.INVALID_INPUT)
             is LocalCatalogProductSelectionV1.NoVersion -> if (selected.legacyIdentityPresent || product.revision != Revision(0))
@@ -483,8 +483,7 @@ public class LocalEndpointCompanyCatalogGateway(
             throw GatewayFailure(LocalServiceProblem.INVALID_INPUT)
     }
 
-    private fun productDefinition(draft: LocalCompanySkuDraft): LocalPublishedProductV1 {
-        val definitions = nativeDefinitions()
+    private fun productDefinition(draft: LocalCompanySkuDraft, definitions: List<LocalPublishedSkuV1> = nativeDefinitions()): LocalPublishedProductV1 {
         return when (val selected = selectLocalCatalogProductVersion(draft.productId, definitions)) {
             is LocalCatalogProductSelectionV1.Conflict -> throw GatewayFailure(LocalServiceProblem.INVALID_INPUT)
             is LocalCatalogProductSelectionV1.NoVersion -> {

@@ -97,6 +97,19 @@ public class FileLocalMasterHeadCustody(
         payload.profile
     }
 
+    override fun updateBranchProfile(
+        transform: (LocalMasterQuickBranchProfile) -> LocalMasterQuickBranchProfile,
+    ): LocalMasterQuickBranchProfile? = withSetupLock(lock) {
+        val payload = readPayloadLocked() ?: return@withSetupLock null
+        try {
+            val updated = transform(payload.profile)
+            saveHeadCustodyLocked(payload.headLogin, payload.secret, updated)
+            updated
+        } finally {
+            payload.clear()
+        }
+    }
+
     override fun clear() {
         withSetupLock(lock) {
             val targetPath = file.toPath().toAbsolutePath().normalize()

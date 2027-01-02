@@ -1,0 +1,79 @@
+<resources>
+    <!-- Wave 18 Track W18-UI-SETUP-CEREMONIES: Setup Hub, Guided Pairing, Go-Live Closure, Device Admission, Readmission, Employee Enrollment & Policy UX Polish -->
+
+    <!-- Shared Technical Details Modal Actions -->
+    <string name="pos_w18_stp_details_close_en">Close</string>
+    <string name="pos_w18_stp_details_close_ar">إغلاق</string>
+    <string name="pos_w18_stp_details_copy_en">Copy</string>
+    <string name="pos_w18_stp_details_copy_ar">نسخ</string>
+    <string name="pos_w18_stp_details_copied_en">Copied</string>
+    <string name="pos_w18_stp_details_copied_ar">تم النسخ</string>
+
+    <!-- Human Device, Store & Staff Labels -->
+    <string name="pos_w18_stp_new_pos_device_en">New POS Device</string>
+    <string name="pos_w18_stp_new_pos_device_ar">جهاز نقاط بيع جديد</string>
+    <string name="pos_w18_stp_device_numbered_en">Device #%1$s</string>
+    <string name="pos_w18_stp_device_numbered_ar">جهاز رقم %1$s</string>
+    <string name="pos_w18_stp_device_selected_en">Selected POS Device</string>
+    <string name="pos_w18_stp_device_selected_ar">جهاز نقاط البيع المحدد</string>
+    <string name="pos_w18_stp_employee_numbered_en">Employee #%1$s</string>
+    <string name="pos_w18_stp_employee_numbered_ar">موظف رقم %1$s</string>
+    <string name="pos_w18_stp_this_employee_en">New Employee</string>
+    <string name="pos_w18_stp_this_employee_ar">موظف جديد</string>
+    <string name="pos_w18_stp_product_fallback_en">Store Product</string>
+    <string name="pos_w18_stp_product_fallback_ar">منتج بالمتجر</string>
+    <string name="pos_w18_stp_store_fallback_en">Store Branch</string>
+    <string name="pos_w18_stp_store_fallback_ar">فرع المتجر</string>
+
+    <!-- Technical Details Modal Titles & Subtitles -->
+    <string name="pos_w18_stp_device_details_title_en">Device Technical Details</string>
+    <string name="pos_w18_stp_device_details_title_ar">التفاصيل التقنية للجهاز</string>
+    <string name="pos_w18_stp_device_details_sub_en">Device reference and pairing metadata</string>
+    <string name="pos_w18_stp_device_details_sub_ar">مرجع الجهاز وبيانات الاقتران</string>
+    <string name="pos_w18_stp_store_details_title_en">Store Technical Details</string>
+    <string name="pos_w18_stp_store_details_title_ar">التفاصيل التقنية للمتجر</string>
+    <string name="pos_w18_stp_store_details_sub_en">Branch, installation, and device references</string>
+    <string name="pos_w18_stp_store_details_sub_ar">مراجع الفرع والتثبيت والجهاز</string>
+    <string name="pos_w18_stp_ack_details_title_en">Delivery Confirmation Details</string>
+    <string name="pos_w18_stp_ack_details_title_ar">تفاصيل تأكيد الاستلام</string>
+    <string name="pos_w18_stp_golive_details_title_en">Go-Live Record Details</string>
+    <string name="pos_w18_stp_golive_details_title_ar">تفاصيل سجل التشغيل</string>
+    <string name="pos_w18_stp_installation_details_title_en">Installation Verification Details</string>
+    <string name="pos_w18_stp_installation_details_title_ar">تفاصيل التحقق من التثبيت</string>
+    <string name="pos_w18_stp_config_details_title_en">Configuration Record Details</string>
+    <string name="pos_w18_stp_config_details_title_ar">تفاصيل سجل الإعدادات</string>
+    <string name="pos_w18_stp_catalog_details_title_en">Catalog Setup Record Details</string>
+    <string name="pos_w18_stp_catalog_details_title_ar">تفاصيل سجل إعداد المنتجات</string>
+    <string name="pos_w18_stp_opening_details_title_en">Opening Balances Record Details</string>
+    <string name="pos_w18_stp_opening_details_title_ar">تفاصيل سجل الأرصدة الافتتاحية</string>
+    <string name="pos_w18_stp_recorded_details_title_en">Saved Operation Details</string>
+    <string name="pos_w18_stp_recorded_details_title_ar">تفاصيل العملية المحفوظة</string>
+    <string name="pos_w18_stp_enrollment_details_title_en">Employee Request Details</string>
+    <string name="pos_w18_stp_enrollment_details_title_ar">تفاصيل طلب الموظف</string>
+    <string name="pos_w18_stp_policy_details_title_en">Permission Request Details</string>
+    <string name="pos_w18_stp_policy_details_title_ar">تفاصيل طلب الصلاحيات</string>
+    <string name="pos_w18_stp_readmission_details_title_en">Device Restore Details</string>
+    <string name="pos_w18_stp_readmission_details_title_ar">تفاصيل استعادة الجهاز</string>
+    <string name="pos_w18_stp_admission_details_title_en">Device Approval Details</string>
+    <string name="pos_w18_stp_admission_details_title_ar">تفاصيل اعتماد الجهاز</string>
+
+    <!-- Flat Go-Live Checklist & 1-Step Modals -->
+    <string name="pos_w18_stp_golive_checklist_title_en">Store Go-Live Checklist</string>
+    <string name="pos_w18_stp_golive_checklist_title_ar">قائمة جاهزية تشغيل المتجر</string>
+    <string name="pos_w18_stp_golive_checklist_sub_en">Complete store configuration, catalog setup, and opening balances before going live.</string>
+    <string name="pos_w18_stp_golive_checklist_sub_ar">أكمل إعدادات المتجر وتجهيز المنتجات والأرصدة الافتتاحية قبل التشغيل الفعلي.</string>
+    <string name="pos_w18_stp_configure_btn_en">Configure</string>
+    <string name="pos_w18_stp_configure_btn_ar">إعداد</string>
+    <string name="pos_w18_stp_view_details_btn_en">View</string>
+    <string name="pos_w18_stp_view_details_btn_ar">عرض</string>
+    <string name="pos_w18_stp_start_fresh_btn_en">Start Fresh</string>
+    <string name="pos_w18_stp_start_fresh_btn_ar">بدء متجر جديد</string>
+    <string name="pos_w18_stp_start_zero_btn_en">Start at Zero</string>
+    <string name="pos_w18_stp_start_zero_btn_ar">البدء من الصفر</string>
+    <string name="pos_w18_stp_open_full_closure_btn_en">Open Full Setup Records</string>
+    <string name="pos_w18_stp_open_full_closure_btn_ar">فتح سجلات الإعداد الكاملة</string>
+    <string name="pos_w18_stp_loading_step_en">Loading saved details…</string>
+    <string name="pos_w18_stp_loading_step_ar">جارٍ تحميل التفاصيل المحفوظة…</string>
+    <string name="pos_w18_stp_target_fingerprint_en">Device verification code</string>
+    <string name="pos_w18_stp_target_fingerprint_ar">رمز التحقق من الجهاز</string>
+</resources>

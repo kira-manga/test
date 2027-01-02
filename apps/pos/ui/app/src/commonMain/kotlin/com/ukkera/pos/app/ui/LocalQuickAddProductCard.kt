@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -15,6 +16,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -331,6 +333,7 @@ internal fun Wave17IconHeader(
     badgeError: Boolean = false,
     badgeInfo: Boolean = true,
     modifier: Modifier = Modifier,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     val tokens = LocalUkkeraTokens.current
     Row(
@@ -384,7 +387,33 @@ internal fun Wave17IconHeader(
                 )
             }
         }
+        trailing?.invoke()
     }
+}
+
+/** Localized wrapper around [PosInfoDetailsButton] for catalog/pricing/release/food panels. */
+@Composable
+internal fun Wave18InfoDetailsButton(
+    title: String,
+    entries: List<PosTechnicalDetailEntry>,
+    subtitle: String? = null,
+    modifier: Modifier = Modifier,
+    testTag: String? = null,
+    contentDescription: String? = null,
+    extraContent: (@Composable ColumnScope.() -> Unit)? = null,
+) {
+    PosInfoDetailsButton(
+        title = title,
+        entries = entries,
+        subtitle = subtitle,
+        closeLabel = posText(Res.string.pos_w18_cp_close_en, Res.string.pos_w18_cp_close_ar),
+        copyLabel = posText(Res.string.pos_w18_cp_copy_en, Res.string.pos_w18_cp_copy_ar),
+        copiedLabel = posText(Res.string.pos_w18_cp_copied_en, Res.string.pos_w18_cp_copied_ar),
+        modifier = modifier,
+        testTag = testTag,
+        contentDescription = contentDescription,
+        extraContent = extraContent,
+    )
 }
 
 /** Clean tabular key-value summary row for review & preview cards. */
@@ -1328,7 +1357,8 @@ internal fun LocalQuickAddProductCard(
 
             val awaitingOwnerSign = pendingReview
             if (awaitingOwnerSign != null) {
-                PosCard(subtle = true) {
+                HorizontalDivider(color = LocalUkkeraTokens.current.border.subtle)
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Wave17IconHeader(
                         glyph = Glyph.SHIELD,
                         title = posText(
@@ -1686,11 +1716,12 @@ internal fun LocalQuickAddProductCard(
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             availableWarehouses.forEach { warehouse ->
+                                val rawLabel = language.text(warehouse.title)
                                 PosChip(
                                     selected = selectedWarehouseRef?.id == warehouse.reference.id,
                                     enabled = ready,
                                     onClick = { selectedWarehouseRef = warehouse.reference },
-                                    label = language.text(warehouse.title),
+                                    label = sanitizeDisplayTitle(rawLabel, rawLabel),
                                 )
                             }
                         }
@@ -1988,10 +2019,10 @@ internal fun LocalQuickAddProductCard(
                     }
                 }
 
-                val hasName = englishName.isNotBlank() || arabicName.isNotBlank()
-                val priceValid = isValidQuickPrice(priceEgp)
-                val skuValid = isValidQuickSkuCode(skuCode)
-                val barcodeValid = isValidQuickBarcodes(barcode)
+                val hasName = remember(englishName, arabicName) { englishName.isNotBlank() || arabicName.isNotBlank() }
+                val priceValid = remember(priceEgp) { isValidQuickPrice(priceEgp) }
+                val skuValid = remember(skuCode) { isValidQuickSkuCode(skuCode) }
+                val barcodeValid = remember(barcode) { isValidQuickBarcodes(barcode) }
                 val canSubmit = ready && mayStartNew && !recoveryHandoffActive && hasName && priceValid && skuValid && barcodeValid
 
                 // Show an explicit, plain-language reason + short code whenever Save Product is blocked.

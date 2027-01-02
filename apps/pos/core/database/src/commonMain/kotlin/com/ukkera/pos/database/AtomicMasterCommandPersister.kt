@@ -139,6 +139,7 @@ internal class AtomicMasterCommandPersister(
         preflight: Boolean,
         ticket: PhysicalRecordingTicket?,
         rpcAudience: RoomLocalDisplayRpcAudience?,
+        onBeforePersistPrepared: (suspend () -> Unit)? = null,
     ): KernelReply {
         val principal = selected.principal
         val digest = selected.digest
@@ -282,6 +283,7 @@ internal class AtomicMasterCommandPersister(
                 return KernelReply.Deferred(DeferredReason.PHYSICAL_RECORDING_HELD)
             }
         } else check(!preflight && ticket == null)
+        onBeforePersistPrepared?.invoke()
         return persistPreparedMutation(
             connection, handler, prepared, view, branch, observed, recovery, request, commandContext,
             normalized, digest, principal, authorization, approval, affectedResources,

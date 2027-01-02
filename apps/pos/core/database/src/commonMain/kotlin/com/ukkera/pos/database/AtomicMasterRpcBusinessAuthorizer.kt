@@ -155,7 +155,7 @@ internal class AtomicMasterRpcBusinessAuthorizer(
             val requestContext = currentCoroutineContext()
             var readVerification: RoomLocalAccessPrincipalVerifier.ReadVerification? = null
             val result = database.runtimeConcurrentReaderConnection { connection ->
-                requireDurableWriter(connection)
+                requireDurableReadConnection(database, connection)
                 connection.withTransaction(store.readTransactionType()) {
                     database.runtimeHistoryOwner?.frameFor(connection)?.enterTransaction(currentCoroutineContext())
                     val principal = if (authentication == null) requestPrincipal as LocalEmployeePrincipal else {
@@ -415,6 +415,44 @@ internal class AtomicMasterRpcBusinessAuthorizer(
     }
 
     /**
+     * Pre-write capture of retained-result-source disclosure requirements while [view] is still
+     * completely unmutated inside the execute writer transaction. Handlers whose disclosure relies
+     * on a post-write retained command return null and safely fall back to post-commit
+     * authorizeBusiness(Success).
+     */
+    internal suspend fun capturePreWriteLanBusinessSourceDisclosureRequirements(
+        principal: LocalEmployeePrincipal,
+        request: MutationRequest,
+        handler: MasterCommandHandler,
+        normalized: StoredBytes,
+        digest: PayloadDigest,
+        view: CommandReadView,
+    ): List<AuthorizationRequirement>? {
+        if (request.actionApprovalId != null || !LocalMasterLanBusinessRpcKeysV1.accepts(request.command)) {
+            return null
+        }
+        if (handler !is LocalMasterRpcRetainedResultSourceAccessProvider ||
+            handler is LocalMasterRpcRetainedOriginalAccessProvider
+        ) return null
+        if (handler.physicalRecordingAction(normalized) != null) return null
+        val handlerProfile = localMasterRpcHandlerProfile(
+            LocalMasterRpcWorkflowProfile.LAN_BUSINESS, request.command, normalized, handler,
+        )
+        if (handlerProfile in setOf(LocalMasterRpcWorkflowProfile.KITCHEN, LocalMasterRpcWorkflowProfile.RETAIL_ORDERS)) {
+            return null
+        }
+        if (!handler.supportsRpcWorkflow(handlerProfile, normalized)) return null
+        val context = CommandContext(scope, principal.actorId, request.operationId, request.command, digest)
+        return try {
+            handler.rpcRetainedResultRequirements(handlerProfile, normalized, view, context)?.toList()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    /**
      * Verifies post-execute LAN_BUSINESS recovery disclosure inside the SAME committed writer
      * transaction (zero extra Room connection or principal auth). Returns false on any missing
      * recovery/disclosure permission or unsupported original so callers fall back to full
@@ -430,6 +468,7 @@ internal class AtomicMasterRpcBusinessAuthorizer(
         digest: PayloadDigest,
         committed: Boolean,
         replayed: Boolean,
+        preWriteSourceRequirements: List<AuthorizationRequirement>? = null,
     ): Boolean {
         if (replayed || request.actionApprovalId != null || !LocalMasterLanBusinessRpcKeysV1.accepts(request.command)) {
             return false
@@ -444,17 +483,34 @@ internal class AtomicMasterRpcBusinessAuthorizer(
         )
         if (!handler.supportsRpcWorkflow(handlerProfile, normalized)) return false
         val context = CommandContext(scope, principal.actorId, request.operationId, request.command, digest)
+        var allowEmptyRequirements = false
         val requirements: List<AuthorizationRequirement> = when {
-            handler is LocalMasterRpcCommittedExecuteDisclosureProvider ->
-                handler.committedExecuteDisclosureRequirements(handlerProfile, normalized, committed, context)
-                    ?: return false
+            handler is LocalMasterRpcCommittedExecuteDisclosureProvider -> {
+                val direct = handler.committedExecuteDisclosureRequirements(handlerProfile, normalized, committed, context)
+                if (direct != null) {
+                    allowEmptyRequirements = true
+                    direct
+                } else if (handler is LocalMasterRpcRetainedResultAccessProvider &&
+                    handlerProfile in setOf(LocalMasterRpcWorkflowProfile.RETAIL_ORDERS, LocalMasterRpcWorkflowProfile.KITCHEN)
+                ) {
+                    handler.rpcRetainedResultRequirements(handlerProfile, normalized, context).toList()
+                } else {
+                    return false
+                }
+            }
             handler is LocalMasterRpcRetainedResultAccessProvider &&
-                handler !is LocalMasterRpcRetainedOriginalAccessProvider &&
-                handler !is LocalMasterRpcRetainedResultSourceAccessProvider ->
+                (handler !is LocalMasterRpcRetainedOriginalAccessProvider &&
+                    handler !is LocalMasterRpcRetainedResultSourceAccessProvider ||
+                    handlerProfile in setOf(LocalMasterRpcWorkflowProfile.RETAIL_ORDERS, LocalMasterRpcWorkflowProfile.KITCHEN)) ->
                 handler.rpcRetainedResultRequirements(handlerProfile, normalized, context).toList()
+            handler is LocalMasterRpcRetainedResultSourceAccessProvider &&
+                handler !is LocalMasterRpcRetainedOriginalAccessProvider &&
+                committed &&
+                preWriteSourceRequirements != null ->
+                preWriteSourceRequirements
             else -> return false
         }
-        if (requirements.size > 256) return false
+        if ((!allowEmptyRequirements && requirements.isEmpty()) || requirements.size > 256) return false
         for (requirement in requirements) {
             if (requirement.scope != scope) return false
             val binding = requirement.binding ?: return false
@@ -462,6 +518,23 @@ internal class AtomicMasterRpcBusinessAuthorizer(
         }
         return requirements.all { policy.authorize(principal, it) is AuthorizationDecision.Allowed }
     }
+
+    internal suspend fun resolveLanBusinessDirectLookupRequirements(
+        ordinaryLanBusiness: Boolean,
+        original: RetainedOriginalV2,
+        operationId: OperationId,
+        originalActorId: DomainId,
+        digest: PayloadDigest,
+        view: TransactionView,
+    ): List<AuthorizationRequirement>? = resolveDirectLookupRequirements(
+        profile = LocalMasterRpcWorkflowProfile.LAN_BUSINESS,
+        ordinaryLanBusiness = ordinaryLanBusiness,
+        original = original,
+        operationId = operationId,
+        originalActorId = originalActorId,
+        digest = digest,
+        view = view,
+    )
 
     private suspend fun resolveExecuteRetainedRequirements(
         profile: LocalMasterRpcWorkflowProfile,

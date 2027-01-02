@@ -42,6 +42,9 @@ internal fun <T : RoomDatabase> buildDurableRoom(
     return database
 }
 
+/** Platform-specific writer SQLite page cache size in KiB (negative = KiB): 16 MiB desktop/iOS, 8 MiB Android. */
+internal expect fun durableRoomWriterCacheSizeKib(): Int
+
 internal suspend fun requireDurableWriter(connection: Transactor) {
     check(!connection.inTransaction()) { "Success must not escape an enclosing transaction" }
     check(connection.usePrepared("PRAGMA main.journal_mode") { it.step() && it.getText(0).lowercase() == "wal" }) {
@@ -54,6 +57,20 @@ internal suspend fun requireDurableWriter(connection: Transactor) {
         while (it.step()) if (it.getText(1) == "main") persistentMain = it.getText(2).isNotEmpty()
         persistentMain
     }) { "Master financial storage must be file-backed" }
+}
+
+/**
+ * Pure read-only durability gate: on a single-connection self-owned [RoomRuntimeHistoryOwner] whose
+ * writer connection has already passed [requireDurableWriter] on open/write, skips re-running the
+ * 4 connection-persistent SQLite PRAGMAs on every read while still forbidding nested transactions.
+ * Write loans and direct/unowned databases always run the full [requireDurableWriter] check.
+ */
+internal suspend fun requireDurableReadConnection(database: MasterRoomDatabase, connection: Transactor) {
+    if (database.runtimeHistoryOwner?.isWriterDurabilityVerified() == true) {
+        check(!connection.inTransaction()) { "Success must not escape an enclosing transaction" }
+    } else {
+        requireDurableWriter(connection)
+    }
 }
 
 /** Explicitly checkpoints and truncates the WAL into the main database file (`closed_wal_bytes == 0`). */
@@ -91,7 +108,8 @@ private object DurableRoomTuningCallback : RoomDatabase.Callback() {
         connection.prepare("PRAGMA foreign_keys = ON").use { it.step() }
         connection.prepare("PRAGMA busy_timeout = 15000").use { it.step() }
         connection.prepare("PRAGMA wal_autocheckpoint = 1000").use { it.step() }
-        connection.prepare("PRAGMA cache_size = -8192").use { it.step() }
+        connection.prepare("PRAGMA temp_store = MEMORY").use { it.step() }
+        connection.prepare("PRAGMA cache_size = ${durableRoomWriterCacheSizeKib()}").use { it.step() }
     }
 }
 
@@ -104,10 +122,11 @@ private class DurableWalSqliteDriver(
         val raw = delegate.open(fileName)
         return try {
             // Apply connection-local defaults on BOTH writer and WAL reader pool connections.
-            // Pooled reader connections keep a bounded 4 MiB cache (-4096); writer upgrades to 8 MiB in onOpen.
+            // Pooled reader connections keep a bounded 4 MiB cache (-4096); writer upgrades in onOpen.
             raw.prepare("PRAGMA synchronous = FULL").use { it.step() }
             raw.prepare("PRAGMA foreign_keys = ON").use { it.step() }
             raw.prepare("PRAGMA busy_timeout = 15000").use { it.step() }
+            raw.prepare("PRAGMA temp_store = MEMORY").use { it.step() }
             raw.prepare("PRAGMA cache_size = -4096").use { it.step() }
             DurableWalConnection(raw)
         } catch (failure: Throwable) {

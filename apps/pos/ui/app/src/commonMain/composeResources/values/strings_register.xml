@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="pos_register_scale_label_decoded_plu_kg_en">Scale label decoded: PLU %1$s · %2$s kg</string>
-    <string name="pos_register_scale_label_decoded_plu_kg_ar">تمت قراءة ملصق الميزان: رمز الصنف ⁦%1$s⁩ · ⁦%2$s kg⁩</string>
+    <string name="pos_register_scale_label_decoded_plu_kg_ar">تمت قراءة ملصق الميزان: رمز الصنف ⁦%1$s⁩ · %2$s كجم</string>
     <string name="pos_register_scale_price_label_decoded_plu_minor_en">Scale price label decoded: PLU %1$s · minor %2$s</string>
     <string name="pos_register_scale_price_label_decoded_plu_minor_ar">تمت قراءة ملصق سعر الميزان: رمز الصنف ⁦%1$s⁩ · ⁦%2$s⁩</string>
     <string name="pos_register_enter_a_valid_uuid_for_example_00000_en">Enter a valid reference code.</string>

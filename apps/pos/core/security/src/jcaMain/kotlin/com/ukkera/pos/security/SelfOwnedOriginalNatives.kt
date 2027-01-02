@@ -65,6 +65,8 @@ internal interface SelfOwnedOriginalDatabaseNamespace {
     fun closeOriginalDatabasePin(pin: OriginalDatabasePin)
     fun reobserveOriginalDatabaseAfterActualClose(pin: OriginalDatabasePin)
     fun assertContinuity()
+    /** Brackets a synchronous single-thread native operation with uncached continuity at entry and exit. */
+    fun <T> withContinuityBracket(block: () -> T): T = block()
     fun closeNative()
 }
 
@@ -185,6 +187,8 @@ internal interface SelfOwnedOriginalRegistryStore {
     fun openNative()
     fun openExistingNative()
     fun assertContinuity()
+    /** Lightweight stat stamp for business-publication observation cache validation, or null if unsupported. */
+    fun businessPublicationsFileStamp(): Any? = null
     fun closeNative()
     fun originalBootstrap(): SelfOwnedOriginalBootstrap?
     /** Authenticated registry state, or null when absent. */
@@ -283,6 +287,7 @@ internal interface SelfOwnedProvisionerNativeKeysV2 : SelfOwnedOriginalProvision
 /** Four legacy roles, or the explicit seven-role company profile; private keys NEVER export. */
 internal interface LocalProvisionerNativeKeys : SelfOwnedOriginalProvisionerKeys {
     override val originalKeysFormat: SelfOwnedOriginalFormat get() = SelfOwnedOriginalFormat.V1
+    fun <T> withOperationVerificationScope(block: () -> T): T = block()
     fun clearVerifiedObservations() = Unit
     fun rootBody(): SelfOwnedRootBodyV1
     fun rootAnnouncement(): SelfOwnedSignedDocumentV1

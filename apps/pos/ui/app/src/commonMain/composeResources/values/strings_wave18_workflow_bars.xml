@@ -1,0 +1,105 @@
+<resources>
+    <!-- Wave 18: Flattened Workflow Bars, Inline Filters & 1-Step Lookup Dialogs (EN LTR + AR RTL) -->
+
+    <!-- Returns Header & 1-Step Find Receipt Dialog -->
+    <string name="pos_w18_returns_start_return_en">Start Return</string>
+    <string name="pos_w18_returns_start_return_ar">بدء مرتجع</string>
+    <string name="pos_w18_returns_back_to_list_en">Back to Returns</string>
+    <string name="pos_w18_returns_back_to_list_ar">العودة للمرتجعات</string>
+    <string name="pos_w18_returns_find_receipt_title_en">Start Return — Find Receipt</string>
+    <string name="pos_w18_returns_find_receipt_title_ar">بدء مرتجع — البحث عن إيصال</string>
+    <string name="pos_w18_returns_find_receipt_subtitle_en">Enter or scan the original receipt reference to verify eligibility and start a return.</string>
+    <string name="pos_w18_returns_find_receipt_subtitle_ar">أدخل أو امسح مرجع الإيصال الأصلي للتحقق من الأهلية وبدء المرتجع.</string>
+    <string name="pos_w18_returns_receipt_input_label_en">Original receipt reference</string>
+    <string name="pos_w18_returns_receipt_input_label_ar">مرجع الإيصال الأصلي</string>
+    <string name="pos_w18_returns_receipt_input_helper_en">Scan the receipt barcode or enter the complete receipt reference.</string>
+    <string name="pos_w18_returns_receipt_input_helper_ar">امسح باركود الإيصال أو أدخل مرجع الإيصال الكامل.</string>
+    <string name="pos_w18_returns_receipt_lookup_action_en">Find Receipt</string>
+    <string name="pos_w18_returns_receipt_lookup_action_ar">البحث عن إيصال</string>
+    <string name="pos_w18_returns_viewing_receipt_hint_en">Showing receipt lookup results. Select an item to start a return, or return to the list.</string>
+    <string name="pos_w18_returns_viewing_receipt_hint_ar">عرض نتائج البحث عن الإيصال. اختر صنفًا لبدء مرتجع، أو عد إلى القائمة.</string>
+    <string name="pos_w18_returns_recent_receipts_heading_en">Recent eligible receipts</string>
+    <string name="pos_w18_returns_recent_receipts_heading_ar">الإيصالات المؤهلة الأخيرة</string>
+    <string name="pos_w18_returns_recent_loading_en">Loading recent receipts...</string>
+    <string name="pos_w18_returns_recent_loading_ar">جارٍ تحميل الإيصالات الأخيرة...</string>
+    <string name="pos_w18_returns_recent_search_placeholder_en">Filter recent receipts or scan receipt reference</string>
+    <string name="pos_w18_returns_recent_search_placeholder_ar">تصفية الإيصالات الأخيرة أو مسح مرجع الإيصال</string>
+    <string name="pos_w18_returns_recent_no_match_en">No matching recent receipts found. Scan the receipt barcode or enter the full receipt reference to look it up.</string>
+    <string name="pos_w18_returns_recent_no_match_ar">لم يتم العثور على إيصالات مطابقة. امسح باركود الإيصال أو أدخل مرجع الإيصال الكامل للبحث عنه.</string>
+    <string name="pos_w18_returns_recent_sale_fallback_en">Receipt #%1$s</string>
+    <string name="pos_w18_returns_recent_sale_fallback_ar">إيصال #%1$s</string>
+    <string name="pos_w18_returns_recent_tap_hint_en">Tap a receipt to verify return eligibility, or scan or enter a reference directly.</string>
+    <string name="pos_w18_returns_recent_tap_hint_ar">اضغط على إيصال للتحقق من أهلية الاسترجاع، أو امسح أو أدخل المرجع مباشرة.</string>
+
+    <!-- Exceptions Inline Category Filter -->
+    <string name="pos_w18_exceptions_filter_label_en">Category</string>
+    <string name="pos_w18_exceptions_filter_label_ar">الفئة</string>
+
+    <!-- Orders Search-by-Reference Icon & 1-Step Lookup Modal -->
+    <string name="pos_w18_orders_lookup_button_desc_en">Search by reference</string>
+    <string name="pos_w18_orders_lookup_button_desc_ar">بحث بالمرجع</string>
+    <string name="pos_w18_orders_lookup_modal_title_en">Search by Reference</string>
+    <string name="pos_w18_orders_lookup_modal_title_ar">بحث بالمرجع</string>
+    <string name="pos_w18_orders_lookup_modal_subtitle_en">Jump directly to an order or sale view using its reference number.</string>
+    <string name="pos_w18_orders_lookup_modal_subtitle_ar">انتقل مباشرة إلى عرض طلب أو عملية بيع باستخدام رقم المرجع.</string>
+    <string name="pos_w18_orders_lookup_reset_en">Back to Open Orders</string>
+    <string name="pos_w18_orders_lookup_reset_ar">العودة للطلبات المفتوحة</string>
+
+    <!-- Catalog Single-Row Header Action Bar & More Tools Menu -->
+    <string name="pos_w18_catalog_more_tools_en">More Tools</string>
+    <string name="pos_w18_catalog_more_tools_ar">أدوات إضافية</string>
+    <string name="pos_w18_catalog_tool_pricing_en">Pricing</string>
+    <string name="pos_w18_catalog_tool_pricing_ar">التسعير</string>
+    <string name="pos_w18_catalog_tool_kitchen_recipes_en">Kitchen Recipes</string>
+    <string name="pos_w18_catalog_tool_kitchen_recipes_ar">وصفات المطبخ</string>
+    <string name="pos_w18_catalog_tool_releases_en">Catalog Releases</string>
+    <string name="pos_w18_catalog_tool_releases_ar">إصدارات الكتالوج</string>
+    <string name="pos_w18_catalog_tool_return_rules_en">Return Rules</string>
+    <string name="pos_w18_catalog_tool_return_rules_ar">قواعد الاسترجاع</string>
+    <string name="pos_w18_catalog_tool_serials_en">Serials</string>
+    <string name="pos_w18_catalog_tool_serials_ar">الأرقام التسلسلية</string>
+    <string name="pos_w18_catalog_tool_detailed_product_en">Detailed Product</string>
+    <string name="pos_w18_catalog_tool_detailed_product_ar">نموذج المنتج المفصّل</string>
+
+    <!-- Stock & Receiving Flat Tabs, Inline Filter & 1-Step Lookup Modals -->
+    <string name="pos_w18_stock_tab_deliveries_en">Deliveries</string>
+    <string name="pos_w18_stock_tab_deliveries_ar">التوريدات</string>
+    <string name="pos_w18_stock_tab_opening_en">Opening</string>
+    <string name="pos_w18_stock_tab_opening_ar">الجرد</string>
+    <string name="pos_w18_stock_lookup_button_desc_en">Look up item or transfer</string>
+    <string name="pos_w18_stock_lookup_button_desc_ar">البحث عن صنف أو تحويل</string>
+    <string name="pos_w18_stock_lookup_modal_title_en">Stock Lookup &amp; Setup</string>
+    <string name="pos_w18_stock_lookup_modal_title_ar">البحث في المخزون والإعداد</string>
+    <string name="pos_w18_stock_lookup_modal_subtitle_en">Look up a specific item or transfer by reference, or open warehouse setup.</string>
+    <string name="pos_w18_stock_lookup_modal_subtitle_ar">ابحث عن صنف أو تحويل محدد بالمرجع، أو افتح إعداد المستودعات.</string>
+    <string name="pos_w18_stock_lookup_type_label_en">Lookup type</string>
+    <string name="pos_w18_stock_lookup_type_label_ar">نوع البحث</string>
+    <string name="pos_w18_stock_back_to_on_hand_en">Back to On Hand</string>
+    <string name="pos_w18_stock_back_to_on_hand_ar">العودة للمتاح</string>
+    <string name="pos_w18_stock_reset_lookup_en">Show All Stock</string>
+    <string name="pos_w18_stock_reset_lookup_ar">عرض كل المخزون</string>
+    <string name="pos_w18_receiving_filter_label_en">View</string>
+    <string name="pos_w18_receiving_filter_label_ar">العرض</string>
+    <string name="pos_w18_receiving_lookup_button_desc_en">Find arrival or serial</string>
+    <string name="pos_w18_receiving_lookup_button_desc_ar">البحث عن وصول أو رقم تسلسلي</string>
+    <string name="pos_w18_receiving_lookup_modal_title_en">Find Arrival or Serial</string>
+    <string name="pos_w18_receiving_lookup_modal_title_ar">البحث عن وصول أو رقم تسلسلي</string>
+    <string name="pos_w18_receiving_lookup_modal_subtitle_en">Enter a delivery arrival or serial reference to open its details.</string>
+    <string name="pos_w18_receiving_lookup_modal_subtitle_ar">أدخل مرجع الوصول أو الرقم التسلسلي لفتح تفاصيله.</string>
+    <string name="pos_w18_receiving_reset_lookup_en">Show All Deliveries</string>
+    <string name="pos_w18_receiving_reset_lookup_ar">عرض كل التوريدات</string>
+
+    <!-- Purchasing Single Flat Tab Bar & Inline Search-Row Actions -->
+    <string name="pos_w18_purchasing_tab_orders_en">Orders</string>
+    <string name="pos_w18_purchasing_tab_orders_ar">الطلبات</string>
+    <string name="pos_w18_purchasing_tab_invoices_en">Invoices</string>
+    <string name="pos_w18_purchasing_tab_invoices_ar">الفواتير</string>
+    <string name="pos_w18_purchasing_tab_payables_en">Payables</string>
+    <string name="pos_w18_purchasing_tab_payables_ar">المستحقات</string>
+    <string name="pos_w18_purchasing_upload_document_en">Upload Document</string>
+    <string name="pos_w18_purchasing_upload_document_ar">رفع مستند</string>
+    <string name="pos_w18_purchasing_back_to_invoices_en">Back to Invoices</string>
+    <string name="pos_w18_purchasing_back_to_invoices_ar">العودة للفواتير</string>
+    <string name="pos_w18_purchasing_more_views_desc_en">More views</string>
+    <string name="pos_w18_purchasing_more_views_desc_ar">عروض إضافية</string>
+</resources>

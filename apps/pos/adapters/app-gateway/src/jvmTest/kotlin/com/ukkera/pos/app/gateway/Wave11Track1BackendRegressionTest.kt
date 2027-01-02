@@ -856,7 +856,7 @@ class Wave11Track1BackendRegressionTest {
         )
 
         assertEquals(0, readCalls.get(), "Fresh store provisioning must skip redundant read(SETUP) calls")
-        assertEquals(7, committedRoutes.size, "Must still provision all 7 Restaurant routes")
-        assertEquals(8, ackedOps.size, "Must acknowledge 1 warehouse + 7 routes")
+        assertEquals(4, committedRoutes.size, "Must provision all 4 Restaurant routes matching selected businessType")
+        assertEquals(5, ackedOps.size, "Must acknowledge 1 warehouse + 4 routes")
     }
 }

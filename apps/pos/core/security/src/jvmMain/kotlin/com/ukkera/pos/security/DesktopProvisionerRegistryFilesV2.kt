@@ -13,6 +13,8 @@ internal interface DesktopOwnedDirectory : AutoCloseable {
     fun names(): Set<String>
     fun namespace(): SelfOwnedRegistryNamespaceV2
     fun assertContinuity()
+    /** Lightweight stat stamp of [name] (or null if absent/unsupported) for observation cache checks. */
+    fun fileStamp(name: String): Any? = null
 }
 
 /** Opens (or, only with [create], creates) the exact OS-private directory for one profile role. */
@@ -31,6 +33,22 @@ internal class DesktopProvisionerRegistryFilesV2(
 ) : SelfOwnedProvisionerRegistryStoreV2 {
     private var directory: DesktopOwnedDirectory? = null
     private var expected: SelfOwnedRegistryNamespaceV2? = null
+    private var writeGeneration: Long = 0L
+
+    private data class BusinessPublicationFileStampV2(
+        val writeGeneration: Long,
+        val company: Any,
+        val registry: Any,
+        val businessPublications: Any?,
+    )
+
+    override fun businessPublicationsFileStamp(): Any? {
+        val actual = directory ?: return null
+        val companyStamp = actual.fileStamp(COMPANY) ?: return null
+        val regStamp = actual.fileStamp(ENVELOPE) ?: return null
+        val bpStamp = actual.fileStamp(BUSINESS_PUBLICATIONS)
+        return BusinessPublicationFileStampV2(writeGeneration, companyStamp, regStamp, bpStamp)
+    }
 
     override fun openNative() = open(create = true)
     override fun openExistingNative() = open(create = false)
@@ -139,6 +157,7 @@ internal class DesktopProvisionerRegistryFilesV2(
         known(bytes.size in 1..maximum)
         val actual = requireOpen()
         actual.replace(name, bytes)
+        writeGeneration++
         val read = actual.read(name, maximum) ?: uncertain()
         try { known(read.contentEquals(bytes)) } finally { read.fill(0) }
         assertContinuity()

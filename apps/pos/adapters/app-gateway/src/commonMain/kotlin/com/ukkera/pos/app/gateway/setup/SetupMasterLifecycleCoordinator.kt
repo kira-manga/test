@@ -1,6 +1,7 @@
 package com.ukkera.pos.app.gateway.setup
 
 import com.ukkera.pos.app.gateway.LocalOriginalClientJournalAction
+import com.ukkera.pos.app.setup.LocalBranchOperatingMode
 import com.ukkera.pos.app.setup.LocalLanPairingInviteV1
 import com.ukkera.pos.app.setup.LocalSetupEmployeePolicyStage
 import com.ukkera.pos.app.setup.LocalSetupFreshDevicePairingStage
@@ -432,28 +433,35 @@ internal class SetupMasterLifecycleCoordinator(private val host: SetupCoordinato
                         if (!host.continueWork()) return@setupOperation
                         when (lan) {
                             is LocalLanLaunchRecord.Read.Host -> {
-                                requireOriginal(lan.matches(target.context.materialAtOpen.coordinates))
-                                // If the machine's DHCP LAN IP changed across reboot, fall back cleanly
-                                // to the current active private LAN adapter rather than leaving LAN dead.
-                                val currentNets = runCatching { host.services.observeLanNetworks() }
-                                    .onFailure { if (it is CancellationException) throw it }
-                                    .getOrDefault(emptyList())
-                                val savedAddressPresent = currentNets.any { it.localAddress == lan.settings.lan.localAddress }
-                                val hostSettings = if (savedAddressPresent || currentNets.isEmpty()) lan.settings else {
-                                    val fallback = currentNets.firstOrNull {
-                                        !it.localAddress.startsWith("127.") && !it.localAddress.startsWith("169.254.") &&
-                                            LocalLanPairingInviteV1.isAllowedLanInviteHost(it.localAddress)
-                                    } ?: currentNets.firstOrNull()
-                                    if (fallback != null) {
-                                        PosDiag.info("setup.reopen", "lan_host_ip_adapted",
-                                            fields = mapOf("previous" to lan.settings.lan.localAddress, "current" to fallback.localAddress))
-                                        LocalSetupLanSettings.from(LocalSetupLanInput(
-                                            allowedSubnets = listOf(fallback.subnet), interfaceName = fallback.interfaceName,
-                                            localAddress = fallback.localAddress, listenPort = lan.settings.lan.listenPort,
-                                            advertiseHost = lan.settings.advertiseHost))
-                                    } else lan.settings
+                                val soloMode = withSetupLock(host.gate) {
+                                    host.quickStore.operatingModeCachedLocked() == LocalBranchOperatingMode.SOLO
                                 }
-                                host.lanAttachmentCoordinator.prepareLanHost(hostSettings, automatic = true).execute()
+                                if (soloMode) {
+                                    PosDiag.info("setup.reopen", "lan_host_skipped_solo_mode")
+                                } else {
+                                    requireOriginal(lan.matches(target.context.materialAtOpen.coordinates))
+                                    // If the machine's DHCP LAN IP changed across reboot, fall back cleanly
+                                    // to the current active private LAN adapter rather than leaving LAN dead.
+                                    val currentNets = runCatching { host.services.observeLanNetworks() }
+                                        .onFailure { if (it is CancellationException) throw it }
+                                        .getOrDefault(emptyList())
+                                    val savedAddressPresent = currentNets.any { it.localAddress == lan.settings.lan.localAddress }
+                                    val hostSettings = if (savedAddressPresent || currentNets.isEmpty()) lan.settings else {
+                                        val fallback = currentNets.firstOrNull {
+                                            !it.localAddress.startsWith("127.") && !it.localAddress.startsWith("169.254.") &&
+                                                LocalLanPairingInviteV1.isAllowedLanInviteHost(it.localAddress)
+                                        } ?: currentNets.firstOrNull()
+                                        if (fallback != null) {
+                                            PosDiag.info("setup.reopen", "lan_host_ip_adapted",
+                                                fields = mapOf("previous" to lan.settings.lan.localAddress, "current" to fallback.localAddress))
+                                            LocalSetupLanSettings.from(LocalSetupLanInput(
+                                                allowedSubnets = listOf(fallback.subnet), interfaceName = fallback.interfaceName,
+                                                localAddress = fallback.localAddress, listenPort = lan.settings.lan.listenPort,
+                                                advertiseHost = lan.settings.advertiseHost))
+                                        } else lan.settings
+                                    }
+                                    host.lanAttachmentCoordinator.prepareLanHost(hostSettings, automatic = true).execute()
+                                }
                             }
                             is LocalLanLaunchRecord.Read.Client, LocalLanLaunchRecord.Read.Unresolved ->
                                 host.change { it.copy(problem = LocalSetupProblem.AUTOMATIC_REOPEN_UNAVAILABLE) }

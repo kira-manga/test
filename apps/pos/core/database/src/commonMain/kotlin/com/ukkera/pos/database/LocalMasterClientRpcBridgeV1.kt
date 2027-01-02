@@ -1068,7 +1068,8 @@ public class LocalMasterClientRpcBridgeV1 private constructor(
             readProcedure.name,
             LocalMasterChangesRpcProtocolV1.procedures(profile).SNAPSHOT.name,
             LocalMasterChangesRpcProtocolV1.procedures(profile).PULL.name,
-            LocalMasterChangesBatchRpcProtocolV1.SNAPSHOT.name)
+            LocalMasterChangesBatchRpcProtocolV1.SNAPSHOT.name,
+            LocalMasterChangesBatchRpcProtocolV1.PULL.name)
         return if (readOnly) recoverUndeliveredRpcRead(::requireCurrentCaller) { attempt ->
             val fresh = freshRpcReadRequest(request, connectionId, checkNotNull(recaptureRead))
             try { invokeOnce(procedure, fresh, accept, decode, attempt) }
@@ -1104,7 +1105,8 @@ public class LocalMasterClientRpcBridgeV1 private constructor(
                 lookupProcedure.name,
                 LocalMasterChangesRpcProtocolV1.procedures(profile).SNAPSHOT.name,
                 LocalMasterChangesRpcProtocolV1.procedures(profile).PULL.name,
-                LocalMasterChangesBatchRpcProtocolV1.SNAPSHOT.name)
+                LocalMasterChangesBatchRpcProtocolV1.SNAPSHOT.name,
+                LocalMasterChangesBatchRpcProtocolV1.PULL.name)
             client.callWithAcceptance(procedure, request, timeout = if (ordinaryLan) 30.seconds else 10.seconds,
                 observation = observation,
                 retry = RpcRetry.RecoverOnly(maxAttempts = 1)) { offered ->
@@ -1161,16 +1163,21 @@ public class LocalMasterClientRpcBridgeV1 private constructor(
                     },
                     error = failed,
                 )
-            } else if (elapsedMs >= 200L) {
-                PosDiag.warn(
-                    component = "rpc.client.business",
-                    event = "slow_call",
-                    latencyMs = elapsedMs,
-                    fields = mapOf(
-                        "procedure" to procedure.name,
-                        "profile" to profile.name,
-                    ),
-                )
+            } else {
+                val slowCallThresholdMs = if (procedure.name.endsWith(".pull") ||
+                    procedure.name.endsWith(".pull-batch")
+                ) 750L else 200L
+                if (elapsedMs >= slowCallThresholdMs) {
+                    PosDiag.warn(
+                        component = "rpc.client.business",
+                        event = "slow_call",
+                        latencyMs = elapsedMs,
+                        fields = mapOf(
+                            "procedure" to procedure.name,
+                            "profile" to profile.name,
+                        ),
+                    )
+                }
             }
         }
         requireCurrentCaller()

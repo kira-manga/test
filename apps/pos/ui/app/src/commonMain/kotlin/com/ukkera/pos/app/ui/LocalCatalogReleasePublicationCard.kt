@@ -4,8 +4,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -20,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.*
@@ -45,11 +48,12 @@ internal class LocalCatalogReleaseEntryDrafts {
     val retainedActionId = mutableStateOf<DomainId?>(null)
     val approvalHeld = mutableStateOf(false)
     val notice = mutableStateOf<LocalText?>(null)
+    val uncertainOperationId = mutableStateOf<OperationId?>(null)
     val hasDraft: Boolean get() = editor.value != null
     fun retireAttachment() { lifetime.retire() }
     fun clear(denied: Boolean = false) {
         try { lifetime.retire(denied) }
-        finally { editor.value = null; retainedActionId.value = null; approvalHeld.value = false; notice.value = null }
+        finally { editor.value = null; retainedActionId.value = null; approvalHeld.value = false; notice.value = null; uncertainOperationId.value = null }
     }
 }
 
@@ -75,14 +79,42 @@ private fun CatalogReleaseMember(member: LocalCatalogReleaseMemberInput, positio
 }
 
 @Composable
-private fun CatalogReleasePreview(preview: LocalCatalogReleasePublicationPreview) {
+private fun CatalogReleasePreview(
+    preview: LocalCatalogReleasePublicationPreview,
+    extraEntries: List<PosTechnicalDetailEntry> = emptyList(),
+) {
     val language = LocalAppLanguage.current
     val value = preview.definition
-    PosCard(subtle = true) {
-        Text(
-            posText(Res.string.pos_admin_exact_complete_retained_catalog_rele_en, Res.string.pos_admin_exact_complete_retained_catalog_rele_ar),
-            style = MaterialTheme.typography.titleSmall,
-        )
+    HorizontalDivider(color = LocalUkkeraTokens.current.border.subtle)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                posText(Res.string.pos_admin_exact_complete_retained_catalog_rele_en, Res.string.pos_admin_exact_complete_retained_catalog_rele_ar),
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.weight(1f),
+            )
+            Wave18InfoDetailsButton(
+                title = posText(Res.string.pos_w17_cp_tech_signing_title_en, Res.string.pos_w17_cp_tech_signing_title_ar),
+                subtitle = posText(Res.string.pos_w17_cp_tech_signing_sub_en, Res.string.pos_w17_cp_tech_signing_sub_ar),
+                entries = listOf(
+                    PosTechnicalDetailEntry(posText(Res.string.pos_admin_company_en, Res.string.pos_admin_company_ar, ""), preview.companyId.value),
+                    PosTechnicalDetailEntry(posText(Res.string.pos_admin_stable_catalog_en, Res.string.pos_admin_stable_catalog_ar, ""), value.catalogId.value),
+                    PosTechnicalDetailEntry(posText(Res.string.pos_admin_release_publication_independent_revi_en, Res.string.pos_admin_release_publication_independent_revi_ar, value.publicationId.value, value.revision.value), "${value.publicationId.value} / ${value.revision.value}"),
+                ) + extraEntries,
+                extraContent = {
+                    value.previous?.let { previous ->
+                        Text(posResolvedText(language, Res.string.pos_admin_previous_catalog_publication_revisio_en, Res.string.pos_admin_previous_catalog_publication_revisio_ar, previous.catalogId.value, previous.publicationId.value, previous.revision.value), style = MaterialTheme.typography.bodySmall)
+                        Text(posResolvedText(language, Res.string.pos_admin_previous_exact_canonical_content_sha_en, Res.string.pos_admin_previous_exact_canonical_content_sha_ar, previous.contentDigest.value), style = MaterialTheme.typography.bodySmall)
+                    } ?: Text(posText(Res.string.pos_admin_actual_native_revision_0_genesis_no_en, Res.string.pos_admin_actual_native_revision_0_genesis_no_ar), style = MaterialTheme.typography.bodySmall)
+                    Text(posText(Res.string.pos_admin_all_ordered_members_follow_none_is_i_en, Res.string.pos_admin_all_ordered_members_follow_none_is_i_ar, value.members.size), style = MaterialTheme.typography.labelMedium)
+                    value.members.forEachIndexed { index, member -> CatalogReleaseMember(member, index + 1) }
+                },
+            )
+        }
         Wave17SummaryRow(
             label = posText(Res.string.pos_w17_cp_release_version_en, Res.string.pos_w17_cp_release_version_ar),
             value = "#${language.digits(value.revision.value.toString())}",
@@ -101,21 +133,6 @@ private fun CatalogReleasePreview(preview: LocalCatalogReleasePublicationPreview
                 )
             } ?: posText(Res.string.pos_w17_cp_release_genesis_en, Res.string.pos_w17_cp_release_genesis_ar),
         )
-        ExpandableDetailsSection(
-            title = posText(Res.string.pos_w17_cp_tech_signing_title_en, Res.string.pos_w17_cp_tech_signing_title_ar),
-            subtitle = posText(Res.string.pos_w17_cp_tech_signing_sub_en, Res.string.pos_w17_cp_tech_signing_sub_ar),
-            initiallyExpanded = false,
-        ) {
-            IdentifierText(posText(Res.string.pos_admin_company_en, Res.string.pos_admin_company_ar, ""), preview.companyId.value)
-            IdentifierText(posText(Res.string.pos_admin_stable_catalog_en, Res.string.pos_admin_stable_catalog_ar, ""), value.catalogId.value)
-            IdentifierText(posText(Res.string.pos_admin_release_publication_independent_revi_en, Res.string.pos_admin_release_publication_independent_revi_ar, value.publicationId.value, value.revision.value), "${value.publicationId.value} / ${value.revision.value}")
-            value.previous?.let { previous ->
-                Text(posResolvedText(language, Res.string.pos_admin_previous_catalog_publication_revisio_en, Res.string.pos_admin_previous_catalog_publication_revisio_ar, previous.catalogId.value, previous.publicationId.value, previous.revision.value))
-                Text(posResolvedText(language, Res.string.pos_admin_previous_exact_canonical_content_sha_en, Res.string.pos_admin_previous_exact_canonical_content_sha_ar, previous.contentDigest.value))
-            } ?: Text(posText(Res.string.pos_admin_actual_native_revision_0_genesis_no_en, Res.string.pos_admin_actual_native_revision_0_genesis_no_ar))
-            Text(posText(Res.string.pos_admin_all_ordered_members_follow_none_is_i_en, Res.string.pos_admin_all_ordered_members_follow_none_is_i_ar, value.members.size))
-            value.members.forEachIndexed { index, member -> CatalogReleaseMember(member, index + 1) }
-        }
     }
 }
 
@@ -176,6 +193,7 @@ internal fun LocalCatalogReleasePublicationCard(runtime: UkkeraRuntime, token: N
     var original by drafts.retainedActionId
     var approvalHeld by drafts.approvalHeld
     var notice by drafts.notice
+    var uncertainOperationId by drafts.uncertainOperationId
 
     fun entryOwns(): Boolean = drafts.lifetime.isCurrent(identity) &&
         runtime.ownsLocalAttachment(session, latestToken, attachment)
@@ -229,6 +247,7 @@ internal fun LocalCatalogReleasePublicationCard(runtime: UkkeraRuntime, token: N
                 original = result.publication.originalActionId
                 completed = result.publication; review = null; editor = null
                 headLogin = ""; headSecret = ""; exactApproved = false; approvalHeld = true
+                uncertainOperationId = null
                 notice = posLocalText(Res.string.pos_admin_company_release_signing_is_complete_en, Res.string.pos_admin_company_release_signing_is_complete_ar)
             }
             is LocalCatalogReleasePublicationResult.Unavailable -> unavailable(result.problem, result.nativeReason)
@@ -342,7 +361,29 @@ internal fun LocalCatalogReleasePublicationCard(runtime: UkkeraRuntime, token: N
         )
         PosFixedProgressSlot(visible = working || loadingStatus)
         problem?.let { Notice(localProblem(it), caution = true, screen = "catalog.release", code = "POS-CAT-005") }
-        notice?.let { Notice(language.text(it), info = true, screen = "catalog.release") }
+        notice?.let { noticeText ->
+            val pendingOp = uncertainOperationId
+            if (pendingOp != null) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Notice(language.text(noticeText), info = true, screen = "catalog.release", modifier = Modifier.weight(1f))
+                    Wave18InfoDetailsButton(
+                        title = posText(Res.string.pos_w18_cp_uncertain_details_title_en, Res.string.pos_w18_cp_uncertain_details_title_ar),
+                        entries = listOf(
+                            PosTechnicalDetailEntry(
+                                posText(Res.string.pos_w18_cp_action_ref_label_en, Res.string.pos_w18_cp_action_ref_label_ar),
+                                pendingOp.value,
+                            ),
+                        ),
+                    )
+                }
+            } else {
+                Notice(language.text(noticeText), info = true, screen = "catalog.release")
+            }
+        }
         if (stagedNeedsPending) {
             PosPrimaryButton(
                 text = posText(Res.string.pos_w12_b3_open_pending_actions_en, Res.string.pos_w12_b3_open_pending_actions_ar),
@@ -358,7 +399,7 @@ internal fun LocalCatalogReleasePublicationCard(runtime: UkkeraRuntime, token: N
                     glyph = Glyph.PLUS,
                     onClick = {
                         if (ready() && editor == null && review == null && completed == null) {
-                            editor = CatalogReleaseEditor(catalogId = DomainId.random().value); original = null; approvalHeld = false; notice = null; stagedNeedsPending = false; syncGuard()
+                            editor = CatalogReleaseEditor(catalogId = DomainId.random().value); original = null; approvalHeld = false; notice = null; uncertainOperationId = null; stagedNeedsPending = false; syncGuard()
                         }
                     },
                     enabled = ready(),
@@ -374,33 +415,47 @@ internal fun LocalCatalogReleasePublicationCard(runtime: UkkeraRuntime, token: N
         editor?.let { input ->
             fun editingCurrent(): Boolean = ready() && editor === input && input.frozenDraft == null
             val editable = editingCurrent()
-            Notice(posResolvedText(language, Res.string.pos_admin_entering_a_catalog_id_is_only_unsign_en, Res.string.pos_admin_entering_a_catalog_id_is_only_unsign_ar), info = true, screen = "catalog.release")
-            ExpandableDetailsSection(
-                title = posText(Res.string.pos_w12_b3_advanced_id_en, Res.string.pos_w12_b3_advanced_id_ar),
-                subtitle = input.catalogId.takeLast(12).ifBlank { null },
-                initiallyExpanded = false,
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                OutlinedTextField(input.catalogId, onValueChange = {
-                    if (editingCurrent() && it.length <= 36) {
-                        editor = input.copy(catalogId = it, observedRevision = null, previous = null, members = emptyList())
-                        status = status?.copy(source = null); syncGuard()
-                    }
-                }, enabled = editable, singleLine = true,
-                    label = { Text(posText(Res.string.pos_admin_stable_existing_new_catalog_id_expli_en, Res.string.pos_admin_stable_existing_new_catalog_id_expli_ar)) },
-                    modifier = Modifier.fillMaxWidth())
-                PosSecondaryButton(
-                    text = posText(Res.string.pos_w12_b3_regenerate_id_en, Res.string.pos_w12_b3_regenerate_id_ar),
-                    glyph = Glyph.REFRESH,
-                    onClick = {
-                        if (editingCurrent()) {
-                            editor = input.copy(catalogId = DomainId.random().value, observedRevision = null, previous = null, members = emptyList())
-                            status = status?.copy(source = null); syncGuard()
-                        }
-                    },
-                    enabled = editable,
+                Text(
+                    posText(Res.string.pos_w18_cp_release_draft_header_en, Res.string.pos_w18_cp_release_draft_header_ar),
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.weight(1f),
                 )
-                Text(posResolvedText(language, Res.string.pos_admin_original_release_publication_en, Res.string.pos_admin_original_release_publication_ar, input.publicationId.value), style = MaterialTheme.typography.bodySmall, color = Muted)
+                Wave18InfoDetailsButton(
+                    title = posText(Res.string.pos_w18_cp_manual_ids_btn_en, Res.string.pos_w18_cp_manual_ids_btn_ar),
+                    subtitle = posText(Res.string.pos_w18_cp_manual_ids_sub_en, Res.string.pos_w18_cp_manual_ids_sub_ar),
+                    entries = listOf(
+                        PosTechnicalDetailEntry(posText(Res.string.pos_admin_stable_catalog_en, Res.string.pos_admin_stable_catalog_ar, ""), input.catalogId),
+                        PosTechnicalDetailEntry(posText(Res.string.pos_w18_cp_publication_ref_label_en, Res.string.pos_w18_cp_publication_ref_label_ar), input.publicationId.value),
+                    ),
+                    extraContent = {
+                        OutlinedTextField(input.catalogId, onValueChange = {
+                            if (editingCurrent() && it.length <= 36) {
+                                editor = input.copy(catalogId = it, observedRevision = null, previous = null, members = emptyList())
+                                status = status?.copy(source = null); syncGuard()
+                            }
+                        }, enabled = editable, singleLine = true,
+                            label = { Text(posText(Res.string.pos_admin_stable_existing_new_catalog_id_expli_en, Res.string.pos_admin_stable_existing_new_catalog_id_expli_ar)) },
+                            modifier = Modifier.fillMaxWidth())
+                        PosSecondaryButton(
+                            text = posText(Res.string.pos_w12_b3_regenerate_id_en, Res.string.pos_w12_b3_regenerate_id_ar),
+                            glyph = Glyph.REFRESH,
+                            onClick = {
+                                if (editingCurrent()) {
+                                    editor = input.copy(catalogId = DomainId.random().value, observedRevision = null, previous = null, members = emptyList())
+                                    status = status?.copy(source = null); syncGuard()
+                                }
+                            },
+                            enabled = editable,
+                        )
+                    },
+                )
             }
+            Notice(posResolvedText(language, Res.string.pos_admin_entering_a_catalog_id_is_only_unsign_en, Res.string.pos_admin_entering_a_catalog_id_is_only_unsign_ar), info = true, screen = "catalog.release")
             PosSecondaryButton(
                 text = posResolvedText(language, Res.string.pos_admin_load_exact_native_release_sequence_a_en, Res.string.pos_admin_load_exact_native_release_sequence_a_ar),
                 glyph = Glyph.REFRESH,
@@ -413,23 +468,34 @@ internal fun LocalCatalogReleasePublicationCard(runtime: UkkeraRuntime, token: N
                 enabled = editable,
             )
             input.observedRevision?.let { revision ->
-                PosCard(subtle = true) {
-                    Wave17SummaryRow(
-                        label = posText(Res.string.pos_w17_cp_release_version_en, Res.string.pos_w17_cp_release_version_ar),
-                        value = "#${language.digits(revision.value.toString())}",
-                    )
-                    Wave17SummaryRow(
-                        label = posText(Res.string.pos_w17_cp_summary_label_en, Res.string.pos_w17_cp_summary_label_ar),
-                        value = input.previous?.let { prev ->
-                            posText(Res.string.pos_w17_cp_release_follows_en, Res.string.pos_w17_cp_release_follows_ar, language.digits(prev.revision.value.toString()))
-                        } ?: posText(Res.string.pos_w17_cp_release_genesis_en, Res.string.pos_w17_cp_release_genesis_ar),
-                    )
-                    input.previous?.let { previous ->
-                        ExpandableDetailsSection(
-                            title = posText(Res.string.pos_w17_cp_tech_signing_title_en, Res.string.pos_w17_cp_tech_signing_title_ar),
-                            initiallyExpanded = false,
-                        ) {
-                            Text(posResolvedText(language, Res.string.pos_admin_exact_predecessor_en, Res.string.pos_admin_exact_predecessor_ar, previous.publicationId.value, previous.revision.value, previous.contentDigest.value), style = MaterialTheme.typography.bodySmall, color = Muted)
+                HorizontalDivider(color = LocalUkkeraTokens.current.border.subtle)
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Wave17SummaryRow(
+                                label = posText(Res.string.pos_w17_cp_release_version_en, Res.string.pos_w17_cp_release_version_ar),
+                                value = "#${language.digits(revision.value.toString())}",
+                            )
+                            Wave17SummaryRow(
+                                label = posText(Res.string.pos_w17_cp_summary_label_en, Res.string.pos_w17_cp_summary_label_ar),
+                                value = input.previous?.let { prev ->
+                                    posText(Res.string.pos_w17_cp_release_follows_en, Res.string.pos_w17_cp_release_follows_ar, language.digits(prev.revision.value.toString()))
+                                } ?: posText(Res.string.pos_w17_cp_release_genesis_en, Res.string.pos_w17_cp_release_genesis_ar),
+                            )
+                        }
+                        input.previous?.let { previous ->
+                            Wave18InfoDetailsButton(
+                                title = posText(Res.string.pos_w17_cp_tech_signing_title_en, Res.string.pos_w17_cp_tech_signing_title_ar),
+                                entries = listOf(
+                                    PosTechnicalDetailEntry(posText(Res.string.pos_w18_cp_publication_ref_label_en, Res.string.pos_w18_cp_publication_ref_label_ar), previous.publicationId.value),
+                                    PosTechnicalDetailEntry(posText(Res.string.pos_w17_cp_release_version_en, Res.string.pos_w17_cp_release_version_ar), previous.revision.value.toString()),
+                                    PosTechnicalDetailEntry(posResolvedText(language, Res.string.pos_admin_exact_release_content_digest_en, Res.string.pos_admin_exact_release_content_digest_ar, ""), previous.contentDigest.value),
+                                ),
+                            )
                         }
                     }
                 }
@@ -437,26 +503,61 @@ internal fun LocalCatalogReleasePublicationCard(runtime: UkkeraRuntime, token: N
             val source = status?.source?.takeIf { it.catalogId.value == input.catalogId }
             if (source != null && input.frozenDraft == null) {
                 source.active?.let { active ->
-                    ExpandableDetailsSection(
-                        title = posText(Res.string.pos_w17_cp_tech_signing_title_en, Res.string.pos_w17_cp_tech_signing_title_ar),
-                        subtitle = "#${language.digits(active.revision.value.toString())}",
-                        initiallyExpanded = false,
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(posResolvedText(language, Res.string.pos_admin_current_active_release_release_revis_en, Res.string.pos_admin_current_active_release_release_revis_ar, active.publicationId.value, active.revision.value, source.activeStorageRevision?.value), style = MaterialTheme.typography.bodySmall, color = Muted)
+                        StatusPill(
+                            text = posText(
+                                Res.string.pos_w18_cp_active_release_badge_en,
+                                Res.string.pos_w18_cp_active_release_badge_ar,
+                                language.digits(active.revision.value.toString()),
+                            ),
+                            info = true,
+                        )
+                        Wave18InfoDetailsButton(
+                            title = posText(Res.string.pos_w17_cp_tech_signing_title_en, Res.string.pos_w17_cp_tech_signing_title_ar),
+                            entries = listOf(
+                                PosTechnicalDetailEntry(posText(Res.string.pos_w18_cp_publication_ref_label_en, Res.string.pos_w18_cp_publication_ref_label_ar), active.publicationId.value),
+                                PosTechnicalDetailEntry(posText(Res.string.pos_w17_cp_release_version_en, Res.string.pos_w17_cp_release_version_ar), active.revision.value.toString()),
+                            ),
+                            extraContent = {
+                                Text(posResolvedText(language, Res.string.pos_admin_current_active_release_release_revis_en, Res.string.pos_admin_current_active_release_release_revis_ar, active.publicationId.value, active.revision.value, source.activeStorageRevision?.value), style = MaterialTheme.typography.bodySmall, color = Muted)
+                            },
+                        )
                     }
                 }
                     ?: Notice((if (source.activeStorageRevision == null) posResolvedText(language, Res.string.pos_admin_the_protected_read_proved_no_active_en, Res.string.pos_admin_the_protected_read_proved_no_active_ar) else posResolvedText(language, Res.string.pos_admin_the_retained_active_pointer_exists_b_en, Res.string.pos_admin_the_retained_active_pointer_exists_b_ar)), info = source.activeStorageRevision == null, caution = source.activeStorageRevision != null, screen = "catalog.release", code = "POS-CAT-004")
                 Text(posResolvedText(language, Res.string.pos_admin_only_authenticated_completed_origina_en, Res.string.pos_admin_only_authenticated_completed_origina_ar))
                 source.members.drop(memberPage * 8).take(8).forEach { choice ->
                     val selected = input.members.any { it.skuId == choice.member.skuId }
-                    PosCard(subtle = true) {
-                        Text(language.text(choice.skuNames) + " · " + choice.skuCode, style = MaterialTheme.typography.titleSmall)
-                        Text(posResolvedText(language, Res.string.pos_admin_product_en, Res.string.pos_admin_product_ar) + language.text(choice.productNames), style = MaterialTheme.typography.bodySmall, color = Muted)
-                        ExpandableDetailsSection(
-                            title = posText(Res.string.pos_w12_b3_technical_ids_en, Res.string.pos_w12_b3_technical_ids_ar),
-                            initiallyExpanded = false,
+                    HorizontalDivider(color = LocalUkkeraTokens.current.border.subtle)
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            CatalogReleaseMember(choice.member, source.members.indexOf(choice) + 1)
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(language.text(choice.skuNames) + " · " + choice.skuCode, style = MaterialTheme.typography.titleSmall)
+                                Text(posResolvedText(language, Res.string.pos_admin_product_en, Res.string.pos_admin_product_ar) + language.text(choice.productNames), style = MaterialTheme.typography.bodySmall, color = Muted)
+                            }
+                            Wave18InfoDetailsButton(
+                                title = posText(Res.string.pos_w17_cp_tech_signing_title_en, Res.string.pos_w17_cp_tech_signing_title_ar),
+                                entries = listOf(
+                                    PosTechnicalDetailEntry(
+                                        posText(Res.string.pos_w18_cp_entity_ref_label_en, Res.string.pos_w18_cp_entity_ref_label_ar),
+                                        posResolvedText(language, Res.string.pos_w18_cp_id_rev_en, Res.string.pos_w18_cp_id_rev_ar, choice.member.skuId.value, language.digits(choice.member.skuRevision.value.toString())),
+                                    ),
+                                    PosTechnicalDetailEntry(posText(Res.string.pos_w18_cp_publication_ref_label_en, Res.string.pos_w18_cp_publication_ref_label_ar), choice.member.publicationId.value),
+                                    PosTechnicalDetailEntry(posResolvedText(language, Res.string.pos_admin_exact_release_content_digest_en, Res.string.pos_admin_exact_release_content_digest_ar, ""), choice.member.contentDigest.value),
+                                    PosTechnicalDetailEntry(
+                                        posText(Res.string.pos_admin_product_en, Res.string.pos_admin_product_ar).trim(),
+                                        posResolvedText(language, Res.string.pos_w18_cp_id_rev_en, Res.string.pos_w18_cp_id_rev_ar, choice.member.productId.value, language.digits(choice.member.productRevision.value.toString())),
+                                    ),
+                                ),
+                            )
                         }
                         PosSecondaryButton(
                             text = if (selected) posResolvedText(language, Res.string.pos_admin_already_selected_en, Res.string.pos_admin_already_selected_ar) else posResolvedText(language, Res.string.pos_admin_append_this_exact_member_en, Res.string.pos_admin_append_this_exact_member_ar),
@@ -481,12 +582,34 @@ internal fun LocalCatalogReleasePublicationCard(runtime: UkkeraRuntime, token: N
                 val matchedChoice = source?.members?.firstOrNull { it.member.skuId == member.skuId }
                 val compactTitle = matchedChoice?.let { "${index + 1}. ${language.text(it.skuNames)} · ${it.skuCode}" }
                     ?: posResolvedText(language, Res.string.pos_w12_b3_member_compact_en, Res.string.pos_w12_b3_member_compact_ar, index + 1, member.skuRevision.value.toString())
-                PosCard(subtle = true) {
-                    Text(compactTitle, style = MaterialTheme.typography.titleSmall)
-                    ExpandableDetailsSection(
-                        title = posText(Res.string.pos_w12_b3_technical_ids_en, Res.string.pos_w12_b3_technical_ids_ar),
-                        initiallyExpanded = input.frozenDraft != null,
+                HorizontalDivider(color = LocalUkkeraTokens.current.border.subtle)
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
+                        Text(compactTitle, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                        if (input.frozenDraft == null) {
+                            Wave18InfoDetailsButton(
+                                title = posText(Res.string.pos_w17_cp_tech_signing_title_en, Res.string.pos_w17_cp_tech_signing_title_ar),
+                                entries = listOf(
+                                    PosTechnicalDetailEntry(
+                                        posText(Res.string.pos_w18_cp_entity_ref_label_en, Res.string.pos_w18_cp_entity_ref_label_ar),
+                                        posResolvedText(language, Res.string.pos_w18_cp_id_rev_en, Res.string.pos_w18_cp_id_rev_ar, member.skuId.value, language.digits(member.skuRevision.value.toString())),
+                                    ),
+                                    PosTechnicalDetailEntry(posText(Res.string.pos_w18_cp_publication_ref_label_en, Res.string.pos_w18_cp_publication_ref_label_ar), member.publicationId.value),
+                                    PosTechnicalDetailEntry(posResolvedText(language, Res.string.pos_admin_exact_release_content_digest_en, Res.string.pos_admin_exact_release_content_digest_ar, ""), member.contentDigest.value),
+                                    PosTechnicalDetailEntry(
+                                        posText(Res.string.pos_admin_product_en, Res.string.pos_admin_product_ar).trim(),
+                                        posResolvedText(language, Res.string.pos_w18_cp_id_rev_en, Res.string.pos_w18_cp_id_rev_ar, member.productId.value, language.digits(member.productRevision.value.toString())),
+                                    ),
+                                ),
+                            )
+                        }
+                    }
+                    // Preserve exact member coordinate rows verbatim when frozen (CatalogReleaseFrozenRenderedSlicesTest.csr002).
+                    if (input.frozenDraft != null) {
                         CatalogReleaseMember(member, index + 1)
                     }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -532,12 +655,23 @@ internal fun LocalCatalogReleasePublicationCard(runtime: UkkeraRuntime, token: N
             if (input.frozenDraft != null) Notice(posResolvedText(language, Res.string.pos_admin_the_release_sequence_predecessor_and_en, Res.string.pos_admin_the_release_sequence_predecessor_and_ar), info = true)
         }
         original?.let { id ->
-            ExpandableDetailsSection(
-                title = posText(Res.string.pos_w17_cp_tech_signing_title_en, Res.string.pos_w17_cp_tech_signing_title_ar),
-                subtitle = id.value.takeLast(12),
-                initiallyExpanded = false,
+            HorizontalDivider(color = LocalUkkeraTokens.current.border.subtle)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                IdentifierText(posResolvedText(language, Res.string.pos_admin_original_native_action_en, Res.string.pos_admin_original_native_action_ar, ""), id.value)
+                Text(
+                    posText(Res.string.pos_w18_cp_retained_action_title_en, Res.string.pos_w18_cp_retained_action_title_ar),
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.weight(1f),
+                )
+                Wave18InfoDetailsButton(
+                    title = posText(Res.string.pos_w17_cp_tech_signing_title_en, Res.string.pos_w17_cp_tech_signing_title_ar),
+                    entries = listOf(
+                        PosTechnicalDetailEntry(posResolvedText(language, Res.string.pos_admin_original_native_action_en, Res.string.pos_admin_original_native_action_ar, ""), id.value),
+                    ),
+                )
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 PosSecondaryButton(text = posResolvedText(language, Res.string.pos_admin_re_read_original_review_en, Res.string.pos_admin_re_read_original_review_ar), onClick = { if (original == id) runAction {
@@ -550,20 +684,23 @@ internal fun LocalCatalogReleasePublicationCard(runtime: UkkeraRuntime, token: N
         }
         review?.let { exact ->
             CatalogReleasePreview(exact.preview)
-            PosCard(subtle = true) {
+            HorizontalDivider(color = LocalUkkeraTokens.current.border.subtle)
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Wave17IconHeader(
                     glyph = Glyph.SHIELD,
                     title = posText(Res.string.pos_w17_cp_owner_confirm_title_en, Res.string.pos_w17_cp_owner_confirm_title_ar),
                     subtitle = posResolvedText(language, Res.string.pos_admin_company_head_en, Res.string.pos_admin_company_head_ar, exact.displayAction.companyName, exact.displayAction.headName),
+                    trailing = {
+                        Wave18InfoDetailsButton(
+                            title = posText(Res.string.pos_w17_cp_tech_signing_title_en, Res.string.pos_w17_cp_tech_signing_title_ar),
+                            subtitle = posText(Res.string.pos_w17_cp_tech_signing_sub_en, Res.string.pos_w17_cp_tech_signing_sub_ar),
+                            entries = listOf(
+                                PosTechnicalDetailEntry(posResolvedText(language, Res.string.pos_admin_original_root_fingerprint_en, Res.string.pos_admin_original_root_fingerprint_ar, ""), exact.displayAction.rootFingerprint),
+                                PosTechnicalDetailEntry(posResolvedText(language, Res.string.pos_admin_exact_release_content_digest_en, Res.string.pos_admin_exact_release_content_digest_ar, ""), exact.displayAction.proposal.contentDigest.value),
+                            ),
+                        )
+                    },
                 )
-                ExpandableDetailsSection(
-                    title = posText(Res.string.pos_w17_cp_tech_signing_title_en, Res.string.pos_w17_cp_tech_signing_title_ar),
-                    subtitle = posText(Res.string.pos_w17_cp_tech_signing_sub_en, Res.string.pos_w17_cp_tech_signing_sub_ar),
-                    initiallyExpanded = false,
-                ) {
-                    IdentifierText(posResolvedText(language, Res.string.pos_admin_original_root_fingerprint_en, Res.string.pos_admin_original_root_fingerprint_ar, ""), exact.displayAction.rootFingerprint)
-                    IdentifierText(posResolvedText(language, Res.string.pos_admin_exact_release_content_digest_en, Res.string.pos_admin_exact_release_content_digest_ar, ""), exact.displayAction.proposal.contentDigest.value)
-                }
                 if (approvalHeld) Notice(posResolvedText(language, Res.string.pos_admin_approval_was_attempted_recover_or_re_en, Res.string.pos_admin_approval_was_attempted_recover_or_re_ar), caution = true, code = "POS-CAT-001", screen = "catalog.release.publication.card")
                 Wave17ResponsivePair(
                     first = {
@@ -607,13 +744,12 @@ internal fun LocalCatalogReleasePublicationCard(runtime: UkkeraRuntime, token: N
             }
         }
         completed?.let { output ->
-            CatalogReleasePreview(output.preview)
-            ExpandableDetailsSection(
-                title = posText(Res.string.pos_w17_cp_tech_signing_title_en, Res.string.pos_w17_cp_tech_signing_title_ar),
-                initiallyExpanded = false,
-            ) {
-                IdentifierText(posResolvedText(language, Res.string.pos_admin_original_root_fingerprint_en, Res.string.pos_admin_original_root_fingerprint_ar, ""), output.rootFingerprint)
-            }
+            CatalogReleasePreview(
+                preview = output.preview,
+                extraEntries = listOf(
+                    PosTechnicalDetailEntry(posResolvedText(language, Res.string.pos_admin_original_root_fingerprint_en, Res.string.pos_admin_original_root_fingerprint_ar, ""), output.rootFingerprint),
+                ),
+            )
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 PosPrimaryButton(
                     text = posText(Res.string.pos_w12_b3_activate_now_en, Res.string.pos_w12_b3_activate_now_ar),
@@ -636,6 +772,7 @@ internal fun LocalCatalogReleasePublicationCard(runtime: UkkeraRuntime, token: N
                                     submitted.decision == LocalRecordedDecision.APPLIED
                                 runtime.notifyPendingChanged()
                                 if (entryOwned) {
+                                    uncertainOperationId = null
                                     notice = if (liveDone) {
                                         posLocalText(Res.string.pos_w12_b3_activated_live_en, Res.string.pos_w12_b3_activated_live_ar)
                                     } else {
@@ -656,7 +793,8 @@ internal fun LocalCatalogReleasePublicationCard(runtime: UkkeraRuntime, token: N
                                 }
                                 runtime.notifyPendingChanged()
                                 if (entryOwned) {
-                                    notice = posLocalText(Res.string.pos_admin_staging_is_uncertain_recover_the_ori_en, Res.string.pos_admin_staging_is_uncertain_recover_the_ori_ar, result.operationId.value)
+                                    uncertainOperationId = result.operationId
+                                    notice = posLocalText(Res.string.pos_w18_cp_staging_uncertain_en, Res.string.pos_w18_cp_staging_uncertain_ar)
                                     markStaged()
                                 }
                                 if (owns()) {
@@ -685,6 +823,7 @@ internal fun LocalCatalogReleasePublicationCard(runtime: UkkeraRuntime, token: N
                                 }
                                 runtime.notifyPendingChanged()
                                 if (entryOwned) {
+                                    uncertainOperationId = null
                                     notice = posLocalText(Res.string.pos_admin_original_activation_request_saved_re_en, Res.string.pos_admin_original_activation_request_saved_re_ar)
                                     markStaged()
                                 }
@@ -701,7 +840,8 @@ internal fun LocalCatalogReleasePublicationCard(runtime: UkkeraRuntime, token: N
                                 }
                                 runtime.notifyPendingChanged()
                                 if (entryOwned) {
-                                    notice = posLocalText(Res.string.pos_admin_staging_is_uncertain_recover_the_ori_en, Res.string.pos_admin_staging_is_uncertain_recover_the_ori_ar, result.operationId.value)
+                                    uncertainOperationId = result.operationId
+                                    notice = posLocalText(Res.string.pos_w18_cp_staging_uncertain_en, Res.string.pos_w18_cp_staging_uncertain_ar)
                                     markStaged()
                                 }
                                 if (owns()) {
@@ -718,31 +858,52 @@ internal fun LocalCatalogReleasePublicationCard(runtime: UkkeraRuntime, token: N
             }
         }
         if (editor == null && review == null && completed == null) status?.references?.let { references ->
-            references.drop(page * 8).take(8).forEach { ref ->
-                val releaseTitle = posResolvedText(
+            references.drop(page * 8).take(8).forEachIndexed { idx, ref ->
+                val releaseLabel = posResolvedText(
                     language,
-                    Res.string.pos_w12_b3_release_item_label_en,
-                    Res.string.pos_w12_b3_release_item_label_ar,
-                    ref.publicationId.value.takeLast(6).uppercase(),
-                    language.text(ref.phase.releaseLabel()),
+                    Res.string.pos_w18_cp_release_item_en,
+                    Res.string.pos_w18_cp_release_item_ar,
+                    language.digits((page * 8 + idx + 1).toString()),
                 )
-                PosSecondaryButton(
-                    text = releaseTitle,
-                    onClick = {
-                        if (ready() && editor == null && review == null && completed == null && status?.references?.contains(ref) == true) {
-                            // The selected actual native identity survives an unavailable review.
-                            original = ref.originalActionId
-                            approvalHeld = ref.phase != CompanyBusinessPublicationPhase.PREPARED
-                            headLogin = ""; headSecret = ""; exactApproved = false; notice = null
-                            runAction {
-                                val result = gateway.review(ref.originalActionId)
-                                currentCoroutineContext().ensureActive()
-                                if (owns()) adopt(result, expectedOriginal = ref.originalActionId)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(releaseLabel, style = MaterialTheme.typography.titleSmall)
+                        StatusPill(
+                            text = language.text(ref.phase.releaseLabel()),
+                            caution = ref.phase == CompanyBusinessPublicationPhase.SIGNING_INTENT,
+                            info = ref.phase != CompanyBusinessPublicationPhase.SIGNING_INTENT,
+                        )
+                    }
+                    Wave18InfoDetailsButton(
+                        title = releaseLabel,
+                        entries = listOf(
+                            PosTechnicalDetailEntry(posText(Res.string.pos_w18_cp_publication_ref_label_en, Res.string.pos_w18_cp_publication_ref_label_ar), ref.publicationId.value),
+                            PosTechnicalDetailEntry(posText(Res.string.pos_w18_cp_entity_ref_label_en, Res.string.pos_w18_cp_entity_ref_label_ar), ref.entityId.value),
+                            PosTechnicalDetailEntry(posText(Res.string.pos_w18_cp_action_ref_label_en, Res.string.pos_w18_cp_action_ref_label_ar), ref.originalActionId.value),
+                        ),
+                    )
+                    PosSecondaryButton(
+                        text = posResolvedText(language, Res.string.pos_admin_open_en, Res.string.pos_admin_open_ar),
+                        onClick = {
+                            if (ready() && editor == null && review == null && completed == null && status?.references?.contains(ref) == true) {
+                                // The selected actual native identity survives an unavailable review.
+                                original = ref.originalActionId
+                                approvalHeld = ref.phase != CompanyBusinessPublicationPhase.PREPARED
+                                headLogin = ""; headSecret = ""; exactApproved = false; notice = null; uncertainOperationId = null
+                                runAction {
+                                    val result = gateway.review(ref.originalActionId)
+                                    currentCoroutineContext().ensureActive()
+                                    if (owns()) adopt(result, expectedOriginal = ref.originalActionId)
+                                }
                             }
-                        }
-                    },
-                    enabled = ready(),
-                )
+                        },
+                        enabled = ready(),
+                    )
+                }
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (page > 0) PosSecondaryButton(text = posResolvedText(language, Res.string.pos_admin_previous_releases_en, Res.string.pos_admin_previous_releases_ar), onClick = { if (ready()) page-- }, enabled = ready())

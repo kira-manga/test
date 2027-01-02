@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -673,35 +672,45 @@ internal fun LocalStockQuickActionBar(
     enabled: Boolean,
     onOpenQuickStockIn: () -> Unit,
 ) {
-    PosCard(padding = PaddingValues(16.dp)) {
+    val tokens = LocalUkkeraTokens.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 2.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Wave17IconHeader(
+            PosIcon(
                 glyph = Glyph.TRUCK,
-                title = posText(
+                tint = tokens.text.secondary,
+                size = 18.dp,
+            )
+            Text(
+                text = posText(
                     Res.string.pos_workflow_quick_stock_in_card_title_en,
                     Res.string.pos_workflow_quick_stock_in_card_title_ar,
                 ),
-                subtitle = posText(
-                    Res.string.pos_workflow_quick_stock_in_header_subtitle_en,
-                    Res.string.pos_workflow_quick_stock_in_header_subtitle_ar,
-                ),
-                modifier = Modifier.weight(1f),
-            )
-            PosPrimaryButton(
-                text = posText(
-                    Res.string.pos_workflow_quick_stock_in_open_btn_en,
-                    Res.string.pos_workflow_quick_stock_in_open_btn_ar,
-                ),
-                onClick = onOpenQuickStockIn,
-                enabled = enabled,
-                glyph = Glyph.PLUS,
-                modifier = Modifier.testTag(PosTestTags.QUICK_STOCK_IN_OPEN_BUTTON),
+                style = MaterialTheme.typography.titleMedium,
+                color = tokens.text.primary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
+        PosPrimaryButton(
+            text = posText(
+                Res.string.pos_workflow_quick_stock_in_open_btn_en,
+                Res.string.pos_workflow_quick_stock_in_open_btn_ar,
+            ),
+            onClick = onOpenQuickStockIn,
+            enabled = enabled,
+            glyph = Glyph.PLUS,
+            modifier = Modifier.testTag(PosTestTags.QUICK_STOCK_IN_OPEN_BUTTON),
+        )
     }
 }
 
@@ -896,10 +905,23 @@ internal fun LocalQuickStockInCard(
         if (remote == null) localMatches else (localMatches + remote).distinctBy { it.reference.id }
     }
 
-    val productPickerOptions = remember(displayedProducts, language) {
+    val fallbackProduct = posText(
+        Res.string.pos_w18_sp_fallback_product_en,
+        Res.string.pos_w18_sp_fallback_product_ar,
+    )
+    val fallbackSupplier = posText(
+        Res.string.pos_w18_sp_fallback_supplier_en,
+        Res.string.pos_w18_sp_fallback_supplier_ar,
+    )
+    val fallbackWarehouse = posText(
+        Res.string.pos_w18_sp_fallback_warehouse_en,
+        Res.string.pos_w18_sp_fallback_warehouse_ar,
+    )
+
+    val productPickerOptions = remember(displayedProducts, language, fallbackProduct) {
         displayedProducts.map { record ->
-            val skuCode = extractSkuCodeFromRecord(record)
-            val title = language.text(record.title)
+            val skuCode = extractSkuCodeFromRecord(record)?.takeUnless(::containsRawTechnicalId)
+            val title = sanitizeDisplayTitle(language.text(record.title), fallbackProduct)
             val fullTitle = if (skuCode != null) "$title · $skuCode" else title
             PosPickerOption(
                 id = record.reference.id.value,
@@ -910,10 +932,10 @@ internal fun LocalQuickStockInCard(
         }
     }
 
-    val selectedProductOption = remember(selectedProduct, language) {
+    val selectedProductOption = remember(selectedProduct, language, fallbackProduct) {
         selectedProduct?.let { record ->
-            val skuCode = extractSkuCodeFromRecord(record)
-            val title = language.text(record.title)
+            val skuCode = extractSkuCodeFromRecord(record)?.takeUnless(::containsRawTechnicalId)
+            val title = sanitizeDisplayTitle(language.text(record.title), fallbackProduct)
             val fullTitle = if (skuCode != null) "$title · $skuCode" else title
             PosPickerOption(
                 id = record.reference.id.value,
@@ -999,22 +1021,54 @@ internal fun LocalQuickStockInCard(
                         unitCostInput = ""
                         noteInput = ""
                         lastPreservedNote = preservedNote
+                        val cleanProductEn = sanitizeDisplayTitle(
+                            product.title.english,
+                            posResolvedText(
+                                AppLanguage.ENGLISH,
+                                Res.string.pos_w18_sp_fallback_product_en,
+                                Res.string.pos_w18_sp_fallback_product_ar,
+                            ),
+                        )
+                        val cleanProductAr = sanitizeDisplayTitle(
+                            product.title.arabic.ifBlank { product.title.english },
+                            posResolvedText(
+                                AppLanguage.ARABIC,
+                                Res.string.pos_w18_sp_fallback_product_en,
+                                Res.string.pos_w18_sp_fallback_product_ar,
+                            ),
+                        )
+                        val cleanWarehouseEn = sanitizeDisplayTitle(
+                            warehouse.title.english,
+                            posResolvedText(
+                                AppLanguage.ENGLISH,
+                                Res.string.pos_w18_sp_fallback_warehouse_en,
+                                Res.string.pos_w18_sp_fallback_warehouse_ar,
+                            ),
+                        )
+                        val cleanWarehouseAr = sanitizeDisplayTitle(
+                            warehouse.title.arabic.ifBlank { warehouse.title.english },
+                            posResolvedText(
+                                AppLanguage.ARABIC,
+                                Res.string.pos_w18_sp_fallback_warehouse_en,
+                                Res.string.pos_w18_sp_fallback_warehouse_ar,
+                            ),
+                        )
                         val postedMessage = LocalText(
                             english = posResolvedText(
                                 AppLanguage.ENGLISH,
                                 Res.string.pos_workflow_quick_stock_in_success_en,
                                 Res.string.pos_workflow_quick_stock_in_success_ar,
                                 outcome.quantity,
-                                product.title.english,
-                                warehouse.title.english,
+                                cleanProductEn,
+                                cleanWarehouseEn,
                             ),
                             arabic = posResolvedText(
                                 AppLanguage.ARABIC,
                                 Res.string.pos_workflow_quick_stock_in_success_en,
                                 Res.string.pos_workflow_quick_stock_in_success_ar,
                                 outcome.quantity,
-                                product.title.arabic.ifBlank { product.title.english },
-                                warehouse.title.arabic.ifBlank { warehouse.title.english },
+                                cleanProductAr,
+                                cleanWarehouseAr,
                             ),
                         )
                         successBanner = postedMessage
@@ -1082,15 +1136,11 @@ internal fun LocalQuickStockInCard(
         }
     }
 
-    Surface(
-        modifier = Modifier.testTag(PosTestTags.QUICK_STOCK_IN_CARD),
-        shape = RoundedCornerShape(16.dp),
-        color = SurfaceWhite,
-        border = BorderStroke(1.dp, Outline),
-        shadowElevation = 1.dp,
-    ) {
+    val cardBody: @Composable () -> Unit = {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(18.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(if (showHeader) Modifier.padding(18.dp) else Modifier.padding(vertical = 4.dp)),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (showHeader) {
@@ -1198,21 +1248,21 @@ internal fun LocalQuickStockInCard(
 
             // 1. Product Picker (+ Supplier Picker side-by-side when restocking an already-stocked item)
             val showSupplierPicker = selectedProductHasExistingStock && suppliers.isNotEmpty()
-            val supplierOptions = remember(suppliers, language) {
+            val supplierOptions = remember(suppliers, language, fallbackSupplier) {
                 suppliers.map { choice ->
                     PosPickerOption(
                         id = choice.reference.id.value,
                         value = choice,
-                        title = language.text(choice.label),
+                        title = sanitizeDisplayTitle(language.text(choice.label), fallbackSupplier),
                     )
                 }
             }
-            val selectedSupplierOption = remember(selectedSupplier, language) {
+            val selectedSupplierOption = remember(selectedSupplier, language, fallbackSupplier) {
                 selectedSupplier?.let { choice ->
                     PosPickerOption(
                         id = choice.reference.id.value,
                         value = choice,
-                        title = language.text(choice.label),
+                        title = sanitizeDisplayTitle(language.text(choice.label), fallbackSupplier),
                     )
                 }
             }
@@ -1302,7 +1352,7 @@ internal fun LocalQuickStockInCard(
                                 selectedWarehouse = wh
                                 errorNotice = null
                             },
-                            label = language.text(wh.title),
+                            label = sanitizeDisplayTitle(language.text(wh.title), fallbackWarehouse),
                         )
                     }
                 }
@@ -1459,6 +1509,22 @@ internal fun LocalQuickStockInCard(
             }
         }
     }
+
+    if (showHeader) {
+        Surface(
+            modifier = Modifier.testTag(PosTestTags.QUICK_STOCK_IN_CARD),
+            shape = RoundedCornerShape(16.dp),
+            color = SurfaceWhite,
+            border = BorderStroke(1.dp, Outline),
+            shadowElevation = 1.dp,
+        ) {
+            cardBody()
+        }
+    } else {
+        Column(modifier = Modifier.fillMaxWidth().testTag(PosTestTags.QUICK_STOCK_IN_CARD)) {
+            cardBody()
+        }
+    }
 }
 
 @Composable
@@ -1466,35 +1532,45 @@ internal fun LocalPurchasingAddSupplierBar(
     enabled: Boolean,
     onOpenAddSupplier: () -> Unit,
 ) {
-    PosCard(padding = PaddingValues(16.dp)) {
+    val tokens = LocalUkkeraTokens.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 2.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Wave17IconHeader(
+            PosIcon(
                 glyph = Glyph.PERSON,
-                title = posText(
+                tint = tokens.text.secondary,
+                size = 18.dp,
+            )
+            Text(
+                text = posText(
                     Res.string.pos_w14_purchasing_add_supplier_card_title_en,
                     Res.string.pos_w14_purchasing_add_supplier_card_title_ar,
                 ),
-                subtitle = posText(
-                    Res.string.pos_w14_purchasing_add_supplier_card_sub_en,
-                    Res.string.pos_w14_purchasing_add_supplier_card_sub_ar,
-                ),
-                modifier = Modifier.weight(1f),
-            )
-            PosPrimaryButton(
-                text = posText(
-                    Res.string.pos_w14_purchasing_add_supplier_btn_en,
-                    Res.string.pos_w14_purchasing_add_supplier_btn_ar,
-                ),
-                onClick = onOpenAddSupplier,
-                enabled = enabled,
-                glyph = Glyph.PLUS,
-                modifier = Modifier.testTag("purchasing-quick-add-supplier-btn"),
+                style = MaterialTheme.typography.titleMedium,
+                color = tokens.text.primary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
+        PosPrimaryButton(
+            text = posText(
+                Res.string.pos_w14_purchasing_add_supplier_btn_en,
+                Res.string.pos_w14_purchasing_add_supplier_btn_ar,
+            ),
+            onClick = onOpenAddSupplier,
+            enabled = enabled,
+            glyph = Glyph.PLUS,
+            modifier = Modifier.testTag("purchasing-quick-add-supplier-btn"),
+        )
     }
 }
 
@@ -1550,7 +1626,25 @@ internal fun LocalQuickAddSupplierForm(
                         arabicName = ""
                         contactNote = ""
                         runtime.notifyPendingChanged()
-                        onSupplierCreated(outcome.name)
+                        val cleanName = LocalText(
+                            english = sanitizeDisplayTitle(
+                                outcome.name.english,
+                                posResolvedText(
+                                    AppLanguage.ENGLISH,
+                                    Res.string.pos_w18_sp_fallback_supplier_en,
+                                    Res.string.pos_w18_sp_fallback_supplier_ar,
+                                ),
+                            ),
+                            arabic = sanitizeDisplayTitle(
+                                outcome.name.arabic.ifBlank { outcome.name.english },
+                                posResolvedText(
+                                    AppLanguage.ARABIC,
+                                    Res.string.pos_w18_sp_fallback_supplier_en,
+                                    Res.string.pos_w18_sp_fallback_supplier_ar,
+                                ),
+                            ),
+                        )
+                        onSupplierCreated(cleanName)
                     }
                     is QuickSupplierCreateOutcome.Rejected -> {
                         errorMessage = outcome.message

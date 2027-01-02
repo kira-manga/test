@@ -1,0 +1,97 @@
+<resources>
+    <!-- Wave 18 Track W18-UI-CATALOG-PUBS: Catalog Authoring, Quick Add, Pricing, Releases, Return Rights, Serials & Food Configuration (EN LTR + AR RTL) -->
+
+    <!-- Shared Info Details Modal Controls -->
+    <string name="pos_w18_cp_close_en">Close</string>
+    <string name="pos_w18_cp_close_ar">إغلاق</string>
+    <string name="pos_w18_cp_copy_en">Copy</string>
+    <string name="pos_w18_cp_copy_ar">نسخ</string>
+    <string name="pos_w18_cp_copied_en">Copied</string>
+    <string name="pos_w18_cp_copied_ar">تم النسخ</string>
+    <string name="pos_w18_cp_retained_action_title_en">Saved action details</string>
+    <string name="pos_w18_cp_retained_action_title_ar">تفاصيل الإجراء المحفوظ</string>
+    <string name="pos_w18_cp_manual_ids_btn_en">Reference fields</string>
+    <string name="pos_w18_cp_manual_ids_btn_ar">حقول المراجع</string>
+    <string name="pos_w18_cp_manual_ids_sub_en">View or adjust record references when needed</string>
+    <string name="pos_w18_cp_manual_ids_sub_ar">عرض أو تعديل مراجع السجلات عند الحاجة</string>
+
+    <!-- Sequential Human Labels for Saved Proposals / Policies / Releases / Serials / Recipes -->
+    <string name="pos_w18_cp_proposal_item_en">Product proposal #%1$s</string>
+    <string name="pos_w18_cp_proposal_item_ar">مقترح منتج #%1$s</string>
+    <string name="pos_w18_cp_price_policy_item_en">Price policy #%1$s</string>
+    <string name="pos_w18_cp_price_policy_item_ar">سياسة تسعير #%1$s</string>
+    <string name="pos_w18_cp_release_item_en">Catalog release #%1$s</string>
+    <string name="pos_w18_cp_release_item_ar">إصدار كتالوج #%1$s</string>
+    <string name="pos_w18_cp_return_policy_item_en">Return policy #%1$s</string>
+    <string name="pos_w18_cp_return_policy_item_ar">سياسة مرتجعات #%1$s</string>
+    <string name="pos_w18_cp_serial_authority_item_en">Serial authority #%1$s</string>
+    <string name="pos_w18_cp_serial_authority_item_ar">صلاحية تسلسل #%1$s</string>
+    <string name="pos_w18_cp_serial_registration_item_en">Serial registration #%1$s</string>
+    <string name="pos_w18_cp_serial_registration_item_ar">تسجيل رقم تسلسلي #%1$s</string>
+    <string name="pos_w18_cp_recipe_item_en">Recipe proposal #%1$s</string>
+    <string name="pos_w18_cp_recipe_item_ar">مقترح وصفة #%1$s</string>
+
+    <!-- Catalog Product Authoring -->
+    <string name="pos_w18_cp_variant_axis_fallback_en">Option %1$s</string>
+    <string name="pos_w18_cp_variant_axis_fallback_ar">الخيار %1$s</string>
+    <string name="pos_w18_cp_unit_refs_toggle_en">Custom unit &amp; product references</string>
+    <string name="pos_w18_cp_unit_refs_toggle_ar">مراجع الوحدة والمنتج المخصصة</string>
+    <string name="pos_w18_cp_pack_refs_toggle_en">Custom pack &amp; conversion references</string>
+    <string name="pos_w18_cp_pack_refs_toggle_ar">مراجع العبوة والتحويل المخصصة</string>
+    <string name="pos_w18_cp_deposit_refs_title_en">Deposit accounting references</string>
+    <string name="pos_w18_cp_deposit_refs_title_ar">مراجع حسابات التأمين</string>
+    <string name="pos_w18_cp_return_policy_ref_title_en">Return policy reference</string>
+    <string name="pos_w18_cp_return_policy_ref_title_ar">مرجع سياسة المرتجعات</string>
+    <string name="pos_w18_cp_saved_proposals_heading_en">Saved product proposals (%1$s)</string>
+    <string name="pos_w18_cp_saved_proposals_heading_ar">مقترحات المنتجات المحفوظة (%1$s)</string>
+    <string name="pos_w18_cp_publication_ref_label_en">Publication reference</string>
+    <string name="pos_w18_cp_publication_ref_label_ar">مرجع النشر</string>
+    <string name="pos_w18_cp_entity_ref_label_en">Record reference</string>
+    <string name="pos_w18_cp_entity_ref_label_ar">مرجع السجل</string>
+    <string name="pos_w18_cp_action_ref_label_en">Action reference</string>
+    <string name="pos_w18_cp_action_ref_label_ar">مرجع الإجراء</string>
+
+    <!-- Catalog Releases & Serials -->
+    <string name="pos_w18_cp_active_release_badge_en">Active release #%1$s</string>
+    <string name="pos_w18_cp_active_release_badge_ar">الإصدار النشط #%1$s</string>
+    <string name="pos_w18_cp_pinned_sku_badge_en">Revision #%1$s ready</string>
+    <string name="pos_w18_cp_pinned_sku_badge_ar">المراجعة #%1$s جاهزة</string>
+    <string name="pos_w18_cp_release_draft_header_en">Release draft</string>
+    <string name="pos_w18_cp_release_draft_header_ar">مسودة الإصدار</string>
+    <string name="pos_w18_cp_policy_draft_header_en">Policy details</string>
+    <string name="pos_w18_cp_policy_draft_header_ar">تفاصيل السياسة</string>
+    <string name="pos_w18_cp_serial_draft_header_en">Registration details</string>
+    <string name="pos_w18_cp_serial_draft_header_ar">تفاصيل التسجيل</string>
+
+    <!-- Food Configuration -->
+    <string name="pos_w18_cp_sku_details_title_en">Item reference details</string>
+    <string name="pos_w18_cp_sku_details_title_ar">تفاصيل مرجع الصنف</string>
+    <string name="pos_w18_cp_food_view_recipes_count_en">Recipes (%1$s)</string>
+    <string name="pos_w18_cp_food_view_recipes_count_ar">الوصفات (%1$s)</string>
+    <string name="pos_w18_cp_food_modifiers_ref_en">Modifier references</string>
+    <string name="pos_w18_cp_food_modifiers_ref_ar">مراجع الإضافات</string>
+    <string name="pos_w18_cp_food_draft_ref_en">Draft reference</string>
+    <string name="pos_w18_cp_food_draft_ref_ar">مرجع المسودة</string>
+
+    <!-- Wave 18 Fix: Uncertain Notices, Localized Units/Attributes/Revisions & Plain Reference Labels -->
+    <string name="pos_w18_cp_staging_uncertain_en">We could not confirm this was saved. Open Pending Actions to check the saved request before trying again.</string>
+    <string name="pos_w18_cp_staging_uncertain_ar">تعذر تأكيد الحفظ. افتح الإجراءات المعلقة للتحقق من الطلب المحفوظ قبل المحاولة مرة أخرى.</string>
+    <string name="pos_w18_cp_uncertain_details_title_en">Pending request details</string>
+    <string name="pos_w18_cp_uncertain_details_title_ar">تفاصيل الطلب المعلق</string>
+    <string name="pos_w18_cp_attr_type_text_en">Text</string>
+    <string name="pos_w18_cp_attr_type_text_ar">نص</string>
+    <string name="pos_w18_cp_attr_type_decimal_en">Decimal</string>
+    <string name="pos_w18_cp_attr_type_decimal_ar">رقم عشري</string>
+    <string name="pos_w18_cp_attr_type_flag_en">Yes / No</string>
+    <string name="pos_w18_cp_attr_type_flag_ar">نعم / لا</string>
+    <string name="pos_w18_cp_bool_yes_en">Yes</string>
+    <string name="pos_w18_cp_bool_yes_ar">نعم</string>
+    <string name="pos_w18_cp_bool_no_en">No</string>
+    <string name="pos_w18_cp_bool_no_ar">لا</string>
+    <string name="pos_w18_cp_unit_scale_en">%1$s (precision %2$s)</string>
+    <string name="pos_w18_cp_unit_scale_ar">%1$s (الدقة %2$s)</string>
+    <string name="pos_w18_cp_id_rev_en">%1$s (rev %2$s)</string>
+    <string name="pos_w18_cp_id_rev_ar">%1$s (مراجعة %2$s)</string>
+    <string name="pos_w18_cp_category_refs_label_en">Category references (one per line)</string>
+    <string name="pos_w18_cp_category_refs_label_ar">مراجع الفئات (مرجع في كل سطر)</string>
+</resources>

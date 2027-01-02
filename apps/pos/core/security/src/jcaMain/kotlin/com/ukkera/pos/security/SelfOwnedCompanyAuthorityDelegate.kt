@@ -30,6 +30,10 @@ internal class SelfOwnedCompanyAuthorityDelegate : SelfOwnedPurchasingPoliciesOw
         companyKeys?.clearVerifiedObservations()
     }
 
+    /** Lightweight stat stamp of the already-open P1 registry without full directory scans. */
+    internal fun businessPublicationsFileStampIfOpen(): Any? =
+        owner.provisionerCandidate?.businessPublicationsFileStamp()
+
     /** Company/installer workflows are Android V1 registry only; other registries are UNSUPPORTED_PLATFORM. */
     internal fun sameOriginalIssuerRegistryNative(): LocalProvisionerRegistryStore {
         val actualEnvironment = requireNotNull(owner.environment)

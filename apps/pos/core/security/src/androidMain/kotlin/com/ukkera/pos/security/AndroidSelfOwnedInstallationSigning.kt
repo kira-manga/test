@@ -38,17 +38,27 @@ internal class AndroidSelfOwnedInstallationSigning(
         val envelopeDigest: PayloadDigest,
         val state: SelfOwnedNativeJournalStateV1,
     )
+    private class VerifiedSigningKey(
+        val original: SelfOwnedNativeIntentV1,
+        val key: PrivateKey,
+        val security: SelfOwnedNativeSecurityV1,
+        val point: SelfOwnedOctetsV1,
+    )
     private val cacheGate = Any()
     private val clearGeneration = AtomicLong(0L)
     @Volatile private var verifiedJournalObservation: VerifiedJournalObservation? = null
+    @Volatile private var verifiedSigningKey: VerifiedSigningKey? = null
 
     override fun clearVerifiedObservations() {
         synchronized(cacheGate) {
             clearGeneration.incrementAndGet()
             verifiedJournalObservation = null
             verifiedOriginalBinding = null
+            verifiedSigningKey = null
         }
     }
+
+    fun clearTransientSessionMaterial() = clearVerifiedObservations()
 
     /** Missing native intent cannot adopt any orphan target/storage/pepper alias as a new key. */
     override fun assertAliasNamespace() = environment.withCurrentBracket {
@@ -71,10 +81,12 @@ internal class AndroidSelfOwnedInstallationSigning(
     }
 
     override fun prepareOriginalSigningKey() {
+        environment.requireCurrentUncached()
+        clearVerifiedObservations()
         assertAliasNamespace()
         var original = journal.intent(); var intent = original.key(SelfOwnedTargetKeyRoleV1.TARGET_SIGNING)
         requireNativeSelfOwnedProtection(original.source.preparationBody.protection)
-        if (intent.phase == SelfOwnedKeyIntentPhaseV1.COMPLETE) { checkedKey(); return }
+        if (intent.phase == SelfOwnedKeyIntentPhaseV1.COMPLETE) { checkedKey(allowCache = false); return }
         if (intent.phase == SelfOwnedKeyIntentPhaseV1.STARTED && environment.bootCount <= requireNotNull(intent.startedBoot)) keyFailure()
         val present = store.containsAlias(aliasFor(original, SelfOwnedTargetKeyRoleV1.TARGET_SIGNING))
         if (intent.phase == SelfOwnedKeyIntentPhaseV1.NOT_STARTED && present) keyFailure()
@@ -98,10 +110,10 @@ internal class AndroidSelfOwnedInstallationSigning(
             journal.retainIntent(original.replaceKey(intent.copy(phase = SelfOwnedKeyIntentPhaseV1.COMPLETE,
                 security = security, proof = SelfOwnedOctetsV1(point))))
         } finally { point.fill(0) }
-        checkedKey()
+        checkedKey(allowCache = false)
     }
 
-    override fun assertOriginalSigningKey() { checkedKey(); guard() }
+    override fun assertOriginalSigningKey() { checkedKey(allowCache = false); guard() }
 
     override fun originalPoint(): ByteArray {
         checkedKey()
@@ -555,15 +567,31 @@ internal class AndroidSelfOwnedInstallationSigning(
             requireNotNull(original.key(SelfOwnedTargetKeyRoleV1.STORAGE).security), requireNotNull(original.key(SelfOwnedTargetKeyRoleV1.PEPPER).security))
     }
 
-    private fun loadVerifiedSigningKey(original: SelfOwnedNativeIntentV1): Pair<PrivateKey, ByteArray> {
+    private fun loadVerifiedSigningKey(original: SelfOwnedNativeIntentV1, allowCache: Boolean = true): Pair<PrivateKey, ByteArray> {
         val intent = original.key(SelfOwnedTargetKeyRoleV1.TARGET_SIGNING)
         if (intent.phase != SelfOwnedKeyIntentPhaseV1.COMPLETE) keyFailure()
+        if (allowCache) {
+            val cached = verifiedSigningKey
+            if (cached != null && cached.original === original && cached.security == intent.security) {
+                work.requireActive()
+                return cached.key to cached.point.copyBytes()
+            }
+        }
+        val genBefore = clearGeneration.get()
         val key = load(original)
-        if (inspect(original, key) != intent.security) keyFailure()
+        val security = inspect(original, key)
+        if (security != intent.security) keyFailure()
         val point = nativePoint(original)
         try {
             if (!intent.proof.same(point)) keyFailure()
             work.requireActive()
+            if (allowCache) {
+                synchronized(cacheGate) {
+                    if (clearGeneration.get() == genBefore) {
+                        verifiedSigningKey = VerifiedSigningKey(original, key, security, SelfOwnedOctetsV1(point))
+                    }
+                }
+            }
             return key to point
         } catch (failure: Throwable) {
             point.fill(0)
@@ -571,17 +599,31 @@ internal class AndroidSelfOwnedInstallationSigning(
         }
     }
 
-    private fun checkedKey(expected: SelfOwnedNativeIntentV1? = null): PrivateKey {
+    private fun checkedKey(expected: SelfOwnedNativeIntentV1? = null, allowCache: Boolean = true): PrivateKey {
         val original = guard()
         if (expected != null && original !== expected) keyFailure()
         val intent = original.key(SelfOwnedTargetKeyRoleV1.TARGET_SIGNING)
         if (intent.phase != SelfOwnedKeyIntentPhaseV1.COMPLETE) keyFailure()
+        if (allowCache) {
+            val cached = verifiedSigningKey
+            if (cached != null && cached.original === original && cached.security == intent.security) {
+                work.requireActive()
+                return cached.key
+            }
+        }
+        val genBefore = clearGeneration.get()
         val key = load(original)
-        if (inspect(original, key) != intent.security) keyFailure()
+        val security = inspect(original, key)
+        if (security != intent.security) keyFailure()
         val point = nativePoint(original)
         try {
             if (!intent.proof.same(point)) keyFailure()
             prove(original, key, point)
+            synchronized(cacheGate) {
+                if (clearGeneration.get() == genBefore) {
+                    verifiedSigningKey = VerifiedSigningKey(original, key, security, SelfOwnedOctetsV1(point))
+                }
+            }
         } finally { point.fill(0) }
         work.requireActive()
         return key

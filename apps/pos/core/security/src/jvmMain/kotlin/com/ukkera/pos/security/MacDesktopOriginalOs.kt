@@ -32,6 +32,16 @@ internal class MacDesktopOriginalOs private constructor(
         }
     override fun observeBootSession(): SelfOwnedNativeBootSessionV2 { boot.elapsedMillis(); return boot.identity }
     override fun principal(): SelfOwnedProcessPrincipal = SelfOwnedProcessPrincipal.MacUid(MacOriginalNative.effectiveUid())
+    override fun requireCurrentIdentity(
+        expectedBoot: SelfOwnedNativeBootSessionV2,
+        expectedPrincipal: SelfOwnedProcessPrincipal,
+        expectedTarget: SelfOwnedInstalledIdentityTargetV2,
+    ) {
+        if (observeBootSession() != expectedBoot || principal() != expectedPrincipal ||
+            !SelfOwnedInstalledIdentityV2.matches(observeInstalledTarget().target, expectedTarget)) {
+            selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
+        }
+    }
     override fun elapsedMillis(): Long = boot.elapsedMillis()
     override fun elapsedRealtimeNanos(): Long = boot.elapsedMillis() * 1_000_000L
     override fun openSdkIdentityStore(profile: SelfOwnedNativeProfileV1): dev.p2pkit.core.security.JvmSecureIdentityStore =
@@ -116,10 +126,26 @@ internal class MacMasterFiles(override val baseDirectory: String) : DesktopFiles
     )
 
     private inner class Handle(val path: String, private val descriptor: MacOriginalFd) : DesktopHandle {
+        private var verifiedAclDev: Long = Long.MIN_VALUE
+        private var verifiedAclInode: Long = Long.MIN_VALUE
+        private var verifiedAclCsec: Long = Long.MIN_VALUE
+        private var verifiedAclCnsec: Long = Long.MIN_VALUE
+
         override fun stamp(): DesktopStamp {
             val fd = descriptor.fd
-            MacOriginalNative.requireNoExtendedAcl(fd)
-            return stamp(MacOriginalNative.fstat(fd), aclFree = true)
+            val st = MacOriginalNative.fstat(fd)
+            // POSIX/APFS updates st_ctimespec on any ACL or metadata change; skip redundant
+            // acl_get_fd_np syscalls on an already-verified persistent handle when (dev, ino, ctime)
+            // is unchanged while always verifying on first open and after any metadata mutation.
+            if (verifiedAclDev != st.device.toLong() || verifiedAclInode != st.inode ||
+                verifiedAclCsec != st.changedSeconds || verifiedAclCnsec != st.changedNanos) {
+                MacOriginalNative.requireNoExtendedAcl(fd)
+                verifiedAclDev = st.device.toLong()
+                verifiedAclInode = st.inode
+                verifiedAclCsec = st.changedSeconds
+                verifiedAclCnsec = st.changedNanos
+            }
+            return stamp(st, aclFree = true)
         }
         override fun read(buffer: ByteArray, offset: Int, length: Int): Int =
             MacOriginalNative.transfer(descriptor.fd, buffer, offset, length, -1, write = false)

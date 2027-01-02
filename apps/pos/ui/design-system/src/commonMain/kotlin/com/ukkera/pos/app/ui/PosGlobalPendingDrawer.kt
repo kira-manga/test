@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -438,6 +439,36 @@ private fun PosPendingItemCard(
     val language = LocalAppLanguage.current
     val ar = language == AppLanguage.ARABIC
     val urgent = item.status.isUrgent()
+    val visibleTitle = remember(item.title, item.areaLabel) {
+        sanitizeDisplayTitle(item.title, item.areaLabel)
+    }
+    val supportEntries = remember(item.operationId, item.technicalDetails, item.title, ar) {
+        buildList {
+            if (!item.operationId.isNullOrBlank()) {
+                add(
+                    PosTechnicalDetailEntry(
+                        label = if (ar) "معرّف العملية" else "Operation ID",
+                        value = item.operationId,
+                        monospace = true,
+                    ),
+                )
+            }
+            if (containsRawTechnicalId(item.title)) {
+                add(
+                    PosTechnicalDetailEntry(
+                        label = if (ar) "المرجع الكامل" else "Full reference",
+                        value = item.title,
+                        monospace = true,
+                    ),
+                )
+            }
+            item.technicalDetails.forEach { (k, v) ->
+                if (v.isNotBlank()) {
+                    add(PosTechnicalDetailEntry(label = k, value = v, monospace = true))
+                }
+            }
+        }
+    }
 
     PosCard(padding = PaddingValues(tokens.spacing.space4)) {
         Row(
@@ -460,12 +491,23 @@ private fun PosPendingItemCard(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
+            } else {
+                Spacer(Modifier.weight(1f))
+            }
+            if (supportEntries.isNotEmpty()) {
+                PosInfoDetailsButton(
+                    title = if (ar) "تفاصيل الدعم" else "Support details",
+                    entries = supportEntries,
+                    closeLabel = if (ar) "إغلاق" else "Close",
+                    copyLabel = if (ar) "نسخ" else "Copy",
+                    copiedLabel = if (ar) "تم النسخ" else "Copied",
+                )
             }
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
-                text = isolateIdentifiersInRtl(item.title, language),
+                text = isolateIdentifiersInRtl(visibleTitle, language),
                 style = MaterialTheme.typography.titleMedium,
                 color = tokens.text.primary,
             )
@@ -474,23 +516,6 @@ private fun PosPendingItemCard(
                 style = MaterialTheme.typography.bodySmall,
                 color = tokens.text.secondary,
             )
-        }
-
-        if (!item.operationId.isNullOrBlank() || item.technicalDetails.isNotEmpty()) {
-            ExpandableDetailsSection(
-                title = if (ar) "تفاصيل الدعم" else "Support details",
-                initiallyExpanded = false,
-            ) {
-                if (!item.operationId.isNullOrBlank()) {
-                    SupportDetailRow(
-                        label = if (ar) "معرّف العملية" else "Operation ID",
-                        value = item.operationId,
-                    )
-                }
-                item.technicalDetails.forEach { (k, v) ->
-                    SupportDetailRow(label = k, value = v)
-                }
-            }
         }
 
         Row(
@@ -529,29 +554,5 @@ private fun PosPendingItemCard(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun SupportDetailRow(label: String, value: String) {
-    val tokens = LocalUkkeraTokens.current
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.Top,
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            color = tokens.text.secondary,
-            modifier = Modifier.padding(end = tokens.spacing.space3),
-        )
-        Text(
-            text = "\u2066$value\u2069",
-            style = MaterialTheme.typography.bodySmall,
-            color = tokens.text.primary,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
     }
 }

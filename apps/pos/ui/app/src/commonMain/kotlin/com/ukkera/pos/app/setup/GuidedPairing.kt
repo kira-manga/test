@@ -53,11 +53,14 @@ import com.ukkera.pos.app.ui.CanvasBg
 import com.ukkera.pos.app.ui.LocalAppLanguage
 import com.ukkera.pos.app.ui.Notice
 import com.ukkera.pos.app.ui.PosCard
+import com.ukkera.pos.app.ui.PosInfoDetailsButton
 import com.ukkera.pos.app.ui.PosPrimaryButton
+import com.ukkera.pos.app.ui.PosTechnicalDetailEntry
 import com.ukkera.pos.app.ui.PosTestTags
 import com.ukkera.pos.app.ui.PosTheme
 import com.ukkera.pos.app.ui.SectionHeading
 import com.ukkera.pos.app.ui.StatusPill
+import com.ukkera.pos.app.ui.sanitizeDisplayTitle
 import com.ukkera.pos.app.ui.touchTarget
 import com.ukkera.pos.types.DomainId
 import kotlinx.coroutines.delay
@@ -407,6 +410,21 @@ internal fun GuidedPairing(controller: LocalSetupController, view: LocalSetupVie
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                             horizontalAlignment = Alignment.CenterHorizontally) {
                             LocalSetupCompositionNotice(controller)
+                            val showSoloModeRefusalBanner =
+                                (view.clientRegistrationStatus == LocalSelfRegistrationStatus.SOLO_MODE_ACTIVE &&
+                                    !(connected && showRegisterAccount)) ||
+                                (journey.master && view.branchOperatingMode == LocalBranchOperatingMode.SOLO)
+                            if (showSoloModeRefusalBanner) {
+                                Notice(
+                                    text = posText(
+                                        Res.string.pos_w18_onb_solo_refusal_body_en,
+                                        Res.string.pos_w18_onb_solo_refusal_body_ar,
+                                    ),
+                                    caution = true,
+                                    code = "POS-PAIR-010",
+                                    screen = "guided.pairing",
+                                )
+                            }
                             val invite = journey.invite ?: courier?.invite
                             val approval = view.deviceAdmission
                             val liveMatchCode = courier?.matchCode
@@ -595,8 +613,33 @@ internal fun GuidedPairing(controller: LocalSetupController, view: LocalSetupVie
                                             subtitle = posText(Res.string.pos_setup_confirm_6digit_client_sub_en, Res.string.pos_setup_confirm_6digit_client_sub_ar),
                                         )
                                     }
-                                    selected?.identity?.target?.admission?.deviceId?.value?.takeLast(8)?.let { id ->
-                                        Text(posText(Res.string.pos_setup_device_en, Res.string.pos_setup_device_ar, id))
+                                    selected?.identity?.target?.admission?.deviceId?.let { devId ->
+                                        val fallbackDevice = posText(Res.string.pos_w18_stp_new_pos_device_en, Res.string.pos_w18_stp_new_pos_device_ar)
+                                        val displayDevice = sanitizeDisplayTitle(journey.input?.deviceName.orEmpty(), fallbackDevice)
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Text(
+                                                text = displayDevice,
+                                                style = MaterialTheme.typography.titleSmall,
+                                                modifier = Modifier.weight(1f),
+                                            )
+                                            PosInfoDetailsButton(
+                                                title = posText(Res.string.pos_w18_stp_device_details_title_en, Res.string.pos_w18_stp_device_details_title_ar),
+                                                subtitle = posText(Res.string.pos_w18_stp_device_details_sub_en, Res.string.pos_w18_stp_device_details_sub_ar),
+                                                entries = listOf(
+                                                    PosTechnicalDetailEntry(
+                                                        label = posText(Res.string.pos_admin_device_id_en, Res.string.pos_admin_device_id_ar),
+                                                        value = devId.value,
+                                                    ),
+                                                ),
+                                                closeLabel = posText(Res.string.pos_w18_stp_details_close_en, Res.string.pos_w18_stp_details_close_ar),
+                                                copyLabel = posText(Res.string.pos_w18_stp_details_copy_en, Res.string.pos_w18_stp_details_copy_ar),
+                                                copiedLabel = posText(Res.string.pos_w18_stp_details_copied_en, Res.string.pos_w18_stp_details_copied_ar),
+                                            )
+                                        }
                                     }
                                     if (journey.master && view.lan.status == LocalSetupLanStatus.UNAVAILABLE) {
                                         Text(
@@ -839,8 +882,39 @@ private fun DeviceApproval(
     onLegacyApprove: (CharArray) -> Unit,
     onReject: () -> Unit,
 ) {
-    val label = deviceName?.takeIf { it.isNotBlank() } ?: review.deviceId.value.takeLast(8)
-    SectionHeading(posText(Res.string.pos_setup_approve_device_en, Res.string.pos_setup_approve_device_ar, label))
+    val fallbackLabel = posText(Res.string.pos_w18_stp_new_pos_device_en, Res.string.pos_w18_stp_new_pos_device_ar)
+    val label = sanitizeDisplayTitle(deviceName.orEmpty(), fallbackLabel)
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        SectionHeading(
+            posText(Res.string.pos_setup_approve_device_en, Res.string.pos_setup_approve_device_ar, label),
+            modifier = Modifier.weight(1f),
+        )
+        PosInfoDetailsButton(
+            title = posText(Res.string.pos_w18_stp_device_details_title_en, Res.string.pos_w18_stp_device_details_title_ar),
+            subtitle = posText(Res.string.pos_w18_stp_device_details_sub_en, Res.string.pos_w18_stp_device_details_sub_ar),
+            entries = listOf(
+                PosTechnicalDetailEntry(
+                    label = posText(Res.string.pos_admin_device_id_en, Res.string.pos_admin_device_id_ar),
+                    value = review.deviceId.value,
+                ),
+                PosTechnicalDetailEntry(
+                    label = posText(Res.string.pos_admin_original_request_en, Res.string.pos_admin_original_request_ar),
+                    value = review.originalRequestId.value,
+                ),
+                PosTechnicalDetailEntry(
+                    label = posText(Res.string.pos_setup_native_target_key_id_en, Res.string.pos_setup_native_target_key_id_ar),
+                    value = review.keyId.value,
+                ),
+            ),
+            closeLabel = posText(Res.string.pos_w18_stp_details_close_en, Res.string.pos_w18_stp_details_close_ar),
+            copyLabel = posText(Res.string.pos_w18_stp_details_copy_en, Res.string.pos_w18_stp_details_copy_ar),
+            copiedLabel = posText(Res.string.pos_w18_stp_details_copied_en, Res.string.pos_w18_stp_details_copied_ar),
+        )
+    }
     SixDigitConfirmationBadge(
         code = matchCode,
         subtitle = posText(Res.string.pos_setup_confirm_6digit_master_sub_en, Res.string.pos_setup_confirm_6digit_master_sub_ar),

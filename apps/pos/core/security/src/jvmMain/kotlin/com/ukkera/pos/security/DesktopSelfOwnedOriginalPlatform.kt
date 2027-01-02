@@ -21,6 +21,18 @@ internal interface DesktopOriginalOs {
     fun observeInstalledTarget(): SelfOwnedNativeInstalledTargetBindingV1
     fun observeBootSession(): SelfOwnedNativeBootSessionV2
     fun principal(): SelfOwnedProcessPrincipal
+    /** Single-pass currentness verification; avoids duplicate OS service checks when verifying
+     * both principal and installed target together. */
+    fun requireCurrentIdentity(
+        expectedBoot: SelfOwnedNativeBootSessionV2,
+        expectedPrincipal: SelfOwnedProcessPrincipal,
+        expectedTarget: SelfOwnedInstalledIdentityTargetV2,
+    ) {
+        if (observeBootSession() != expectedBoot || principal() != expectedPrincipal ||
+            !SelfOwnedInstalledIdentityV2.matches(observeInstalledTarget().target, expectedTarget)) {
+            selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
+        }
+    }
     fun elapsedMillis(): Long
     fun elapsedRealtimeNanos(): Long
     fun openSdkIdentityStore(profile: SelfOwnedNativeProfileV1): dev.p2pkit.core.security.JvmSecureIdentityStore
@@ -114,6 +126,27 @@ internal class DesktopOriginalEnvironment private constructor(
 ) : SelfOwnedOriginalEnvironment {
     init { selfOwnedOriginalFormat(installedTarget, bootMark, principal).let { desktopKnown(it == SelfOwnedOriginalFormat.V2) } }
 
+    private val currentBracketDepth = ThreadLocal.withInitial { 0 }
+
+    /**
+     * Synchronous same-thread bracket around a single desktop native frame/operation:
+     * executes live uncached [requireCurrentUncached] at entry and exit while avoiding repeated
+     * Windows SCM `requireService()` / macOS `verifyServiceContinuity()` calls inside the frame.
+     */
+    internal fun <T> withCurrentBracket(block: () -> T): T {
+        val depth = currentBracketDepth.get() ?: 0
+        if (depth > 0) return block()
+        requireCurrentUncached()
+        currentBracketDepth.set(1)
+        return try {
+            val result = block()
+            requireCurrentUncached()
+            result
+        } finally {
+            currentBracketDepth.set(0)
+        }
+    }
+
     override fun requireExistingOriginalObservation() {
         if (preparation) selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
         requireCurrent()
@@ -126,10 +159,12 @@ internal class DesktopOriginalEnvironment private constructor(
     }
 
     override fun requireCurrent() {
-        if (os.observeBootSession() != bootMark.session || os.principal() != principal ||
-            !SelfOwnedInstalledIdentityV2.matches(os.observeInstalledTarget().target, installedTarget.target)) {
-            selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
-        }
+        if ((currentBracketDepth.get() ?: 0) > 0) return
+        requireCurrentUncached()
+    }
+
+    internal fun requireCurrentUncached() {
+        os.requireCurrentIdentity(bootMark.session, principal, installedTarget.target)
     }
 
     override fun requireSupportedProtection(protection: SelfOwnedKeyProtectionV1) {
@@ -148,7 +183,7 @@ internal class DesktopOriginalEnvironment private constructor(
             val (current, chain) = DesktopBootLedgerStore.observe(os.files, session, allowGenesis = preparation)
             val environment = DesktopOriginalEnvironment(profile, os, preparation, target, SelfOwnedBootMark.Session(current),
                 chain, principal)
-            environment.requireCurrent()
+            environment.requireCurrentUncached()
             return environment
         }
     }

@@ -57,6 +57,7 @@ public class IosOriginalRpcHostOwner(
     deviceIdForFingerprint: ((PeerFingerprint) -> DomainId?)? = null,
     peerRegistration: LocalMasterRpcPeerRegistration? = null,
     rpcTrust: LocalMasterRpcTrust? = null,
+    isRemoteSignInAllowed: () -> Boolean = { true },
 ) {
     private val delegate = LocalRpcDirectHostOwner(
         scope = scope,
@@ -72,6 +73,7 @@ public class IosOriginalRpcHostOwner(
         platform = { RpcPlatform.ios() },
         diagComponent = "ios.rpc.host",
         ownerLabel = "iOS RPC Host",
+        isRemoteSignInAllowed = isRemoteSignInAllowed,
     )
 
     public suspend fun acquireIdentity(): RpcLocalIdentity = delegate.acquireIdentity()

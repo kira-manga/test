@@ -43,18 +43,18 @@ internal class StoreSetupGuide {
                 stop()
             }
             StoreStep.REOPEN -> if (view.localClientConnected) {
-                next = StoreStep.NETWORK
+                next = if (view.branchOperatingMode == LocalBranchOperatingMode.SOLO) null else StoreStep.NETWORK
                 controller.reopenOperationalMasterForLanHost()
             } else if (view.phase != LocalSetupPhase.INSTALLATION_RETAINED || !view.firstClientEnrollmentAvailable) {
                 stop()
             }
-            StoreStep.NETWORK -> if (!view.localClientConnected || !view.lan.hostAvailable) {
+            StoreStep.NETWORK -> if (view.branchOperatingMode == LocalBranchOperatingMode.SOLO || !view.localClientConnected || !view.lan.hostAvailable) {
                 stop()
             } else if (permission) {
                 next = StoreStep.HOST
                 controller.refreshLanNetworks()
             }
-            StoreStep.HOST -> if (!view.localClientConnected || !view.lan.hostAvailable) {
+            StoreStep.HOST -> if (view.branchOperatingMode == LocalBranchOperatingMode.SOLO || !view.localClientConnected || !view.lan.hostAvailable) {
                 stop()
             } else if (permission) {
                 stop()

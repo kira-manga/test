@@ -39,6 +39,7 @@ import com.ukkera.pos.database.LocalMasterChangesPullBatchReplyV1
 import com.ukkera.pos.database.LocalMasterChangesPullItemV1
 import com.ukkera.pos.database.LocalMasterChangesReplyV1
 import com.ukkera.pos.database.LocalMasterChangeCursorV1
+import com.ukkera.pos.database.LocalMasterChangeSignal
 import com.ukkera.pos.database.LocalMasterEndpoint
 import com.ukkera.pos.database.LocalMasterRpcWorkflowProfile
 import com.ukkera.pos.database.LocalMasterLanBusinessRpcKeysV1
@@ -90,6 +91,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
@@ -347,7 +349,7 @@ public class LocalEndpointWorkflowGateway(
     }
 
     private fun recordRecentlyVerified(access: GatewayAccess, entry: StoredClientIntentV1, result: StoredKernelResultV1) {
-        if (!installed.isLanBusiness || entry.localAction in physicalActions || entry.actionApproval != null) return
+        if ((!installed.isLanBusiness && installed.isRestricted) || entry.localAction in physicalActions || entry.actionApproval != null) return
         if (recentlyVerifiedRecorded.size >= 64 && entry.operationId !in recentlyVerifiedRecorded) {
             val oldest = recentlyVerifiedRecorded.entries.iterator()
             if (oldest.hasNext()) { oldest.next(); oldest.remove() }
@@ -829,7 +831,57 @@ public class LocalEndpointWorkflowGateway(
         // Defer background polling while this view owns an active form or foreground operation.
         fun canPoll(): Boolean = pollingAllowed()
         if (query.workflow == LocalWorkflow.EXCEPTIONS) return@flow
-        val views = readViews ?: return@flow
+        val views = readViews
+        if (views == null) {
+            val changeSignal = endpoint as? LocalMasterChangeSignal ?: return@flow
+            if (query.workflow == LocalWorkflow.REPORTS && query.branchReport?.after != null) return@flow
+            var lastObserved = changeSignal.commitSequence.value
+            var pendingChange = false
+            while (currentCoroutineContext().isActive) {
+                if (!pendingChange) {
+                    val nextSeq = changeSignal.commitSequence.first { it != lastObserved }
+                    lastObserved = nextSeq
+                    // Coalesce burst commits over 150ms before running a single authorized local read.
+                    delay(150L)
+                    lastObserved = changeSignal.commitSequence.value
+                    pendingChange = true
+                } else {
+                    delay(150L)
+                    lastObserved = changeSignal.commitSequence.value
+                }
+                if (!canPoll()) continue
+                if (!journal.requests.tryLock()) continue
+                val update = try {
+                    if (!canPoll()) {
+                        null
+                    } else {
+                        pendingChange = false
+                        try {
+                            withAccess { access -> LocalWorkflowReadUpdate.Available(readPage(access, query)) }
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (failure: GatewayFailure) {
+                            LocalWorkflowReadUpdate.Unavailable(failure.problem)
+                        } catch (failure: Exception) {
+                            logGatewayException("gateway.workflow", "readUpdates.masterLive", failure)
+                            LocalWorkflowReadUpdate.Unavailable(LocalServiceProblem.UNAVAILABLE)
+                        }
+                    }
+                } finally {
+                    journal.requests.unlock()
+                }
+                currentCoroutineContext().ensureActive()
+                if (update != null) {
+                    emit(update)
+                    if (update is LocalWorkflowReadUpdate.Unavailable &&
+                        (update.problem == LocalServiceProblem.DENIED || update.problem == LocalServiceProblem.SESSION_ENDED)
+                    ) {
+                        return@flow
+                    }
+                }
+            }
+            return@flow
+        }
         // Bounded adaptive repair polling: 1s while actively changing, exponentially backing off
         // 1s -> 2s -> 4s -> 8s -> 15s when idle so background tabs do not saturate Master locks.
         // Resets immediately to 1s whenever an update arrives or foreground actions resume polling.
@@ -1027,11 +1079,12 @@ public class LocalEndpointWorkflowGateway(
             if (direct != null && !installed.isRestricted && entry.isStagedFinalize() &&
                 direct.supportsStagedCollectionSubmission() && maySubmitStagedFinalize(access, entry))
                 return@operation submitSaved(access, entry, direct)
-            // For a brand-new STAGED non-physical, non-approval LAN_BUSINESS intent that has
-            // never been dispatched on this client, submit directly to Master's idempotent execute
-            // path instead of paying a redundant pre-execute lookup RPC. Any DISPATCH_UNRESOLVED,
-            // recovered, physical, approval-bearing, or non-continuable entry still runs lookup first.
-            if (installed.isLanBusiness && entry.isFreshStagedOrdinary() && access.canContinue(entry)) {
+            // For a brand-new STAGED non-physical, non-approval LAN_BUSINESS or cohost FULL_BUSINESS
+            // intent that has never been dispatched on this client, submit directly to Master's
+            // idempotent execute path instead of paying a redundant pre-execute lookup RPC/read.
+            // Any DISPATCH_UNRESOLVED, recovered, physical, approval-bearing, or non-continuable
+            // entry still runs lookup first.
+            if ((installed.isLanBusiness || !installed.isRestricted) && entry.isFreshStagedOrdinary() && access.canContinue(entry)) {
                 return@operation submitSaved(access, entry)
             }
             // First recover the exact original identity; absence is not cancellation or new-ID
@@ -1225,7 +1278,7 @@ public class LocalEndpointWorkflowGateway(
                 // Never archive an unobserved result, lost body, incomplete tail, or a caller's label.
                 val retained = entry.recorded ?: throw GatewayFailure(LocalServiceProblem.UNAVAILABLE)
                 val cached = recentlyVerifiedRecorded[operationId]
-                val verifiedInSession = installed.isLanBusiness &&
+                val verifiedInSession = (installed.isLanBusiness || !installed.isRestricted) &&
                     entry.localAction !in physicalActions &&
                     entry.actionApproval == null &&
                     cached != null &&

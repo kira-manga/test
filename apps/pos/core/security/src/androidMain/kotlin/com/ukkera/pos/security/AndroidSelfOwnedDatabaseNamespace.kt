@@ -59,7 +59,7 @@ internal class AndroidSelfOwnedDatabaseNamespace(
     private fun openNativeV1(approval: SelfOwnedNativeApproval?) {
         check(phase == Phase.NEW)
         phase = Phase.OPENING
-        environment.requireCurrent()
+        environment.requireCurrentUncached()
         if (approval != null) requireApproval(approval)
         val chain = generateSequence(environment.noBackupDirectory) { it.parentFile }.toList().asReversed()
         for (path in chain) {
@@ -335,15 +335,51 @@ internal class AndroidSelfOwnedDatabaseNamespace(
         known(rollback == null || rollback.st_size == 0L) // P3 must not recover a hot journal.
     }
 
+    private val continuityBracketDepth = ThreadLocal.withInitial { 0 }
+
+    /**
+     * Synchronous same-thread continuity bracket around a single Room frame's native operations:
+     * runs real uncached [assertContinuityUncached] at entry and exit while avoiding repeated
+     * full-directory/volume re-checks inside the same single-thread frame operation.
+     */
+    override fun <T> withContinuityBracket(block: () -> T): T {
+        val depth = continuityBracketDepth.get() ?: 0
+        if (depth > 0) {
+            known(phase == Phase.OPEN)
+            work.requireActive()
+            return block()
+        }
+        return environment.withCurrentBracket {
+            assertContinuityUncached()
+            continuityBracketDepth.set(1)
+            try {
+                val result = block()
+                assertContinuityUncached()
+                result
+            } finally {
+                continuityBracketDepth.set(0)
+            }
+        }
+    }
+
     /** File/directory/lock continuity only, NOT supported SQL schema or complete history. */
     override fun assertContinuity() {
         known(phase == Phase.OPEN)
+        if ((continuityBracketDepth.get() ?: 0) > 0) {
+            work.requireActive()
+            return
+        }
         // One fixed, synchronous native observation. Fresh installed identity/deadline
         // checks bracket BOTH unchanged ancestry/descriptor/volume passes and the full
         // name/snapshot census. No callback, suspension or cached observation escapes.
         environment.withCurrentBracket {
-            assertBaseNative(checkVolumeUuid = true); checkNames(); checkSnapshotFiles(); assertBaseNative(checkVolumeUuid = false)
+            assertContinuityUncached()
         }
+    }
+
+    private fun assertContinuityUncached() {
+        known(phase == Phase.OPEN)
+        assertBaseNative(checkVolumeUuid = true); checkNames(); checkSnapshotFiles(); assertBaseNative(checkVolumeUuid = false)
     }
 
     /** Standalone acquisition/write callers retain their own fresh observation boundary. */
@@ -410,25 +446,18 @@ internal class AndroidSelfOwnedDatabaseNamespace(
 
     private fun checkSnapshotFiles() {
         for ((name, expected) in snapshots) {
-            if (name == HISTORY_V2) {
-                // Full authenticated companion read occurs at each native cut/reobservation,
-                // not a 32MiB copy for every 64KiB database chunk. Namespace continuity is
-                // still checked on each raw operation; original close rechecks complete bytes.
-                val actual = lstatOrNull(File(directory,name))?.let(::stamp)
-                known(if (expected == null) actual == null else actual != null && expected.stamp.sameFile(actual))
-                continue
-            }
-            val actual = readSnapshot(name)
-            try {
-                known(if (expected == null) actual == null else actual != null &&
-                    expected.stamp.sameFile(actual.stamp) && expected.bytes.contentEquals(actual.bytes))
-            } finally { actual?.clear() }
+            // Under this lifetime's exclusive flock, compare live lstat(dev, ino, uid, gid, mode,
+            // links, size, mtime, ctime) against the owned Snapshot instead of reopening and
+            // re-reading native-intent.v1 / native-state.v1 / native-history.v2 on every check.
+            // Any external replace, truncate, chmod, or rewrite changes the stat and fails closed.
+            val actual = lstatOrNull(File(directory, name))?.let(::stamp)
+            known(if (expected == null) actual == null else actual != null && expected.stamp.sameFile(actual))
         }
     }
 
     /** Exact known own force/rename/readback only. Never delete a pending or foreign file. */
     private fun replaceFile(name: String, bytes: ByteArray) = environment.withCurrentBracket {
-        assertContinuity()
+        assertContinuityUncached()
         known(name in snapshots && bytes.size in 1..maximum(name))
         val temporaryName = "$name.pending"
         val temporary = File(directory, temporaryName)

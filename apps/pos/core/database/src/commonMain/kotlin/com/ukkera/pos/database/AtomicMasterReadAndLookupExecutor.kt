@@ -118,8 +118,8 @@ internal class AtomicMasterReadAndLookupExecutor(
         var verification: RoomLocalAccessPrincipalVerifier.ReadVerification? = null
         return try {
             val result = database.runtimeReadOnlyWriterConnection { connection ->
-                requireDurableWriter(connection)
-                connection.withTransaction(Transactor.SQLiteTransactionType.IMMEDIATE) {
+                requireDurableReadConnection(database, connection)
+                connection.withTransaction(store.readTransactionType()) {
                     database.runtimeHistoryOwner?.frameFor(connection)?.enterTransaction(currentCoroutineContext())
                     val principal = if (authentication == null) requestPrincipal as LocalEmployeePrincipal else {
                         val verified = changefeedReader.authenticateOriginalRead(connection, authentication, callerContext,
@@ -276,6 +276,192 @@ internal class AtomicMasterReadAndLookupExecutor(
         return lookupInternal(null, identity, null, LookupAuthentication(credentials, verifier))
     }
 
+    /**
+     * Single-transaction verified LAN_BUSINESS lookup combining original resource authentication,
+     * recovery-grant + direct-lookup disclosure authorization, and retained result / writer-qualified
+     * absence lookup in ONE read-only Room loan (eliminating the redundant pre-auth + lookup split).
+     */
+    internal suspend fun lookupLanBusinessVerifiedAtWriter(
+        credentials: LocalGatewayCredentials,
+        identity: OperationIdentity,
+        resource: LocalMasterRpcResourceSession,
+        verifier: RoomLocalAccessPrincipalVerifier,
+    ): LanBusinessLookupResult? {
+        if (store.retailCashierPreview || !permitsBorrowedLocalLookup(verifier)) return null
+        val genBefore = database.runtimeHistoryOwner?.currentHistoryGeneration ?: -1L
+        val caller = currentCoroutineContext()
+        val authentication = OriginalReadAuthentication(credentials, resource, verifier)
+        var verification: RoomLocalAccessPrincipalVerifier.ReadVerification? = null
+        fun deferred(reason: DeferredReason): Pair<LookupReply, Boolean> {
+            if (reason == DeferredReason.STORAGE_UNCERTAIN) physicalCoordinator.denyService()
+            return LookupReply.Deferred(identity.operationId, reason) to false
+        }
+        return try {
+            val (reply, disclosureVerified) = database.runtimeReadOnlyWriterConnection { connection ->
+                requireDurableReadConnection(database, connection)
+                connection.withTransaction(store.readTransactionType()) {
+                    database.runtimeHistoryOwner?.frameFor(connection)?.enterTransaction(currentCoroutineContext())
+                    val verified = changefeedReader.authenticateOriginalRead(
+                        connection, authentication, caller,
+                        captureInitialCommandCut = database.runtimeHistoryOwner != null,
+                    ) ?: rollback(deferred(DeferredReason.AUTHORIZATION_DENIED))
+                    verification = verified
+                    val principal = verified.principal
+                    if (principal.scope != scope ||
+                        identity.branchId != scope.branchId ||
+                        identity.originalActorId != principal.actorId ||
+                        identity.semanticDigestVersion != 1 ||
+                        principal.authenticationPurpose != AuthenticationPurpose.INTERACTIVE
+                    ) rollback(deferred(DeferredReason.AUTHORIZATION_DENIED))
+                    val view = store.transactionView(connection, principal)
+                    try {
+                        val outcome = run lookupBody@ {
+                            var initialRead = verification
+                            var cachedSnapshot: com.ukkera.pos.security.AuthorizationSnapshot? = null
+                            val provider = CurrentAuthorizationProvider { actor ->
+                                if (actor === principal && cachedSnapshot != null) return@CurrentAuthorizationProvider cachedSnapshot
+                                val borrowed = initialRead
+                                initialRead = null
+                                val source = authorizationSource
+                                val snap = if (borrowed != null && source is RoomCurrentLocalAuthorizationSource &&
+                                    database.runtimeHistoryOwner != null
+                                ) {
+                                    view.currentLocalAuthorization(source, actor, borrowed)
+                                } else {
+                                    source.current(actor, view)
+                                }
+                                if (actor === principal) cachedSnapshot = snap
+                                snap
+                            }
+                            val policy = AuthorizationPolicy(provider)
+                            if (policy.currentIdentityDenial(principal) != null) {
+                                return@lookupBody deferred(DeferredReason.AUTHORIZATION_DENIED)
+                            }
+                            val branch = dao.branch(scope.storageKey())
+                                ?: return@lookupBody deferred(DeferredReason.AUTHORIZATION_DENIED)
+                            val recovery = store.recoveryState(branch)
+                            val observed = store.observe(branch, recovery)
+                            if (!branch.writable || observed.authority != authority ||
+                                runtimeVerifier.writer(observed) != RuntimeVerification.VERIFIED
+                            ) return@lookupBody deferred(DeferredReason.AUTHORIZATION_DENIED)
+                            view.bindBusinessPointCheckpoint()
+                            view.bindStockPreparationCheckpoint()
+                            val ordinaryLanBusiness = !store.retailCashierPreview &&
+                                recovery.holds.isEmpty() &&
+                                principal.authenticationPurpose == AuthenticationPurpose.INTERACTIVE
+                            if (recoveryPolicy(provider).authorizeWithCurrentGrant(
+                                    principal, scope, identity.originalActorId, identity.operationId,
+                                ) !is ResultRecoveryDecision.Allowed
+                            ) return@lookupBody deferred(DeferredReason.AUTHORIZATION_DENIED)
+                            val original = view.settledOriginalForKernel(identity.operationId)
+                            if (original == null) {
+                                if (runtimeVerifier.absentOperation(observed, identity) != RuntimeVerification.VERIFIED) {
+                                    return@lookupBody deferred(DeferredReason.AUTHORIZATION_DENIED)
+                                }
+                                if (recoveryPolicy(provider).authorize(
+                                        principal, scope, identity.originalActorId, identity.operationId,
+                                    ) !is ResultRecoveryDecision.Allowed
+                                ) return@lookupBody deferred(DeferredReason.AUTHORIZATION_DENIED)
+                                return@lookupBody LookupReply.AbsentAtCurrentWriter(identity.operationId) to true
+                            }
+                            val lookupReqs = rpcBusinessAuthorizer.resolveLanBusinessDirectLookupRequirements(
+                                ordinaryLanBusiness = ordinaryLanBusiness,
+                                original = original,
+                                operationId = identity.operationId,
+                                originalActorId = identity.originalActorId,
+                                digest = PayloadDigest(identity.semanticSha256),
+                                view = view,
+                            ) ?: return@lookupBody deferred(DeferredReason.AUTHORIZATION_DENIED)
+                            if (lookupReqs.any { policy.authorize(principal, it) !is AuthorizationDecision.Allowed }) {
+                                return@lookupBody deferred(DeferredReason.AUTHORIZATION_DENIED)
+                            }
+                            val row = commandPersister.retainedOperation(original)
+                                ?: return@lookupBody deferred(DeferredReason.AUTHORIZATION_DENIED)
+                            val storedActor = DomainId(row.actorId)
+                            if (recoveryPolicy(provider).authorize(
+                                    principal, scope, storedActor, identity.operationId,
+                                ) !is ResultRecoveryDecision.Allowed
+                            ) return@lookupBody deferred(DeferredReason.AUTHORIZATION_DENIED)
+                            val key = CommandKey(row.command, row.commandVersion)
+                            val normalized = when (original) {
+                                is RetainedOriginalV2.Legacy -> original.evidence.normalized
+                                is RetainedOriginalV2.Streamed -> original.evidence.normalized
+                            }
+                            val handler = handlers[key]
+                            if (handler is MasterRetainedResultDisclosureProvider) {
+                                val retainedContext = CommandContext(
+                                    scope,
+                                    storedActor,
+                                    identity.operationId,
+                                    key,
+                                    PayloadDigest(row.digest),
+                                )
+                                val disclosureRequirements = handler.retainedResultDisclosureRequirements(
+                                    normalized,
+                                    StoredBytes(row.result),
+                                    retainedContext,
+                                )
+                                if (disclosureRequirements.any { policy.authorize(principal, it) !is AuthorizationDecision.Allowed }) {
+                                    return@lookupBody deferred(DeferredReason.AUTHORIZATION_DENIED)
+                                }
+                            }
+                            val lookupReply = if (matches(row, identity)) LookupReply.Found(commandPersister.recorded(row, true))
+                            else LookupReply.IdentityConflict(identity.operationId)
+                            lookupReply to true
+                        }
+                        view.finishPreparationCheckpoints()
+                        view.prepareNormalReturn()
+                        view.finishNow()
+                        outcome
+                    } catch (_: MasterLocalDisplayDeliveryUnavailable) {
+                        rollback(deferred(DeferredReason.AUTHORIZATION_DENIED))
+                    } catch (_: RoomCurrentLocalAuthorizationDenied) {
+                        rollback(deferred(DeferredReason.AUTHORIZATION_DENIED))
+                    } catch (_: MasterReadAuthorizationDenied) {
+                        rollback(deferred(DeferredReason.AUTHORIZATION_DENIED))
+                    } catch (_: MasterReadInvalidSelection) {
+                        rollback(deferred(DeferredReason.AUTHORIZATION_DENIED))
+                    } finally { view.close() }
+                }
+            }
+            caller.ensureActive()
+            val genAfter = database.runtimeHistoryOwner?.currentHistoryGeneration ?: -1L
+            if (verification?.currentAfterRelease() == false || !resource.current()) {
+                LanBusinessLookupResult(
+                    LookupReply.Deferred(identity.operationId, DeferredReason.AUTHORIZATION_DENIED),
+                    false,
+                    -1L,
+                )
+            } else {
+                val verifiedGen = if (disclosureVerified && genBefore >= 0L && genAfter == genBefore) genAfter else -1L
+                LanBusinessLookupResult(reply, verifiedGen >= 0L, verifiedGen)
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: RoomCurrentLocalAuthorizationDenied) {
+            LanBusinessLookupResult(
+                LookupReply.Deferred(identity.operationId, DeferredReason.AUTHORIZATION_DENIED),
+                false,
+                -1L,
+            )
+        } catch (failure: Exception) {
+            if (database.isCleanlyRetiredReadOnlyFailure(failure)) {
+                LanBusinessLookupResult(
+                    LookupReply.Deferred(identity.operationId, DeferredReason.WRITER_NOT_QUALIFIED),
+                    false,
+                    -1L,
+                )
+            } else {
+                physicalCoordinator.denyService()
+                LanBusinessLookupResult(
+                    LookupReply.Deferred(identity.operationId, DeferredReason.STORAGE_UNCERTAIN),
+                    false,
+                    -1L,
+                )
+            }
+        }
+    }
+
     internal suspend fun lookupInternal(
         requestPrincipal: AuthenticatedPrincipal?,
         identity: OperationIdentity,
@@ -301,8 +487,8 @@ internal class AtomicMasterReadAndLookupExecutor(
         var verification: RoomLocalAccessPrincipalVerifier.ReadVerification? = null
         return try {
             val result = database.runtimeReadOnlyWriterConnection { connection ->
-                requireDurableWriter(connection)
-                connection.withTransaction(Transactor.SQLiteTransactionType.IMMEDIATE) {
+                requireDurableReadConnection(database, connection)
+                connection.withTransaction(store.readTransactionType()) {
                     database.runtimeHistoryOwner?.frameFor(connection)?.enterTransaction(currentCoroutineContext())
                     val principal = if (authentication == null) requestPrincipal as LocalEmployeePrincipal else {
                         val verified = authentication.verifier.authenticateAtReadWriter(database, connection,

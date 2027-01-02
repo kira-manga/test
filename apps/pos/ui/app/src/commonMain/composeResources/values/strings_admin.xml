@@ -1240,8 +1240,8 @@
     <string name="pos_w12_b6_adm_tab_staff_ar">الموظفون</string>
     <string name="pos_w12_b6_adm_tab_roles_en">Role Templates</string>
     <string name="pos_w12_b6_adm_tab_roles_ar">قوالب الصلاحيات</string>
-    <string name="pos_w12_b6_adm_tab_devices_en">Devices &amp; Hardware</string>
-    <string name="pos_w12_b6_adm_tab_devices_ar">الأجهزة والملحقات</string>
+    <string name="pos_w12_b6_adm_tab_devices_en">Devices</string>
+    <string name="pos_w12_b6_adm_tab_devices_ar">الأجهزة</string>
     <string name="pos_w12_b6_adm_seg_paired_devices_en">Paired Devices</string>
     <string name="pos_w12_b6_adm_seg_paired_devices_ar">الأجهزة المقترنة</string>
     <string name="pos_w12_b6_adm_seg_station_hardware_en">Station Hardware</string>

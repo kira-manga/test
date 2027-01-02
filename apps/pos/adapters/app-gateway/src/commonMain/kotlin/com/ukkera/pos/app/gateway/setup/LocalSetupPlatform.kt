@@ -113,6 +113,14 @@ public interface LocalSetupNativeServices {
         settings: LocalSetupLanSettings,
         selfRegistrationHandler: com.ukkera.pos.rpc.LocalRpcSelfRegistrationHandler?): LocalSetupLanHost =
         retainLanHost(master, scope, settings)
+    /** Overload accepting an optional self-registration handler and dynamic remote sign-in guard (e.g. Solo Mode). */
+    public fun retainLanHost(
+        master: LocalSetupMaster,
+        scope: CoroutineScope,
+        settings: LocalSetupLanSettings,
+        selfRegistrationHandler: com.ukkera.pos.rpc.LocalRpcSelfRegistrationHandler?,
+        isRemoteSignInAllowed: () -> Boolean,
+    ): LocalSetupLanHost = retainLanHost(master, scope, settings, selfRegistrationHandler)
     /** The exact fresh target and its original native pairing action, never caller-supplied trust. */
     public fun retainLanClient(target: LocalSetupFreshDeviceTarget, scope: CoroutineScope,
         originalPairingActionId: DomainId, settings: LocalSetupLanSettings): LocalSetupLanClient =

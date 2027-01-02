@@ -79,6 +79,7 @@ internal class JcaSetupMasterAdapter(
         scope: CoroutineScope,
         settings: LocalSetupLanSettings,
         selfRegistrationHandler: LocalRpcSelfRegistrationHandler?,
+        isRemoteSignInAllowed: () -> Boolean,
     ) -> JcaSetupLanHostAdapter<*>,
 ) : LocalSetupMaster {
     private val attachmentGate = Any()
@@ -92,14 +93,18 @@ internal class JcaSetupMasterAdapter(
         scope: CoroutineScope,
         settings: LocalSetupLanSettings,
         selfRegistrationHandler: LocalRpcSelfRegistrationHandler? = null,
+        isRemoteSignInAllowed: () -> Boolean = { true },
     ): JcaSetupLanHostAdapter<*> = synchronized(attachmentGate) {
         check(isActiveSlot(this))
-        lanHost?.let {
-            it.requireSelection(scope, settings)
-            return@synchronized it
+        lanHost?.let { existing ->
+            if (!existing.isClosedConfirmed()) {
+                existing.requireSelection(scope, settings)
+                return@synchronized existing
+            }
+            lanHost = null
         }
         check(!denied) { "Original Master is retired" }
-        createLanHost(value, scope, settings, selfRegistrationHandler).also { lanHost = it }
+        createLanHost(value, scope, settings, selfRegistrationHandler, isRemoteSignInAllowed).also { lanHost = it }
     }
 
     override suspend fun readOwnedOriginalNativeBinding(): SelfOwnedNativeReadResult =
@@ -238,6 +243,9 @@ internal class JcaSetupLanHostAdapter<H : Any>(
     private var acquisition: Deferred<Unit>? = null
     private var constructorEntered = false
     private var closing: CompletableDeferred<Unit>? = null
+    @Volatile private var closedConfirmed = false
+
+    fun isClosedConfirmed(): Boolean = closedConfirmed
 
     fun requireSelection(scope: CoroutineScope, selection: LocalSetupLanSettings) {
         check(retainedScope === scope && settings.sameSelection(selection)) { "Original Host attachment differs" }
@@ -321,6 +329,7 @@ internal class JcaSetupLanHostAdapter<H : Any>(
         try {
             gate.withLock { acquisition }?.join()
             if (gate.withLock { constructorEntered }) closeOwner(captured.await())
+            closedConfirmed = true
             selected.first.complete(Unit)
         } catch (failure: Throwable) {
             selected.first.completeExceptionally(failure)

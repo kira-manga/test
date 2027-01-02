@@ -40,15 +40,19 @@ internal class DesktopProvisionerKeysV2(
 
     override fun <T> withOperationVerificationScope(block: () -> T): T {
         if (operationMaterialCache.get() != null) return block()
-        val cache = HashMap<String, ByteArray>(8)
-        operationMaterialCache.set(cache)
-        return try {
-            block()
-        } finally {
-            operationMaterialCache.remove()
-            cache.values.forEach { it.fill(0) }
-            cache.clear()
+        val run: () -> T = {
+            val cache = HashMap<String, ByteArray>(8)
+            operationMaterialCache.set(cache)
+            try {
+                block()
+            } finally {
+                operationMaterialCache.remove()
+                cache.values.forEach { it.fill(0) }
+                cache.clear()
+            }
         }
+        val desktopEnv = environment as? DesktopOriginalEnvironment
+        return if (desktopEnv != null) desktopEnv.withCurrentBracket(run) else run()
     }
 
     override fun assertOriginalNamespace() {

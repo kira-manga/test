@@ -114,9 +114,7 @@ internal fun ReportsAreaWorkflowScreen(
         state,
         controller.reportDisplayCurrent(token),
         selectSection = {
-            if (unrestricted && state.branchReportQuery.section != it)
-                runtime.navigate(NavigationAction.Push(AppRoute.ReportSection(it)), token)
-            else controller.selectBranchReportSection(it, token)
+            controller.selectBranchReportSection(it, token)
         },
         selectReportSale = { controller.selectReportSale(it, token) },
         selectReportPeriod = { from, through -> controller.selectReportPeriod(from, through, token) },

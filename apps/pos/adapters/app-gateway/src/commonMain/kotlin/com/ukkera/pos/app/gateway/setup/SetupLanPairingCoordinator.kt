@@ -1,6 +1,7 @@
 package com.ukkera.pos.app.gateway.setup
 
 import com.ukkera.pos.app.LocalText
+import com.ukkera.pos.app.setup.LocalBranchOperatingMode
 import com.ukkera.pos.app.setup.LocalBusinessType
 import com.ukkera.pos.app.setup.LocalLanPairingBeaconV1
 import com.ukkera.pos.app.setup.LocalLanPairingCourierView
@@ -38,6 +39,7 @@ internal class SetupLanPairingCoordinator(
     private val readBranchProfileDirect: () -> LocalMasterQuickBranchProfile?,
     private val publishLocked: () -> Unit,
     private val isTrainingComposition: () -> Boolean = { false },
+    private val operatingModeLocked: () -> LocalBranchOperatingMode = { LocalBranchOperatingMode.TEAM },
 ) {
     private var lanPairingServer: LanPairingServerHandle? = null
     private var lanPairingState: LanPairingCourierState? = null
@@ -275,6 +277,16 @@ internal class SetupLanPairingCoordinator(
             if (isRetiringLocked() || view.locked || view.phase != LocalSetupPhase.FRESH_DEVICE_PAIRING ||
                 view.freshDevicePairing?.role != LocalSetupFreshDevicePairingRole.ORIGINAL_MASTER
             ) return@withSetupLock null
+            if (operatingModeLocked() == LocalBranchOperatingMode.SOLO) {
+                PosDiag.info("setup.lan_pairing", "courier_refused_solo_mode")
+                lanPairingStatus = LocalText(
+                    "This store is currently in Solo Mode (single device). Switch to Team / Multi-Device Mode in Settings → Store Mode before pairing devices.",
+                    "هذا المتجر يعمل حاليًا في الوضع الفردي (جهاز واحد). بدّل إلى وضع الفريق / متعدد الأجهزة من الإعدادات ← وضع المتجر قبل إقران الأجهزة.",
+                )
+                lanPairingStatusCaution = true
+                publishLocked()
+                return@withSetupLock null
+            }
             val masterScope = activeMasterScopeLocked() ?: return@withSetupLock null
             val trimmed = bindAddress.trim()
             if (!LocalLanPairingInviteV1.isAllowedLanInviteHost(trimmed)) {

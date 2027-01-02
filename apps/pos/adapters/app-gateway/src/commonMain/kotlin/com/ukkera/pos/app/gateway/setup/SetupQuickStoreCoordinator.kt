@@ -1,5 +1,6 @@
 package com.ukkera.pos.app.gateway.setup
 
+import com.ukkera.pos.app.setup.LocalBranchOperatingMode
 import com.ukkera.pos.app.setup.LocalSetupPhase
 import com.ukkera.pos.app.setup.LocalSetupProblem
 import com.ukkera.pos.app.setup.LocalSetupQuickBranchInput
@@ -120,10 +121,42 @@ internal class SetupQuickStoreCoordinator(
     private var cachedQuickProfile: LocalMasterQuickBranchProfile? = null
     private var cachedHasCustody = false
     private var quickProfileRefreshInFlight = false
+    private var fallbackOperatingMode: LocalBranchOperatingMode = LocalBranchOperatingMode.TEAM
+    private var fallbackOwnerOnboardingCompleted: Boolean = true
 
     fun readHeadSecretCopy(): CharArray? = headCustody.readHeadSecretCopy()
 
     fun readBranchProfileDirect(): LocalMasterQuickBranchProfile? = headCustody.readBranchProfile()
+
+    fun operatingModeCachedLocked(): LocalBranchOperatingMode =
+        readQuickProfileCachedLocked()?.operatingMode ?: fallbackOperatingMode
+
+    fun ownerOnboardingCompletedCachedLocked(): Boolean =
+        readQuickProfileCachedLocked()?.ownerOnboardingCompleted ?: fallbackOwnerOnboardingCompleted
+
+    fun updateProfileDirect(
+        transform: (LocalMasterQuickBranchProfile) -> LocalMasterQuickBranchProfile,
+    ): LocalMasterQuickBranchProfile? {
+        val updated = headCustody.updateBranchProfile(transform)
+        if (updated != null) {
+            withSetupLock(gate) {
+                cachedQuickProfile = updated
+                cachedQuickProfileLoaded = true
+                quickProfileRefreshInFlight = false
+                fallbackOperatingMode = updated.operatingMode
+                fallbackOwnerOnboardingCompleted = updated.ownerOnboardingCompleted
+            }
+        }
+        return updated
+    }
+
+    fun updateFallbackStateLocked(
+        operatingMode: LocalBranchOperatingMode? = null,
+        ownerOnboardingCompleted: Boolean? = null,
+    ) {
+        if (operatingMode != null) fallbackOperatingMode = operatingMode
+        if (ownerOnboardingCompleted != null) fallbackOwnerOnboardingCompleted = ownerOnboardingCompleted
+    }
 
     fun markCustodyMissingLocked() {
         cachedHasCustody = false
@@ -136,6 +169,8 @@ internal class SetupQuickStoreCoordinator(
         cachedHasCustody = false
         cachedQuickProfileLoaded = false
         quickProfileRefreshInFlight = false
+        fallbackOperatingMode = LocalBranchOperatingMode.TEAM
+        fallbackOwnerOnboardingCompleted = true
     }
 
     fun saveHeadCustodyCached(
@@ -423,6 +458,8 @@ internal class SetupQuickStoreCoordinator(
                                             taxRatePercent = input.taxRatePercent,
                                             ownerLogin = ownerLogin,
                                             ownerDisplayName = ownerName,
+                                            operatingMode = input.initialOperatingMode,
+                                            ownerOnboardingCompleted = input.ownerOnboardingCompleted,
                                         ),
                                     )
                                 } finally {

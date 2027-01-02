@@ -624,6 +624,7 @@ public class AtomicMasterStore internal constructor(
                             view.bindBusinessPointCheckpoint()
                             val settledOriginal = view.settledOriginalForKernel(request.operationId)
                             val existing = commandPersister.retainedOperation(settledOriginal)
+                            var preWriteSourceRequirements: List<com.ukkera.pos.security.AuthorizationRequirement>? = null
                             val executed = if (existing != null) {
                                 readAndLookupExecutor.recoverRetainedResult(
                                     existing, settledOriginal, request, handler, normalized, digest, identity,
@@ -642,6 +643,23 @@ public class AtomicMasterStore internal constructor(
                                 commandPersister.prepareAndPersistCommand(
                                     connection, selected, request, handler, normalized, view, branch,
                                     streamingPlanCommand, actionPolicy, physicalAction, preflight, ticket, rpcAudience,
+                                    onBeforePersistPrepared = if (verifyLanBusinessRecoveryDisclosure &&
+                                        !preflight && physicalAction == null && rpcAudience == null &&
+                                        handler is LocalMasterRpcRetainedResultSourceAccessProvider &&
+                                        handler !is LocalMasterRpcRetainedOriginalAccessProvider
+                                    ) {
+                                        {
+                                            preWriteSourceRequirements = rpcBusinessAuthorizer
+                                                .capturePreWriteLanBusinessSourceDisclosureRequirements(
+                                                    principal = principal,
+                                                    request = request,
+                                                    handler = handler,
+                                                    normalized = normalized,
+                                                    digest = digest,
+                                                    view = view,
+                                                )
+                                        }
+                                    } else null,
                                 )
                             }
                             if (verifyLanBusinessRecoveryDisclosure && executed is KernelReply.Recorded && !executed.replayed) {
@@ -664,6 +682,7 @@ public class AtomicMasterStore internal constructor(
                                             digest = digest,
                                             committed = executed.row.outcome == "committed",
                                             replayed = executed.replayed,
+                                            preWriteSourceRequirements = preWriteSourceRequirements,
                                         )
                                     } catch (cancelled: CancellationException) {
                                         throw cancelled
@@ -734,6 +753,14 @@ public class AtomicMasterStore internal constructor(
     internal suspend fun lookupAtWriter(credentials: LocalGatewayCredentials, identity: OperationIdentity, verifier: RoomLocalAccessPrincipalVerifier): LookupReply =
         readAndLookupExecutor.lookupAtWriter(credentials, identity, verifier)
 
+    internal suspend fun lookupLanBusinessVerifiedAtWriter(
+        credentials: LocalGatewayCredentials,
+        identity: OperationIdentity,
+        resource: LocalMasterRpcResourceSession,
+        verifier: RoomLocalAccessPrincipalVerifier,
+    ): LanBusinessLookupResult? =
+        readAndLookupExecutor.lookupLanBusinessVerifiedAtWriter(credentials, identity, resource, verifier)
+
     internal fun acceptsLanBusinessExecuteShape(request: MutationRequest): Boolean =
         rpcBusinessAuthorizer.acceptsLanBusinessExecuteShape(request)
 
@@ -796,6 +823,19 @@ public class LanBusinessExecuteResult internal constructor(
     public val verifiedHistoryGeneration: Long,
 ) {
     override fun toString(): String = "LanBusinessExecuteResult([REDACTED])"
+}
+
+/**
+ * In-process LAN_BUSINESS lookup result carrying the exact verified history generation when
+ * lookup authorization + recovery disclosure + lookup completed in a single read-only transaction.
+ * Never serialized on wire and never an access grant.
+ */
+public class LanBusinessLookupResult internal constructor(
+    public val reply: LookupReply,
+    public val recoveryDisclosureVerified: Boolean,
+    public val verifiedHistoryGeneration: Long,
+) {
+    override fun toString(): String = "LanBusinessLookupResult([REDACTED])"
 }
 
 /** Public only to trusted typed handlers; canonical input comes from their own decoder. */

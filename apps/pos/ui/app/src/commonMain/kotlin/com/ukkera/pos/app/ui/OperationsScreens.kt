@@ -30,6 +30,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -480,9 +481,72 @@ private val setupBodies = listOf(Copy.SETUP_0_BODY, Copy.SETUP_1_BODY, Copy.SETU
 @Composable
 internal fun SetupScreen(platform: PlatformCapabilities, open: (Int) -> Unit) {
     val language = LocalAppLanguage.current
+    var sandboxTeamMode by remember { mutableStateOf(false) }
     Page {
         SectionHeading(copy(Copy.SETUP_TITLE), copy(Copy.SETUP_HELP))
+        SandboxHeaderMetaRow()
         Notice(copy(if (platform.family == PlatformFamily.IOS) Copy.IOS_HOST_NOTICE else Copy.PLATFORM_NOTICE), info = true, screen = "training.setup")
+        PosCard(
+            modifier = Modifier
+                .spotlightAnchor(TrainingAnchorIds.ONBOARDING_WIZARD_CARD)
+                .spotlightAnchor(TrainingAnchorIds.SETTINGS_STORE_MODE),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                CardHeading(
+                    posText(
+                        Res.string.pos_w18_trn_sandbox_store_mode_title_en,
+                        Res.string.pos_w18_trn_sandbox_store_mode_title_ar,
+                    ),
+                    modifier = Modifier.weight(1f),
+                )
+                StatusPill(
+                    text = if (sandboxTeamMode) {
+                        posText(Res.string.pos_w18_trn_sandbox_team_chip_en, Res.string.pos_w18_trn_sandbox_team_chip_ar)
+                    } else {
+                        posText(Res.string.pos_w18_trn_sandbox_solo_chip_en, Res.string.pos_w18_trn_sandbox_solo_chip_ar)
+                    },
+                    info = !sandboxTeamMode,
+                )
+            }
+            Text(
+                posText(
+                    Res.string.pos_w18_trn_sandbox_store_mode_body_en,
+                    Res.string.pos_w18_trn_sandbox_store_mode_body_ar,
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+                color = Muted,
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .spotlightAnchor(TrainingAnchorIds.ONBOARDING_STEP_MODE),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                PosChip(
+                    selected = !sandboxTeamMode,
+                    onClick = { sandboxTeamMode = false },
+                    label = posText(Res.string.pos_w18_trn_sandbox_solo_chip_en, Res.string.pos_w18_trn_sandbox_solo_chip_ar),
+                )
+                PosChip(
+                    selected = sandboxTeamMode,
+                    onClick = { sandboxTeamMode = true },
+                    label = posText(Res.string.pos_w18_trn_sandbox_team_chip_en, Res.string.pos_w18_trn_sandbox_team_chip_ar),
+                )
+            }
+            PosSecondaryButton(
+                text = posText(
+                    Res.string.pos_w18_trn_sandbox_reopen_wizard_en,
+                    Res.string.pos_w18_trn_sandbox_reopen_wizard_ar,
+                ),
+                onClick = { open(0) },
+                glyph = Glyph.COMPASS,
+                modifier = Modifier.spotlightAnchor(TrainingAnchorIds.SETTINGS_REOPEN_ONBOARDING),
+            )
+        }
         setupTitles.forEachIndexed { index, title ->
             val stepAnchor = when (index) {
                 0 -> TrainingAnchorIds.SETUP_CREATE_STORE
@@ -586,22 +650,29 @@ internal fun CompanyScreen(area: AppArea, training: TrainingWorkspace?) {
     }
     Page {
         SectionHeading(areaTitle(area), copy(Copy.COMPANY_TITLE))
+        SandboxHeaderMetaRow()
         Notice(copy(if (training != null) Copy.COMPANY_PREVIEW_NOTICE else Copy.LIVE_FEATURE_NOTICE))
         val primaryCardAnchor = when (area) {
             AppArea.CATALOG -> TrainingAnchorIds.CATALOG_QUICK_ADD
             AppArea.PEOPLE -> TrainingAnchorIds.PEOPLE_STAFF_TAB
             AppArea.PURCHASING -> TrainingAnchorIds.PURCHASING_TABS
             AppArea.DEVICES -> TrainingAnchorIds.DEVICES_PAIR_NEW
-            else -> TrainingAnchorIds.SETTINGS_BACKGROUND_GRACE
+            else -> TrainingAnchorIds.SETTINGS_STORE_MODE
         }
         val secondaryAnchor = when (area) {
             AppArea.PEOPLE -> TrainingAnchorIds.PEOPLE_ROLES_TAB
             AppArea.PURCHASING -> TrainingAnchorIds.PURCHASING_ADD_SUPPLIER
             AppArea.DEVICES -> TrainingAnchorIds.SETUP_MANAGE_DEVICES
             AppArea.CATALOG -> TrainingAnchorIds.CATALOG_DETAILED_ADD
-            else -> TrainingAnchorIds.SETTINGS_HARDWARE
+            else -> TrainingAnchorIds.SETTINGS_REOPEN_ONBOARDING
         }
-        PosCard(modifier = Modifier.spotlightAnchor(primaryCardAnchor)) {
+        PosCard(
+            modifier = Modifier
+                .spotlightAnchor(primaryCardAnchor)
+                .let { mod ->
+                    if (area == AppArea.COMPANY_SETTINGS) mod.spotlightAnchor(TrainingAnchorIds.SETTINGS_BACKGROUND_GRACE) else mod
+                },
+        ) {
             Row(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -625,9 +696,24 @@ internal fun CompanyScreen(area: AppArea, training: TrainingWorkspace?) {
                 modifier = Modifier
                     .spotlightAnchor(secondaryAnchor)
                     .let { mod ->
-                        if (area == AppArea.PURCHASING) mod.spotlightAnchor(TrainingAnchorIds.PURCHASING_RECEIVING) else mod
+                        when (area) {
+                            AppArea.PURCHASING -> mod.spotlightAnchor(TrainingAnchorIds.PURCHASING_RECEIVING)
+                            AppArea.COMPANY_SETTINGS -> mod.spotlightAnchor(TrainingAnchorIds.SETTINGS_HARDWARE)
+                            else -> mod
+                        }
                     },
             )
+            if (area == AppArea.DEVICES && training != null) {
+                PosSecondaryButton(
+                    text = posText(
+                        Res.string.pos_w18_trn_sandbox_switch_team_btn_en,
+                        Res.string.pos_w18_trn_sandbox_switch_team_btn_ar,
+                    ),
+                    onClick = {},
+                    glyph = Glyph.DEVICES,
+                    modifier = Modifier.spotlightAnchor(TrainingAnchorIds.DEVICES_SOLO_MODE_SWITCH),
+                )
+            }
         }
         if (area == AppArea.CATALOG && training != null) {
             StatusPill(copy(Copy.SAMPLE_OVERVIEW), caution = true)
@@ -639,6 +725,61 @@ internal fun CompanyScreen(area: AppArea, training: TrainingWorkspace?) {
             }
         }
         CapabilityCard(Copy.PENDING_ACTIVATION, Copy.PENDING_ACTIVATION_BODY, Glyph.INFO)
+    }
+}
+
+@Composable
+private fun SandboxHeaderMetaRow() {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        StatusPill(
+            text = posText(
+                Res.string.pos_w18_trn_sandbox_live_sync_en,
+                Res.string.pos_w18_trn_sandbox_live_sync_ar,
+            ),
+            info = true,
+            modifier = Modifier.spotlightAnchor(TrainingAnchorIds.SHELL_LIVE_SYNC_STATUS),
+        )
+        PosInfoDetailsButton(
+            title = posText(
+                Res.string.pos_w18_trn_sandbox_tech_info_title_en,
+                Res.string.pos_w18_trn_sandbox_tech_info_title_ar,
+            ),
+            subtitle = posText(
+                Res.string.pos_w18_trn_sandbox_tech_info_sub_en,
+                Res.string.pos_w18_trn_sandbox_tech_info_sub_ar,
+            ),
+            entries = listOf(
+                PosTechnicalDetailEntry(
+                    label = posText(
+                        Res.string.pos_w18_trn_sandbox_tech_mode_label_en,
+                        Res.string.pos_w18_trn_sandbox_tech_mode_label_ar,
+                    ),
+                    value = posText(
+                        Res.string.pos_w18_trn_sandbox_tech_mode_val_en,
+                        Res.string.pos_w18_trn_sandbox_tech_mode_val_ar,
+                    ),
+                    monospace = false,
+                ),
+                PosTechnicalDetailEntry(
+                    label = posText(
+                        Res.string.pos_w18_trn_sandbox_tech_sync_label_en,
+                        Res.string.pos_w18_trn_sandbox_tech_sync_label_ar,
+                    ),
+                    value = posText(
+                        Res.string.pos_w18_trn_sandbox_tech_sync_val_en,
+                        Res.string.pos_w18_trn_sandbox_tech_sync_val_ar,
+                    ),
+                    monospace = false,
+                ),
+            ),
+            closeLabel = posText(Res.string.pos_w18_trn_sandbox_close_en, Res.string.pos_w18_trn_sandbox_close_ar),
+            copyLabel = posText(Res.string.pos_w18_trn_sandbox_copy_en, Res.string.pos_w18_trn_sandbox_copy_ar),
+            copiedLabel = posText(Res.string.pos_w18_trn_sandbox_copied_en, Res.string.pos_w18_trn_sandbox_copied_ar),
+            modifier = Modifier.spotlightAnchor(TrainingAnchorIds.SHELL_TECHNICAL_INFO),
+        )
     }
 }
 

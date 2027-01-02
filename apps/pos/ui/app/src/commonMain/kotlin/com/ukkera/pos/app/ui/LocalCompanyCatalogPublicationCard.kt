@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -17,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -293,9 +295,18 @@ internal fun LocalCompanyCatalogPublicationCard(
                     fields = mapOf("reason" to it.name),
                 )
                 Notice(
-                    posResolvedText(language, Res.string.pos_admin_native_result_read_the_original_reta_en, Res.string.pos_admin_native_result_read_the_original_reta_ar, it.name),
+                    posResolvedText(
+                        language,
+                        Res.string.pos_admin_native_result_read_the_original_reta_en,
+                        Res.string.pos_admin_native_result_read_the_original_reta_ar,
+                        posResolvedText(
+                            language,
+                            com.ukkera.pos.app.resources.Res.string.pos_w18_native_device_error_en,
+                            com.ukkera.pos.app.resources.Res.string.pos_w18_native_device_error_ar,
+                        ),
+                    ),
                     caution = true,
-                    code = "POS-CAT-009",
+                    code = "POS-CAT-028",
                     screen = "catalog.full_form",
                 )
             }
@@ -308,7 +319,9 @@ internal fun LocalCompanyCatalogPublicationCard(
                     enabled = !working,
                 )
             }
-            val addNewEnabled = ready && mayStartNew && status?.mayPrepareNewItem == true && editor == null && review == null
+            val addNewEnabled by remember(ready, mayStartNew, status, editor, review) {
+                derivedStateOf { ready && mayStartNew && status?.mayPrepareNewItem == true && editor == null && review == null }
+            }
             if (statusPhase == PublicationStatusState.Ready && !addNewEnabled && editor == null && review == null && !working) {
                 LaunchedEffect(ready, mayStartNew, status?.mayPrepareNewItem) {
                     PosUiNoticeCodes.logDisabledBlocker(
@@ -356,7 +369,7 @@ internal fun LocalCompanyCatalogPublicationCard(
                             notice = null; problem = null; nativeProblem = null; stagedNeedsPending = false; syncGuard()
                         }
                     },
-                    enabled = ready && mayStartNew && status?.mayPrepareNewItem == true && editor == null && review == null,
+                    enabled = addNewEnabled,
                 )
                 PosSecondaryButton(
                     text = posText(Res.string.pos_admin_saved_drafts_en, Res.string.pos_admin_saved_drafts_ar),
@@ -369,6 +382,8 @@ internal fun LocalCompanyCatalogPublicationCard(
             editor?.let { draft ->
                 val branchCurrency = session.display.branchCurrency
                 val foodWorkflowEnabled = session.display.uiHints.allowedWorkflows?.contains(LocalWorkflow.FOOD) != false
+                val missingIssues = remember(draft) { draft.missingReasons() }
+                val isDraftComplete = missingIssues.isEmpty()
                 CompanySkuEditorForm(
                     value = draft,
                     companyId = session.display.companyId,
@@ -379,8 +394,7 @@ internal fun LocalCompanyCatalogPublicationCard(
                         if (callbackCurrent() && ready && !draft.frozen) { editor = changed; syncGuard() }
                     },
                 )
-                if (!draft.complete && !draft.frozen) {
-                    val missingIssues = draft.missingReasons()
+                if (!isDraftComplete && !draft.frozen) {
                     val missingLabels = missingIssues.map { issue ->
                         when (issue) {
                             CompanySkuValidationIssue.NAME -> posText(Res.string.pos_admin_product_name_english_en, Res.string.pos_admin_product_name_english_ar)
@@ -443,7 +457,7 @@ internal fun LocalCompanyCatalogPublicationCard(
                                 if (owns()) adopt(result)
                             }
                         },
-                        enabled = ready && draft.complete && mayStartNew,
+                        enabled = ready && isDraftComplete && mayStartNew,
                     )
                     PosSecondaryButton(
                         text = posResolvedText(language, Res.string.pos_admin_cancel_en, Res.string.pos_admin_cancel_ar),
@@ -474,25 +488,27 @@ internal fun LocalCompanyCatalogPublicationCard(
             }
 
             review?.let { exact ->
-                PosCard(subtle = true) {
+                HorizontalDivider(color = LocalUkkeraTokens.current.border.subtle)
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Wave17IconHeader(
                         glyph = Glyph.SHIELD,
                         title = posResolvedText(language, Res.string.pos_admin_approve_sign_product_en, Res.string.pos_admin_approve_sign_product_ar),
                         subtitle = posResolvedText(language, Res.string.pos_admin_company_approver_en, Res.string.pos_admin_company_approver_ar, exact.displayAction.companyName, exact.displayAction.headName, exact.displayAction.headLogin),
+                        trailing = {
+                            Wave18InfoDetailsButton(
+                                title = posText(Res.string.pos_w17_cp_tech_signing_title_en, Res.string.pos_w17_cp_tech_signing_title_ar),
+                                subtitle = posText(Res.string.pos_w17_cp_tech_signing_sub_en, Res.string.pos_w17_cp_tech_signing_sub_ar),
+                                entries = listOf(
+                                    PosTechnicalDetailEntry(posResolvedText(language, Res.string.pos_admin_original_native_action_cb1175_en, Res.string.pos_admin_original_native_action_cb1175_ar), exact.displayAction.originalActionId.value),
+                                    PosTechnicalDetailEntry(posResolvedText(language, Res.string.pos_admin_endorsed_signing_key_identity_en, Res.string.pos_admin_endorsed_signing_key_identity_ar), exact.displayAction.signingKeyId.value),
+                                    PosTechnicalDetailEntry(posResolvedText(language, Res.string.pos_admin_company_organization_en, Res.string.pos_admin_company_organization_ar), "${exact.displayAction.proposal.company.companyId.value} / ${exact.displayAction.proposal.company.organizationId.value}"),
+                                    PosTechnicalDetailEntry(posResolvedText(language, Res.string.pos_admin_root_fingerprint_en, Res.string.pos_admin_root_fingerprint_ar), exact.displayAction.rootFingerprint),
+                                    PosTechnicalDetailEntry(posResolvedText(language, Res.string.pos_admin_content_sha_256_en, Res.string.pos_admin_content_sha_256_ar), exact.displayAction.proposal.contentDigest.value),
+                                ),
+                            )
+                        },
                     )
                     CompanySkuPreview(exact.preview)
-                    ExpandableDetailsSection(
-                        title = posText(Res.string.pos_w17_cp_tech_signing_title_en, Res.string.pos_w17_cp_tech_signing_title_ar),
-                        subtitle = posText(Res.string.pos_w17_cp_tech_signing_sub_en, Res.string.pos_w17_cp_tech_signing_sub_ar),
-                        initiallyExpanded = false,
-                    ) {
-                        IdentifierText(posResolvedText(language, Res.string.pos_admin_original_native_action_cb1175_en, Res.string.pos_admin_original_native_action_cb1175_ar), exact.displayAction.originalActionId.value)
-                        IdentifierText(posResolvedText(language, Res.string.pos_admin_endorsed_signing_key_identity_en, Res.string.pos_admin_endorsed_signing_key_identity_ar), exact.displayAction.signingKeyId.value)
-                        IdentifierText(posResolvedText(language, Res.string.pos_admin_company_organization_en, Res.string.pos_admin_company_organization_ar),
-                            "${exact.displayAction.proposal.company.companyId.value} / ${exact.displayAction.proposal.company.organizationId.value}")
-                        IdentifierText(posResolvedText(language, Res.string.pos_admin_root_fingerprint_en, Res.string.pos_admin_root_fingerprint_ar), exact.displayAction.rootFingerprint)
-                        IdentifierText(posResolvedText(language, Res.string.pos_admin_content_sha_256_en, Res.string.pos_admin_content_sha_256_ar), exact.displayAction.proposal.contentDigest.value)
-                    }
                     Wave17ResponsivePair(
                         first = {
                             OutlinedTextField(
@@ -629,7 +645,8 @@ internal fun LocalCompanyCatalogPublicationCard(
             }
 
             completed?.let { signed ->
-                PosCard(subtle = true) {
+                HorizontalDivider(color = LocalUkkeraTokens.current.border.subtle)
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Wave17IconHeader(
                         glyph = Glyph.CHECK_CIRCLE,
                         title = posResolvedText(language, Res.string.pos_admin_signed_ready_to_activate_in_branch_en, Res.string.pos_admin_signed_ready_to_activate_in_branch_ar),
@@ -727,39 +744,58 @@ internal fun LocalCompanyCatalogPublicationCard(
             }
 
             status?.takeIf { it.references.isNotEmpty() }?.let { retained ->
-                ExpandableDetailsSection(
-                    title = posResolvedText(language, Res.string.pos_admin_saved_product_proposals_en, Res.string.pos_admin_saved_product_proposals_ar, retained.references.size),
-                    initiallyExpanded = false,
-                ) {
-                    retained.references.drop(page * 8).take(8).forEach { reference ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Column(Modifier.weight(1f)) {
-                                StatusPill(language.text(reference.phase.authoringLabel()), caution = reference.phase == CompanyBusinessPublicationPhase.SIGNING_INTENT, info = reference.phase != CompanyBusinessPublicationPhase.SIGNING_INTENT)
-                                Text(reference.publicationId.value.takeLast(12), style = MaterialTheme.typography.bodySmall, color = Muted)
-                            }
-                            if (reference.phase != CompanyBusinessPublicationPhase.SIGNING_INTENT) {
-                                PosSecondaryButton(
-                                    text = posResolvedText(language, Res.string.pos_admin_open_en, Res.string.pos_admin_open_ar),
-                                    onClick = {
-                                        runAction(isRead = true) {
-                                            val result = gateway.review(reference.originalActionId)
-                                            currentCoroutineContext().ensureActive()
-                                            if (owns()) adopt(result)
-                                        }
-                                    },
-                                    enabled = ready && (editor == null || editor?.frozen == true && editor?.publicationId == reference.publicationId),
-                                )
-                            }
+                HorizontalDivider(color = LocalUkkeraTokens.current.border.subtle)
+                Text(
+                    posResolvedText(
+                        language,
+                        Res.string.pos_w18_cp_saved_proposals_heading_en,
+                        Res.string.pos_w18_cp_saved_proposals_heading_ar,
+                        language.digits(retained.references.size.toString()),
+                    ),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                retained.references.drop(page * 8).take(8).forEachIndexed { idx, reference ->
+                    val numberText = language.digits((page * 8 + idx + 1).toString())
+                    val proposalLabel = posResolvedText(
+                        language,
+                        Res.string.pos_w18_cp_proposal_item_en,
+                        Res.string.pos_w18_cp_proposal_item_ar,
+                        numberText,
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(proposalLabel, style = MaterialTheme.typography.titleSmall)
+                            StatusPill(language.text(reference.phase.authoringLabel()), caution = reference.phase == CompanyBusinessPublicationPhase.SIGNING_INTENT, info = reference.phase != CompanyBusinessPublicationPhase.SIGNING_INTENT)
+                        }
+                        Wave18InfoDetailsButton(
+                            title = proposalLabel,
+                            entries = listOf(
+                                PosTechnicalDetailEntry(posText(Res.string.pos_w18_cp_publication_ref_label_en, Res.string.pos_w18_cp_publication_ref_label_ar), reference.publicationId.value),
+                                PosTechnicalDetailEntry(posText(Res.string.pos_w18_cp_action_ref_label_en, Res.string.pos_w18_cp_action_ref_label_ar), reference.originalActionId.value),
+                            ),
+                        )
+                        if (reference.phase != CompanyBusinessPublicationPhase.SIGNING_INTENT) {
+                            PosSecondaryButton(
+                                text = posResolvedText(language, Res.string.pos_admin_open_en, Res.string.pos_admin_open_ar),
+                                onClick = {
+                                    runAction(isRead = true) {
+                                        val result = gateway.review(reference.originalActionId)
+                                        currentCoroutineContext().ensureActive()
+                                        if (owns()) adopt(result)
+                                    }
+                                },
+                                enabled = ready && (editor == null || editor?.frozen == true && editor?.publicationId == reference.publicationId),
+                            )
                         }
                     }
-                    if (retained.references.size > 8) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        PosSecondaryButton(text = posResolvedText(language, Res.string.pos_admin_previous_en, Res.string.pos_admin_previous_ar), onClick = { if (callbackCurrent()) page-- }, enabled = ready && page > 0)
-                        PosSecondaryButton(text = posResolvedText(language, Res.string.pos_admin_next_en, Res.string.pos_admin_next_ar), onClick = { if (callbackCurrent()) page++ }, enabled = ready && (page + 1) * 8 < retained.references.size)
-                    }
+                }
+                if (retained.references.size > 8) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PosSecondaryButton(text = posResolvedText(language, Res.string.pos_admin_previous_en, Res.string.pos_admin_previous_ar), onClick = { if (callbackCurrent()) page-- }, enabled = ready && page > 0)
+                    PosSecondaryButton(text = posResolvedText(language, Res.string.pos_admin_next_en, Res.string.pos_admin_next_ar), onClick = { if (callbackCurrent()) page++ }, enabled = ready && (page + 1) * 8 < retained.references.size)
                 }
             }
         }
@@ -985,7 +1021,8 @@ private fun CompanySkuEditorForm(
     val language = LocalAppLanguage.current
 
     // --- SECTION 1: BASICS ---
-    PosCard(subtle = true) {
+    HorizontalDivider(color = LocalUkkeraTokens.current.border.subtle)
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Wave17IconHeader(
             glyph = Glyph.EDIT,
             title = posText(Res.string.pos_w17_cp_cat_sec_basics_en, Res.string.pos_w17_cp_cat_sec_basics_ar),
@@ -1022,7 +1059,8 @@ private fun CompanySkuEditorForm(
     }
 
     // --- SECTION 2: PRICING & UNITS ---
-    PosCard(subtle = true) {
+    HorizontalDivider(color = LocalUkkeraTokens.current.border.subtle)
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Wave17IconHeader(
             glyph = Glyph.WALLET,
             title = posText(Res.string.pos_w17_cp_cat_sec_pricing_en, Res.string.pos_w17_cp_cat_sec_pricing_ar),
@@ -1098,11 +1136,11 @@ private fun CompanySkuEditorForm(
                 label = posText(Res.string.pos_admin_liter_l_en, Res.string.pos_admin_liter_l_ar),
             )
             listOf(
-                "G" to UnitDimension.MASS,
-                "ML" to UnitDimension.VOLUME,
-                "BOX" to UnitDimension.COUNT,
-                "PACK" to UnitDimension.COUNT,
-            ).forEach { (code, dimension) ->
+                Triple("G", UnitDimension.MASS, Res.string.pos_w12_b3_unit_gram_en to Res.string.pos_w12_b3_unit_gram_ar),
+                Triple("ML", UnitDimension.VOLUME, Res.string.pos_w12_b3_unit_ml_en to Res.string.pos_w12_b3_unit_ml_ar),
+                Triple("BOX", UnitDimension.COUNT, Res.string.pos_w12_b3_unit_box_en to Res.string.pos_w12_b3_unit_box_ar),
+                Triple("PACK", UnitDimension.COUNT, Res.string.pos_w12_b3_unit_pack_en to Res.string.pos_w12_b3_unit_pack_ar),
+            ).forEach { (code, dimension, labelRes) ->
                 val count = dimension == UnitDimension.COUNT
                 PosChip(
                     selected = value.baseUnitCode == code && value.unitDimension == dimension,
@@ -1115,7 +1153,7 @@ private fun CompanySkuEditorForm(
                             unitDimension = dimension, baseMaximumScale = scale, quantityScale = scale,
                         ))
                     },
-                    label = code,
+                    label = posText(labelRes.first, labelRes.second),
                 )
             }
         }
@@ -1178,11 +1216,52 @@ private fun CompanySkuEditorForm(
         val showBaseUnitSupport = remember(value.publicationId) {
             value.packEnabled || value.baseUnitIdentity != value.baseUnitId.value || value.baseUnitCode.isBlank()
         }
-        ExpandableDetailsSection(
-            title = posText(Res.string.pos_w17_cp_tech_signing_title_en, Res.string.pos_w17_cp_tech_signing_title_ar),
-            subtitle = posText(Res.string.pos_admin_request_support_details_en, Res.string.pos_admin_request_support_details_ar),
-            initiallyExpanded = showBaseUnitSupport || value.packEnabled,
+        val unitRefsInline = showBaseUnitSupport || value.packEnabled
+        HorizontalDivider(color = LocalUkkeraTokens.current.border.subtle)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
         ) {
+            Text(
+                posText(Res.string.pos_w18_cp_unit_refs_toggle_en, Res.string.pos_w18_cp_unit_refs_toggle_ar),
+                style = MaterialTheme.typography.labelLarge,
+                color = Muted,
+                modifier = Modifier.weight(1f),
+            )
+            Wave18InfoDetailsButton(
+                title = posText(Res.string.pos_w18_cp_manual_ids_btn_en, Res.string.pos_w18_cp_manual_ids_btn_ar),
+                subtitle = posText(Res.string.pos_w18_cp_manual_ids_sub_en, Res.string.pos_w18_cp_manual_ids_sub_ar),
+                entries = listOf(
+                    PosTechnicalDetailEntry(posText(Res.string.pos_admin_draft_publication_id_en, Res.string.pos_admin_draft_publication_id_ar), value.publicationId.value),
+                    PosTechnicalDetailEntry(posText(Res.string.pos_admin_exact_base_unit_identity_lowercase_u_en, Res.string.pos_admin_exact_base_unit_identity_lowercase_u_ar), value.baseUnitIdentity),
+                    PosTechnicalDetailEntry(posText(Res.string.pos_admin_shared_product_identity_uuid_en, Res.string.pos_admin_shared_product_identity_uuid_ar), value.productIdentity),
+                ),
+                extraContent = if (!unitRefsInline) {
+                    {
+                        CompanyField(
+                            posText(Res.string.pos_admin_exact_base_unit_identity_lowercase_u_en, Res.string.pos_admin_exact_base_unit_identity_lowercase_u_ar),
+                            value.baseUnitIdentity,
+                            36,
+                            enabled,
+                        ) { edit(value.copy(baseUnitIdentity = it)) }
+                        CompanyField(
+                            posText(Res.string.pos_admin_exact_base_unit_code_en, Res.string.pos_admin_exact_base_unit_code_ar),
+                            value.baseUnitCode,
+                            256,
+                            enabled,
+                        ) { edit(value.copy(baseUnitCode = it)) }
+                        CompanyField(
+                            posText(Res.string.pos_admin_shared_product_identity_uuid_en, Res.string.pos_admin_shared_product_identity_uuid_ar),
+                            value.productIdentity,
+                            36,
+                            enabled,
+                        ) { edit(value.copy(productIdentity = it)) }
+                    }
+                } else null,
+            )
+        }
+        if (unitRefsInline) {
             Wave17ResponsivePair(
                 first = {
                     CompanyField(posText(Res.string.pos_admin_exact_base_unit_identity_lowercase_u_en, Res.string.pos_admin_exact_base_unit_identity_lowercase_u_ar),
@@ -1192,9 +1271,6 @@ private fun CompanySkuEditorForm(
                     CompanyField(posText(Res.string.pos_admin_exact_base_unit_code_en, Res.string.pos_admin_exact_base_unit_code_ar), value.baseUnitCode, 256, enabled) { edit(value.copy(baseUnitCode = it)) }
                 },
             )
-            CompanyField(posText(Res.string.pos_admin_shared_product_identity_uuid_en, Res.string.pos_admin_shared_product_identity_uuid_ar),
-                value.productIdentity, 36, enabled) { edit(value.copy(productIdentity = it)) }
-            IdentifierText(posText(Res.string.pos_admin_draft_publication_id_en, Res.string.pos_admin_draft_publication_id_ar), value.publicationId.value)
         }
         Text(posText(Res.string.pos_admin_explicit_unit_dimension_en, Res.string.pos_admin_explicit_unit_dimension_ar), style = MaterialTheme.typography.labelMedium, color = Muted)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1230,7 +1306,10 @@ private fun CompanySkuEditorForm(
             )
         }
         if (value.packEnabled) {
-            PosCard(subtle = true) {
+            var manualPackRefsOpen by remember(value.publicationId) { mutableStateOf(false) }
+            val packRefsVisible = initiallyAdvanced || manualPackRefsOpen
+            HorizontalDivider(color = LocalUkkeraTokens.current.border.subtle)
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Wave17ResponsivePair(
                     first = {
                         CompanyField(posText(Res.string.pos_admin_exact_source_unit_code_en, Res.string.pos_admin_exact_source_unit_code_ar), value.packUnitCode, 256, enabled) { edit(value.copy(packUnitCode = it)) }
@@ -1261,10 +1340,15 @@ private fun CompanySkuEditorForm(
                             value.conversionDenominator, 19, enabled, number = true) { edit(value.copy(conversionDenominator = it)) }
                     },
                 )
-                ExpandableDetailsSection(
-                    title = posText(Res.string.pos_w17_cp_tech_signing_title_en, Res.string.pos_w17_cp_tech_signing_title_ar),
-                    initiallyExpanded = initiallyAdvanced,
-                ) {
+                if (!initiallyAdvanced) {
+                    PosChip(
+                        selected = manualPackRefsOpen,
+                        onClick = { manualPackRefsOpen = !manualPackRefsOpen },
+                        enabled = enabled,
+                        label = posText(Res.string.pos_w18_cp_pack_refs_toggle_en, Res.string.pos_w18_cp_pack_refs_toggle_ar),
+                    )
+                }
+                if (packRefsVisible) {
                     Wave17ResponsivePair(
                         first = {
                             CompanyField(posText(Res.string.pos_admin_exact_source_unit_identity_different_en, Res.string.pos_admin_exact_source_unit_identity_different_ar),
@@ -1345,6 +1429,43 @@ private fun CompanySkuEditorForm(
         CompanyCheck(posText(Res.string.pos_admin_edit_shared_product_metadata_categor_en, Res.string.pos_admin_edit_shared_product_metadata_categor_ar),
             value.defineProduct, enabled) { edit(value.copy(defineProduct = it)) }
         if (value.defineProduct) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    posText(Res.string.pos_w18_cp_manual_ids_btn_en, Res.string.pos_w18_cp_manual_ids_btn_ar),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = Muted,
+                    modifier = Modifier.weight(1f),
+                )
+                Wave18InfoDetailsButton(
+                    title = posText(Res.string.pos_w18_cp_manual_ids_btn_en, Res.string.pos_w18_cp_manual_ids_btn_ar),
+                    subtitle = posText(Res.string.pos_w18_cp_manual_ids_sub_en, Res.string.pos_w18_cp_manual_ids_sub_ar),
+                    entries = listOf(
+                        PosTechnicalDetailEntry(posText(Res.string.pos_admin_shared_product_identity_uuid_en, Res.string.pos_admin_shared_product_identity_uuid_ar), value.productIdentity),
+                    ),
+                    extraContent = {
+                        CompanyField(
+                            posText(Res.string.pos_admin_shared_product_identity_uuid_en, Res.string.pos_admin_shared_product_identity_uuid_ar),
+                            value.productIdentity,
+                            36,
+                            enabled,
+                        ) { edit(value.copy(productIdentity = it)) }
+                        OutlinedTextField(
+                            value.productCategories,
+                            { if (it.length <= 1183) edit(value.copy(productCategories = it)) },
+                            label = { Text(posText(Res.string.pos_w18_cp_category_refs_label_en, Res.string.pos_w18_cp_category_refs_label_ar)) },
+                            enabled = enabled,
+                            shape = RoundedCornerShape(LocalUkkeraTokens.current.radius.xl),
+                            modifier = Modifier.fillMaxWidth(),
+                            minLines = 2,
+                            maxLines = 4,
+                        )
+                    },
+                )
+            }
             Wave17ResponsivePair(
                 first = {
                     CompanyField(posText(Res.string.pos_admin_product_english_name_en, Res.string.pos_admin_product_english_name_ar), value.productEnglishName, 160, enabled) { edit(value.copy(productEnglishName = it)) }
@@ -1353,21 +1474,32 @@ private fun CompanySkuEditorForm(
                     CompanyField(posText(Res.string.pos_admin_product_arabic_name_en, Res.string.pos_admin_product_arabic_name_ar), value.productArabicName, 160, enabled) { edit(value.copy(productArabicName = it)) }
                 },
             )
-            OutlinedTextField(
-                value.productCategories,
-                { if (it.length <= 1183) edit(value.copy(productCategories = it)) },
-                label = { Text(posText(Res.string.pos_admin_category_ids_one_per_line_en, Res.string.pos_admin_category_ids_one_per_line_ar)) },
-                enabled = enabled,
-                shape = RoundedCornerShape(LocalUkkeraTokens.current.radius.xl),
-                modifier = Modifier.fillMaxWidth(),
-                minLines = 2,
-                maxLines = 4,
-            )
         }
         value.variantAxes.forEachIndexed { index, axis ->
-            PosCard(subtle = true) {
-                Text(posResolvedText(language, Res.string.pos_admin_variant_axis_en, Res.string.pos_admin_variant_axis_ar, index + 1), style = MaterialTheme.typography.titleSmall)
+            HorizontalDivider(color = LocalUkkeraTokens.current.border.subtle)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 fun update(changed: CompanyVariantAxisEditor) = edit(value.copy(variantAxes = value.variantAxes.mapIndexed { i, old -> if (i == index) changed else old }))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        posResolvedText(language, Res.string.pos_admin_variant_axis_en, Res.string.pos_admin_variant_axis_ar, index + 1),
+                        style = MaterialTheme.typography.titleSmall,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Wave18InfoDetailsButton(
+                        title = posText(Res.string.pos_w18_cp_manual_ids_btn_en, Res.string.pos_w18_cp_manual_ids_btn_ar),
+                        subtitle = posText(Res.string.pos_w18_cp_manual_ids_sub_en, Res.string.pos_w18_cp_manual_ids_sub_ar),
+                        entries = listOf(
+                            PosTechnicalDetailEntry(posResolvedText(language, Res.string.pos_admin_axis_identity_en, Res.string.pos_admin_axis_identity_ar), axis.identity),
+                        ),
+                        extraContent = {
+                            CompanyField(posResolvedText(language, Res.string.pos_admin_axis_identity_en, Res.string.pos_admin_axis_identity_ar), axis.identity, 36, enabled) { update(axis.copy(identity = it)) }
+                        },
+                    )
+                }
                 CompanyField(posResolvedText(language, Res.string.pos_admin_axis_code_e_g_size_or_color_en, Res.string.pos_admin_axis_code_e_g_size_or_color_ar), axis.code, 256, enabled) { update(axis.copy(code = it)) }
                 OutlinedTextField(
                     axis.values,
@@ -1389,12 +1521,6 @@ private fun CompanySkuEditorForm(
                             label = choice,
                         )
                     }
-                }
-                ExpandableDetailsSection(
-                    title = posText(Res.string.pos_w17_cp_enter_id_manually_en, Res.string.pos_w17_cp_enter_id_manually_ar),
-                    initiallyExpanded = false,
-                ) {
-                    CompanyField(posResolvedText(language, Res.string.pos_admin_axis_identity_en, Res.string.pos_admin_axis_identity_ar), axis.identity, 36, enabled) { update(axis.copy(identity = it)) }
                 }
                 PosSecondaryButton(
                     text = posResolvedText(language, Res.string.pos_admin_remove_axis_en, Res.string.pos_admin_remove_axis_ar),
@@ -1428,12 +1554,39 @@ private fun CompanySkuEditorForm(
                         value.allowedVariantCombinations.none { row -> row.associate { it.axisId to it.value } == selectedCombination.associate { it.axisId to it.value } },
                 )
                 value.allowedVariantCombinations.forEachIndexed { index, row ->
-                    PosCard(subtle = true) {
-                        Text(posResolvedText(language, Res.string.pos_admin_allowed_combination_en, Res.string.pos_admin_allowed_combination_ar, index + 1), style = MaterialTheme.typography.titleSmall)
+                    val resolvedChoices = row.mapIndexed { choiceIdx, choice ->
+                        val axisLabel = value.variantAxes
+                            .firstOrNull { it.identity == choice.axisId.value }
+                            ?.code?.trim()?.takeIf { it.isNotEmpty() }
+                            ?: posResolvedText(
+                                language,
+                                Res.string.pos_w18_cp_variant_axis_fallback_en,
+                                Res.string.pos_w18_cp_variant_axis_fallback_ar,
+                                language.digits((choiceIdx + 1).toString()),
+                            )
+                        Triple(axisLabel, choice.value.original, choice.axisId.value)
+                    }
+                    val comboTitle = posResolvedText(language, Res.string.pos_admin_allowed_combination_en, Res.string.pos_admin_allowed_combination_ar, index + 1)
+                    HorizontalDivider(color = LocalUkkeraTokens.current.border.subtle)
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(comboTitle, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                            if (resolvedChoices.isNotEmpty()) {
+                                Wave18InfoDetailsButton(
+                                    title = comboTitle,
+                                    entries = resolvedChoices.map { (axisLabel, choiceValue, axisId) ->
+                                        PosTechnicalDetailEntry(label = "$axisLabel · $choiceValue", value = axisId)
+                                    },
+                                )
+                            }
+                        }
                         if (row.isEmpty()) Text(posResolvedText(language, Res.string.pos_admin_simple_product_no_variant_axes_en, Res.string.pos_admin_simple_product_no_variant_axes_ar))
-                        row.forEach { choice ->
-                            IdentifierText(posResolvedText(language, Res.string.pos_admin_axis_value_en, Res.string.pos_admin_axis_value_ar),
-                                "${choice.axisId.value} / ${choice.value.original}")
+                        resolvedChoices.forEach { (axisLabel, choiceValue, _) ->
+                            Wave17SummaryRow(label = axisLabel, value = choiceValue)
                         }
                         PosSecondaryButton(
                             text = posResolvedText(language, Res.string.pos_admin_remove_combination_en, Res.string.pos_admin_remove_combination_ar),
@@ -1446,26 +1599,35 @@ private fun CompanySkuEditorForm(
             }
             value.productAttributes.forEachIndexed { index, attribute ->
                 fun update(changed: CompanyProductAttributeEditor) = edit(value.copy(productAttributes = value.productAttributes.mapIndexed { i, old -> if (i == index) changed else old }))
-                PosCard(subtle = true) {
+                HorizontalDivider(color = LocalUkkeraTokens.current.border.subtle)
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     CompanyField(posResolvedText(language, Res.string.pos_admin_attribute_key_en, Res.string.pos_admin_attribute_key_ar), attribute.key, 256, enabled) { update(attribute.copy(key = it)) }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         CompanyAttributeType.entries.forEach { type ->
+                            val typeLabel = when (type) {
+                                CompanyAttributeType.TEXT -> posText(Res.string.pos_w18_cp_attr_type_text_en, Res.string.pos_w18_cp_attr_type_text_ar)
+                                CompanyAttributeType.DECIMAL -> posText(Res.string.pos_w18_cp_attr_type_decimal_en, Res.string.pos_w18_cp_attr_type_decimal_ar)
+                                CompanyAttributeType.FLAG -> posText(Res.string.pos_w18_cp_attr_type_flag_en, Res.string.pos_w18_cp_attr_type_flag_ar)
+                            }
                             PosChip(
                                 selected = attribute.type == type,
                                 onClick = { update(attribute.copy(type = type, value = "")) },
                                 enabled = enabled,
-                                label = type.name,
+                                label = typeLabel,
                             )
                         }
                     }
                     if (attribute.type == CompanyAttributeType.FLAG) {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            listOf("true", "false").forEach { flag ->
+                            listOf(
+                                "true" to posText(Res.string.pos_w18_cp_bool_yes_en, Res.string.pos_w18_cp_bool_yes_ar),
+                                "false" to posText(Res.string.pos_w18_cp_bool_no_en, Res.string.pos_w18_cp_bool_no_ar),
+                            ).forEach { (flag, flagLabel) ->
                                 PosChip(
                                     selected = attribute.value == flag,
                                     onClick = { update(attribute.copy(value = flag)) },
                                     enabled = enabled,
-                                    label = flag,
+                                    label = flagLabel,
                                 )
                             }
                         }
@@ -1494,6 +1656,40 @@ private fun CompanySkuEditorForm(
                 edit(value.copy(containerDepositEnabled = it))
             }
             if (value.containerDepositEnabled) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        posText(Res.string.pos_w18_cp_deposit_refs_title_en, Res.string.pos_w18_cp_deposit_refs_title_ar),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = Muted,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Wave18InfoDetailsButton(
+                        title = posText(Res.string.pos_w18_cp_manual_ids_btn_en, Res.string.pos_w18_cp_manual_ids_btn_ar),
+                        subtitle = posText(Res.string.pos_w18_cp_manual_ids_sub_en, Res.string.pos_w18_cp_manual_ids_sub_ar),
+                        entries = listOf(
+                            PosTechnicalDetailEntry(posText(Res.string.pos_admin_deposit_liability_mapping_uuid_en, Res.string.pos_admin_deposit_liability_mapping_uuid_ar), value.depositLiabilityMappingId),
+                            PosTechnicalDetailEntry(posText(Res.string.pos_admin_deposit_tax_category_uuid_en, Res.string.pos_admin_deposit_tax_category_uuid_ar), value.depositTaxCategoryId),
+                        ),
+                        extraContent = {
+                            CompanyField(
+                                posText(Res.string.pos_admin_deposit_liability_mapping_uuid_en, Res.string.pos_admin_deposit_liability_mapping_uuid_ar),
+                                value.depositLiabilityMappingId,
+                                36,
+                                enabled,
+                            ) { edit(value.copy(depositLiabilityMappingId = it)) }
+                            CompanyField(
+                                posText(Res.string.pos_admin_deposit_tax_category_uuid_en, Res.string.pos_admin_deposit_tax_category_uuid_ar),
+                                value.depositTaxCategoryId,
+                                36,
+                                enabled,
+                            ) { edit(value.copy(depositTaxCategoryId = it)) }
+                        },
+                    )
+                }
                 PosMoneyField(
                     value = value.depositAmount,
                     onValueChange = { if (it.length <= 32) edit(value.copy(depositAmount = it)) },
@@ -1501,21 +1697,6 @@ private fun CompanySkuEditorForm(
                     currency = branchCurrency,
                     enabled = enabled,
                 )
-                ExpandableDetailsSection(
-                    title = posText(Res.string.pos_w17_cp_enter_id_manually_en, Res.string.pos_w17_cp_enter_id_manually_ar),
-                    initiallyExpanded = value.depositLiabilityMappingId.isBlank() || value.depositTaxCategoryId.isBlank(),
-                ) {
-                    Wave17ResponsivePair(
-                        first = {
-                            CompanyField(posText(Res.string.pos_admin_deposit_liability_mapping_uuid_en, Res.string.pos_admin_deposit_liability_mapping_uuid_ar),
-                                value.depositLiabilityMappingId, 36, enabled) { edit(value.copy(depositLiabilityMappingId = it)) }
-                        },
-                        second = {
-                            CompanyField(posText(Res.string.pos_admin_deposit_tax_category_uuid_en, Res.string.pos_admin_deposit_tax_category_uuid_ar),
-                                value.depositTaxCategoryId, 36, enabled) { edit(value.copy(depositTaxCategoryId = it)) }
-                        },
-                    )
-                }
             }
             CompanyCheck(posText(Res.string.pos_admin_include_custom_commercial_return_pro_en, Res.string.pos_admin_include_custom_commercial_return_pro_ar),
                 value.returnPromiseEnabled, enabled) { edit(value.copy(returnPromiseEnabled = it)) }
@@ -1575,12 +1756,32 @@ private fun CompanySkuEditorForm(
                         )
                     },
                 )
-                ExpandableDetailsSection(
-                    title = posText(Res.string.pos_w17_cp_enter_id_manually_en, Res.string.pos_w17_cp_enter_id_manually_ar),
-                    initiallyExpanded = value.returnPolicyId.isBlank(),
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    CompanyField(posText(Res.string.pos_admin_commercial_policy_identity_uuid_en, Res.string.pos_admin_commercial_policy_identity_uuid_ar),
-                        value.returnPolicyId, 36, enabled) { edit(value.copy(returnPolicyId = it)) }
+                    Text(
+                        posText(Res.string.pos_w18_cp_return_policy_ref_title_en, Res.string.pos_w18_cp_return_policy_ref_title_ar),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = Muted,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Wave18InfoDetailsButton(
+                        title = posText(Res.string.pos_w18_cp_manual_ids_btn_en, Res.string.pos_w18_cp_manual_ids_btn_ar),
+                        subtitle = posText(Res.string.pos_w18_cp_manual_ids_sub_en, Res.string.pos_w18_cp_manual_ids_sub_ar),
+                        entries = listOf(
+                            PosTechnicalDetailEntry(posText(Res.string.pos_admin_commercial_policy_identity_uuid_en, Res.string.pos_admin_commercial_policy_identity_uuid_ar), value.returnPolicyId),
+                        ),
+                        extraContent = {
+                            CompanyField(
+                                posText(Res.string.pos_admin_commercial_policy_identity_uuid_en, Res.string.pos_admin_commercial_policy_identity_uuid_ar),
+                                value.returnPolicyId,
+                                36,
+                                enabled,
+                            ) { edit(value.copy(returnPolicyId = it)) }
+                        },
+                    )
                 }
             }
         }
@@ -1595,36 +1796,114 @@ private fun CompanySkuPreview(value: LocalCompanySkuPreview) {
         LocalCompanyStockTracking.LOT -> posText(Res.string.pos_admin_lot_batch_en, Res.string.pos_admin_lot_batch_ar)
         LocalCompanyStockTracking.SERIAL -> posText(Res.string.pos_admin_serial_number_en, Res.string.pos_admin_serial_number_ar)
     }
-    Text("${value.englishName} / ${value.arabicName}", style = MaterialTheme.typography.titleMedium)
-    Text(posText(Res.string.pos_admin_code_egp_per_base_unit_purchasable_en, Res.string.pos_admin_code_egp_per_base_unit_purchasable_ar, value.code, value.unitPriceEgp, value.canPurchase))
-    Text(posText(Res.string.pos_admin_tax_category_effective_from_master_o_en, Res.string.pos_admin_tax_category_effective_from_master_o_ar, value.taxCategory, value.taxPercent, value.taxInclusion.name, formatDisplayDateTime(value.effectiveFrom.canonicalString(), language)))
+    val technicalEntries = buildList {
+        add(PosTechnicalDetailEntry(posText(Res.string.pos_admin_publication_en, Res.string.pos_admin_publication_ar), value.publicationId.value))
+        add(PosTechnicalDetailEntry(posText(Res.string.pos_admin_sku_product_en, Res.string.pos_admin_sku_product_ar), "${value.skuId.value} / ${value.productId.value}"))
+        add(PosTechnicalDetailEntry(posText(Res.string.pos_admin_base_unit_identity_en, Res.string.pos_admin_base_unit_identity_ar), value.baseUnitId.value))
+        add(PosTechnicalDetailEntry(posText(Res.string.pos_admin_price_rule_tax_policy_en, Res.string.pos_admin_price_rule_tax_policy_ar), "${value.priceRuleId.value} / ${value.taxPolicyId.value}"))
+        value.unitDefinitions.orEmpty().forEach { unit ->
+            add(PosTechnicalDetailEntry(posResolvedText(language, Res.string.pos_admin_signed_unit_identity_exact_code_en, Res.string.pos_admin_signed_unit_identity_exact_code_ar), "${unit.id.value} / ${unit.code.original}"))
+        }
+        value.returnPromise?.let { promise ->
+            add(PosTechnicalDetailEntry(posResolvedText(language, Res.string.pos_admin_policy_revision_category_en, Res.string.pos_admin_policy_revision_category_ar), "${promise.policyId.value} / ${promise.policyRevision.value} / ${promise.categoryCode}"))
+        }
+        value.containerDeposit?.let { deposit ->
+            add(PosTechnicalDetailEntry(posResolvedText(language, Res.string.pos_admin_deposit_liability_mapping_en, Res.string.pos_admin_deposit_liability_mapping_ar), deposit.liabilityMappingId.value))
+            add(PosTechnicalDetailEntry(posResolvedText(language, Res.string.pos_admin_deposit_tax_category_en, Res.string.pos_admin_deposit_tax_category_ar), deposit.taxCategoryId.value))
+        }
+    }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("${value.englishName} / ${value.arabicName}", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+        if (value.conversions.isEmpty()) {
+            Wave18InfoDetailsButton(
+                title = posText(Res.string.pos_w17_cp_tech_signing_title_en, Res.string.pos_w17_cp_tech_signing_title_ar),
+                subtitle = posText(Res.string.pos_w17_cp_tech_signing_sub_en, Res.string.pos_w17_cp_tech_signing_sub_ar),
+                entries = technicalEntries,
+                extraContent = {
+                    value.productDefinition?.let { product ->
+                        Text(posResolvedText(language, Res.string.pos_admin_signed_product_revision_en, Res.string.pos_admin_signed_product_revision_ar, product.revision.value, product.definition.englishName, product.definition.arabicName), style = MaterialTheme.typography.bodySmall)
+                        product.definition.categoryIds.forEach { IdentifierText(posResolvedText(language, Res.string.pos_admin_product_category_en, Res.string.pos_admin_product_category_ar), it.value) }
+                        product.definition.variantAxes.forEach { axis ->
+                            IdentifierText(posResolvedText(language, Res.string.pos_admin_product_axis_declared_values_en, Res.string.pos_admin_product_axis_declared_values_ar), "${axis.id.value} / ${axis.code.original} / ${axis.values.joinToString { it.original }}")
+                        }
+                        product.definition.allowedVariantCombinations?.forEachIndexed { index, row ->
+                            Text(posResolvedText(language, Res.string.pos_admin_allowed_combination_en, Res.string.pos_admin_allowed_combination_ar, index + 1), style = MaterialTheme.typography.labelMedium)
+                            if (row.isEmpty()) Text(posResolvedText(language, Res.string.pos_admin_simple_product_no_variant_axes_en, Res.string.pos_admin_simple_product_no_variant_axes_ar), style = MaterialTheme.typography.bodySmall)
+                            row.forEach { choice ->
+                                IdentifierText(posResolvedText(language, Res.string.pos_admin_axis_allowed_value_en, Res.string.pos_admin_axis_allowed_value_ar), "${choice.axisId.value} / ${choice.value.original}")
+                            }
+                        } ?: Text(posResolvedText(language, Res.string.pos_admin_allowed_combinations_recorded_by_the_en, Res.string.pos_admin_allowed_combinations_recorded_by_the_ar), style = MaterialTheme.typography.bodySmall)
+                        product.definition.attributes.forEach { attribute ->
+                            val exact = when (val body = attribute.value) {
+                                is CatalogAttributeValue.Text -> body.value.original
+                                is CatalogAttributeValue.Decimal -> body.value.canonicalString()
+                                is CatalogAttributeValue.Flag -> body.value.toString()
+                            }
+                            Text("${attribute.key.original}: $exact", style = MaterialTheme.typography.bodySmall)
+                        }
+                        value.variantValues.orEmpty().forEach { choice -> IdentifierText(posResolvedText(language, Res.string.pos_admin_selected_variant_en, Res.string.pos_admin_selected_variant_ar), "${choice.axisId.value} / ${choice.value.original}") }
+                    } ?: Notice(posText(Res.string.pos_admin_legacy_original_no_signed_product_ve_en, Res.string.pos_admin_legacy_original_no_signed_product_ve_ar), info = true)
+                    if (value.unitDefinitions == null) Notice(posText(Res.string.pos_admin_legacy_original_unit_definitions_wer_en, Res.string.pos_admin_legacy_original_unit_definitions_wer_ar), info = true)
+                    value.unitDefinitions.orEmpty().forEach { unit ->
+                        Text(posResolvedText(language, Res.string.pos_admin_dimension_maximum_precision_en, Res.string.pos_admin_dimension_maximum_precision_ar, unitDimensionText(unit.dimension, language), unit.maximumScale), style = MaterialTheme.typography.bodySmall)
+                    }
+                },
+            )
+        }
+    }
+    val yesText = posText(Res.string.pos_w18_cp_bool_yes_en, Res.string.pos_w18_cp_bool_yes_ar)
+    val noText = posText(Res.string.pos_w18_cp_bool_no_en, Res.string.pos_w18_cp_bool_no_ar)
+    val taxInclusionLabel = when (value.taxInclusion) {
+        LocalCompanyPriceTaxInclusion.INCLUDED -> posText(Res.string.pos_admin_price_includes_tax_en, Res.string.pos_admin_price_includes_tax_ar)
+        LocalCompanyPriceTaxInclusion.EXCLUDED -> posText(Res.string.pos_admin_price_excludes_tax_en, Res.string.pos_admin_price_excludes_tax_ar)
+    }
+    val fulfillmentLabel = when (value.fulfillment) {
+        LocalCompanySkuFulfillment.RETAIL -> posText(Res.string.pos_w12_b3_food_fulfillment_retail_en, Res.string.pos_w12_b3_food_fulfillment_retail_ar)
+        LocalCompanySkuFulfillment.MADE_TO_ORDER -> posText(Res.string.pos_w12_b3_food_fulfillment_mto_en, Res.string.pos_w12_b3_food_fulfillment_mto_ar)
+    }
+    Text(posText(Res.string.pos_admin_code_egp_per_base_unit_purchasable_en, Res.string.pos_admin_code_egp_per_base_unit_purchasable_ar, value.code, value.unitPriceEgp, if (value.canPurchase) yesText else noText))
+    Text(posText(Res.string.pos_admin_tax_category_effective_from_master_o_en, Res.string.pos_admin_tax_category_effective_from_master_o_ar, value.taxCategory, value.taxPercent, taxInclusionLabel, formatDisplayDateTime(value.effectiveFrom.canonicalString(), language)))
     if (value.barcodes.isEmpty()) Text(posText(Res.string.pos_admin_barcodes_none_en, Res.string.pos_admin_barcodes_none_ar), style = MaterialTheme.typography.bodySmall, color = Muted)
+    else if (value.conversions.isEmpty()) value.barcodes.forEach { ReviewField(posResolvedText(language, Res.string.pos_admin_barcode_en, Res.string.pos_admin_barcode_ar), it, code = false) }
     else value.barcodes.forEach { IdentifierText(posResolvedText(language, Res.string.pos_admin_barcode_en, Res.string.pos_admin_barcode_ar), it) }
-    if (value.fulfillment == LocalCompanySkuFulfillment.RETAIL && value.canSell) Text(posText(Res.string.pos_admin_catalog_revision_sku_revision_price_en, Res.string.pos_admin_catalog_revision_sku_revision_price_ar, value.catalogRevision.value, value.skuRevision.value, tracking, value.quantityScale, value.requiresExpiry))
-    if (value.fulfillment != LocalCompanySkuFulfillment.RETAIL || !value.canSell) Text(posText(Res.string.pos_admin_catalog_revision_genuinely_signed_sk_en, Res.string.pos_admin_catalog_revision_genuinely_signed_sk_ar, value.catalogRevision.value, value.skuRevision.value, value.fulfillment.name, value.canSell, value.canPurchase, tracking, value.quantityScale, value.requiresExpiry))
+    if (value.fulfillment == LocalCompanySkuFulfillment.RETAIL && value.canSell) Text(posText(Res.string.pos_admin_catalog_revision_sku_revision_price_en, Res.string.pos_admin_catalog_revision_sku_revision_price_ar, value.catalogRevision.value, value.skuRevision.value, tracking, value.quantityScale, if (value.requiresExpiry) yesText else noText))
+    if (value.fulfillment != LocalCompanySkuFulfillment.RETAIL || !value.canSell) Text(posText(Res.string.pos_admin_catalog_revision_genuinely_signed_sk_en, Res.string.pos_admin_catalog_revision_genuinely_signed_sk_ar, value.catalogRevision.value, value.skuRevision.value, fulfillmentLabel, if (value.canSell) yesText else noText, if (value.canPurchase) yesText else noText, tracking, value.quantityScale, if (value.requiresExpiry) yesText else noText))
     value.returnPromise?.let { promise ->
         Text(posResolvedText(language, Res.string.pos_admin_exact_company_commercial_return_prom_en, Res.string.pos_admin_exact_company_commercial_return_prom_ar),
             style = MaterialTheme.typography.titleSmall)
         if (promise.englishTerms.isNotEmpty()) Text(promise.englishTerms)
         if (promise.arabicTerms.isNotEmpty()) Text(promise.arabicTerms)
-        IdentifierText(posResolvedText(language, Res.string.pos_admin_change_of_mind_receipt_window_days_en, Res.string.pos_admin_change_of_mind_receipt_window_days_ar),
-            promise.changeOfMindReceiptWindowDays?.toString() ?: posResolvedText(language, Res.string.pos_admin_unspecified_en, Res.string.pos_admin_unspecified_ar))
-        IdentifierText(posResolvedText(language, Res.string.pos_admin_defective_goods_receipt_window_days_en, Res.string.pos_admin_defective_goods_receipt_window_days_ar),
-            promise.defectiveReceiptWindowDays?.toString() ?: posResolvedText(language, Res.string.pos_admin_unspecified_en, Res.string.pos_admin_unspecified_ar))
-        IdentifierText(posResolvedText(language, Res.string.pos_admin_defective_goods_resolution_days_en, Res.string.pos_admin_defective_goods_resolution_days_ar),
-            promise.defectiveResolutionDays?.toString() ?: posResolvedText(language, Res.string.pos_admin_unspecified_en, Res.string.pos_admin_unspecified_ar))
+        val changeOfMindVal = promise.changeOfMindReceiptWindowDays?.let { language.digits(it.toString()) }
+            ?: posResolvedText(language, Res.string.pos_admin_unspecified_en, Res.string.pos_admin_unspecified_ar)
+        val defectiveReceiptVal = promise.defectiveReceiptWindowDays?.let { language.digits(it.toString()) }
+            ?: posResolvedText(language, Res.string.pos_admin_unspecified_en, Res.string.pos_admin_unspecified_ar)
+        val defectiveResolutionVal = promise.defectiveResolutionDays?.let { language.digits(it.toString()) }
+            ?: posResolvedText(language, Res.string.pos_admin_unspecified_en, Res.string.pos_admin_unspecified_ar)
+        if (value.conversions.isEmpty()) {
+            ReviewField(posResolvedText(language, Res.string.pos_admin_change_of_mind_receipt_window_days_en, Res.string.pos_admin_change_of_mind_receipt_window_days_ar), changeOfMindVal, code = false)
+            ReviewField(posResolvedText(language, Res.string.pos_admin_defective_goods_receipt_window_days_en, Res.string.pos_admin_defective_goods_receipt_window_days_ar), defectiveReceiptVal, code = false)
+            ReviewField(posResolvedText(language, Res.string.pos_admin_defective_goods_resolution_days_en, Res.string.pos_admin_defective_goods_resolution_days_ar), defectiveResolutionVal, code = false)
+        } else {
+            IdentifierText(posResolvedText(language, Res.string.pos_admin_change_of_mind_receipt_window_days_en, Res.string.pos_admin_change_of_mind_receipt_window_days_ar),
+                promise.changeOfMindReceiptWindowDays?.toString() ?: posResolvedText(language, Res.string.pos_admin_unspecified_en, Res.string.pos_admin_unspecified_ar))
+            IdentifierText(posResolvedText(language, Res.string.pos_admin_defective_goods_receipt_window_days_en, Res.string.pos_admin_defective_goods_receipt_window_days_ar),
+                promise.defectiveReceiptWindowDays?.toString() ?: posResolvedText(language, Res.string.pos_admin_unspecified_en, Res.string.pos_admin_unspecified_ar))
+            IdentifierText(posResolvedText(language, Res.string.pos_admin_defective_goods_resolution_days_en, Res.string.pos_admin_defective_goods_resolution_days_ar),
+                promise.defectiveResolutionDays?.toString() ?: posResolvedText(language, Res.string.pos_admin_unspecified_en, Res.string.pos_admin_unspecified_ar))
+        }
         Notice(posResolvedText(language, Res.string.pos_admin_these_exact_terms_are_signed_with_th_en, Res.string.pos_admin_these_exact_terms_are_signed_with_th_ar), info = true)
     }
     value.containerDeposit?.let { deposit ->
         Text(posResolvedText(language, Res.string.pos_admin_refundable_container_deposit_en, Res.string.pos_admin_refundable_container_deposit_ar), style = MaterialTheme.typography.titleSmall)
         Text(posResolvedText(language, Res.string.pos_admin_per_container_en, Res.string.pos_admin_per_container_ar, language.money(deposit.amountPerContainer)))
     }
-    // Keep unit/conversion/technical UUIDs collapsed for everyday retail SKUs, while expanding when pack conversions are present.
-    ExpandableDetailsSection(
-        title = posText(Res.string.pos_w17_cp_tech_signing_title_en, Res.string.pos_w17_cp_tech_signing_title_ar),
-        subtitle = posText(Res.string.pos_w17_cp_tech_signing_sub_en, Res.string.pos_w17_cp_tech_signing_sub_ar),
-        initiallyExpanded = value.conversions.isNotEmpty(),
-    ) {
+    // Preserve exact unit, conversion, and identity details inline when pack conversions are present (CatalogUnitAuthoringRenderedSlicesTest).
+    if (value.conversions.isNotEmpty()) {
+        HorizontalDivider(color = LocalUkkeraTokens.current.border.subtle)
         value.productDefinition?.let { product ->
             Text(posResolvedText(language, Res.string.pos_admin_signed_product_revision_en, Res.string.pos_admin_signed_product_revision_ar, product.revision.value, product.definition.englishName, product.definition.arabicName))
             product.definition.categoryIds.forEach { IdentifierText(posResolvedText(language, Res.string.pos_admin_product_category_en, Res.string.pos_admin_product_category_ar), it.value) }

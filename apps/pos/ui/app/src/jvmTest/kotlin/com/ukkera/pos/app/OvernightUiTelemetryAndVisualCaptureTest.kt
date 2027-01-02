@@ -554,9 +554,9 @@ class OvernightUiTelemetryAndVisualCaptureTest {
                     settleUi()
                     captured += captureWindowPng(screenshotsDir, "13_inventory_quick_lookup_$suffix.png")
 
-                    // Pair 12: Receiving Clickable Quick Controls (Receiving tab in Stock area)
-                    val receivingChip = if (isEn) "Receiving" else "الاستلام"
-                    onNodeWithText(receivingChip).performClick()
+                    // Pair 12: Receiving Clickable Quick Controls (Deliveries tab in Stock area)
+                    val deliveriesTab = if (isEn) "Deliveries" else "التوريدات"
+                    onNodeWithText(deliveriesTab).performClick()
                     waitUntil(timeoutMillis = 8_000) { workflows.lastReadWorkflow.get() == LocalWorkflow.RECEIVING }
                     settleUi()
                     captured += captureWindowPng(screenshotsDir, "12_receiving_quick_controls_$suffix.png")

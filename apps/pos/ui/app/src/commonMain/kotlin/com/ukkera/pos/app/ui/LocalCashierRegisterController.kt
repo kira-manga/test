@@ -378,7 +378,11 @@ internal data class CashierRegisterUiState(
     val manualDiscountInput: String = "",
     val promoCode: String = "",
     val nextParkedTicketSequence: Int = 1,
-)
+) {
+    /** True while checkout is quoting, confirming payment, committing, or handling a shift/recovery flow. */
+    val pausesBackgroundCheckoutPoll: Boolean
+        get() = phase !is RegisterPhase.Building || mutationInFlight
+}
 
 /**
  * Entry-owned financial checkout state machine for [LocalCashierRegisterScreen].
@@ -429,6 +433,10 @@ internal class LocalCashierRegisterController(
     private var inFlightOperation: InFlightRegisterOperation? = null
     private var closed: Boolean = false
 
+    init {
+        workflowController.fastRegisterPausesBackgroundPoll = mutableState.value.pausesBackgroundCheckoutPoll
+    }
+
     private fun posLocalTextWithLocalizedArg(
         en: StringResource,
         ar: StringResource,
@@ -458,6 +466,8 @@ internal class LocalCashierRegisterController(
         val previous = mutableState.value
         val next = mutableState.updateAndGetCompat(transform)
         workflowController.updateFastRegisterLeaveGuard(computeLeaveGuard(next))
+        workflowController.fastRegisterPausesBackgroundPoll =
+            (next.phase !is RegisterPhase.Building || next.mutationInFlight)
         val prevRecovery = previous.phase as? RegisterPhase.NeedsRecovery
         val nextRecovery = next.phase as? RegisterPhase.NeedsRecovery
         if (prevRecovery?.operationId != nextRecovery?.operationId) {
@@ -525,6 +535,7 @@ internal class LocalCashierRegisterController(
         printJob = null
         reprintJob?.cancel()
         reprintJob = null
+        workflowController.fastRegisterPausesBackgroundPoll = false
         workflowController.updateFastRegisterLeaveGuard(LeaveGuard.CLEAN)
     }
 
@@ -611,11 +622,55 @@ internal class LocalCashierRegisterController(
         }
     }
 
+    /** Re-probes cash shift readiness from [RegisterPhase.NeedsCashSession] (e.g., cashier waiting card Refresh). */
+    fun refreshCashShiftReadiness(token: NavigationToken) {
+        val snap = mutableState.value
+        val needs = snap.phase as? RegisterPhase.NeedsCashSession ?: return
+        if (closed || needs.busy || snap.mutationInFlight) return
+        val session = requireActiveSession(token) ?: return
+        updateState { current ->
+            val cur = current.phase as? RegisterPhase.NeedsCashSession ?: return@updateState current
+            current.copy(mutationInFlight = true, errorBanner = null, phase = cur.copy(busy = true, inlineError = null))
+        }
+        activeJob = scope.launch {
+            try {
+                val refreshed = probeCashShiftReadiness(session.workflows, needs.currency)
+                if (refreshed is CashShiftReadiness.OpenSession) {
+                    readOrderAndEnterPayment(session, needs.orderId, needs.preferredMethod)
+                } else {
+                    val nextCurrency = (refreshed as? CashShiftReadiness.ReadyToOpen)?.currency ?: needs.currency
+                    updateState { current ->
+                        val cur = current.phase as? RegisterPhase.NeedsCashSession ?: return@updateState current
+                        current.copy(
+                            phase = cur.copy(
+                                readiness = refreshed,
+                                selectedDrawerId = (refreshed as? CashShiftReadiness.ReadyToOpen)?.defaultDrawer?.reference?.id,
+                                currency = nextCurrency,
+                                busy = false,
+                                inlineError = null,
+                            ),
+                        )
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                PosDiag.warn("CashierRegister", "refresh_cash_shift_readiness_failed", error = failure)
+            } finally {
+                updateState { current ->
+                    val nextPhase = (current.phase as? RegisterPhase.NeedsCashSession)?.copy(busy = false) ?: current.phase
+                    current.copy(mutationInFlight = false, phase = nextPhase)
+                }
+            }
+        }
+    }
+
     /**
      * 1-click inline shift opening from [RegisterPhase.NeedsCashSession].
-     * When the signed-in operator has `CASH_CONFIGURE` and no drawer/custodian exists yet,
-     * configures custodian + default Main Counter drawer first, opens the shift, and immediately
-     * continues into [RegisterPhase.ConfirmPayment].
+     * When the signed-in operator has `CASH_CONFIGURE` and no drawer/custodian exists yet
+     * (or all existing drawers are in use on other registers), provisions the required custodian
+     * and/or register drawer first, opens the shift, and immediately continues into
+     * [RegisterPhase.ConfirmPayment].
      */
     fun openShiftAndContinueToPayment(token: NavigationToken) {
         val snap = mutableState.value
@@ -644,13 +699,60 @@ internal class LocalCashierRegisterController(
         activeJob = scope.launch {
             try {
                 var readiness = needs.readiness
-                if (readiness is CashShiftReadiness.NeedsDrawerSetup || readiness is CashShiftReadiness.NeedsCustodianSetup) {
+                var createdDrawerLabel: String? = null
+                if (readiness is CashShiftReadiness.AllDrawersInUse) {
+                    if (!readiness.canConfigure) {
+                        val refreshedReadiness = probeCashShiftReadiness(session.workflows, needs.currency)
+                        if (refreshedReadiness is CashShiftReadiness.OpenSession) {
+                            readOrderAndEnterPayment(session, needs.orderId, needs.preferredMethod)
+                            return@launch
+                        }
+                        updateState { current ->
+                            val cur = current.phase as? RegisterPhase.NeedsCashSession ?: return@updateState current
+                            current.copy(
+                                phase = cur.copy(
+                                    readiness = refreshedReadiness,
+                                    selectedDrawerId = (refreshedReadiness as? CashShiftReadiness.ReadyToOpen)?.defaultDrawer?.reference?.id,
+                                    busy = false,
+                                ),
+                            )
+                        }
+                        return@launch
+                    }
+                    createdDrawerLabel = readiness.suggestedDrawerLabel
+                    val setupOutcome = ensureCashCustodianConfiguredUi(
+                        workflows = session.workflows,
+                        actorId = session.display.actorId,
+                        ensureDefaultDrawer = true,
+                        defaultDrawerLabel = readiness.suggestedDrawerLabel,
+                        forceCreateDrawer = true,
+                    )
+                    if (!setupOutcome.custodianReady || !setupOutcome.drawerReady) {
+                        val refreshedReadiness = probeCashShiftReadiness(session.workflows, needs.currency)
+                        updateState { current ->
+                            val cur = current.phase as? RegisterPhase.NeedsCashSession ?: return@updateState current
+                            current.copy(
+                                phase = cur.copy(
+                                    readiness = refreshedReadiness,
+                                    selectedDrawerId = (refreshedReadiness as? CashShiftReadiness.ReadyToOpen)?.defaultDrawer?.reference?.id,
+                                    busy = false,
+                                    inlineError = posLocalText(
+                                        Res.string.pos_w18_cash_add_drawer_failed_en,
+                                        Res.string.pos_w18_cash_add_drawer_failed_ar,
+                                    ),
+                                ),
+                            )
+                        }
+                        return@launch
+                    }
+                    readiness = probeCashShiftReadiness(session.workflows, needs.currency)
+                } else if (readiness is CashShiftReadiness.NeedsDrawerSetup || readiness is CashShiftReadiness.NeedsCustodianSetup) {
                     val setupOutcome = ensureCashCustodianConfiguredUi(
                         workflows = session.workflows,
                         actorId = session.display.actorId,
                         ensureDefaultDrawer = true,
                     )
-                    if (!setupOutcome.custodianReady) {
+                    if (!setupOutcome.custodianReady || !setupOutcome.drawerReady) {
                         val refreshedReadiness = probeCashShiftReadiness(session.workflows, needs.currency)
                         updateState { current ->
                             val cur = current.phase as? RegisterPhase.NeedsCashSession ?: return@updateState current
@@ -693,7 +795,11 @@ internal class LocalCashierRegisterController(
                             }
                             return@launch
                         }
-                        val chosenDrawer = currentReadiness.drawers.firstOrNull { it.reference.id == needs.selectedDrawerId }
+                        val chosenDrawer = createdDrawerLabel?.let { expectedLabel ->
+                            currentReadiness.drawers.firstOrNull { choice ->
+                                choice.label.english.contains(expectedLabel, ignoreCase = true)
+                            }
+                        } ?: currentReadiness.drawers.firstOrNull { it.reference.id == needs.selectedDrawerId }
                             ?: currentReadiness.defaultDrawer
                         when (
                             val opened = executeQuickOpenCashShift(
@@ -706,6 +812,7 @@ internal class LocalCashierRegisterController(
                             )
                         ) {
                             is QuickOpenCashShiftResult.Opened -> {
+                                runtime.notifyBranchDataMutated()
                                 runtime.notifyPendingChanged()
                                 readOrderAndEnterPayment(session, needs.orderId, needs.preferredMethod)
                             }
@@ -1032,8 +1139,8 @@ internal class LocalCashierRegisterController(
         onOpenAdvanced: () -> Unit,
     ) {
         workflowController.updateFastRegisterLeaveGuard(LeaveGuard.CLEAN)
-        workflowController.refreshPending(token)
         if (operationId != null) {
+            workflowController.refreshPending(token)
             workflowController.lookup(operationId, token)
         }
         onOpenAdvanced()
@@ -1841,6 +1948,7 @@ internal class LocalCashierRegisterController(
                                                 }
                                                 return@launch
                                             }
+                                            runtime.notifyBranchDataMutated()
                                             updateState {
                                                 it.copy(
                                                     activeDraftOrder = ActiveDraftOrder(
@@ -2066,6 +2174,7 @@ internal class LocalCashierRegisterController(
                                     return@launch
                                 }
                                 val createdOrderId = submitted.result?.reference?.id ?: orderId
+                                runtime.notifyBranchDataMutated()
                                 updateState {
                                     it.copy(
                                         activeDraftOrder = ActiveDraftOrder(
@@ -2310,6 +2419,7 @@ internal class LocalCashierRegisterController(
                                 }
                                 CancelDraftResult.NeedsRecovery
                             } else if (submitted.decision == LocalRecordedDecision.APPLIED) {
+                                runtime.notifyBranchDataMutated()
                                 CancelDraftResult.Cancelled
                             } else {
                                 CancelDraftResult.FailedCleanly
@@ -2672,6 +2782,7 @@ internal class LocalCashierRegisterController(
     }
 
     private fun enterCompletedAndDispatchReceipt(receiptSummary: LocalSaleReceiptSummary) {
+        runtime.notifyBranchDataMutated()
         // Master commit is complete: release mutationInFlight immediately so a
         // slow or unreachable receipt printer NEVER blocks the next customer.
         updateState {
@@ -2946,6 +3057,7 @@ internal class LocalCashierRegisterController(
                         } else if (looked.decision == LocalRecordedDecision.APPLIED &&
                             effectiveAction == LocalAction.ORDER_CANCEL
                         ) {
+                            runtime.notifyBranchDataMutated()
                             updateState {
                                 it.copy(
                                     activeDraftOrder = null,
@@ -2956,6 +3068,7 @@ internal class LocalCashierRegisterController(
                         } else if (looked.decision == LocalRecordedDecision.APPLIED &&
                             effectiveAction in setOf(LocalAction.ORDER_CREATE, LocalAction.ORDER_REPLACE)
                         ) {
+                            runtime.notifyBranchDataMutated()
                             val recoveredOrderId = looked.result?.reference?.id
                             if (recoveredOrderId != null) {
                                 updateState { current ->

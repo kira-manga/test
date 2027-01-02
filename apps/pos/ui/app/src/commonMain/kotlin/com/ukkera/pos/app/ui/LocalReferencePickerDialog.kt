@@ -158,8 +158,15 @@ internal fun LocalReferencePickerDialog(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
+                            val displayLabel = sanitizeDisplayTitle(
+                                raw = language.text(choice.label),
+                                fallback = posText(
+                                    Res.string.pos_w18_details_item_fallback_en,
+                                    Res.string.pos_w18_details_item_fallback_ar,
+                                ),
+                            )
                             Text(
-                                text = language.text(choice.label),
+                                text = displayLabel,
                                 style = MaterialTheme.typography.titleSmall,
                                 color = tokens.text.primary,
                                 maxLines = 2,

@@ -323,6 +323,7 @@ internal class DesktopFilesOwnedDirectories(private val files: DesktopFiles) : D
             override fun namespace(): SelfOwnedRegistryNamespaceV2 =
                 files.registryNamespace(directory.path, directory.volume, directory.directory, directory.lock)
             override fun assertContinuity() = directory.assertContinuity()
+            override fun fileStamp(name: String): Any? = files.observe(files.child(directory.path, name))
             override fun close() = directory.close()
         }
     }

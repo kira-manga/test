@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -45,8 +46,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.CashShiftReadiness
@@ -87,6 +90,9 @@ import com.ukkera.pos.app.peripherals.LocalSaleReceiptPrinter
 import com.ukkera.pos.app.resources.*
 import com.ukkera.pos.app.sanitizeOpeningFloatInput
 import com.ukkera.pos.app.training.TrainingAnchorIds
+import com.ukkera.pos.security.LocalAdministrationDirectory
+import com.ukkera.pos.security.LocalAdministrationQuery
+import com.ukkera.pos.security.LocalAdministrationReadResult
 import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.Money
@@ -107,10 +113,8 @@ internal fun looksLikeRawUuid(raw: String?): Boolean {
     return trimmed.length == 36 && UUID_PATTERN.matches(trimmed)
 }
 
-internal fun sanitizeDrawerDisplayLabel(raw: String?, fallback: String): String {
-    val trimmed = raw?.trim().orEmpty()
-    return if (trimmed.isEmpty() || looksLikeRawUuid(trimmed)) fallback else trimmed
-}
+internal fun sanitizeDrawerDisplayLabel(raw: String?, fallback: String): String =
+    sanitizeDisplayTitle(raw.orEmpty(), fallback)
 
 private enum class DrawerHubTab { MY_SHIFT, SHIFT_HISTORY, SAFES_SETUP }
 private enum class DrawerCashMoveMode { CASH_IN, CASH_OUT }
@@ -254,6 +258,7 @@ private data class DrawerShiftSummary(
     val record: LocalRecord,
     val statusCode: String,
     val drawerLabel: String,
+    val drawerId: String?,
     val businessDate: String?,
     val expectedRaw: String?,
     val expectedMinor: Long?,
@@ -277,6 +282,7 @@ private fun extractShiftSummary(
         it.reference.kind == LocalRecordKind.DRAWER &&
             (rawDrawerId == null || it.reference.id.value == rawDrawerId)
     }
+    val resolvedDrawerId = matchingDrawer?.reference?.id?.value ?: rawDrawerId
     val resolvedDrawerLabel = sanitizeDrawerDisplayLabel(
         raw = matchingDrawer?.title?.let { language.text(it) } ?: rememberedDrawerLabel,
         fallback = fallbackDrawerLabel,
@@ -302,6 +308,7 @@ private fun extractShiftSummary(
         record = record,
         statusCode = record.status?.english?.trim()?.uppercase().orEmpty(),
         drawerLabel = resolvedDrawerLabel,
+        drawerId = resolvedDrawerId,
         businessDate = businessDate,
         expectedRaw = expectedText?.let { formatLocalizedMoneyText(it, language) },
         expectedMinor = parseMoneyMinorFromRecordText(expectedText, currency),
@@ -1136,47 +1143,108 @@ internal fun LocalDrawerHubView(
                             }
                         }
 
-                        // Collapsed support fallback (zero visible raw 36-char UUID input)
+                        // Human-friendly closed-shift picker + subtle trailing support lookup modal (zero inline raw ID fields)
                         if (uiHints.canViewCashClosedReview) {
                             item(key = "drawer-history-lookup") {
-                                var lookupInput by remember(state.search) { mutableStateOf(state.search) }
-                                ExpandableDetailsSection(
-                                    title = posText(
-                                        Res.string.pos_w17_drawer_history_ref_title_en,
-                                        Res.string.pos_w17_drawer_history_ref_title_ar,
-                                    ),
-                                    subtitle = posText(
-                                        Res.string.pos_w17_drawer_history_ref_sub_en,
-                                        Res.string.pos_w17_drawer_history_ref_sub_ar,
-                                    ),
-                                    initiallyExpanded = false,
-                                    tag = "drawer-history-lookup-disclosure",
-                                ) {
-                                    OutlinedTextField(
-                                        value = lookupInput,
-                                        onValueChange = { lookupInput = it },
-                                        singleLine = true,
-                                        enabled = controlsEnabled,
-                                        shape = RoundedCornerShape(12.dp),
-                                        label = {
-                                            Text(
-                                                posText(
-                                                    Res.string.pos_w17_drawer_history_ref_label_en,
-                                                    Res.string.pos_w17_drawer_history_ref_label_ar,
-                                                ),
+                                val closedShiftOptions = remember(closedShifts, defaultDrawerLabel, language) {
+                                    closedShifts.map { rec ->
+                                        val drawerName = sanitizeDrawerDisplayLabel(language.text(rec.title), defaultDrawerLabel)
+                                        val dateStr = rec.valueByEnglishLabel("Branch business date", "Business date", "Date")?.english
+                                            ?.trim()?.take(10)?.takeUnless(::looksLikeRawUuid)
+                                        val countedStr = rec.valueByEnglishLabel("Counted cash")?.english?.trim()
+                                            ?.let { formatLocalizedMoneyText(it, language) }
+                                        val subtitleParts = listOfNotNull(
+                                            dateStr?.let { language.digits(it) },
+                                            countedStr,
+                                        )
+                                        val rawStatus = rec.status?.english?.trim()?.uppercase().orEmpty()
+                                        val statusBadge = if (rawStatus == "SUBMITTED_CLOSED") {
+                                            posResolvedText(
+                                                language,
+                                                Res.string.pos_w17_drawer_status_needs_review_en,
+                                                Res.string.pos_w17_drawer_status_needs_review_ar,
                                             )
+                                        } else {
+                                            posResolvedText(
+                                                language,
+                                                Res.string.pos_w16_drawer_status_reviewed_en,
+                                                Res.string.pos_w16_drawer_status_reviewed_ar,
+                                            )
+                                        }
+                                        PosPickerOption(
+                                            id = rec.reference.id.value,
+                                            value = rec,
+                                            title = drawerName,
+                                            subtitle = subtitleParts.joinToString(" · ").takeIf { it.isNotBlank() },
+                                            badge = statusBadge,
+                                        )
+                                    }
+                                }
+                                val selectedClosedOption = remember(closedShiftOptions, state.reference) {
+                                    val refId = state.reference?.id ?: return@remember null
+                                    closedShiftOptions.firstOrNull { it.value.reference.id == refId }
+                                }
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    PosSearchablePickerField(
+                                        selected = selectedClosedOption,
+                                        options = closedShiftOptions,
+                                        onSelect = { opt ->
+                                            if (opt != null) {
+                                                controller.changeSearch("", token)
+                                                controller.selectRecord(opt.value.reference, token)
+                                                controller.selectCash(
+                                                    LocalCashUiQuery(section = LocalCashSection.CLOSED_REVIEW, showCounts = false),
+                                                    token,
+                                                )
+                                            } else {
+                                                controller.changeSearch("", token)
+                                                controller.selectRecord(null, token)
+                                                controller.selectCash(
+                                                    LocalCashUiQuery(section = LocalCashSection.CLOSED_REVIEW, showCounts = false),
+                                                    token,
+                                                )
+                                            }
                                         },
-                                        modifier = Modifier.fillMaxWidth(),
+                                        label = posText(
+                                            Res.string.pos_w18_drawer_history_picker_label_en,
+                                            Res.string.pos_w18_drawer_history_picker_label_ar,
+                                        ),
+                                        placeholder = posText(
+                                            Res.string.pos_w18_drawer_history_picker_placeholder_en,
+                                            Res.string.pos_w18_drawer_history_picker_placeholder_ar,
+                                        ),
+                                        clearable = state.reference != null,
+                                        enabled = controlsEnabled,
+                                        testTag = "drawer-history-shift-picker",
+                                        modifier = Modifier.weight(1f),
                                     )
-                                    PosPrimaryButton(
-                                        text = posText(
+                                    DrawerSupportLookupIconButton(
+                                        title = posText(
+                                            Res.string.pos_w17_drawer_history_ref_title_en,
+                                            Res.string.pos_w17_drawer_history_ref_title_ar,
+                                        ),
+                                        subtitle = posText(
+                                            Res.string.pos_w17_drawer_history_ref_sub_en,
+                                            Res.string.pos_w17_drawer_history_ref_sub_ar,
+                                        ),
+                                        fieldLabel = posText(
+                                            Res.string.pos_w17_drawer_history_ref_label_en,
+                                            Res.string.pos_w17_drawer_history_ref_label_ar,
+                                        ),
+                                        confirmLabel = posText(
                                             Res.string.pos_w16_drawer_history_lookup_cta_en,
                                             Res.string.pos_w16_drawer_history_lookup_cta_ar,
                                         ),
-                                        glyph = Glyph.SEARCH,
-                                        enabled = controlsEnabled && lookupInput.isNotBlank(),
-                                        onClick = {
-                                            controller.changeSearch(lookupInput.trim(), token)
+                                        initialValue = state.search,
+                                        enabled = controlsEnabled,
+                                        requireValidDomainId = false,
+                                        testTag = "drawer-history-support-lookup-btn",
+                                        onApply = { rawCode ->
+                                            controller.changeSearch(rawCode, token)
                                             controller.selectCash(
                                                 LocalCashUiQuery(section = LocalCashSection.CLOSED_REVIEW, showCounts = false),
                                                 token,
@@ -1647,11 +1715,15 @@ internal fun LocalDrawerHubView(
 
     // 1-screen modal: Issue Float from Safe (CASH_ISSUE_SAFE_FLOAT)
     if (issueFloatModalOpen) {
+        val knownCashSessions = page?.records?.filter { it.reference.kind == LocalRecordKind.CASH_SESSION }.orEmpty()
         DrawerIssueSafeFloatModal(
             runtime = runtime,
             token = token,
             safes = safesSnapshot.safes,
             safeDetails = safesSnapshot.safeDetails,
+            activeShift = activeShift,
+            knownCashSessions = knownCashSessions,
+            defaultDrawerLabel = defaultDrawerLabel,
             currency = branchCurrency,
             enabled = controlsEnabled,
             onInspectSafe = ::inspectSafeByRef,
@@ -1847,15 +1919,36 @@ private fun PendingFloatsToAcceptCard(
                         color = tokens.text.primary,
                     )
                 }
-                PosPrimaryButton(
-                    text = posText(
-                        Res.string.pos_w17_drawer_accept_float_cta_en,
-                        Res.string.pos_w17_drawer_accept_float_cta_ar,
-                    ),
-                    glyph = Glyph.CHECK_CIRCLE,
-                    enabled = enabled,
-                    onClick = { onAccept(form) },
-                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    transferId?.let { tid ->
+                        PosInfoDetailsButton(
+                            title = posText(Res.string.pos_w18_drawer_tech_details_transfer_title_en, Res.string.pos_w18_drawer_tech_details_transfer_title_ar),
+                            subtitle = posText(Res.string.pos_w18_drawer_tech_details_sub_en, Res.string.pos_w18_drawer_tech_details_sub_ar),
+                            entries = listOf(
+                                PosTechnicalDetailEntry(
+                                    label = posText(Res.string.pos_w18_drawer_tech_transfer_id_en, Res.string.pos_w18_drawer_tech_transfer_id_ar),
+                                    value = tid.value,
+                                ),
+                            ),
+                            closeLabel = copy(Copy.CLOSE),
+                            copyLabel = posText(Res.string.pos_w18_drawer_copy_en, Res.string.pos_w18_drawer_copy_ar),
+                            copiedLabel = posText(Res.string.pos_w18_drawer_copied_en, Res.string.pos_w18_drawer_copied_ar),
+                            testTag = "drawer-pending-float-info-${tid.value}",
+                        )
+                    }
+                    PosPrimaryButton(
+                        text = posText(
+                            Res.string.pos_w17_drawer_accept_float_cta_en,
+                            Res.string.pos_w17_drawer_accept_float_cta_ar,
+                        ),
+                        glyph = Glyph.CHECK_CIRCLE,
+                        enabled = enabled,
+                        onClick = { onAccept(form) },
+                    )
+                }
             }
         }
     }
@@ -1912,12 +2005,49 @@ private fun OpenShiftHeroCard(
                     }
                 }
             }
-            StatusPill(
-                text = posText(
-                    Res.string.pos_w16_drawer_status_open_en,
-                    Res.string.pos_w16_drawer_status_open_ar,
-                ),
-            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                StatusPill(
+                    text = posText(
+                        Res.string.pos_w16_drawer_status_open_en,
+                        Res.string.pos_w16_drawer_status_open_ar,
+                    ),
+                )
+                PosInfoDetailsButton(
+                    title = posText(Res.string.pos_w18_drawer_tech_details_title_en, Res.string.pos_w18_drawer_tech_details_title_ar),
+                    subtitle = posText(Res.string.pos_w18_drawer_tech_details_sub_en, Res.string.pos_w18_drawer_tech_details_sub_ar),
+                    entries = buildList {
+                        add(
+                            PosTechnicalDetailEntry(
+                                label = posText(Res.string.pos_w18_drawer_tech_session_id_en, Res.string.pos_w18_drawer_tech_session_id_ar),
+                                value = shift.record.reference.id.value,
+                            ),
+                        )
+                        shift.drawerId?.takeIf { it.isNotBlank() }?.let { did ->
+                            add(
+                                PosTechnicalDetailEntry(
+                                    label = posText(Res.string.pos_w18_drawer_tech_drawer_id_en, Res.string.pos_w18_drawer_tech_drawer_id_ar),
+                                    value = did,
+                                ),
+                            )
+                        }
+                        shift.record.reference.revision?.let { rev ->
+                            add(
+                                PosTechnicalDetailEntry(
+                                    label = posText(Res.string.pos_w18_drawer_tech_revision_en, Res.string.pos_w18_drawer_tech_revision_ar),
+                                    value = language.digits(rev.value.toString()),
+                                ),
+                            )
+                        }
+                    },
+                    closeLabel = copy(Copy.CLOSE),
+                    copyLabel = posText(Res.string.pos_w18_drawer_copy_en, Res.string.pos_w18_drawer_copy_ar),
+                    copiedLabel = posText(Res.string.pos_w18_drawer_copied_en, Res.string.pos_w18_drawer_copied_ar),
+                    testTag = "drawer-open-shift-info-btn",
+                )
+            }
         }
 
         Surface(
@@ -2245,13 +2375,28 @@ private fun DrawersOverviewCard(
             }
         }
 
+        data class DrawerRowDisplay(
+            val id: String?,
+            val revision: String?,
+            val label: String,
+            val status: String,
+            val caution: Boolean,
+        )
         val itemsToDisplay = buildList {
             drawers.forEach { rec ->
                 val title = sanitizeDrawerDisplayLabel(language.text(rec.title), defaultDrawerLabel)
                 val statusText = rec.status?.let { humanizeRecordStatus(language.text(it), language).label }
                     ?: posText(Res.string.pos_w17_drawer_safe_status_ready_en, Res.string.pos_w17_drawer_safe_status_ready_ar)
                 val unavailable = rec.status?.english?.contains("Unavailable", ignoreCase = true) == true
-                add(Triple(title, statusText, unavailable))
+                add(
+                    DrawerRowDisplay(
+                        id = rec.reference.id.value,
+                        revision = rec.reference.revision?.value?.toString()?.let { language.digits(it) },
+                        label = title,
+                        status = statusText,
+                        caution = unavailable,
+                    ),
+                )
             }
             if (isEmpty() && activeShift != null) {
                 val statusLabel = if (activeShift.statusCode == "CLOSING") {
@@ -2259,7 +2404,15 @@ private fun DrawersOverviewCard(
                 } else {
                     posText(Res.string.pos_w16_drawer_status_open_en, Res.string.pos_w16_drawer_status_open_ar)
                 }
-                add(Triple(activeShift.drawerLabel, statusLabel, activeShift.statusCode == "CLOSING"))
+                add(
+                    DrawerRowDisplay(
+                        id = activeShift.drawerId,
+                        revision = null,
+                        label = activeShift.drawerLabel,
+                        status = statusLabel,
+                        caution = activeShift.statusCode == "CLOSING",
+                    ),
+                )
             }
         }
 
@@ -2273,7 +2426,7 @@ private fun DrawersOverviewCard(
                 color = tokens.text.secondary,
             )
         } else {
-            itemsToDisplay.forEach { (label, status, caution) ->
+            itemsToDisplay.forEach { rowItem ->
                 HorizontalDivider(color = tokens.border.subtle)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -2287,7 +2440,7 @@ private fun DrawersOverviewCard(
                     ) {
                         PosIcon(Glyph.WALLET, tint = tokens.brand.action, size = 18.dp)
                         Text(
-                            text = label,
+                            text = rowItem.label,
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Medium,
                             color = tokens.text.primary,
@@ -2295,7 +2448,38 @@ private fun DrawersOverviewCard(
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
-                    StatusPill(text = status, caution = caution)
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        StatusPill(text = rowItem.status, caution = rowItem.caution)
+                        rowItem.id?.takeIf { it.isNotBlank() }?.let { did ->
+                            PosInfoDetailsButton(
+                                title = posText(Res.string.pos_w18_drawer_tech_details_drawer_title_en, Res.string.pos_w18_drawer_tech_details_drawer_title_ar),
+                                subtitle = posText(Res.string.pos_w18_drawer_tech_details_sub_en, Res.string.pos_w18_drawer_tech_details_sub_ar),
+                                entries = buildList {
+                                    add(
+                                        PosTechnicalDetailEntry(
+                                            label = posText(Res.string.pos_w18_drawer_tech_drawer_id_en, Res.string.pos_w18_drawer_tech_drawer_id_ar),
+                                            value = did,
+                                        ),
+                                    )
+                                    rowItem.revision?.let { rev ->
+                                        add(
+                                            PosTechnicalDetailEntry(
+                                                label = posText(Res.string.pos_w18_drawer_tech_revision_en, Res.string.pos_w18_drawer_tech_revision_ar),
+                                                value = rev,
+                                            ),
+                                        )
+                                    }
+                                },
+                                closeLabel = copy(Copy.CLOSE),
+                                copyLabel = posText(Res.string.pos_w18_drawer_copy_en, Res.string.pos_w18_drawer_copy_ar),
+                                copiedLabel = posText(Res.string.pos_w18_drawer_copied_en, Res.string.pos_w18_drawer_copied_ar),
+                                testTag = "drawer-overview-info-$did",
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -2389,7 +2573,7 @@ private fun SafesOverviewCard(
                         }
                     }
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         if (balanceRaw == null) {
@@ -2408,6 +2592,30 @@ private fun SafesOverviewCard(
                                 Res.string.pos_w17_drawer_safe_status_ready_en,
                                 Res.string.pos_w17_drawer_safe_status_ready_ar,
                             ),
+                        )
+                        PosInfoDetailsButton(
+                            title = posText(Res.string.pos_w18_drawer_tech_details_safe_title_en, Res.string.pos_w18_drawer_tech_details_safe_title_ar),
+                            subtitle = posText(Res.string.pos_w18_drawer_tech_details_sub_en, Res.string.pos_w18_drawer_tech_details_sub_ar),
+                            entries = buildList {
+                                add(
+                                    PosTechnicalDetailEntry(
+                                        label = posText(Res.string.pos_w18_drawer_tech_safe_id_en, Res.string.pos_w18_drawer_tech_safe_id_ar),
+                                        value = rec.reference.id.value,
+                                    ),
+                                )
+                                rec.reference.revision?.let { rev ->
+                                    add(
+                                        PosTechnicalDetailEntry(
+                                            label = posText(Res.string.pos_w18_drawer_tech_revision_en, Res.string.pos_w18_drawer_tech_revision_ar),
+                                            value = language.digits(rev.value.toString()),
+                                        ),
+                                    )
+                                }
+                            },
+                            closeLabel = copy(Copy.CLOSE),
+                            copyLabel = posText(Res.string.pos_w18_drawer_copy_en, Res.string.pos_w18_drawer_copy_ar),
+                            copiedLabel = posText(Res.string.pos_w18_drawer_copied_en, Res.string.pos_w18_drawer_copied_ar),
+                            testTag = "drawer-safe-info-${rec.reference.id.value}",
                         )
                     }
                 }
@@ -2658,10 +2866,47 @@ private fun ClosingShiftGuidedCard(
                 subtitle = posText(Res.string.pos_w16_drawer_closing_sub_en, Res.string.pos_w16_drawer_closing_sub_ar),
                 modifier = Modifier.weight(1f),
             )
-            StatusPill(
-                text = posText(Res.string.pos_w16_drawer_status_closing_en, Res.string.pos_w16_drawer_status_closing_ar),
-                caution = true,
-            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                StatusPill(
+                    text = posText(Res.string.pos_w16_drawer_status_closing_en, Res.string.pos_w16_drawer_status_closing_ar),
+                    caution = true,
+                )
+                PosInfoDetailsButton(
+                    title = posText(Res.string.pos_w18_drawer_tech_details_title_en, Res.string.pos_w18_drawer_tech_details_title_ar),
+                    subtitle = posText(Res.string.pos_w18_drawer_tech_details_sub_en, Res.string.pos_w18_drawer_tech_details_sub_ar),
+                    entries = buildList {
+                        add(
+                            PosTechnicalDetailEntry(
+                                label = posText(Res.string.pos_w18_drawer_tech_session_id_en, Res.string.pos_w18_drawer_tech_session_id_ar),
+                                value = shift.record.reference.id.value,
+                            ),
+                        )
+                        shift.drawerId?.takeIf { it.isNotBlank() }?.let { did ->
+                            add(
+                                PosTechnicalDetailEntry(
+                                    label = posText(Res.string.pos_w18_drawer_tech_drawer_id_en, Res.string.pos_w18_drawer_tech_drawer_id_ar),
+                                    value = did,
+                                ),
+                            )
+                        }
+                        shift.record.reference.revision?.let { rev ->
+                            add(
+                                PosTechnicalDetailEntry(
+                                    label = posText(Res.string.pos_w18_drawer_tech_revision_en, Res.string.pos_w18_drawer_tech_revision_ar),
+                                    value = language.digits(rev.value.toString()),
+                                ),
+                            )
+                        }
+                    },
+                    closeLabel = copy(Copy.CLOSE),
+                    copyLabel = posText(Res.string.pos_w18_drawer_copy_en, Res.string.pos_w18_drawer_copy_ar),
+                    copiedLabel = posText(Res.string.pos_w18_drawer_copied_en, Res.string.pos_w18_drawer_copied_ar),
+                    testTag = "drawer-closing-shift-info-btn",
+                )
+            }
         }
 
         if (expectedMinor != null) {
@@ -3655,6 +3900,98 @@ private fun DrawerReceiveFloatModal(
 }
 
 @Composable
+private fun DrawerSupportLookupIconButton(
+    title: String,
+    subtitle: String,
+    fieldLabel: String,
+    confirmLabel: String,
+    enabled: Boolean,
+    onApply: (String) -> Unit,
+    initialValue: String = "",
+    requireValidDomainId: Boolean = true,
+    testTag: String? = null,
+) {
+    val tokens = LocalUkkeraTokens.current
+    var modalOpen by remember { mutableStateOf(false) }
+    var rawInput by remember(modalOpen) { mutableStateOf(initialValue) }
+    var inputError by remember(modalOpen) { mutableStateOf<LocalText?>(null) }
+    val language = LocalAppLanguage.current
+    val desc = posText(Res.string.pos_w18_drawer_support_lookup_btn_en, Res.string.pos_w18_drawer_support_lookup_btn_ar)
+
+    IconButton(
+        onClick = { modalOpen = true },
+        enabled = enabled,
+        modifier = Modifier
+            .touchTarget()
+            .let { if (testTag != null) it.testTag(testTag) else it },
+    ) {
+        PosIcon(
+            glyph = Glyph.INFO,
+            description = desc,
+            tint = if (enabled) tokens.text.secondary else tokens.text.disabled,
+            size = 18.dp,
+        )
+    }
+
+    if (modalOpen) {
+        val trimmed = rawInput.trim()
+        val parsedId = runCatching { DomainId(trimmed) }.getOrNull()
+        val canSubmit = trimmed.isNotEmpty() && (!requireValidDomainId || parsedId != null)
+        PosModalSheet(
+            visible = true,
+            onDismissRequest = { modalOpen = false },
+            title = title,
+            subtitle = subtitle,
+            maxDialogWidth = 480.dp,
+            footer = {
+                TextButton(onClick = { modalOpen = false }, modifier = Modifier.touchTarget()) {
+                    Text(posText(Res.string.pos_w16_drawer_cancel_en, Res.string.pos_w16_drawer_cancel_ar), color = Muted)
+                }
+                PosPrimaryButton(
+                    text = confirmLabel,
+                    glyph = Glyph.SEARCH,
+                    enabled = enabled && canSubmit,
+                    onClick = {
+                        if (requireValidDomainId && parsedId == null) {
+                            inputError = posLocalText(
+                                Res.string.pos_w17_drawer_invalid_ref_en,
+                                Res.string.pos_w17_drawer_invalid_ref_ar,
+                            )
+                            return@PosPrimaryButton
+                        }
+                        modalOpen = false
+                        onApply(trimmed)
+                    },
+                )
+            },
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    value = rawInput,
+                    onValueChange = {
+                        rawInput = it
+                        inputError = null
+                    },
+                    singleLine = true,
+                    enabled = enabled,
+                    isError = requireValidDomainId && trimmed.isNotEmpty() && parsedId == null,
+                    shape = RoundedCornerShape(12.dp),
+                    label = { Text(fieldLabel) },
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(
+                        fontFamily = FontFamily.Monospace,
+                        textDirection = TextDirection.Ltr,
+                    ),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                inputError?.let { err ->
+                    Notice(language.text(err), caution = true, code = "POS-CSH-029", screen = "cash.drawer.support.lookup")
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun DrawerReceiveSafeTransferModal(
     runtime: UkkeraRuntime,
     token: NavigationToken,
@@ -3670,12 +4007,15 @@ private fun DrawerReceiveSafeTransferModal(
 
     var loadedTransferRecord by remember { mutableStateOf<LocalRecord?>(null) }
     var loadedReceiveForm by remember { mutableStateOf<LocalActionForm?>(null) }
-    var lookupInput by remember { mutableStateOf("") }
+    var selectedTransferRef by remember(pendingTransfers) {
+        mutableStateOf(pendingTransfers.firstOrNull()?.reference)
+    }
     var busy by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<LocalText?>(null) }
 
     fun loadTransfer(ref: LocalRecordReference) {
         val session = runtime.localSessionFor(token) ?: return
+        selectedTransferRef = ref
         busy = true
         errorMessage = null
         scope.launch {
@@ -3716,6 +4056,43 @@ private fun DrawerReceiveSafeTransferModal(
         if (loadedTransferRecord == null && pendingTransfers.isNotEmpty()) {
             loadTransfer(pendingTransfers.first().reference)
         }
+    }
+
+    val defaultTransferTitle = posText(
+        Res.string.pos_w18_drawer_transfer_item_title_en,
+        Res.string.pos_w18_drawer_transfer_item_title_ar,
+    )
+    val transferOptions = remember(pendingTransfers, loadedTransferRecord, language, defaultTransferTitle) {
+        val merged = LinkedHashMap<DomainId, LocalRecord>()
+        pendingTransfers.forEach { merged[it.reference.id] = it }
+        loadedTransferRecord?.let { merged[it.reference.id] = it }
+        merged.values.map { rec ->
+            val amount = rec.valueByEnglishLabel("Amount")?.english?.trim()
+                ?.let { formatLocalizedMoneyText(it, language) }
+            val sentDate = rec.valueByEnglishLabel("Sent at")?.english?.trim()?.take(10)
+                ?.takeUnless(::looksLikeRawUuid)
+            val title = amount ?: sanitizeDrawerDisplayLabel(language.text(rec.title), defaultTransferTitle)
+            PosPickerOption(
+                id = rec.reference.id.value,
+                value = rec.reference,
+                title = title,
+                subtitle = sentDate?.let { language.digits(it) },
+                badge = rec.status?.let { humanizeRecordStatus(language.text(it), language).label },
+            )
+        }
+    }
+    val selectedTransferOption = remember(transferOptions, selectedTransferRef, language) {
+        val ref = selectedTransferRef ?: return@remember null
+        transferOptions.firstOrNull { it.value.id == ref.id }
+            ?: PosPickerOption(
+                id = ref.id.value,
+                value = ref,
+                title = posResolvedText(
+                    language,
+                    Res.string.pos_w18_drawer_selected_transfer_fallback_en,
+                    Res.string.pos_w18_drawer_selected_transfer_fallback_ar,
+                ),
+            )
     }
 
     PosModalSheet(
@@ -3781,6 +4158,57 @@ private fun DrawerReceiveSafeTransferModal(
             modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                PosSearchablePickerField(
+                    selected = selectedTransferOption,
+                    options = transferOptions,
+                    onSelect = { opt ->
+                        opt?.let { loadTransfer(it.value) }
+                    },
+                    label = posText(
+                        Res.string.pos_w18_drawer_receive_safe_picker_label_en,
+                        Res.string.pos_w18_drawer_receive_safe_picker_label_ar,
+                    ),
+                    placeholder = posText(
+                        Res.string.pos_w18_drawer_receive_safe_picker_placeholder_en,
+                        Res.string.pos_w18_drawer_receive_safe_picker_placeholder_ar,
+                    ),
+                    enabled = enabled && !busy,
+                    testTag = "drawer-receive-safe-transfer-picker",
+                    modifier = Modifier.weight(1f),
+                )
+                DrawerSupportLookupIconButton(
+                    title = posText(
+                        Res.string.pos_w18_drawer_support_lookup_title_en,
+                        Res.string.pos_w18_drawer_support_lookup_title_ar,
+                    ),
+                    subtitle = posText(
+                        Res.string.pos_w18_drawer_support_lookup_sub_en,
+                        Res.string.pos_w18_drawer_support_lookup_sub_ar,
+                    ),
+                    fieldLabel = posText(
+                        Res.string.pos_w17_drawer_receive_safe_lookup_label_en,
+                        Res.string.pos_w17_drawer_receive_safe_lookup_label_ar,
+                    ),
+                    confirmLabel = posText(
+                        Res.string.pos_w17_drawer_receive_safe_lookup_cta_en,
+                        Res.string.pos_w17_drawer_receive_safe_lookup_cta_ar,
+                    ),
+                    enabled = enabled && !busy,
+                    requireValidDomainId = true,
+                    testTag = "drawer-receive-safe-support-lookup-btn",
+                    onApply = { rawId ->
+                        runCatching { DomainId(rawId) }.getOrNull()?.let { parsed ->
+                            loadTransfer(LocalRecordReference(LocalRecordKind.TRANSFER, parsed))
+                        }
+                    },
+                )
+            }
+
             if (loadedTransferRecord != null) {
                 val rec = loadedTransferRecord!!
                 val amount = rec.valueByEnglishLabel("Amount")?.english?.trim()
@@ -3810,10 +4238,39 @@ private fun DrawerReceiveSafeTransferModal(
                                 ),
                                 color = tokens.text.primary,
                             )
-                            rec.status?.let { st ->
-                                StatusPill(
-                                    text = humanizeRecordStatus(language.text(st), language).label,
-                                    caution = st.english.equals("AWAITING_RECEIPT", ignoreCase = true),
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                rec.status?.let { st ->
+                                    StatusPill(
+                                        text = humanizeRecordStatus(language.text(st), language).label,
+                                        caution = st.english.equals("AWAITING_RECEIPT", ignoreCase = true),
+                                    )
+                                }
+                                PosInfoDetailsButton(
+                                    title = posText(Res.string.pos_w18_drawer_tech_details_transfer_title_en, Res.string.pos_w18_drawer_tech_details_transfer_title_ar),
+                                    subtitle = posText(Res.string.pos_w18_drawer_tech_details_sub_en, Res.string.pos_w18_drawer_tech_details_sub_ar),
+                                    entries = buildList {
+                                        add(
+                                            PosTechnicalDetailEntry(
+                                                label = posText(Res.string.pos_w18_drawer_tech_transfer_id_en, Res.string.pos_w18_drawer_tech_transfer_id_ar),
+                                                value = rec.reference.id.value,
+                                            ),
+                                        )
+                                        rec.reference.revision?.let { rev ->
+                                            add(
+                                                PosTechnicalDetailEntry(
+                                                    label = posText(Res.string.pos_w18_drawer_tech_revision_en, Res.string.pos_w18_drawer_tech_revision_ar),
+                                                    value = language.digits(rev.value.toString()),
+                                                ),
+                                            )
+                                        }
+                                    },
+                                    closeLabel = copy(Copy.CLOSE),
+                                    copyLabel = posText(Res.string.pos_w18_drawer_copy_en, Res.string.pos_w18_drawer_copy_ar),
+                                    copiedLabel = posText(Res.string.pos_w18_drawer_copied_en, Res.string.pos_w18_drawer_copied_ar),
+                                    testTag = "drawer-receive-safe-transfer-info-btn",
                                 )
                             }
                         }
@@ -3826,61 +4283,13 @@ private fun DrawerReceiveSafeTransferModal(
                         }
                     }
                 }
-            } else if (pendingTransfers.isEmpty()) {
+            } else if (transferOptions.isEmpty()) {
                 Notice(
                     posText(
                         Res.string.pos_w17_drawer_receive_safe_empty_en,
                         Res.string.pos_w17_drawer_receive_safe_empty_ar,
                     ),
                     info = true,
-                )
-            }
-
-            ExpandableDetailsSection(
-                title = posText(
-                    Res.string.pos_w17_drawer_receive_safe_lookup_label_en,
-                    Res.string.pos_w17_drawer_receive_safe_lookup_label_ar,
-                ),
-                initiallyExpanded = pendingTransfers.isEmpty() && loadedTransferRecord == null,
-                tag = "drawer-receive-safe-lookup-disclosure",
-            ) {
-                OutlinedTextField(
-                    value = lookupInput,
-                    onValueChange = {
-                        lookupInput = it
-                        errorMessage = null
-                    },
-                    singleLine = true,
-                    enabled = enabled && !busy,
-                    shape = RoundedCornerShape(12.dp),
-                    label = {
-                        Text(
-                            posText(
-                                Res.string.pos_w17_drawer_receive_safe_lookup_label_en,
-                                Res.string.pos_w17_drawer_receive_safe_lookup_label_ar,
-                            ),
-                        )
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                PosSecondaryButton(
-                    text = posText(
-                        Res.string.pos_w17_drawer_receive_safe_lookup_cta_en,
-                        Res.string.pos_w17_drawer_receive_safe_lookup_cta_ar,
-                    ),
-                    glyph = Glyph.SEARCH,
-                    enabled = enabled && !busy && lookupInput.isNotBlank(),
-                    onClick = {
-                        val parsed = runCatching { DomainId(lookupInput.trim()) }.getOrNull()
-                        if (parsed == null) {
-                            errorMessage = posLocalText(
-                                Res.string.pos_w17_drawer_invalid_ref_en,
-                                Res.string.pos_w17_drawer_invalid_ref_ar,
-                            )
-                        } else {
-                            loadTransfer(LocalRecordReference(LocalRecordKind.TRANSFER, parsed))
-                        }
-                    },
                 )
             }
 
@@ -3904,6 +4313,9 @@ private fun DrawerIssueSafeFloatModal(
     token: NavigationToken,
     safes: List<LocalRecord>,
     safeDetails: Map<DomainId, LoadedSafeDetail>,
+    activeShift: DrawerShiftSummary?,
+    knownCashSessions: List<LocalRecord>,
+    defaultDrawerLabel: String,
     currency: Currency,
     enabled: Boolean,
     onInspectSafe: (LocalRecordReference) -> Unit,
@@ -3921,13 +4333,96 @@ private fun DrawerIssueSafeFloatModal(
             ?: safes.firstOrNull()?.reference?.id
     }
     var selectedSafeId by remember(defaultSafeId) { mutableStateOf(defaultSafeId) }
-    var targetSessionInput by remember { mutableStateOf("") }
+    var selectedTargetSessionId by remember(activeShift) {
+        mutableStateOf(activeShift?.takeIf { it.statusCode == "OPEN" }?.record?.reference?.id)
+    }
+    var discoveredOpenShifts by remember { mutableStateOf<List<LocalRecord>>(emptyList()) }
     var amountInput by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<LocalText?>(null) }
 
     val activeDetail = selectedSafeId?.let { safeDetails[it] }
     val issueForm = activeDetail?.issueFloatForm
+
+    LaunchedEffect(runtime, token) {
+        val session = runtime.localSessionFor(token) ?: return@LaunchedEffect
+        val cashRead = runCatching {
+            session.workflows.read(
+                LocalWorkflowQuery(
+                    workflow = LocalWorkflow.CASH,
+                    cash = LocalCashUiQuery(section = LocalCashSection.MY_CASH, showCounts = false),
+                ),
+            )
+        }.getOrNull()
+        val records = (cashRead as? LocalReadResult.Available)?.page?.records
+            ?.filter {
+                it.reference.kind == LocalRecordKind.CASH_SESSION &&
+                    it.status?.english?.trim()?.uppercase() == "OPEN"
+            }
+            .orEmpty()
+        discoveredOpenShifts = records
+    }
+
+    val openShiftOptions = remember(activeShift, knownCashSessions, discoveredOpenShifts, issueForm, defaultDrawerLabel, language) {
+        val openLabel = posResolvedText(language, Res.string.pos_w16_drawer_status_open_en, Res.string.pos_w16_drawer_status_open_ar)
+        val merged = LinkedHashMap<DomainId, PosPickerOption<DomainId>>()
+        if (activeShift != null && activeShift.statusCode == "OPEN") {
+            val sub = listOfNotNull(
+                activeShift.businessDate?.let { language.digits(it) },
+                activeShift.expectedRaw,
+            ).joinToString(" · ").takeIf { it.isNotBlank() }
+            merged[activeShift.record.reference.id] = PosPickerOption(
+                id = activeShift.record.reference.id.value,
+                value = activeShift.record.reference.id,
+                title = sanitizeDrawerDisplayLabel(activeShift.drawerLabel, defaultDrawerLabel),
+                subtitle = sub,
+                badge = openLabel,
+            )
+        }
+        (knownCashSessions + discoveredOpenShifts)
+            .filter { it.status?.english?.trim()?.uppercase() == "OPEN" }
+            .forEach { rec ->
+                if (rec.reference.id !in merged) {
+                    val date = rec.valueByEnglishLabel("Branch business date", "Business date", "Date")?.english
+                        ?.trim()?.take(10)?.takeUnless(::looksLikeRawUuid)
+                    val exp = rec.valueByEnglishLabel("Expected cash")?.english?.trim()
+                        ?.let { formatLocalizedMoneyText(it, language) }
+                    merged[rec.reference.id] = PosPickerOption(
+                        id = rec.reference.id.value,
+                        value = rec.reference.id,
+                        title = sanitizeDrawerDisplayLabel(language.text(rec.title), defaultDrawerLabel),
+                        subtitle = listOfNotNull(date?.let { language.digits(it) }, exp)
+                            .joinToString(" · ").takeIf { it.isNotBlank() },
+                        badge = openLabel,
+                    )
+                }
+            }
+        issueForm?.referenceChoices(LocalField.SESSION_ID).orEmpty().forEach { choice ->
+            if (choice.reference.id !in merged) {
+                merged[choice.reference.id] = PosPickerOption(
+                    id = choice.reference.id.value,
+                    value = choice.reference.id,
+                    title = sanitizeDrawerDisplayLabel(language.text(choice.label), defaultDrawerLabel),
+                    badge = openLabel,
+                )
+            }
+        }
+        merged.values.toList()
+    }
+
+    val selectedShiftOption = remember(openShiftOptions, selectedTargetSessionId, language) {
+        val id = selectedTargetSessionId ?: return@remember null
+        openShiftOptions.firstOrNull { it.value == id }
+            ?: PosPickerOption(
+                id = id.value,
+                value = id,
+                title = posResolvedText(
+                    language,
+                    Res.string.pos_w18_drawer_selected_shift_fallback_en,
+                    Res.string.pos_w18_drawer_selected_shift_fallback_ar,
+                ),
+            )
+    }
 
     PosModalSheet(
         visible = true,
@@ -3942,11 +4437,11 @@ private fun DrawerIssueSafeFloatModal(
             PosPrimaryButton(
                 text = posText(Res.string.pos_w17_drawer_issue_float_cta_en, Res.string.pos_w17_drawer_issue_float_cta_ar),
                 glyph = Glyph.WALLET,
-                enabled = enabled && !busy && issueForm != null,
+                enabled = enabled && !busy && issueForm != null && selectedTargetSessionId != null,
                 onClick = {
                     val session = runtime.localSessionFor(token) ?: return@PosPrimaryButton
                     val form = issueForm ?: return@PosPrimaryButton
-                    val targetSessionId = runCatching { DomainId(targetSessionInput.trim()) }.getOrNull()
+                    val targetSessionId = selectedTargetSessionId
                     if (targetSessionId == null) {
                         errorMessage = posLocalText(
                             Res.string.pos_w17_drawer_invalid_ref_en,
@@ -4070,33 +4565,66 @@ private fun DrawerIssueSafeFloatModal(
                     enabled = enabled && !busy,
                     quickAmountsMinor = quickCashPresetsMinor(currency),
                 )
-                OutlinedTextField(
-                    value = targetSessionInput,
-                    onValueChange = {
-                        targetSessionInput = it
-                        errorMessage = null
-                    },
-                    singleLine = true,
-                    enabled = enabled && !busy,
-                    shape = RoundedCornerShape(12.dp),
-                    label = {
-                        Text(
-                            posText(
-                                Res.string.pos_w17_drawer_issue_float_session_label_en,
-                                Res.string.pos_w17_drawer_issue_float_session_label_ar,
-                            ),
-                        )
-                    },
-                    supportingText = {
-                        Text(
-                            posText(
-                                Res.string.pos_w17_drawer_issue_float_session_hint_en,
-                                Res.string.pos_w17_drawer_issue_float_session_hint_ar,
-                            ),
-                        )
-                    },
+                Row(
                     modifier = Modifier.fillMaxWidth(),
-                )
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    PosSearchablePickerField(
+                        selected = selectedShiftOption,
+                        options = openShiftOptions,
+                        onSelect = { opt ->
+                            selectedTargetSessionId = opt?.value
+                            errorMessage = null
+                        },
+                        label = posText(
+                            Res.string.pos_w18_drawer_issue_float_picker_label_en,
+                            Res.string.pos_w18_drawer_issue_float_picker_label_ar,
+                        ),
+                        placeholder = posText(
+                            Res.string.pos_w18_drawer_issue_float_picker_placeholder_en,
+                            Res.string.pos_w18_drawer_issue_float_picker_placeholder_ar,
+                        ),
+                        supportingText = if (openShiftOptions.isEmpty()) {
+                            posText(
+                                Res.string.pos_w18_drawer_issue_float_picker_empty_en,
+                                Res.string.pos_w18_drawer_issue_float_picker_empty_ar,
+                            )
+                        } else {
+                            null
+                        },
+                        enabled = enabled && !busy,
+                        testTag = "drawer-issue-float-shift-picker",
+                        modifier = Modifier.weight(1f),
+                    )
+                    DrawerSupportLookupIconButton(
+                        title = posText(
+                            Res.string.pos_w18_drawer_support_lookup_title_en,
+                            Res.string.pos_w18_drawer_support_lookup_title_ar,
+                        ),
+                        subtitle = posText(
+                            Res.string.pos_w17_drawer_issue_float_session_hint_en,
+                            Res.string.pos_w17_drawer_issue_float_session_hint_ar,
+                        ),
+                        fieldLabel = posText(
+                            Res.string.pos_w17_drawer_issue_float_session_label_en,
+                            Res.string.pos_w17_drawer_issue_float_session_label_ar,
+                        ),
+                        confirmLabel = posText(
+                            Res.string.pos_w18_drawer_support_lookup_apply_en,
+                            Res.string.pos_w18_drawer_support_lookup_apply_ar,
+                        ),
+                        enabled = enabled && !busy,
+                        requireValidDomainId = true,
+                        testTag = "drawer-issue-float-support-lookup-btn",
+                        onApply = { rawId ->
+                            runCatching { DomainId(rawId) }.getOrNull()?.let { parsed ->
+                                selectedTargetSessionId = parsed
+                                errorMessage = null
+                            }
+                        },
+                    )
+                }
             }
 
             errorMessage?.let { err ->
@@ -4124,11 +4652,79 @@ private fun DrawerAssignCashHandlerModal(
 ) {
     val language = LocalAppLanguage.current
     val scope = rememberCoroutineScope()
-    val currentActorId = runtime.localSessionFor(token)?.display?.actorId
+    val currentSession = runtime.localSessionFor(token)
+    val currentActorId = currentSession?.display?.actorId
+    val currentActorName = currentSession?.display?.actorName
     var useOwnAccount by remember { mutableStateOf(true) }
-    var customEmployeeRef by remember { mutableStateOf("") }
+    var selectedEmployeeId by remember { mutableStateOf<DomainId?>(null) }
+    var employeeOptions by remember { mutableStateOf<List<PosPickerOption<DomainId>>>(emptyList()) }
+    var loadingEmployees by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<LocalText?>(null) }
+
+    val fallbackEmployeeLabel = posText(
+        Res.string.pos_w18_drawer_selected_employee_fallback_en,
+        Res.string.pos_w18_drawer_selected_employee_fallback_ar,
+    )
+    val youBadge = posText(Res.string.pos_w18_drawer_employee_you_badge_en, Res.string.pos_w18_drawer_employee_you_badge_ar)
+    val activeBadge = posText(Res.string.pos_w18_drawer_employee_active_badge_en, Res.string.pos_w18_drawer_employee_active_badge_ar)
+
+    LaunchedEffect(runtime, token, form, language) {
+        val session = runtime.localSessionFor(token) ?: return@LaunchedEffect
+        loadingEmployees = true
+        try {
+            val merged = LinkedHashMap<DomainId, PosPickerOption<DomainId>>()
+            val selfTitle = sanitizeDisplayTitle(currentActorName.orEmpty(), fallbackEmployeeLabel)
+            merged[session.display.actorId] = PosPickerOption(
+                id = session.display.actorId.value,
+                value = session.display.actorId,
+                title = selfTitle,
+                badge = youBadge,
+            )
+            form.referenceChoices(LocalField.CUSTODIAN_ID).forEach { choice ->
+                if (choice.reference.id !in merged) {
+                    merged[choice.reference.id] = PosPickerOption(
+                        id = choice.reference.id.value,
+                        value = choice.reference.id,
+                        title = sanitizeDrawerDisplayLabel(language.text(choice.label), fallbackEmployeeLabel),
+                        badge = activeBadge,
+                    )
+                }
+            }
+            if (session.administration.configured) {
+                val accountsRead = runCatching {
+                    session.administration.read(
+                        LocalAdministrationQuery(directory = LocalAdministrationDirectory.ACCOUNTS, pageSize = 32),
+                    )
+                }.getOrNull()
+                val accounts = (accountsRead as? LocalAdministrationReadResult.Available)?.view?.accounts.orEmpty()
+                accounts.filter { it.enabled }.forEach { acct ->
+                    if (acct.actorId !in merged) {
+                        val cleanLogin = sanitizeDisplayTitle(acct.login.value, fallbackEmployeeLabel)
+                        merged[acct.actorId] = PosPickerOption(
+                            id = acct.actorId.value,
+                            value = acct.actorId,
+                            title = cleanLogin,
+                            badge = if (acct.actorId == session.display.actorId) youBadge else activeBadge,
+                        )
+                    }
+                }
+            }
+            employeeOptions = merged.values.toList()
+        } finally {
+            loadingEmployees = false
+        }
+    }
+
+    val selectedEmployeeOption = remember(employeeOptions, selectedEmployeeId, fallbackEmployeeLabel) {
+        val id = selectedEmployeeId ?: return@remember null
+        employeeOptions.firstOrNull { it.value == id }
+            ?: PosPickerOption(
+                id = id.value,
+                value = id,
+                title = fallbackEmployeeLabel,
+            )
+    }
 
     PosModalSheet(
         visible = true,
@@ -4143,13 +4739,13 @@ private fun DrawerAssignCashHandlerModal(
             PosPrimaryButton(
                 text = posText(Res.string.pos_w16_drawer_save_en, Res.string.pos_w16_drawer_save_ar),
                 glyph = Glyph.CHECK,
-                enabled = enabled && !busy,
+                enabled = enabled && !busy && (useOwnAccount || selectedEmployeeId != null),
                 onClick = {
                     val session = runtime.localSessionFor(token) ?: return@PosPrimaryButton
                     val targetId = if (useOwnAccount) {
                         currentActorId ?: session.display.actorId
                     } else {
-                        runCatching { DomainId(customEmployeeRef.trim()) }.getOrNull()
+                        selectedEmployeeId
                     }
                     if (targetId == null) {
                         errorMessage = posLocalText(
@@ -4204,25 +4800,59 @@ private fun DrawerAssignCashHandlerModal(
                 enabled = enabled && !busy,
             )
             if (!useOwnAccount) {
-                OutlinedTextField(
-                    value = customEmployeeRef,
-                    onValueChange = {
-                        customEmployeeRef = it
-                        errorMessage = null
-                    },
-                    singleLine = true,
-                    enabled = enabled && !busy,
-                    shape = RoundedCornerShape(12.dp),
-                    label = {
-                        Text(
-                            posText(
-                                Res.string.pos_w17_drawer_assign_handler_field_en,
-                                Res.string.pos_w17_drawer_assign_handler_field_ar,
-                            ),
-                        )
-                    },
+                Row(
                     modifier = Modifier.fillMaxWidth(),
-                )
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    PosSearchablePickerField(
+                        selected = selectedEmployeeOption,
+                        options = employeeOptions,
+                        onSelect = { opt ->
+                            selectedEmployeeId = opt?.value
+                            errorMessage = null
+                        },
+                        label = posText(
+                            Res.string.pos_w18_drawer_assign_handler_picker_label_en,
+                            Res.string.pos_w18_drawer_assign_handler_picker_label_ar,
+                        ),
+                        placeholder = posText(
+                            Res.string.pos_w18_drawer_assign_handler_picker_placeholder_en,
+                            Res.string.pos_w18_drawer_assign_handler_picker_placeholder_ar,
+                        ),
+                        loading = loadingEmployees,
+                        enabled = enabled && !busy,
+                        testTag = "drawer-assign-handler-employee-picker",
+                        modifier = Modifier.weight(1f),
+                    )
+                    DrawerSupportLookupIconButton(
+                        title = posText(
+                            Res.string.pos_w18_drawer_support_lookup_title_en,
+                            Res.string.pos_w18_drawer_support_lookup_title_ar,
+                        ),
+                        subtitle = posText(
+                            Res.string.pos_w18_drawer_support_lookup_sub_en,
+                            Res.string.pos_w18_drawer_support_lookup_sub_ar,
+                        ),
+                        fieldLabel = posText(
+                            Res.string.pos_w17_drawer_assign_handler_field_en,
+                            Res.string.pos_w17_drawer_assign_handler_field_ar,
+                        ),
+                        confirmLabel = posText(
+                            Res.string.pos_w18_drawer_support_lookup_apply_en,
+                            Res.string.pos_w18_drawer_support_lookup_apply_ar,
+                        ),
+                        enabled = enabled && !busy,
+                        requireValidDomainId = true,
+                        testTag = "drawer-assign-handler-support-lookup-btn",
+                        onApply = { rawId ->
+                            runCatching { DomainId(rawId) }.getOrNull()?.let { parsed ->
+                                selectedEmployeeId = parsed
+                                errorMessage = null
+                            }
+                        },
+                    )
+                }
             }
             errorMessage?.let { err ->
                 Notice(
@@ -4575,10 +5205,48 @@ private fun ClosedShiftReviewCard(
                     )
                 }
             }
-            StatusPill(
-                text = statusLabel,
-                caution = needsReview,
-            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                StatusPill(
+                    text = statusLabel,
+                    caution = needsReview,
+                )
+                PosInfoDetailsButton(
+                    title = posText(Res.string.pos_w18_drawer_tech_details_title_en, Res.string.pos_w18_drawer_tech_details_title_ar),
+                    subtitle = posText(Res.string.pos_w18_drawer_tech_details_sub_en, Res.string.pos_w18_drawer_tech_details_sub_ar),
+                    entries = buildList {
+                        add(
+                            PosTechnicalDetailEntry(
+                                label = posText(Res.string.pos_w18_drawer_tech_session_id_en, Res.string.pos_w18_drawer_tech_session_id_ar),
+                                value = record.reference.id.value,
+                            ),
+                        )
+                        record.valueByEnglishLabel("Drawer", "Drawer ID")?.english?.trim()
+                            ?.takeIf { it.isNotBlank() }?.let { did ->
+                                add(
+                                    PosTechnicalDetailEntry(
+                                        label = posText(Res.string.pos_w18_drawer_tech_drawer_id_en, Res.string.pos_w18_drawer_tech_drawer_id_ar),
+                                        value = did,
+                                    ),
+                                )
+                            }
+                        record.reference.revision?.let { rev ->
+                            add(
+                                PosTechnicalDetailEntry(
+                                    label = posText(Res.string.pos_w18_drawer_tech_revision_en, Res.string.pos_w18_drawer_tech_revision_ar),
+                                    value = language.digits(rev.value.toString()),
+                                ),
+                            )
+                        }
+                    },
+                    closeLabel = copy(Copy.CLOSE),
+                    copyLabel = posText(Res.string.pos_w18_drawer_copy_en, Res.string.pos_w18_drawer_copy_ar),
+                    copiedLabel = posText(Res.string.pos_w18_drawer_copied_en, Res.string.pos_w18_drawer_copied_ar),
+                    testTag = "drawer-closed-shift-info-${record.reference.id.value}",
+                )
+            }
         }
 
         val metrics = buildList {
@@ -4731,10 +5399,39 @@ private fun ShiftHistoryRecordCard(
                     )
                 }
             }
-            StatusPill(
-                text = statusLabel,
-                info = rawStatus == "SUBMITTED_CLOSED",
-            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                StatusPill(
+                    text = statusLabel,
+                    info = rawStatus == "SUBMITTED_CLOSED",
+                )
+                PosInfoDetailsButton(
+                    title = posText(Res.string.pos_w18_drawer_tech_details_title_en, Res.string.pos_w18_drawer_tech_details_title_ar),
+                    subtitle = posText(Res.string.pos_w18_drawer_tech_details_sub_en, Res.string.pos_w18_drawer_tech_details_sub_ar),
+                    entries = buildList {
+                        add(
+                            PosTechnicalDetailEntry(
+                                label = posText(Res.string.pos_w18_drawer_tech_record_id_en, Res.string.pos_w18_drawer_tech_record_id_ar),
+                                value = record.reference.id.value,
+                            ),
+                        )
+                        record.reference.revision?.let { rev ->
+                            add(
+                                PosTechnicalDetailEntry(
+                                    label = posText(Res.string.pos_w18_drawer_tech_revision_en, Res.string.pos_w18_drawer_tech_revision_ar),
+                                    value = language.digits(rev.value.toString()),
+                                ),
+                            )
+                        }
+                    },
+                    closeLabel = copy(Copy.CLOSE),
+                    copyLabel = posText(Res.string.pos_w18_drawer_copy_en, Res.string.pos_w18_drawer_copy_ar),
+                    copiedLabel = posText(Res.string.pos_w18_drawer_copied_en, Res.string.pos_w18_drawer_copied_ar),
+                    testTag = "drawer-history-record-info-${record.reference.id.value}",
+                )
+            }
         }
 
         val metrics = buildList {

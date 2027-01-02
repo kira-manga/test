@@ -170,7 +170,29 @@ private fun WorkspaceChoices(
     val tokens = LocalUkkeraTokens.current
     Column(modifier, verticalArrangement = Arrangement.spacedBy(14.dp)) {
         PosCard(padding = PaddingValues(24.dp)) {
-            CardHeading(copy(Copy.BRANCH_SIGN_IN), copy(Copy.BRANCH_AUTH_HELP))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.Top,
+            ) {
+                Box(modifier = Modifier.weight(1f)) {
+                    CardHeading(copy(Copy.BRANCH_SIGN_IN), copy(Copy.BRANCH_AUTH_HELP))
+                }
+                PosInfoDetailsButton(
+                    title = posText(Res.string.pos_setup_about_this_device_en, Res.string.pos_setup_about_this_device_ar),
+                    entries = emptyList(),
+                    closeLabel = posText(Res.string.pos_w18_details_close_en, Res.string.pos_w18_details_close_ar),
+                    copyLabel = posText(Res.string.pos_w18_details_copy_en, Res.string.pos_w18_details_copy_ar),
+                    copiedLabel = posText(Res.string.pos_w18_details_copied_en, Res.string.pos_w18_details_copied_ar),
+                    testTag = "welcome-about-device-info-btn",
+                    extraContent = {
+                        Notice(copy(Copy.BOOTSTRAP_NOTICE))
+                        if (!runtime.dependencies.centralServicesEnabled) {
+                            Notice(copy(Copy.CENTRAL_HELD))
+                        }
+                    },
+                )
+            }
             PosPrimaryButton(
                 text = copy(Copy.SIGN_IN),
                 onClick = { runtime.openSignIn(company = false, token) },
@@ -232,15 +254,6 @@ private fun WorkspaceChoices(
         RevocationPendingStatus(presentation.revocationPending)
         presentation.sessionProblem?.let { Notice(localReadProblem(it, presentation.remoteMasterClient), caution = true, code = "POS-ENT-013", screen = "entry.screens") }
         LockedClientCleanup(runtime, token)
-
-        ExpandableDetailsSection(
-            title = posText(Res.string.pos_setup_about_this_device_en, Res.string.pos_setup_about_this_device_ar),
-        ) {
-            Notice(copy(Copy.BOOTSTRAP_NOTICE))
-            if (!runtime.dependencies.centralServicesEnabled) {
-                Notice(copy(Copy.CENTRAL_HELD))
-            }
-        }
     }
 }
 
@@ -548,7 +561,33 @@ internal fun EnrollmentScreen(runtime: UkkeraRuntime, token: NavigationToken) {
                 modifier = Modifier.widthIn(max = 560.dp),
                 padding = PaddingValues(26.dp),
             ) {
-                SectionHeading(copy(Copy.ENROLLMENT_TITLE), copy(Copy.ENROLLMENT_HELP))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    Box(modifier = Modifier.weight(1f)) {
+                        SectionHeading(copy(Copy.ENROLLMENT_TITLE), copy(Copy.ENROLLMENT_HELP))
+                    }
+                    state.requestId?.let { requestId ->
+                        PosInfoDetailsButton(
+                            title = posText(
+                                Res.string.pos_w18_details_enrollment_title_en,
+                                Res.string.pos_w18_details_enrollment_title_ar,
+                            ),
+                            entries = listOf(
+                                PosTechnicalDetailEntry(
+                                    label = copy(Copy.ENROLLMENT_REQUEST_ID),
+                                    value = requestId.value,
+                                    monospace = true,
+                                ),
+                            ),
+                            closeLabel = posText(Res.string.pos_w18_details_close_en, Res.string.pos_w18_details_close_ar),
+                            copyLabel = posText(Res.string.pos_w18_details_copy_en, Res.string.pos_w18_details_copy_ar),
+                            copiedLabel = posText(Res.string.pos_w18_details_copied_en, Res.string.pos_w18_details_copied_ar),
+                        )
+                    }
+                }
                 if (state.busy) {
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -580,7 +619,6 @@ internal fun EnrollmentScreen(runtime: UkkeraRuntime, token: NavigationToken) {
                     status.context?.let { Text(language.text(it), style = MaterialTheme.typography.bodyMedium, color = Muted) }
                     if (!available && status.mode != LocalEnrollmentMode.DISABLED) Notice(copy(Copy.ENROLLMENT_DISABLED), info = true)
                 }
-                state.requestId?.let { IdentifierText(copy(Copy.ENROLLMENT_REQUEST_ID), it.value) }
                 when (val result = state.result) {
                     LocalEnrollmentResult.Created -> {
                         Notice(copy(Copy.ENROLLMENT_CREATED), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })

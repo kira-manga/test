@@ -27,6 +27,22 @@ internal class WindowsDesktopOriginalOs private constructor(
         WindowsSelfOwnedSigningKey.requireService(expected, serviceSid, accountSid)
         return SelfOwnedProcessPrincipal.WindowsSid(accountSid)
     }
+    override fun requireCurrentIdentity(
+        expectedBoot: SelfOwnedNativeBootSessionV2,
+        expectedPrincipal: SelfOwnedProcessPrincipal,
+        expectedTarget: SelfOwnedInstalledIdentityTargetV2,
+    ) {
+        if (observeBootSession() != expectedBoot) {
+            selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
+        }
+        // Single SCM service verification instead of calling requireService() once in principal()
+        // and a second time in observeInstalledTarget().
+        WindowsSelfOwnedSigningKey.requireService(expected, serviceSid, accountSid)
+        if (SelfOwnedProcessPrincipal.WindowsSid(accountSid) != expectedPrincipal ||
+            !SelfOwnedInstalledIdentityV2.matches(expected, expectedTarget)) {
+            selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
+        }
+    }
     override fun elapsedMillis(): Long = boot.elapsedMillis()
     override fun elapsedRealtimeNanos(): Long = boot.elapsedMillis() * 1_000_000L
     override fun openSdkIdentityStore(profile: SelfOwnedNativeProfileV1): dev.p2pkit.core.security.JvmSecureIdentityStore = store

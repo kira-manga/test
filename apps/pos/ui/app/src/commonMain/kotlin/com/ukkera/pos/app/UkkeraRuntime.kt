@@ -124,6 +124,11 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
     private val cleanupScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val backgroundPausedFlow = MutableStateFlow(false)
     val backgroundPaused: StateFlow<Boolean> = backgroundPausedFlow.asStateFlow()
+    private val mutableBranchDataVersion = MutableStateFlow(0L)
+    public val branchDataVersion: StateFlow<Long> = mutableBranchDataVersion.asStateFlow()
+    public fun notifyBranchDataMutated() {
+        mutableBranchDataVersion.update { it + 1L }
+    }
     private var backgroundedAtMs: Long? = null
     private var backgroundPausedEntryId: Long? = null
     private var lastForegroundResumeAtMs: Long = -1L
@@ -149,6 +154,9 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
             } else if (area in navigator.state.value.stacks) {
                 selectPrimaryArea(area, token)
             }
+        },
+        onBranchDataMutated = {
+            if (!closed) notifyBranchDataMutated()
         },
     )
     val globalPending: StateFlow<GlobalPendingState> get() = globalPendingCoordinator.state
@@ -595,10 +603,21 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
         val session = branchSession ?: return@coroutineScope
         val lifecycle = session.lifecycle
         val attachments = session.attachmentUpdates
-        if (lifecycle == null && attachments == null) return@coroutineScope
+        val branchChanges = session.branchChangeSequence
+        if (lifecycle == null && attachments == null && branchChanges == null) return@coroutineScope
         val generation = navigator.state.value.rootGeneration
         fun currentOwner(): Boolean = !closed && branchSession === session &&
             navigator.state.value.rootGeneration == generation && navigator.state.value.root == SecurityRoot.BRANCH_WORKSPACE
+        if (branchChanges != null) launch {
+            var lastSeen = branchChanges.value
+            branchChanges.collect { seq ->
+                if (!currentOwner()) return@collect
+                if (seq > lastSeen) {
+                    lastSeen = seq
+                    notifyBranchDataMutated()
+                }
+            }
+        }
         if (lifecycle != null) launch {
             lifecycle.collect { state ->
                 if (currentOwner() && state != LocalSessionLifecycle.ACTIVE) endLocalSessionImmediately(session, when (state) {
@@ -626,6 +645,7 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
                 }
             }
         }
+        if (lifecycle == null && attachments == null) return@coroutineScope
         while (currentOwner()) {
             // Sign-in just confirmed the session against Master; wait one cadence tick before
             // the first periodic background check to avoid an immediate duplicate CURRENT RPC.
@@ -1106,7 +1126,7 @@ class UkkeraRuntime(val dependencies: AppDependencies) {
             navigator.state.value.root == SecurityRoot.BRANCH_WORKSPACE &&
             navigator.state.value.activeEntry.id == pausedEntryId
         ) {
-            rootScope.resumePausedEntry(pausedEntryId)
+            rootScope.resumePausedEntry(pausedEntryId, navigator.token())
         }
     }
 
@@ -1461,8 +1481,8 @@ internal class UiRootScope(val koinScope: Scope, val session: UiRootSession) : V
         localEntries.filter { it.entryId == entryId }.forEach { entry -> cleanup.attempt { entry.pauseLocalEntry() } }
         cleanup.throwIfFailed()
     }
-    fun resumePausedEntry(entryId: Long) {
-        localEntries.filter { it.entryId == entryId }.forEach { entry -> entry.resumePausedLocalEntry() }
+    fun resumePausedEntry(entryId: Long, token: NavigationToken? = null) {
+        localEntries.filter { it.entryId == entryId }.forEach { entry -> entry.resumePausedLocalEntry(token) }
     }
     fun refreshActiveEntry(token: NavigationToken) {
         localEntries.firstOrNull { it.entryId == token.entryId }?.refreshActive(token)
@@ -1641,10 +1661,11 @@ internal class EntryViewModel(val entryId: Long, val resources: EntryState, priv
     fun pauseLocalEntry() {
         val cleanup = LocalSessionCleanup()
         cleanup.attempt { localController?.pauseForBackground() }
+        cleanup.attempt { administrationController?.pauseForBackground() }
         cleanup.throwIfFailed()
     }
-    /** Resumes a background-paused workflow controller without clearing drafts, forms, or loaded pages. */
-    fun resumePausedLocalEntry() {
+    /** Resumes a background-paused workflow/administration controller without clearing drafts, forms, or loaded pages. */
+    fun resumePausedLocalEntry(token: NavigationToken? = null) {
         localController?.let { controller ->
             val st = controller.state.value
             controller.activate(
@@ -1653,6 +1674,7 @@ internal class EntryViewModel(val entryId: Long, val resources: EntryState, priv
                 food = if (st.workflow == LocalWorkflow.FOOD || st.workflow == LocalWorkflow.KITCHEN) st.foodQuery else null,
             )
         }
+        administrationController?.resumeFromBackground(token)
     }
     /** Calmly reloads live data for the active screen without rotating the session attachment. */
     fun refreshActive(token: NavigationToken) {

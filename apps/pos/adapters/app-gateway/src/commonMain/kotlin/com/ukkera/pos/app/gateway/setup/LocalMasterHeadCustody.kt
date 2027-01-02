@@ -1,5 +1,6 @@
 package com.ukkera.pos.app.gateway.setup
 
+import com.ukkera.pos.app.setup.LocalBranchOperatingMode
 import com.ukkera.pos.app.setup.LocalBusinessType
 
 /**
@@ -20,6 +21,8 @@ public data class LocalMasterQuickBranchProfile(
     public val taxRatePercent: String = "0",
     public val ownerLogin: String = "",
     public val ownerDisplayName: String = "",
+    public val operatingMode: LocalBranchOperatingMode = LocalBranchOperatingMode.TEAM,
+    public val ownerOnboardingCompleted: Boolean = true,
 )
 
 public interface LocalMasterHeadCustody {
@@ -32,6 +35,20 @@ public interface LocalMasterHeadCustody {
     public fun readHeadLogin(): String?
     public fun readHeadSecretCopy(): CharArray?
     public fun readBranchProfile(): LocalMasterQuickBranchProfile?
+    public fun updateBranchProfile(
+        transform: (LocalMasterQuickBranchProfile) -> LocalMasterQuickBranchProfile,
+    ): LocalMasterQuickBranchProfile? {
+        val login = readHeadLogin() ?: return null
+        val current = readBranchProfile() ?: return null
+        val secret = readHeadSecretCopy() ?: return null
+        return try {
+            val updated = transform(current)
+            saveHeadCustody(login, secret, updated)
+            updated
+        } finally {
+            secret.fill('\u0000')
+        }
+    }
     public fun clear()
 }
 
@@ -60,6 +77,15 @@ public class InMemoryLocalMasterHeadCustody : LocalMasterHeadCustody {
     override fun readHeadLogin(): String? = withSetupLock(lock) { login }
     override fun readHeadSecretCopy(): CharArray? = withSetupLock(lock) { secret?.copyOf() }
     override fun readBranchProfile(): LocalMasterQuickBranchProfile? = withSetupLock(lock) { profile }
+    override fun updateBranchProfile(
+        transform: (LocalMasterQuickBranchProfile) -> LocalMasterQuickBranchProfile,
+    ): LocalMasterQuickBranchProfile? = withSetupLock(lock) {
+        val current = profile ?: return@withSetupLock null
+        if (login == null || secret == null) return@withSetupLock null
+        val updated = transform(current)
+        profile = updated
+        updated
+    }
 
     override fun clear() {
         withSetupLock(lock) {

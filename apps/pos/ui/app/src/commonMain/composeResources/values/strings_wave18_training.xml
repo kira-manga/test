@@ -1,0 +1,105 @@
+<resources>
+    <!-- Wave 18: Owner Onboarding, Solo vs. Team Mode, Flattened Screens & Sandbox Training (EN LTR + AR RTL) -->
+
+    <!-- Hub Sheet Wave 18 Copy -->
+    <string name="pos_w18_trn_hub_subtitle_en">Step-by-step interactive guides for Owner Onboarding, Solo or Team Mode, and every clean workspace screen.</string>
+    <string name="pos_w18_trn_hub_subtitle_ar">جولات إرشادية تفاعلية لإعداد المالك، والوضع الفردي أو وضع الفريق، وكل شاشات المتجر المبسّطة.</string>
+    <string name="pos_w18_trn_hub_full_tour_subtitle_en">Follow all 10 modules in order — from Owner Onboarding and Store Mode to daily selling, shift close, and reports.</string>
+    <string name="pos_w18_trn_hub_full_tour_subtitle_ar">اتبع الوحدات العشر بالترتيب — من معالج إعداد المالك ووضع المتجر حتى البيع اليومي وإغلاق الوردية والتقارير.</string>
+    <string name="pos_w18_trn_hub_modes_guide_title_en">Solo Mode vs. Team / Multi-Device Mode</string>
+    <string name="pos_w18_trn_hub_modes_guide_title_ar">الوضع الفردي مقابل وضع الفريق / عدة أجهزة</string>
+    <string name="pos_w18_trn_hub_modes_guide_subtitle_en">Compare running on one device or pairing extra registers — switch anytime in Settings → Store Mode.</string>
+    <string name="pos_w18_trn_hub_modes_guide_subtitle_ar">قارن بين العمل على جهاز واحد أو ربط أجهزة كاشير إضافية — ويمكنك التبديل في أي وقت من الإعدادات ← وضع المتجر.</string>
+
+    <!-- Visual Diagram 1 (Updated): Solo Mode vs. Team / Multi-Device Mode -->
+    <string name="pos_w18_trn_vis_solo_title_en">Solo Mode — Just me, Single device</string>
+    <string name="pos_w18_trn_vis_solo_title_ar">الوضع الفردي — أنا فقط، جهاز واحد</string>
+    <string name="pos_w18_trn_vis_team_title_en">Team / Multi-Device Mode</string>
+    <string name="pos_w18_trn_vis_team_title_ar">وضع الفريق / عدة أجهزة</string>
+    <string name="pos_w18_trn_vis_modes_switch_note_en">Owners can switch anytime in Settings → Store Mode.</string>
+    <string name="pos_w18_trn_vis_modes_switch_note_ar">يمكن للمالك التبديل في أي وقت من الإعدادات ← وضع المتجر.</string>
+
+    <!-- Visual Diagram 4 (New): 4-Step Owner Onboarding Flow -->
+    <string name="pos_w18_trn_vis_onb_step1_title_en">Solo or Team Mode</string>
+    <string name="pos_w18_trn_vis_onb_step1_title_ar">الوضع الفردي أو الفريق</string>
+    <string name="pos_w18_trn_vis_onb_step1_sub_en">Pick single device or multi-device</string>
+    <string name="pos_w18_trn_vis_onb_step1_sub_ar">اختر جهازًا واحدًا أو عدة أجهزة</string>
+    <string name="pos_w18_trn_vis_onb_step2_title_en">Cash Drawer &amp; Safe</string>
+    <string name="pos_w18_trn_vis_onb_step2_title_ar">درج النقدية والخزنة</string>
+    <string name="pos_w18_trn_vis_onb_step2_sub_en">Confirm default drawer &amp; optional safe</string>
+    <string name="pos_w18_trn_vis_onb_step2_sub_ar">تأكيد الدرج الافتراضي والخزنة الاختيارية</string>
+    <string name="pos_w18_trn_vis_onb_step3_title_en">Default Supplier</string>
+    <string name="pos_w18_trn_vis_onb_step3_title_ar">المورد الافتراضي</string>
+    <string name="pos_w18_trn_vis_onb_step3_sub_en">Ready for fast receiving &amp; stock</string>
+    <string name="pos_w18_trn_vis_onb_step3_sub_ar">جاهز لاستلام البضائع والمخزون بسرعة</string>
+    <string name="pos_w18_trn_vis_onb_step4_title_en">Pair Devices (Team)</string>
+    <string name="pos_w18_trn_vis_onb_step4_title_ar">ربط الأجهزة (الفريق)</string>
+    <string name="pos_w18_trn_vis_onb_step4_sub_en">Connect extra registers when needed</string>
+    <string name="pos_w18_trn_vis_onb_step4_sub_ar">اربط أجهزة كاشير إضافية عند الحاجة</string>
+    <string name="pos_w18_trn_vis_onb_footer_en">Finish in under a minute — re-open the Store Setup Wizard anytime in Settings.</string>
+    <string name="pos_w18_trn_vis_onb_footer_ar">أكمل الخطوات في أقل من دقيقة — ويمكنك إعادة فتح معالج إعداد المتجر في أي وقت من الإعدادات.</string>
+
+    <!-- M01 New Step 4: First-Login Owner Onboarding Wizard -->
+    <string name="pos_w18_trn_m01_s04_title_en">Complete the Owner Onboarding Wizard</string>
+    <string name="pos_w18_trn_m01_s04_title_ar">أكمل معالج إعداد المالك</string>
+    <string name="pos_w18_trn_m01_s04_what_en">On your first Owner sign-in, the Store Setup Wizard verifies Solo or Team Mode, your default Cash Drawer and optional Safe, and your starter Default Supplier.</string>
+    <string name="pos_w18_trn_m01_s04_what_ar">عند أول تسجيل دخول للمالك، يراجع معالج إعداد المتجر اختيار الوضع الفردي أو وضع الفريق، ودرج النقدية الافتراضي والخزنة الاختيارية، والمورد الافتراضي.</string>
+    <string name="pos_w18_trn_m01_s04_action_en">Follow the 4-step strip below to confirm each default — in Solo Mode you skip device pairing and go straight to selling.</string>
+    <string name="pos_w18_trn_m01_s04_action_ar">اتبع الخطوات الأربع أدناه لتأكيد كل إعداد افتراضي — وفي الوضع الفردي يمكنك تجاوز ربط الأجهزة والانتقال للبيع مباشرة.</string>
+    <string name="pos_w18_trn_m01_s04_why_en">Every branch starts 100% ready to sell with a verified drawer, safe, and supplier already set up.</string>
+    <string name="pos_w18_trn_m01_s04_why_ar">يبدأ فرعك جاهزًا للبيع فورًا مع درج نقدية وخزنة ومورد افتراضي مُعدّ ومؤكّد مسبقًا.</string>
+
+    <!-- M02 New Step 2: Enable Team Mode Anytime -->
+    <string name="pos_w18_trn_m02_s02_title_en">Switch to Team Mode Anytime</string>
+    <string name="pos_w18_trn_m02_s02_title_ar">التبديل إلى وضع الفريق في أي وقت</string>
+    <string name="pos_w18_trn_m02_s02_what_en">In Solo Mode, extra registers are paused with a clear status message so only your Master device accepts sign-ins.</string>
+    <string name="pos_w18_trn_m02_s02_what_ar">في الوضع الفردي، تتوقف الأجهزة الإضافية برسالة واضحة بحيث يعمل جهازك الرئيسي فقط دون استقبال اتصالات أخرى.</string>
+    <string name="pos_w18_trn_m02_s02_action_en">Open Settings → Store Mode (or tap the switch control in Devices) and choose Team / Multi-Device Mode whenever you are ready to pair extra registers.</string>
+    <string name="pos_w18_trn_m02_s02_action_ar">افتح الإعدادات ← وضع المتجر (أو اضغط على زر التبديل في الأجهزة) واختر وضع الفريق / عدة أجهزة متى أردت ربط أجهزة إضافية.</string>
+    <string name="pos_w18_trn_m02_s02_why_en">You keep a quiet single-device store today and unlock multi-register teamwork in one tap whenever your team grows.</string>
+    <string name="pos_w18_trn_m02_s02_why_ar">تحافظ على بساطة الجهاز الواحد اليوم وتفعّل عمل الفريق متعدد الأجهزة بضغطة واحدة متى توسّع فريقك.</string>
+
+    <!-- M10 New Step 3: Store Mode & Re-open Store Setup Wizard -->
+    <string name="pos_w18_trn_m10_s03_title_en">Store Mode, Onboarding Wizard &amp; Info Buttons</string>
+    <string name="pos_w18_trn_m10_s03_title_ar">وضع المتجر ومعالج الإعداد وأزرار المعلومات</string>
+    <string name="pos_w18_trn_m10_s03_what_en">Settings → Store Mode switches between Solo and Team Mode anytime, lets you re-open the Store Setup Wizard, and pairs with automatic live Master sync and subtle ⓘ technical info buttons.</string>
+    <string name="pos_w18_trn_m10_s03_what_ar">يتيح لك خيار وضع المتجر في الإعدادات التبديل بين الوضع الفردي ووضع الفريق وإعادة فتح معالج إعداد المتجر في أي وقت، مع مزامنة حية تلقائية مع الجهاز الرئيسي وأزرار المعلومات التقنية ⓘ.</string>
+    <string name="pos_w18_trn_m10_s03_action_en">Use Store Mode to grow from one counter to a team, tap Re-open Setup Wizard to review defaults, or tap any ⓘ icon when support needs reference codes.</string>
+    <string name="pos_w18_trn_m10_s03_action_ar">استخدم وضع المتجر للتوسّع من كاشير واحد إلى فريق، أو أعد فتح معالج الإعداد لمراجعة الإعدادات، أو اضغط على أي أيقونة ⓘ عند الحاجة للرموز المرجعية للدعم.</string>
+    <string name="pos_w18_trn_m10_s03_why_en">Everyday screens stay clean and synced automatically while full setup controls and reference details stay one tap away.</string>
+    <string name="pos_w18_trn_m10_s03_why_ar">تبقى شاشات العمل اليومي نظيفة ومتزامنة تلقائيًا بينما تظل خيارات الإعداد والتفاصيل المرجعية متاحة بضغطة واحدة.</string>
+
+    <!-- Practice Sandbox Wave 18 Settings & Header Mockup Labels -->
+    <string name="pos_w18_trn_sandbox_live_sync_en">Live Master Sync · Active</string>
+    <string name="pos_w18_trn_sandbox_live_sync_ar">مزامنة الجهاز الرئيسي · نشطة</string>
+    <string name="pos_w18_trn_sandbox_tech_info_title_en">Workspace Technical Details</string>
+    <string name="pos_w18_trn_sandbox_tech_info_title_ar">التفاصيل التقنية لمساحة العمل</string>
+    <string name="pos_w18_trn_sandbox_tech_info_sub_en">Reference codes stay tucked behind this info button so everyday screens stay clean.</string>
+    <string name="pos_w18_trn_sandbox_tech_info_sub_ar">تبقى الرموز المرجعية مخفية خلف زر المعلومات هذا لتظل شاشات العمل اليومي واضحة وبسيطة.</string>
+    <string name="pos_w18_trn_sandbox_tech_mode_label_en">Environment</string>
+    <string name="pos_w18_trn_sandbox_tech_mode_label_ar">البيئة</string>
+    <string name="pos_w18_trn_sandbox_tech_mode_val_en">Practice Sandbox</string>
+    <string name="pos_w18_trn_sandbox_tech_mode_val_ar">بيئة التدريب التجريبية</string>
+    <string name="pos_w18_trn_sandbox_tech_sync_label_en">Live Sync</string>
+    <string name="pos_w18_trn_sandbox_tech_sync_label_ar">المزامنة الحية</string>
+    <string name="pos_w18_trn_sandbox_tech_sync_val_en">Automatic with Store Master</string>
+    <string name="pos_w18_trn_sandbox_tech_sync_val_ar">تلقائية مع الجهاز الرئيسي للمتجر</string>
+    <string name="pos_w18_trn_sandbox_store_mode_title_en">Store Mode &amp; Owner Onboarding</string>
+    <string name="pos_w18_trn_sandbox_store_mode_title_ar">وضع المتجر ومعالج إعداد المالك</string>
+    <string name="pos_w18_trn_sandbox_store_mode_body_en">Switch anytime between Solo Mode (just you on one device) and Team / Multi-Device Mode, or re-open the 4-step Store Setup Wizard.</string>
+    <string name="pos_w18_trn_sandbox_store_mode_body_ar">بدّل في أي وقت بين الوضع الفردي (أنت فقط على جهاز واحد) ووضع الفريق / عدة أجهزة، أو أعد فتح معالج إعداد المتجر المكوّن من ٤ خطوات.</string>
+    <string name="pos_w18_trn_sandbox_reopen_wizard_en">Re-open Store Setup Wizard</string>
+    <string name="pos_w18_trn_sandbox_reopen_wizard_ar">إعادة فتح معالج إعداد المتجر</string>
+    <string name="pos_w18_trn_sandbox_solo_chip_en">Solo Mode</string>
+    <string name="pos_w18_trn_sandbox_solo_chip_ar">الوضع الفردي</string>
+    <string name="pos_w18_trn_sandbox_team_chip_en">Team Mode</string>
+    <string name="pos_w18_trn_sandbox_team_chip_ar">وضع الفريق</string>
+    <string name="pos_w18_trn_sandbox_switch_team_btn_en">Switch to Team Mode</string>
+    <string name="pos_w18_trn_sandbox_switch_team_btn_ar">التبديل إلى وضع الفريق</string>
+    <string name="pos_w18_trn_sandbox_close_en">Close</string>
+    <string name="pos_w18_trn_sandbox_close_ar">إغلاق</string>
+    <string name="pos_w18_trn_sandbox_copy_en">Copy</string>
+    <string name="pos_w18_trn_sandbox_copy_ar">نسخ</string>
+    <string name="pos_w18_trn_sandbox_copied_en">Copied</string>
+    <string name="pos_w18_trn_sandbox_copied_ar">تم النسخ</string>
+</resources>

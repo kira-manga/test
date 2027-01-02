@@ -1,15 +1,14 @@
 package com.ukkera.pos.app.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -38,6 +37,30 @@ internal fun FoodRefundPhysicalReadPanel(
     enabled: Boolean,
 ) {
     val tokens = LocalUkkeraTokens.current
+    val acceptedRefundLabel = posText(Res.string.pos_food_accepted_refund_en, Res.string.pos_food_accepted_refund_ar)
+    val originalOrderLabel = posText(Res.string.pos_food_original_food_order_en, Res.string.pos_food_original_food_order_ar)
+    val originalPaymentLabel = posText(Res.string.pos_food_authentic_original_payment_en, Res.string.pos_food_authentic_original_payment_ar)
+    val attemptLabel = posText(Res.string.pos_food_own_existing_payout_attempt_en, Res.string.pos_food_own_existing_payout_attempt_ar)
+    val payingSessionLabel = posText(Res.string.pos_food_original_paying_session_en, Res.string.pos_food_original_paying_session_ar)
+    val originalObservationLabel = posText(Res.string.pos_food_original_observation_id_en, Res.string.pos_food_original_observation_id_ar)
+    val fixedResolutionLabel = posText(Res.string.pos_food_fixed_resolution_id_en, Res.string.pos_food_fixed_resolution_id_ar)
+
+    val headerReferenceEntries = buildList {
+        state.foodRefundId?.let { add(PosTechnicalDetailEntry(acceptedRefundLabel, it.value)) }
+        state.foodRefund?.let { context ->
+            add(PosTechnicalDetailEntry(originalOrderLabel, context.orderId.value))
+            context.dues.forEach { due ->
+                add(PosTechnicalDetailEntry(originalPaymentLabel, due.originalPaymentId.value))
+            }
+            context.ownRecoveries.forEach { recovery ->
+                add(PosTechnicalDetailEntry(attemptLabel, recovery.attemptId.value))
+                add(PosTechnicalDetailEntry(payingSessionLabel, recovery.cashSessionId.value))
+                add(PosTechnicalDetailEntry(originalObservationLabel, recovery.recordingOperationId.value))
+                add(PosTechnicalDetailEntry(fixedResolutionLabel, recovery.resolutionOperationId.value))
+            }
+        }
+    }
+
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -50,6 +73,48 @@ internal fun FoodRefundPhysicalReadPanel(
             CardHeading(
                 title = posText(Res.string.pos_w12_b5_refund_heading_en, Res.string.pos_w12_b5_refund_heading_ar),
                 modifier = Modifier.weight(1f),
+            )
+            PosLocalizedInfoButton(
+                title = posText(Res.string.pos_w12_b5_support_reconciliation_recovery_en, Res.string.pos_w12_b5_support_reconciliation_recovery_ar),
+                subtitle = posText(Res.string.pos_w12_b5_support_reconciliation_recovery_sub_en, Res.string.pos_w12_b5_support_reconciliation_recovery_sub_ar),
+                entries = headerReferenceEntries,
+                extraContent = {
+                    RetailInput(
+                        state.recoveryId,
+                        posText(Res.string.pos_w12_b5_recovery_id_input_label_en, Res.string.pos_w12_b5_recovery_id_input_label_ar),
+                        enabled,
+                    ) { controller.changeInput(LocalRetailInput.RECOVERY_ID, it, token) }
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        PosSecondaryButton(
+                            text = posText(Res.string.pos_w12_b5_check_payout_status_en, Res.string.pos_w12_b5_check_payout_status_ar),
+                            onClick = { controller.recoverInput(token) },
+                            enabled = enabled,
+                            glyph = Glyph.SEARCH,
+                        )
+                        PosSecondaryButton(
+                            text = posText(Res.string.pos_w12_b5_open_saved_refund_en, Res.string.pos_w12_b5_open_saved_refund_ar),
+                            onClick = { controller.readFoodRefundOriginal(token) },
+                            enabled = enabled,
+                            glyph = Glyph.ORDER,
+                        )
+                        if (state.foodRefundOriginalId != null) {
+                            PosSecondaryButton(
+                                text = posText(Res.string.pos_w12_b5_refresh_saved_refund_en, Res.string.pos_w12_b5_refresh_saved_refund_ar),
+                                onClick = { controller.readFoodRefundOriginal(token, fresh = true) },
+                                enabled = enabled,
+                                glyph = Glyph.REFRESH,
+                            )
+                        }
+                    }
+                    state.progress?.takeIf { controller.canPrepareOwnApplication(it) }?.let { value ->
+                        PosSecondaryButton(
+                            text = posText(Res.string.pos_w12_b5_open_linked_refund_en, Res.string.pos_w12_b5_open_linked_refund_ar),
+                            onClick = { controller.readFoodRefundOriginalOf(value, token) },
+                            enabled = enabled,
+                            glyph = Glyph.ORDER,
+                        )
+                    }
+                },
             )
             PosSecondaryButton(
                 text = posText(Res.string.pos_w12_b5_refund_refresh_en, Res.string.pos_w12_b5_refund_refresh_ar),
@@ -116,37 +181,52 @@ internal fun FoodRefundPhysicalReadPanel(
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 chunk.forEach { due ->
                                     key(due.originalPaymentId.value) {
-                                        PosCard(padding = PaddingValues(14.dp), modifier = Modifier.weight(1f)) {
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.SpaceBetween,
-                                                verticalAlignment = Alignment.CenterVertically,
+                                        Surface(
+                                            color = tokens.surface.sunken,
+                                            shape = RoundedCornerShape(tokens.radius.xl),
+                                            border = BorderStroke(1.dp, tokens.border.subtle),
+                                            modifier = Modifier.weight(1f),
+                                        ) {
+                                            Column(
+                                                modifier = Modifier.fillMaxWidth().padding(14.dp),
+                                                verticalArrangement = Arrangement.spacedBy(10.dp),
                                             ) {
-                                                Text(
-                                                    retailMoney(due.amount),
-                                                    style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = tokens.text.primary,
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                ) {
+                                                    Text(
+                                                        retailMoney(due.amount),
+                                                        style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = tokens.text.primary,
+                                                        modifier = Modifier.weight(1f),
+                                                    )
+                                                    StatusPill(text = localizedTenderLabel(due.tender, LocalAppLanguage.current), info = true)
+                                                    PosLocalizedInfoButton(
+                                                        title = posText(Res.string.pos_w18_food_info_refund_ref_en, Res.string.pos_w18_food_info_refund_ref_ar),
+                                                        entries = listOf(PosTechnicalDetailEntry(originalPaymentLabel, due.originalPaymentId.value)),
+                                                    )
+                                                }
+                                                if (due.unresolved) {
+                                                    Notice(
+                                                        posText(Res.string.pos_w17_pay_refund_unresolved_en, Res.string.pos_w17_pay_refund_unresolved_ar),
+                                                        caution = true,
+                                                        code = "POS-FOD-015",
+                                                        screen = "food.refund.physical.panel",
+                                                    )
+                                                }
+                                                if (due.tender != "CASH") {
+                                                    Notice(posText(Res.string.pos_w17_food_refund_cash_only_en, Res.string.pos_w17_food_refund_cash_only_ar), info = true)
+                                                }
+                                                PosSuccessButton(
+                                                    text = posText(Res.string.pos_w12_b5_refund_prepare_cash_en, Res.string.pos_w12_b5_refund_prepare_cash_ar),
+                                                    onClick = { controller.prepareFoodRefund(due.originalPaymentId, token) },
+                                                    enabled = enabled && !due.unresolved && due.tender == "CASH",
+                                                    glyph = Glyph.WALLET,
                                                 )
-                                                StatusPill(text = due.tender, info = true)
                                             }
-                                            if (due.unresolved) {
-                                                Notice(
-                                                    posText(Res.string.pos_w17_pay_refund_unresolved_en, Res.string.pos_w17_pay_refund_unresolved_ar),
-                                                    caution = true,
-                                                    code = "POS-FOD-015",
-                                                    screen = "food.refund.physical.panel",
-                                                )
-                                            }
-                                            if (due.tender != "CASH") {
-                                                Notice(posText(Res.string.pos_w17_food_refund_cash_only_en, Res.string.pos_w17_food_refund_cash_only_ar), info = true)
-                                            }
-                                            PosSuccessButton(
-                                                text = posText(Res.string.pos_w12_b5_refund_prepare_cash_en, Res.string.pos_w12_b5_refund_prepare_cash_ar),
-                                                onClick = { controller.prepareFoodRefund(due.originalPaymentId, token) },
-                                                enabled = enabled && !due.unresolved && due.tender == "CASH",
-                                                glyph = Glyph.WALLET,
-                                            )
                                         }
                                     }
                                 }
@@ -158,26 +238,46 @@ internal fun FoodRefundPhysicalReadPanel(
             }
             context.ownRecoveries.forEach { recovery ->
                 key(recovery.attemptId.value) {
-                    PosCard(subtle = true, padding = PaddingValues(14.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
+                    Surface(
+                        color = tokens.surface.sunken,
+                        shape = RoundedCornerShape(tokens.radius.xl),
+                        border = BorderStroke(1.dp, tokens.border.subtle),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            Text(
-                                retailMoney(recovery.amount),
-                                style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
-                                fontWeight = FontWeight.Bold,
-                                color = tokens.text.primary,
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    retailMoney(recovery.amount),
+                                    style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+                                    fontWeight = FontWeight.Bold,
+                                    color = tokens.text.primary,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                StatusPill(text = localizedRecoveryStatusLabel(recovery.status, LocalAppLanguage.current), caution = true)
+                                PosLocalizedInfoButton(
+                                    title = posText(Res.string.pos_w18_food_info_refund_ref_en, Res.string.pos_w18_food_info_refund_ref_ar),
+                                    entries = listOf(
+                                        PosTechnicalDetailEntry(attemptLabel, recovery.attemptId.value),
+                                        PosTechnicalDetailEntry(payingSessionLabel, recovery.cashSessionId.value),
+                                        PosTechnicalDetailEntry(originalObservationLabel, recovery.recordingOperationId.value),
+                                        PosTechnicalDetailEntry(fixedResolutionLabel, recovery.resolutionOperationId.value),
+                                    ),
+                                )
+                            }
+                            PosPrimaryButton(
+                                text = posText(Res.string.pos_w12_b5_refund_resume_en, Res.string.pos_w12_b5_refund_resume_ar),
+                                onClick = { controller.recoverFoodRefund(recovery, token) },
+                                enabled = enabled,
+                                glyph = Glyph.REFRESH,
                             )
-                            StatusPill(text = recovery.status, caution = true)
                         }
-                        PosPrimaryButton(
-                            text = posText(Res.string.pos_w12_b5_refund_resume_en, Res.string.pos_w12_b5_refund_resume_ar),
-                            onClick = { controller.recoverFoodRefund(recovery, token) },
-                            enabled = enabled,
-                            glyph = Glyph.REFRESH,
-                        )
                     }
                 }
             }
@@ -236,88 +336,44 @@ internal fun FoodRefundPhysicalReadPanel(
             }
         }
         state.foodRefundOriginal?.let { selected ->
-            PosCard(subtle = true, padding = PaddingValues(16.dp)) {
-                Notice(posText(Res.string.pos_w17_food_refund_saved_loaded_en, Res.string.pos_w17_food_refund_saved_loaded_ar), info = true)
-                RetailInstructionDetails(selected.display)
-                RetailValues(selected.original.reviewValues)
-                RetailApplicationAction(selected.original, controller, token, enabled)
-                selected.resolution?.let { resolution ->
-                    RetailProgress(resolution)
-                    RetailValues(resolution.reviewValues)
-                    RetailApplicationAction(resolution, controller, token, enabled)
+            Surface(
+                color = tokens.surface.sunken,
+                shape = RoundedCornerShape(tokens.radius.xl),
+                border = BorderStroke(1.dp, tokens.border.subtle),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Notice(posText(Res.string.pos_w17_food_refund_saved_loaded_en, Res.string.pos_w17_food_refund_saved_loaded_ar), info = true)
+                    RetailInstructionDetails(selected.display)
+                    RetailValues(selected.original.reviewValues)
+                    RetailApplicationAction(selected.original, controller, token, enabled)
+                    selected.resolution?.let { resolution ->
+                        RetailProgress(resolution)
+                        RetailValues(resolution.reviewValues)
+                        RetailApplicationAction(resolution, controller, token, enabled)
+                    }
+                    if (selected.original.originalUnknown && selected.resolution == null) {
+                        Notice(posText(Res.string.pos_w17_pay_supervisor_resolve_hint_en, Res.string.pos_w17_pay_supervisor_resolve_hint_ar), info = true)
+                        RetailObservationEditor(
+                            selected.display,
+                            state.observation,
+                            enabled,
+                            resolution = true,
+                            choose = { controller.chooseObservation(it, token) },
+                            change = { field, value -> controller.changeInput(field, value, token) },
+                            confirm = { controller.confirmObservation(it, token) },
+                        )
+                        PosPrimaryButton(
+                            text = posText(Res.string.pos_w12_b5_prepare_adjustment_en, Res.string.pos_w12_b5_prepare_adjustment_ar),
+                            onClick = { controller.resolve(token) },
+                            enabled = enabled && state.observation.confirmed,
+                            glyph = Glyph.CHECK,
+                        )
+                    }
                 }
-                if (selected.original.originalUnknown && selected.resolution == null) {
-                    Notice(posText(Res.string.pos_w17_pay_supervisor_resolve_hint_en, Res.string.pos_w17_pay_supervisor_resolve_hint_ar), info = true)
-                    RetailObservationEditor(
-                        selected.display,
-                        state.observation,
-                        enabled,
-                        resolution = true,
-                        choose = { controller.chooseObservation(it, token) },
-                        change = { field, value -> controller.changeInput(field, value, token) },
-                        confirm = { controller.confirmObservation(it, token) },
-                    )
-                    PosPrimaryButton(
-                        text = posText(Res.string.pos_w12_b5_prepare_adjustment_en, Res.string.pos_w12_b5_prepare_adjustment_ar),
-                        onClick = { controller.resolve(token) },
-                        enabled = enabled && state.observation.confirmed,
-                        glyph = Glyph.CHECK,
-                    )
-                }
-            }
-        }
-        ExpandableDetailsSection(
-            title = posText(Res.string.pos_w12_b5_support_reconciliation_recovery_en, Res.string.pos_w12_b5_support_reconciliation_recovery_ar),
-            subtitle = posText(Res.string.pos_w12_b5_support_reconciliation_recovery_sub_en, Res.string.pos_w12_b5_support_reconciliation_recovery_sub_ar),
-            initiallyExpanded = false,
-        ) {
-            state.foodRefundId?.let { IdentifierText(posText(Res.string.pos_food_accepted_refund_en, Res.string.pos_food_accepted_refund_ar), it.value) }
-            state.foodRefund?.let { context ->
-                IdentifierText(posText(Res.string.pos_food_original_food_order_en, Res.string.pos_food_original_food_order_ar), context.orderId.value)
-                context.dues.forEach { due ->
-                    IdentifierText(posText(Res.string.pos_food_authentic_original_payment_en, Res.string.pos_food_authentic_original_payment_ar), due.originalPaymentId.value)
-                }
-                context.ownRecoveries.forEach { recovery ->
-                    IdentifierText(posText(Res.string.pos_food_own_existing_payout_attempt_en, Res.string.pos_food_own_existing_payout_attempt_ar), recovery.attemptId.value)
-                    IdentifierText(posText(Res.string.pos_food_original_paying_session_en, Res.string.pos_food_original_paying_session_ar), recovery.cashSessionId.value)
-                    IdentifierText(posText(Res.string.pos_food_original_observation_id_en, Res.string.pos_food_original_observation_id_ar), recovery.recordingOperationId.value)
-                    IdentifierText(posText(Res.string.pos_food_fixed_resolution_id_en, Res.string.pos_food_fixed_resolution_id_ar), recovery.resolutionOperationId.value)
-                }
-            }
-            RetailInput(
-                state.recoveryId,
-                posText(Res.string.pos_w12_b5_recovery_id_input_label_en, Res.string.pos_w12_b5_recovery_id_input_label_ar),
-                enabled,
-            ) { controller.changeInput(LocalRetailInput.RECOVERY_ID, it, token) }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                PosSecondaryButton(
-                    text = posText(Res.string.pos_w12_b5_check_payout_status_en, Res.string.pos_w12_b5_check_payout_status_ar),
-                    onClick = { controller.recoverInput(token) },
-                    enabled = enabled,
-                    glyph = Glyph.SEARCH,
-                )
-                PosSecondaryButton(
-                    text = posText(Res.string.pos_w12_b5_open_saved_refund_en, Res.string.pos_w12_b5_open_saved_refund_ar),
-                    onClick = { controller.readFoodRefundOriginal(token) },
-                    enabled = enabled,
-                    glyph = Glyph.ORDER,
-                )
-                if (state.foodRefundOriginalId != null) {
-                    PosSecondaryButton(
-                        text = posText(Res.string.pos_w12_b5_refresh_saved_refund_en, Res.string.pos_w12_b5_refresh_saved_refund_ar),
-                        onClick = { controller.readFoodRefundOriginal(token, fresh = true) },
-                        enabled = enabled,
-                        glyph = Glyph.REFRESH,
-                    )
-                }
-            }
-            state.progress?.takeIf { controller.canPrepareOwnApplication(it) }?.let { value ->
-                PosSecondaryButton(
-                    text = posText(Res.string.pos_w12_b5_open_linked_refund_en, Res.string.pos_w12_b5_open_linked_refund_ar),
-                    onClick = { controller.readFoodRefundOriginalOf(value, token) },
-                    enabled = enabled,
-                    glyph = Glyph.ORDER,
-                )
             }
         }
     }

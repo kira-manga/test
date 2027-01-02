@@ -25,6 +25,7 @@ import com.ukkera.pos.app.LocalWorkspaceState
 import com.ukkera.pos.app.LocalWorkflow
 import com.ukkera.pos.app.navigation.AppArea
 import com.ukkera.pos.app.resources.*
+import com.ukkera.pos.app.training.TrainingAnchorIds
 
 /** Areas are presentation grouping, never a replacement for the service's per-action policy. */
 internal fun localWorkflows(
@@ -164,11 +165,13 @@ internal fun LiveSyncStatusPill(
     onlineText: String,
     onlineInfo: Boolean = false,
     wasOffline: Boolean = false,
+    modifier: Modifier = Modifier,
 ) {
+    val anchorModifier = modifier.spotlightAnchor(TrainingAnchorIds.SHELL_LIVE_SYNC_STATUS)
     when (syncBadgeStatus(readProblem, sessionProblem, working, wasOffline = wasOffline)) {
-        SyncBadgeStatus.AUTO_SYNCING -> StatusPill(text = onlineText, info = onlineInfo)
-        SyncBadgeStatus.RECONNECTING -> StatusPill(text = copy(Copy.SYNC_STATUS_RECONNECTING), caution = true)
-        SyncBadgeStatus.OFFLINE -> StatusPill(text = copy(Copy.SYNC_STATUS_OFFLINE), error = true)
+        SyncBadgeStatus.AUTO_SYNCING -> StatusPill(text = onlineText, info = onlineInfo, modifier = anchorModifier)
+        SyncBadgeStatus.RECONNECTING -> StatusPill(text = copy(Copy.SYNC_STATUS_RECONNECTING), caution = true, modifier = anchorModifier)
+        SyncBadgeStatus.OFFLINE -> StatusPill(text = copy(Copy.SYNC_STATUS_OFFLINE), error = true, modifier = anchorModifier)
     }
 }
 

@@ -700,10 +700,18 @@ public class IosLocalSetupNativeServices private constructor(
         scope: CoroutineScope,
         settings: LocalSetupLanSettings,
         selfRegistrationHandler: com.ukkera.pos.rpc.LocalRpcSelfRegistrationHandler?,
+    ): LocalSetupLanHost = retainLanHost(master, scope, settings, selfRegistrationHandler) { true }
+
+    override fun retainLanHost(
+        master: LocalSetupMaster,
+        scope: CoroutineScope,
+        settings: LocalSetupLanSettings,
+        selfRegistrationHandler: com.ukkera.pos.rpc.LocalRpcSelfRegistrationHandler?,
+        isRemoteSignInAllowed: () -> Boolean,
     ): LocalSetupLanHost {
         val actual = master as? Master
         check(actual != null && actual.owner === this && masterTransfer === actual)
-        return actual.retainLanHost(scope, settings, selfRegistrationHandler)
+        return actual.retainLanHost(scope, settings, selfRegistrationHandler, isRemoteSignInAllowed)
     }
 
     /**
@@ -1006,6 +1014,7 @@ public class IosLocalSetupNativeServices private constructor(
             scope: CoroutineScope,
             settings: LocalSetupLanSettings,
             selfRegistrationHandler: com.ukkera.pos.rpc.LocalRpcSelfRegistrationHandler?,
+            isRemoteSignInAllowed: () -> Boolean = { true },
         ): LocalSetupLanHost = lanHostLock.withIosLock {
             check(masterTransfer === this)
             retainedLanHost?.let { existing ->
@@ -1030,6 +1039,7 @@ public class IosLocalSetupNativeServices private constructor(
                 deviceIdForFingerprint = { fp -> deviceIdForTrustedFingerprint(fp) },
                 peerRegistration = peerRegistration,
                 rpcTrust = rpcTrust,
+                isRemoteSignInAllowed = isRemoteSignInAllowed,
             )
             IosRetainedLanHost(
                 retainedScope = scope,

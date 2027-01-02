@@ -74,6 +74,7 @@ internal class GlobalPendingOperationsCoordinator(
     private val isOperationalSession: () -> Boolean,
     private val onSessionMutated: () -> Unit,
     private val onNavigateToOrigin: (AppArea, AppRoute?, NavigationToken) -> Unit,
+    private val onBranchDataMutated: () -> Unit = {},
 ) {
     private val mutableState = MutableStateFlow(GlobalPendingState())
     val state: StateFlow<GlobalPendingState> = mutableState.asStateFlow()
@@ -205,6 +206,7 @@ internal class GlobalPendingOperationsCoordinator(
                 when (session.setupClosure.resume(operationId)) {
                     is LocalSetupMutationResult.Recorded -> {
                         // Setup closure auto-archives terminal outcomes; notify active screen.
+                        onBranchDataMutated()
                         onSessionMutated()
                         setFeedback(
                             posLocalText(
@@ -233,6 +235,7 @@ internal class GlobalPendingOperationsCoordinator(
                 when (val result = session.workflows.submit(operationId)) {
                     is LocalOperationResult.Recorded -> {
                         session.workflows.acknowledgeRecorded(operationId)
+                        onBranchDataMutated()
                         onSessionMutated()
                         setFeedback(
                             posLocalText(
@@ -275,6 +278,7 @@ internal class GlobalPendingOperationsCoordinator(
             }
             when (ack) {
                 is LocalAcknowledgementResult.Acknowledged -> {
+                    onBranchDataMutated()
                     onSessionMutated()
                     setFeedback(
                         posLocalText(
@@ -305,6 +309,7 @@ internal class GlobalPendingOperationsCoordinator(
             if (item.action in setupClosureActions) {
                 when (session.setupClosure.lookup(operationId)) {
                     is LocalSetupMutationResult.Recorded -> {
+                        onBranchDataMutated()
                         onSessionMutated()
                         setFeedback(
                             posLocalText(
@@ -330,14 +335,19 @@ internal class GlobalPendingOperationsCoordinator(
                     )
                 }
             } else {
-                when (session.workflows.lookup(operationId)) {
-                    is LocalOperationResult.Recorded -> setFeedback(
-                        posLocalText(
-                            Res.string.pos_pending_feedback_status_recorded_en,
-                            Res.string.pos_pending_feedback_status_recorded_ar,
-                        ),
-                        error = false,
-                    )
+                when (val looked = session.workflows.lookup(operationId)) {
+                    is LocalOperationResult.Recorded -> {
+                        if (looked.decision == LocalRecordedDecision.APPLIED) {
+                            onBranchDataMutated()
+                        }
+                        setFeedback(
+                            posLocalText(
+                                Res.string.pos_pending_feedback_status_recorded_en,
+                                Res.string.pos_pending_feedback_status_recorded_ar,
+                            ),
+                            error = false,
+                        )
+                    }
                     is LocalOperationResult.Pending -> setFeedback(
                         posLocalText(
                             Res.string.pos_pending_feedback_still_pending_en,
@@ -366,6 +376,7 @@ internal class GlobalPendingOperationsCoordinator(
         runItemAction(item.id) { session ->
             val ok = session.administration.acknowledge(requestId)
             if (ok) {
+                onBranchDataMutated()
                 onSessionMutated()
                 setFeedback(
                     posLocalText(
@@ -395,6 +406,9 @@ internal class GlobalPendingOperationsCoordinator(
         runItemAction(item.id) { session ->
             when (val res = session.administration.lookup(requestId)) {
                 is LocalAdministrationResult.Known -> {
+                    if (res.operation.phase == LocalAdministrationPhase.APPLIED) {
+                        onBranchDataMutated()
+                    }
                     if (res.operation.terminal) {
                         setFeedback(
                             posLocalText(
@@ -436,6 +450,7 @@ internal class GlobalPendingOperationsCoordinator(
                 LocalEmployeeCreationControlResult.AcknowledgedTerminal,
                 LocalEmployeeCreationControlResult.NoLocalOriginal,
                 LocalEmployeeCreationControlResult.RemovedPrepared -> {
+                    onBranchDataMutated()
                     onSessionMutated()
                     setFeedback(
                         posLocalText(
@@ -464,14 +479,19 @@ internal class GlobalPendingOperationsCoordinator(
         } ?: return
         if (!item.canCheckStatus) return
         runItemAction(item.id) { session ->
-            when (session.administration.employeeCreation.lookup(original)) {
-                is LocalEmployeeCreationRecoveryResult.Known -> setFeedback(
-                    posLocalText(
-                        Res.string.pos_pending_feedback_status_recorded_en,
-                        Res.string.pos_pending_feedback_status_recorded_ar,
-                    ),
-                    error = false,
-                )
+            when (val res = session.administration.employeeCreation.lookup(original)) {
+                is LocalEmployeeCreationRecoveryResult.Known -> {
+                    if (res.operation.phase == LocalEmployeeCreationPhase.APPLIED) {
+                        onBranchDataMutated()
+                    }
+                    setFeedback(
+                        posLocalText(
+                            Res.string.pos_pending_feedback_status_recorded_en,
+                            Res.string.pos_pending_feedback_status_recorded_ar,
+                        ),
+                        error = false,
+                    )
+                }
                 is LocalEmployeeCreationRecoveryResult.NotObserved -> setFeedback(
                     posLocalText(
                         Res.string.pos_pending_feedback_still_pending_en,

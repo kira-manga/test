@@ -65,10 +65,33 @@ internal fun AdministrationPendingContent(
     state.pendingProblem?.let { Notice(localProblem(it), caution = true, code = "POS-ADM-007", screen = "administration.pending.components") }
     state.operationProblem?.let { Notice(localProblem(it), caution = true, code = "POS-ADM-006", screen = "administration.pending.components") }
     if (state.originalDetailsRestricted) {
-        state.original?.requestId?.let { ReviewField(posText(Res.string.pos_admin_request_id_en, Res.string.pos_admin_request_id_ar), it.value) }
-        Notice(
-            posText(Res.string.pos_admin_access_to_the_saved_request_details_en, Res.string.pos_admin_access_to_the_saved_request_details_ar),
-            caution = true, code = "POS-ADM-005", screen = "administration.pending.components")
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Notice(
+                posText(Res.string.pos_admin_access_to_the_saved_request_details_en, Res.string.pos_admin_access_to_the_saved_request_details_ar),
+                caution = true,
+                code = "POS-ADM-005",
+                screen = "administration.pending.components",
+                modifier = Modifier.weight(1f),
+            )
+            state.original?.requestId?.let { requestId ->
+                PosInfoDetailsButton(
+                    title = posText(Res.string.pos_admin_request_support_details_en, Res.string.pos_admin_request_support_details_ar),
+                    entries = listOf(
+                        PosTechnicalDetailEntry(
+                            label = posText(Res.string.pos_admin_request_id_en, Res.string.pos_admin_request_id_ar),
+                            value = requestId.value,
+                        ),
+                    ),
+                    closeLabel = posText(Res.string.pos_w18_adm_close_en, Res.string.pos_w18_adm_close_ar),
+                    copyLabel = posText(Res.string.pos_w18_adm_copy_en, Res.string.pos_w18_adm_copy_ar),
+                    copiedLabel = posText(Res.string.pos_w18_adm_copied_en, Res.string.pos_w18_adm_copied_ar),
+                )
+            }
+        }
     } else if (command == null) {
         if (state.pendingLoaded && state.pendingProblem == null) {
             Text(
@@ -82,9 +105,11 @@ internal fun AdministrationPendingContent(
                 caution = true, code = "POS-ADM-004", screen = "administration.pending.components")
         }
     } else {
-        val targetDisplayName = remember(state.view, command.targetId) {
-            state.view?.accounts?.firstOrNull { it.actorId == command.targetId }?.login?.value
-                ?: "…${command.targetId.value.takeLast(8)}"
+        val targetFallback = defaultAdminTargetFallback(command.action)
+        val targetDisplayName = remember(state.view, command.targetId, targetFallback) {
+            state.view?.accountDetail?.account?.takeIf { it.actorId == command.targetId }?.login?.value
+                ?: state.view?.accounts?.firstOrNull { it.actorId == command.targetId }?.login?.value
+                ?: targetFallback
         }
         AdministrationRequest(
             command = command,
@@ -184,30 +209,76 @@ internal fun AdministrationPendingContent(
 }
 
 @Composable
+private fun defaultAdminTargetFallback(action: LocalAdministrationAction): String =
+    if (action == LocalAdministrationAction.REVOKE_DEVICE) {
+        posText(Res.string.pos_admin_device_en, Res.string.pos_admin_device_ar)
+    } else {
+        posText(Res.string.pos_w18_adm_account_fallback_en, Res.string.pos_w18_adm_account_fallback_ar)
+    }
+
+@Composable
 private fun AdministrationRequest(
     command: LocalAdministrationCommand,
-    targetDisplayName: String = "…${command.targetId.value.takeLast(8)}",
+    targetDisplayName: String? = null,
     operatorId: String? = null,
     receiptDigest: String? = null,
     resultingAccountRevision: String? = null,
 ) {
-    ReviewField(
-        posText(Res.string.pos_admin_action_en, Res.string.pos_admin_action_ar),
-        when (command.action) {
-            LocalAdministrationAction.ACTIVATE_ACCOUNT -> posText(Res.string.pos_admin_establish_first_credential_and_enabl_en, Res.string.pos_admin_establish_first_credential_and_enabl_ar)
-            LocalAdministrationAction.REACTIVATE_ACCOUNT -> posText(Res.string.pos_admin_reactivate_this_branch_account_requi_en, Res.string.pos_admin_reactivate_this_branch_account_requi_ar)
-            LocalAdministrationAction.DISABLE_ACCOUNT -> posText(Res.string.pos_admin_disable_this_branch_account_en, Res.string.pos_admin_disable_this_branch_account_ar)
-            LocalAdministrationAction.REVOKE_SESSION -> posText(Res.string.pos_admin_revoke_the_selected_retained_session_en, Res.string.pos_admin_revoke_the_selected_retained_session_ar)
-            LocalAdministrationAction.RESET_CREDENTIAL -> posText(Res.string.pos_admin_establish_reset_credential_and_revok_en, Res.string.pos_admin_establish_reset_credential_and_revok_ar)
-            LocalAdministrationAction.REVOKE_DEVICE -> posText(Res.string.pos_admin_revoke_this_device_s_branch_admissio_en, Res.string.pos_admin_revoke_this_device_s_branch_admissio_ar)
-        },
-        code = false,
-    )
-    ReviewField(
-        posText(Res.string.pos_admin_target_account_or_device_en, Res.string.pos_admin_target_account_or_device_ar),
-        targetDisplayName,
-        code = false,
-    )
+    val resolvedTargetName = targetDisplayName?.takeIf { it.isNotBlank() }
+        ?: defaultAdminTargetFallback(command.action)
+    val technicalEntries = buildList {
+        add(PosTechnicalDetailEntry(posText(Res.string.pos_admin_request_id_en, Res.string.pos_admin_request_id_ar), command.requestId.value))
+        operatorId?.let { add(PosTechnicalDetailEntry(posText(Res.string.pos_admin_original_operator_id_en, Res.string.pos_admin_original_operator_id_ar), it)) }
+        add(PosTechnicalDetailEntry(posText(Res.string.pos_admin_exact_target_id_en, Res.string.pos_admin_exact_target_id_ar), command.targetId.value))
+        add(PosTechnicalDetailEntry(posText(Res.string.pos_admin_expected_account_admission_revision_en, Res.string.pos_admin_expected_account_admission_revision_ar), command.expectedRevision.value.toString()))
+        command.sessionId?.let { add(PosTechnicalDetailEntry(posText(Res.string.pos_admin_exact_session_id_en, Res.string.pos_admin_exact_session_id_ar), it.value)) }
+        command.expectedCredentialRevision?.let { add(PosTechnicalDetailEntry(posText(Res.string.pos_admin_expected_credential_revision_en, Res.string.pos_admin_expected_credential_revision_ar), it.value.toString())) }
+        command.activationRevisions?.let { expected ->
+            add(PosTechnicalDetailEntry(posText(Res.string.pos_admin_expected_activated_policy_revision_en, Res.string.pos_admin_expected_activated_policy_revision_ar), expected.policy.value.toString()))
+            add(PosTechnicalDetailEntry(posText(Res.string.pos_admin_expected_authentication_configuratio_en, Res.string.pos_admin_expected_authentication_configuratio_ar), expected.configuration.value.toString()))
+        }
+        command.reactivationRevisions?.let { expected ->
+            add(PosTechnicalDetailEntry(posText(Res.string.pos_admin_expected_credential_revision_en, Res.string.pos_admin_expected_credential_revision_ar), expected.credential.value.toString()))
+            add(PosTechnicalDetailEntry(posText(Res.string.pos_admin_expected_activated_policy_revision_en, Res.string.pos_admin_expected_activated_policy_revision_ar), expected.policy.value.toString()))
+            add(PosTechnicalDetailEntry(posText(Res.string.pos_admin_expected_authentication_configuratio_en, Res.string.pos_admin_expected_authentication_configuratio_ar), expected.configuration.value.toString()))
+        }
+        receiptDigest?.let { add(PosTechnicalDetailEntry(posText(Res.string.pos_admin_original_receipt_digest_en, Res.string.pos_admin_original_receipt_digest_ar), it)) }
+        resultingAccountRevision?.let { add(PosTechnicalDetailEntry(posText(Res.string.pos_admin_originally_resulting_account_revisio_en, Res.string.pos_admin_originally_resulting_account_revisio_ar), it)) }
+    }
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            ReviewField(
+                posText(Res.string.pos_admin_action_en, Res.string.pos_admin_action_ar),
+                when (command.action) {
+                    LocalAdministrationAction.ACTIVATE_ACCOUNT -> posText(Res.string.pos_admin_establish_first_credential_and_enabl_en, Res.string.pos_admin_establish_first_credential_and_enabl_ar)
+                    LocalAdministrationAction.REACTIVATE_ACCOUNT -> posText(Res.string.pos_admin_reactivate_this_branch_account_requi_en, Res.string.pos_admin_reactivate_this_branch_account_requi_ar)
+                    LocalAdministrationAction.DISABLE_ACCOUNT -> posText(Res.string.pos_admin_disable_this_branch_account_en, Res.string.pos_admin_disable_this_branch_account_ar)
+                    LocalAdministrationAction.REVOKE_SESSION -> posText(Res.string.pos_admin_revoke_the_selected_retained_session_en, Res.string.pos_admin_revoke_the_selected_retained_session_ar)
+                    LocalAdministrationAction.RESET_CREDENTIAL -> posText(Res.string.pos_admin_establish_reset_credential_and_revok_en, Res.string.pos_admin_establish_reset_credential_and_revok_ar)
+                    LocalAdministrationAction.REVOKE_DEVICE -> posText(Res.string.pos_admin_revoke_this_device_s_branch_admissio_en, Res.string.pos_admin_revoke_this_device_s_branch_admissio_ar)
+                },
+                code = false,
+            )
+            ReviewField(
+                posText(Res.string.pos_admin_target_account_or_device_en, Res.string.pos_admin_target_account_or_device_ar),
+                resolvedTargetName,
+                code = false,
+            )
+        }
+        PosInfoDetailsButton(
+            title = posText(Res.string.pos_admin_request_support_details_en, Res.string.pos_admin_request_support_details_ar),
+            subtitle = resolvedTargetName,
+            entries = technicalEntries,
+            closeLabel = posText(Res.string.pos_w18_adm_close_en, Res.string.pos_w18_adm_close_ar),
+            copyLabel = posText(Res.string.pos_w18_adm_copy_en, Res.string.pos_w18_adm_copy_ar),
+            copiedLabel = posText(Res.string.pos_w18_adm_copied_en, Res.string.pos_w18_adm_copied_ar),
+        )
+    }
     command.activationRevisions?.let {
         Notice(
             posText(Res.string.pos_admin_this_activates_only_this_disabled_ac_en, Res.string.pos_admin_this_activates_only_this_disabled_ac_ar),
@@ -218,28 +289,6 @@ private fun AdministrationRequest(
             posText(Res.string.pos_admin_this_is_a_newer_explicit_resolution_en, Res.string.pos_admin_this_is_a_newer_explicit_resolution_ar),
         )
     }
-    ExpandableDetailsSection(
-        title = posText(Res.string.pos_admin_request_support_details_en, Res.string.pos_admin_request_support_details_ar),
-        initiallyExpanded = false,
-    ) {
-        ReviewField(posText(Res.string.pos_admin_request_id_en, Res.string.pos_admin_request_id_ar), command.requestId.value)
-        operatorId?.let { ReviewField(posText(Res.string.pos_admin_original_operator_id_en, Res.string.pos_admin_original_operator_id_ar), it) }
-        ReviewField(posText(Res.string.pos_admin_exact_target_id_en, Res.string.pos_admin_exact_target_id_ar), command.targetId.value)
-        ReviewField(posText(Res.string.pos_admin_expected_account_admission_revision_en, Res.string.pos_admin_expected_account_admission_revision_ar), command.expectedRevision.value.toString())
-        command.sessionId?.let { ReviewField(posText(Res.string.pos_admin_exact_session_id_en, Res.string.pos_admin_exact_session_id_ar), it.value) }
-        command.expectedCredentialRevision?.let { ReviewField(posText(Res.string.pos_admin_expected_credential_revision_en, Res.string.pos_admin_expected_credential_revision_ar), it.value.toString()) }
-        command.activationRevisions?.let { expected ->
-            ReviewField(posText(Res.string.pos_admin_expected_activated_policy_revision_en, Res.string.pos_admin_expected_activated_policy_revision_ar), expected.policy.value.toString())
-            ReviewField(posText(Res.string.pos_admin_expected_authentication_configuratio_en, Res.string.pos_admin_expected_authentication_configuratio_ar), expected.configuration.value.toString())
-        }
-        command.reactivationRevisions?.let { expected ->
-            ReviewField(posText(Res.string.pos_admin_expected_credential_revision_en, Res.string.pos_admin_expected_credential_revision_ar), expected.credential.value.toString())
-            ReviewField(posText(Res.string.pos_admin_expected_activated_policy_revision_en, Res.string.pos_admin_expected_activated_policy_revision_ar), expected.policy.value.toString())
-            ReviewField(posText(Res.string.pos_admin_expected_authentication_configuratio_en, Res.string.pos_admin_expected_authentication_configuratio_ar), expected.configuration.value.toString())
-        }
-        receiptDigest?.let { ReviewField(posText(Res.string.pos_admin_original_receipt_digest_en, Res.string.pos_admin_original_receipt_digest_ar), it) }
-        resultingAccountRevision?.let { ReviewField(posText(Res.string.pos_admin_originally_resulting_account_revisio_en, Res.string.pos_admin_originally_resulting_account_revisio_ar), it) }
-    }
 }
 
 @Composable
@@ -247,7 +296,7 @@ internal fun AdministrationPassword(
     command: LocalAdministrationCommand,
     dismiss: () -> Unit,
     submit: (CharArray) -> Unit,
-    targetDisplayName: String = "…${command.targetId.value.takeLast(8)}",
+    targetDisplayName: String? = null,
 ) {
     // Transient Compose strings, not saveable state. JVM/OS input buffers cannot be promised wiped.
     var password by remember(command.requestId) { mutableStateOf("") }

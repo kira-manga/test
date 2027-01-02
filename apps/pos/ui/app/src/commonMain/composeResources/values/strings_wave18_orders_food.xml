@@ -1,0 +1,77 @@
+<resources>
+    <!-- Wave 18: Orders, Dining, Kitchen KDS, Floor Map & Retail Physical UX Flattening (EN LTR + AR RTL) -->
+
+    <!-- Technical Details Dialog Controls -->
+    <string name="pos_w18_food_info_close_en">Close</string>
+    <string name="pos_w18_food_info_close_ar">إغلاق</string>
+    <string name="pos_w18_food_info_copy_en">Copy</string>
+    <string name="pos_w18_food_info_copy_ar">نسخ</string>
+    <string name="pos_w18_food_info_copied_en">Copied</string>
+    <string name="pos_w18_food_info_copied_ar">تم النسخ</string>
+
+    <!-- Technical Info Dialog Titles -->
+    <string name="pos_w18_food_info_details_title_en">Reference Details</string>
+    <string name="pos_w18_food_info_details_title_ar">تفاصيل المرجع</string>
+    <string name="pos_w18_food_info_order_ref_en">Order Reference</string>
+    <string name="pos_w18_food_info_order_ref_ar">مرجع الطلب</string>
+    <string name="pos_w18_food_info_floor_details_en">Floor Details</string>
+    <string name="pos_w18_food_info_floor_details_ar">تفاصيل الطابق</string>
+    <string name="pos_w18_food_info_table_details_en">Table Details</string>
+    <string name="pos_w18_food_info_table_details_ar">تفاصيل الطاولة</string>
+    <string name="pos_w18_food_info_check_details_en">Check Details</string>
+    <string name="pos_w18_food_info_check_details_ar">تفاصيل الفاتورة</string>
+    <string name="pos_w18_food_info_item_ref_en">Item Reference</string>
+    <string name="pos_w18_food_info_item_ref_ar">مرجع الصنف</string>
+    <string name="pos_w18_food_info_dish_details_en">Dish Details</string>
+    <string name="pos_w18_food_info_dish_details_ar">تفاصيل الطبق</string>
+    <string name="pos_w18_food_info_ticket_details_en">Ticket Details</string>
+    <string name="pos_w18_food_info_ticket_details_ar">تفاصيل التذكرة</string>
+    <string name="pos_w18_food_info_recipient_details_en">Recipient Details</string>
+    <string name="pos_w18_food_info_recipient_details_ar">تفاصيل المستلم</string>
+    <string name="pos_w18_food_info_payment_ref_en">Payment Reference</string>
+    <string name="pos_w18_food_info_payment_ref_ar">مرجع الدفع</string>
+    <string name="pos_w18_food_info_refund_ref_en">Refund Reference</string>
+    <string name="pos_w18_food_info_refund_ref_ar">مرجع الاسترداد</string>
+    <string name="pos_w18_food_info_support_lookup_en">Support Lookup &amp; Reference</string>
+    <string name="pos_w18_food_info_support_lookup_ar">البحث والدعم والمرجع</string>
+
+    <!-- Floor Map & Clean Sequential Titles -->
+    <string name="pos_w18_food_floor_fallback_en">Floor %1$s</string>
+    <string name="pos_w18_food_floor_fallback_ar">الطابق %1$s</string>
+    <string name="pos_w18_food_table_fallback_en">Table %1$s</string>
+    <string name="pos_w18_food_table_fallback_ar">طاولة %1$s</string>
+    <string name="pos_w18_food_check_seq_en">Check #%1$s</string>
+    <string name="pos_w18_food_check_seq_ar">فاتورة #%1$s</string>
+    <string name="pos_w18_food_floor_all_en">All Floors</string>
+    <string name="pos_w18_food_floor_all_ar">كل الطوابق</string>
+    <string name="pos_w18_food_floor_layout_order_en">Layout Order</string>
+    <string name="pos_w18_food_floor_layout_order_ar">ترتيب العرض</string>
+    <string name="pos_w18_food_floor_version_en">Floor Version</string>
+    <string name="pos_w18_food_floor_version_ar">إصدار الطابق</string>
+    <string name="pos_w18_food_table_version_en">Table Version</string>
+    <string name="pos_w18_food_table_version_ar">إصدار الطاولة</string>
+    <string name="pos_w18_food_seating_version_en">Seating Version</string>
+    <string name="pos_w18_food_seating_version_ar">إصدار الجلوس</string>
+    <string name="pos_w18_food_table_sheet_close_en">Done</string>
+    <string name="pos_w18_food_table_sheet_close_ar">تم</string>
+
+    <!-- KDS & Retail Physical Progressive Steps -->
+    <string name="pos_w18_food_kds_queue_title_en">Kitchen Queue</string>
+    <string name="pos_w18_food_kds_queue_title_ar">قائمة المطبخ</string>
+    <string name="pos_w18_food_pay_open_controls_en">Open Actions</string>
+    <string name="pos_w18_food_pay_open_controls_ar">فتح الإجراءات</string>
+    <string name="pos_w18_food_pay_hide_controls_en">Hide Actions</string>
+    <string name="pos_w18_food_pay_hide_controls_ar">إخفاء الإجراءات</string>
+    <string name="pos_w18_food_pay_active_step_en">Current Step</string>
+    <string name="pos_w18_food_pay_active_step_ar">الخطوة الحالية</string>
+    <string name="pos_w18_food_pay_recent_status_en">Recent Status &amp; References</string>
+    <string name="pos_w18_food_pay_recent_status_ar">الحالة الأخيرة والمراجع</string>
+    <string name="pos_w18_food_channel_filter_label_en">Channel</string>
+    <string name="pos_w18_food_channel_filter_label_ar">النوع</string>
+    <string name="pos_w18_food_header_checks_hint_en">Open dining checks and table orders.</string>
+    <string name="pos_w18_food_header_checks_hint_ar">الفواتير المفتوحة وطلبات الطاولات.</string>
+    <string name="pos_w18_food_header_cash_checks_hint_en">Open dining checks and pending payment balances.</string>
+    <string name="pos_w18_food_header_cash_checks_hint_ar">الفواتير المفتوحة وأرصدة الدفع المعلّقة.</string>
+    <string name="pos_w18_food_header_kitchen_hint_en">Select a kitchen station to view and bump active tickets.</string>
+    <string name="pos_w18_food_header_kitchen_hint_ar">اختر محطة مطبخ لعرض التذاكر النشطة وتحديثها.</string>
+</resources>

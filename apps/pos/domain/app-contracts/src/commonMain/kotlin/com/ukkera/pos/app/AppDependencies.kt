@@ -234,6 +234,8 @@ interface BranchUiSession {
     val retailPhysical: LocalRetailPhysicalGateway get() = UnavailableLocalRetailPhysical
     /** Null only for an adapter without lifecycle monitoring; never a proof that it is current. */
     val lifecycle: StateFlow<LocalSessionLifecycle>? get() = null
+    /** Optional monotonic branch commit sequence on Master cohost sessions for live UI refresh; null on remote LAN clients. */
+    val branchChangeSequence: StateFlow<Long>? get() = null
     /**
      * A replacing adapter publishes a new generation only after a protected Current (and durable
      * rotated credentials if renewed), and, when replacing a native connection, confirmed old close and

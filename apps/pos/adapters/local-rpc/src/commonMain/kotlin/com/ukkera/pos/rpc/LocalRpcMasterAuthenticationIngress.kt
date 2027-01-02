@@ -10,6 +10,7 @@ import com.ukkera.pos.database.LocalMasterRpcReadStage
 import com.ukkera.pos.database.reportLocalMasterRpcReadFailure
 import com.ukkera.pos.diagnostics.PosDiag
 import com.ukkera.pos.security.AuthenticationPurpose
+import com.ukkera.pos.security.LocalAuthenticationDenial
 import com.ukkera.pos.security.LocalAuthenticationObservation
 import com.ukkera.pos.security.LocalAuthenticationResult
 import com.ukkera.pos.security.LocalEmployeePrincipal
@@ -84,6 +85,7 @@ internal class LocalRpcMasterAuthenticationIngress(
     private val parent: Job,
     private val ownsRegistration: Boolean = true,
     startOwnCleanupJob: Boolean = true,
+    private val isRemoteSignInAllowed: () -> Boolean = { true },
 ) {
     private class ResultAuthority(
         val original: LocalEmployeePrincipal,
@@ -540,6 +542,14 @@ internal class LocalRpcMasterAuthenticationIngress(
             currentCoroutineContext().ensureActive()
             return when (request.action) {
                 LocalRpcAuthenticationAction.LOGIN -> {
+                    if (!isRemoteSignInAllowed()) {
+                        PosDiag.info("rpc.master.auth", "sign_in_blocked_solo_mode")
+                        return authenticationResult(
+                            entry,
+                            request,
+                            LocalAuthenticationResult.Denied(LocalAuthenticationDenial.AUTHENTICATION_REFUSED),
+                        )
+                    }
                     val result = registration.client.signIn(entry.peer.nativePeer.connectionId,
                         LocalLoginIdentifier(requireNotNull(request.login)), requireNotNull(request.password), request.explicitDeviceMove)
                     authenticationResult(entry, request, result)

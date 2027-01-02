@@ -43,14 +43,17 @@ import com.ukkera.pos.app.ui.GrantDetails
 import com.ukkera.pos.app.ui.LocalAppLanguage
 import com.ukkera.pos.app.ui.Notice
 import com.ukkera.pos.app.ui.PosCard
+import com.ukkera.pos.app.ui.PosInfoDetailsButton
 import com.ukkera.pos.app.ui.PosPrimaryButton
 import com.ukkera.pos.app.ui.PosSecondaryButton
+import com.ukkera.pos.app.ui.PosTechnicalDetailEntry
 import com.ukkera.pos.app.ui.PosTheme
 import com.ukkera.pos.app.ui.PosWizardStepper
 import com.ukkera.pos.app.ui.ReviewField
 import com.ukkera.pos.app.ui.ScopeDetails
 import com.ukkera.pos.app.ui.SectionHeading
 import com.ukkera.pos.app.ui.StatusPill
+import com.ukkera.pos.security.BranchScope
 import com.ukkera.pos.security.LocalEmployeePolicyActivationPhase
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.app.resources.*
@@ -180,7 +183,7 @@ internal fun LocalSetupEmployeePolicyScreen(controller: LocalSetupController, vi
                         PosCard {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 CardHeading(
@@ -194,6 +197,32 @@ internal fun LocalSetupEmployeePolicyScreen(controller: LocalSetupController, vi
                                         info = !policyCautionStage && selected.stage != LocalSetupEmployeePolicyStage.APPLIED,
                                     )
                                 }
+                                if (view.quickOwnerCustodyAvailable) {
+                                    val selectedPolicyEntries = buildList {
+                                        add(PosTechnicalDetailEntry(posText(Res.string.pos_workflow_organization_scope_en, Res.string.pos_workflow_organization_scope_ar), selected.scope.organizationId.value))
+                                        add(PosTechnicalDetailEntry(posText(Res.string.pos_workflow_company_scope_en, Res.string.pos_workflow_company_scope_ar), selected.scope.companyId.value))
+                                        add(
+                                            PosTechnicalDetailEntry(
+                                                posText(Res.string.pos_workflow_branch_scope_en, Res.string.pos_workflow_branch_scope_ar),
+                                                (selected.scope as? BranchScope)?.branchId?.value
+                                                    ?: posText(Res.string.pos_workflow_company_scope_en, Res.string.pos_workflow_company_scope_ar),
+                                            ),
+                                        )
+                                        add(PosTechnicalDetailEntry(posText(Res.string.pos_admin_original_request_en, Res.string.pos_admin_original_request_ar), selected.originalRequestId.value))
+                                        selected.originalActionId?.let { add(PosTechnicalDetailEntry(posText(Res.string.pos_setup_original_policy_approval_action_en, Res.string.pos_setup_original_policy_approval_action_ar), it.value)) }
+                                        selected.actorId?.let { add(PosTechnicalDetailEntry(posText(Res.string.pos_setup_exact_employee_id_en, Res.string.pos_setup_exact_employee_id_ar), it.value)) }
+                                        selected.nativePhase?.let { add(PosTechnicalDetailEntry(posText(Res.string.pos_setup_retained_original_phase_en, Res.string.pos_setup_retained_original_phase_ar), policyNativePhaseText(it), monospace = false)) }
+                                        selected.eventId?.let { add(PosTechnicalDetailEntry(posText(Res.string.pos_setup_recorded_original_activation_event_en, Res.string.pos_setup_recorded_original_activation_event_ar), it.value)) }
+                                    }
+                                    PosInfoDetailsButton(
+                                        title = posText(Res.string.pos_w18_stp_policy_details_title_en, Res.string.pos_w18_stp_policy_details_title_ar),
+                                        subtitle = posText(Res.string.pos_w17_stp_security_details_sub_en, Res.string.pos_w17_stp_security_details_sub_ar),
+                                        entries = selectedPolicyEntries,
+                                        closeLabel = posText(Res.string.pos_w18_stp_details_close_en, Res.string.pos_w18_stp_details_close_ar),
+                                        copyLabel = posText(Res.string.pos_w18_stp_details_copy_en, Res.string.pos_w18_stp_details_copy_ar),
+                                        copiedLabel = posText(Res.string.pos_w18_stp_details_copied_en, Res.string.pos_w18_stp_details_copied_ar),
+                                    )
+                                }
                             }
                             Notice(
                                 policyStageText(selected.stage),
@@ -204,44 +233,85 @@ internal fun LocalSetupEmployeePolicyScreen(controller: LocalSetupController, vi
                             selected.outcome?.takeIf { it != LocalSetupEmployeePolicyOutcome.APPLIED }?.let {
                                 Notice(policyOutcomeText(it), caution = true, code = "POS-SET-020", screen = "setup.employee.policy.screen")
                             }
-                            ExpandableDetailsSection(
-                                title = posText(Res.string.pos_w17_stp_security_details_en, Res.string.pos_w17_stp_security_details_ar),
-                                subtitle = posText(Res.string.pos_w17_stp_security_details_sub_en, Res.string.pos_w17_stp_security_details_sub_ar),
-                                initiallyExpanded = !view.quickOwnerCustodyAvailable,
-                            ) {
-                                ScopeDetails(selected.scope)
-                                ReviewField(posText(Res.string.pos_admin_original_request_en, Res.string.pos_admin_original_request_ar), selected.originalRequestId.value)
-                                selected.originalActionId?.let { ReviewField(posText(Res.string.pos_setup_original_policy_approval_action_en, Res.string.pos_setup_original_policy_approval_action_ar), it.value) }
-                                selected.actorId?.let { ReviewField(posText(Res.string.pos_setup_exact_employee_id_en, Res.string.pos_setup_exact_employee_id_ar), it.value) }
-                                selected.nativePhase?.let { ReviewField(posText(Res.string.pos_setup_retained_original_phase_en, Res.string.pos_setup_retained_original_phase_ar), policyNativePhaseText(it), code = false) }
-                                selected.eventId?.let { ReviewField(posText(Res.string.pos_setup_recorded_original_activation_event_en, Res.string.pos_setup_recorded_original_activation_event_ar), it.value) }
+                            if (!view.quickOwnerCustodyAvailable) {
+                                ExpandableDetailsSection(
+                                    title = posText(Res.string.pos_w17_stp_security_details_en, Res.string.pos_w17_stp_security_details_ar),
+                                    subtitle = posText(Res.string.pos_w17_stp_security_details_sub_en, Res.string.pos_w17_stp_security_details_sub_ar),
+                                    initiallyExpanded = true,
+                                ) {
+                                    ScopeDetails(selected.scope)
+                                    ReviewField(posText(Res.string.pos_admin_original_request_en, Res.string.pos_admin_original_request_ar), selected.originalRequestId.value)
+                                    selected.originalActionId?.let { ReviewField(posText(Res.string.pos_setup_original_policy_approval_action_en, Res.string.pos_setup_original_policy_approval_action_ar), it.value) }
+                                    selected.actorId?.let { ReviewField(posText(Res.string.pos_setup_exact_employee_id_en, Res.string.pos_setup_exact_employee_id_ar), it.value) }
+                                    selected.nativePhase?.let { ReviewField(posText(Res.string.pos_setup_retained_original_phase_en, Res.string.pos_setup_retained_original_phase_ar), policyNativePhaseText(it), code = false) }
+                                    selected.eventId?.let { ReviewField(posText(Res.string.pos_setup_recorded_original_activation_event_en, Res.string.pos_setup_recorded_original_activation_event_ar), it.value) }
+                                }
                             }
                         }
                         if (selected.stage == LocalSetupEmployeePolicyStage.DEFINITION) {
                             PosCard {
-                                val knownEmployees = remember(view.employeePolicy, view.employeePolicies, view.employeeEnrollments) {
-                                    buildList {
+                                val currentLanguage = LocalAppLanguage.current
+                                val knownEmployees = if (view.quickOwnerCustodyAvailable) {
+                                    val distinctEmployeeChoices = buildList {
                                         selected.suggestedTarget?.let { t ->
-                                            add(t.actorId to (t.login?.takeIf { it.isNotBlank() } ?: t.actorId.value.takeLast(8)))
+                                            add(t.actorId to t.login?.takeIf { it.isNotBlank() })
                                         }
                                         view.employeePolicies?.suggestedTarget?.let { t ->
-                                            add(t.actorId to (t.login?.takeIf { it.isNotBlank() } ?: t.actorId.value.takeLast(8)))
+                                            add(t.actorId to t.login?.takeIf { it.isNotBlank() })
                                         }
                                         view.employeePolicies?.originals.orEmpty().forEach { ref ->
-                                            add(ref.actorId to ref.actorId.value.takeLast(8))
+                                            add(ref.actorId to null)
                                         }
                                         view.employeeEnrollments?.originals.orEmpty().forEach { ref ->
-                                            add(ref.actorId to ref.actorId.value.takeLast(8))
+                                            add(ref.actorId to null)
                                         }
                                     }.distinctBy { it.first }
+                                    distinctEmployeeChoices.mapIndexed { idx, (id, login) ->
+                                        id to (login ?: posText(
+                                            Res.string.pos_w18_stp_employee_numbered_en,
+                                            Res.string.pos_w18_stp_employee_numbered_ar,
+                                            currentLanguage.digits((idx + 1).toString()),
+                                        ))
+                                    }
+                                } else {
+                                    remember(view.employeePolicy, view.employeePolicies, view.employeeEnrollments) {
+                                        buildList {
+                                            selected.suggestedTarget?.let { t ->
+                                                add(t.actorId to (t.login?.takeIf { it.isNotBlank() } ?: t.actorId.value.takeLast(8)))
+                                            }
+                                            view.employeePolicies?.suggestedTarget?.let { t ->
+                                                add(t.actorId to (t.login?.takeIf { it.isNotBlank() } ?: t.actorId.value.takeLast(8)))
+                                            }
+                                            view.employeePolicies?.originals.orEmpty().forEach { ref ->
+                                                add(ref.actorId to ref.actorId.value.takeLast(8))
+                                            }
+                                            view.employeeEnrollments?.originals.orEmpty().forEach { ref ->
+                                                add(ref.actorId to ref.actorId.value.takeLast(8))
+                                            }
+                                        }.distinctBy { it.first }
+                                    }
                                 }
-                                val knownTargets = remember(knownEmployees, view.deviceAdmissions) {
-                                    buildList {
-                                        addAll(knownEmployees)
-                                        view.deviceAdmissions?.originals.orEmpty().forEach { dev ->
-                                            add(dev.deviceId to dev.deviceId.value.takeLast(8))
+                                val knownTargets = if (view.quickOwnerCustodyAvailable) {
+                                    val deviceTargets = view.deviceAdmissions?.originals.orEmpty()
+                                        .map { it.deviceId }
+                                        .distinct()
+                                        .mapIndexed { idx, devId ->
+                                            devId to posText(
+                                                Res.string.pos_w18_stp_device_numbered_en,
+                                                Res.string.pos_w18_stp_device_numbered_ar,
+                                                currentLanguage.digits((idx + 1).toString()),
+                                            )
                                         }
-                                    }.distinctBy { it.first }
+                                    (knownEmployees + deviceTargets).distinctBy { it.first }
+                                } else {
+                                    remember(knownEmployees, view.deviceAdmissions) {
+                                        buildList {
+                                            addAll(knownEmployees)
+                                            view.deviceAdmissions?.originals.orEmpty().forEach { dev ->
+                                                add(dev.deviceId to dev.deviceId.value.takeLast(8))
+                                            }
+                                        }.distinctBy { it.first }
+                                    }
                                 }
                                 LocalSetupEmployeePolicyInputs(
                                     review = selected,
@@ -261,10 +331,50 @@ internal fun LocalSetupEmployeePolicyScreen(controller: LocalSetupController, vi
                         }
                         if (policy != null) {
                             PosCard {
-                                CardHeading(
-                                    if (selected.requested == null) posText(Res.string.pos_setup_entered_complete_policy_native_revie_en, Res.string.pos_setup_entered_complete_policy_native_revie_ar)
-                                    else posText(Res.string.pos_setup_complete_retained_policy_review_en, Res.string.pos_setup_complete_retained_policy_review_ar),
-                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    CardHeading(
+                                        if (selected.requested == null) posText(Res.string.pos_setup_entered_complete_policy_native_revie_en, Res.string.pos_setup_entered_complete_policy_native_revie_ar)
+                                        else posText(Res.string.pos_setup_complete_retained_policy_review_en, Res.string.pos_setup_complete_retained_policy_review_ar),
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    if (view.quickOwnerCustodyAvailable) {
+                                        val policyReviewEntries = buildList {
+                                            selected.headLogin?.let { add(PosTechnicalDetailEntry(posText(Res.string.pos_setup_exact_company_head_login_en, Res.string.pos_setup_exact_company_head_login_ar), it)) }
+                                            selected.rootFingerprint?.let { add(PosTechnicalDetailEntry(posText(Res.string.pos_setup_company_root_fingerprint_en, Res.string.pos_setup_company_root_fingerprint_ar), it)) }
+                                            selected.headAuthorityId?.let { add(PosTechnicalDetailEntry(posText(Res.string.pos_setup_approving_head_authority_id_en, Res.string.pos_setup_approving_head_authority_id_ar), it.value)) }
+                                            selected.headEnrollmentId?.let { add(PosTechnicalDetailEntry(posText(Res.string.pos_setup_approving_head_enrollment_id_en, Res.string.pos_setup_approving_head_enrollment_id_ar), it.value)) }
+                                            selected.authorityDigest?.let { add(PosTechnicalDetailEntry(posText(Res.string.pos_setup_original_approval_digest_en, Res.string.pos_setup_original_approval_digest_ar), it)) }
+                                            selected.requested?.let {
+                                                add(PosTechnicalDetailEntry(posText(Res.string.pos_setup_complete_definition_digest_en, Res.string.pos_setup_complete_definition_digest_ar), it.definitionDigest.value))
+                                                add(PosTechnicalDetailEntry(posText(Res.string.pos_setup_exact_activation_request_digest_en, Res.string.pos_setup_exact_activation_request_digest_ar), it.request.contentDigest.value))
+                                            }
+                                            add(PosTechnicalDetailEntry(posText(Res.string.pos_workflow_organization_scope_en, Res.string.pos_workflow_organization_scope_ar), policy.scope.organizationId.value))
+                                            add(PosTechnicalDetailEntry(posText(Res.string.pos_workflow_company_scope_en, Res.string.pos_workflow_company_scope_ar), policy.scope.companyId.value))
+                                            add(
+                                                PosTechnicalDetailEntry(
+                                                    posText(Res.string.pos_workflow_branch_scope_en, Res.string.pos_workflow_branch_scope_ar),
+                                                    (policy.scope as? BranchScope)?.branchId?.value
+                                                        ?: posText(Res.string.pos_workflow_company_scope_en, Res.string.pos_workflow_company_scope_ar),
+                                                ),
+                                            )
+                                            add(PosTechnicalDetailEntry(posText(Res.string.pos_admin_policy_employee_id_en, Res.string.pos_admin_policy_employee_id_ar), policy.actorId.value))
+                                            add(PosTechnicalDetailEntry(posText(Res.string.pos_setup_expected_predecessor_revision_en, Res.string.pos_setup_expected_predecessor_revision_ar), (policy.revision.value - 1L).toString()))
+                                            add(PosTechnicalDetailEntry(posText(Res.string.pos_setup_requested_replacement_revision_en, Res.string.pos_setup_requested_replacement_revision_ar), policy.revision.value.toString()))
+                                        }
+                                        PosInfoDetailsButton(
+                                            title = posText(Res.string.pos_w18_stp_policy_details_title_en, Res.string.pos_w18_stp_policy_details_title_ar),
+                                            subtitle = posText(Res.string.pos_w17_stp_security_details_sub_en, Res.string.pos_w17_stp_security_details_sub_ar),
+                                            entries = policyReviewEntries,
+                                            closeLabel = posText(Res.string.pos_w18_stp_details_close_en, Res.string.pos_w18_stp_details_close_ar),
+                                            copyLabel = posText(Res.string.pos_w18_stp_details_copy_en, Res.string.pos_w18_stp_details_copy_ar),
+                                            copiedLabel = posText(Res.string.pos_w18_stp_details_copied_en, Res.string.pos_w18_stp_details_copied_ar),
+                                        )
+                                    }
+                                }
                                 BoxWithConstraints(Modifier.fillMaxWidth()) {
                                     if (maxWidth >= 560.dp) {
                                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -288,24 +398,26 @@ internal fun LocalSetupEmployeePolicyScreen(controller: LocalSetupController, vi
                                 }
                                 ReviewField(posText(Res.string.pos_admin_complete_grant_count_en, Res.string.pos_admin_complete_grant_count_ar), policy.grants.size.toString())
                                 if (policy.grants.isEmpty()) Notice(posText(Res.string.pos_setup_no_grants_are_included_no_current_gr_en, Res.string.pos_setup_no_grants_are_included_no_current_gr_ar), caution = true, code = "POS-SET-019", screen = "setup.employee.policy.screen")
-                                ExpandableDetailsSection(
-                                    title = posText(Res.string.pos_w17_stp_security_details_en, Res.string.pos_w17_stp_security_details_ar),
-                                    subtitle = posText(Res.string.pos_w17_stp_security_details_sub_en, Res.string.pos_w17_stp_security_details_sub_ar),
-                                    initiallyExpanded = !view.quickOwnerCustodyAvailable,
-                                ) {
-                                    selected.headLogin?.let { ReviewField(posText(Res.string.pos_setup_exact_company_head_login_en, Res.string.pos_setup_exact_company_head_login_ar), it) }
-                                    selected.rootFingerprint?.let { ReviewField(posText(Res.string.pos_setup_company_root_fingerprint_en, Res.string.pos_setup_company_root_fingerprint_ar), it) }
-                                    selected.headAuthorityId?.let { ReviewField(posText(Res.string.pos_setup_approving_head_authority_id_en, Res.string.pos_setup_approving_head_authority_id_ar), it.value) }
-                                    selected.headEnrollmentId?.let { ReviewField(posText(Res.string.pos_setup_approving_head_enrollment_id_en, Res.string.pos_setup_approving_head_enrollment_id_ar), it.value) }
-                                    selected.authorityDigest?.let { ReviewField(posText(Res.string.pos_setup_original_approval_digest_en, Res.string.pos_setup_original_approval_digest_ar), it) }
-                                    selected.requested?.let {
-                                        ReviewField(posText(Res.string.pos_setup_complete_definition_digest_en, Res.string.pos_setup_complete_definition_digest_ar), it.definitionDigest.value)
-                                        ReviewField(posText(Res.string.pos_setup_exact_activation_request_digest_en, Res.string.pos_setup_exact_activation_request_digest_ar), it.request.contentDigest.value)
+                                if (!view.quickOwnerCustodyAvailable) {
+                                    ExpandableDetailsSection(
+                                        title = posText(Res.string.pos_w17_stp_security_details_en, Res.string.pos_w17_stp_security_details_ar),
+                                        subtitle = posText(Res.string.pos_w17_stp_security_details_sub_en, Res.string.pos_w17_stp_security_details_sub_ar),
+                                        initiallyExpanded = true,
+                                    ) {
+                                        selected.headLogin?.let { ReviewField(posText(Res.string.pos_setup_exact_company_head_login_en, Res.string.pos_setup_exact_company_head_login_ar), it) }
+                                        selected.rootFingerprint?.let { ReviewField(posText(Res.string.pos_setup_company_root_fingerprint_en, Res.string.pos_setup_company_root_fingerprint_ar), it) }
+                                        selected.headAuthorityId?.let { ReviewField(posText(Res.string.pos_setup_approving_head_authority_id_en, Res.string.pos_setup_approving_head_authority_id_ar), it.value) }
+                                        selected.headEnrollmentId?.let { ReviewField(posText(Res.string.pos_setup_approving_head_enrollment_id_en, Res.string.pos_setup_approving_head_enrollment_id_ar), it.value) }
+                                        selected.authorityDigest?.let { ReviewField(posText(Res.string.pos_setup_original_approval_digest_en, Res.string.pos_setup_original_approval_digest_ar), it) }
+                                        selected.requested?.let {
+                                            ReviewField(posText(Res.string.pos_setup_complete_definition_digest_en, Res.string.pos_setup_complete_definition_digest_ar), it.definitionDigest.value)
+                                            ReviewField(posText(Res.string.pos_setup_exact_activation_request_digest_en, Res.string.pos_setup_exact_activation_request_digest_ar), it.request.contentDigest.value)
+                                        }
+                                        ScopeDetails(policy.scope)
+                                        ReviewField(posText(Res.string.pos_admin_policy_employee_id_en, Res.string.pos_admin_policy_employee_id_ar), policy.actorId.value)
+                                        ReviewField(posText(Res.string.pos_setup_expected_predecessor_revision_en, Res.string.pos_setup_expected_predecessor_revision_ar), (policy.revision.value - 1L).toString())
+                                        ReviewField(posText(Res.string.pos_setup_requested_replacement_revision_en, Res.string.pos_setup_requested_replacement_revision_ar), policy.revision.value.toString())
                                     }
-                                    ScopeDetails(policy.scope)
-                                    ReviewField(posText(Res.string.pos_admin_policy_employee_id_en, Res.string.pos_admin_policy_employee_id_ar), policy.actorId.value)
-                                    ReviewField(posText(Res.string.pos_setup_expected_predecessor_revision_en, Res.string.pos_setup_expected_predecessor_revision_ar), (policy.revision.value - 1L).toString())
-                                    ReviewField(posText(Res.string.pos_setup_requested_replacement_revision_en, Res.string.pos_setup_requested_replacement_revision_ar), policy.revision.value.toString())
                                 }
                             }
                         }
@@ -324,7 +436,7 @@ internal fun LocalSetupEmployeePolicyScreen(controller: LocalSetupController, vi
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 CardHeading(
@@ -336,14 +448,29 @@ internal fun LocalSetupEmployeePolicyScreen(controller: LocalSetupController, vi
                                     modifier = Modifier.weight(1f),
                                 )
                                 StatusPill(policyNativePhaseText(original.phase), info = true)
+                                if (view.quickOwnerCustodyAvailable) {
+                                    PosInfoDetailsButton(
+                                        title = posText(Res.string.pos_w18_stp_policy_details_title_en, Res.string.pos_w18_stp_policy_details_title_ar),
+                                        entries = listOf(
+                                            PosTechnicalDetailEntry(posText(Res.string.pos_admin_original_request_en, Res.string.pos_admin_original_request_ar), original.originalRequestId.value),
+                                            PosTechnicalDetailEntry(posText(Res.string.pos_admin_employee_id_en, Res.string.pos_admin_employee_id_ar), original.actorId.value),
+                                            PosTechnicalDetailEntry(posText(Res.string.pos_setup_original_phase_en, Res.string.pos_setup_original_phase_ar), policyNativePhaseText(original.phase), monospace = false),
+                                        ),
+                                        closeLabel = posText(Res.string.pos_w18_stp_details_close_en, Res.string.pos_w18_stp_details_close_ar),
+                                        copyLabel = posText(Res.string.pos_w18_stp_details_copy_en, Res.string.pos_w18_stp_details_copy_ar),
+                                        copiedLabel = posText(Res.string.pos_w18_stp_details_copied_en, Res.string.pos_w18_stp_details_copied_ar),
+                                    )
+                                }
                             }
-                            ExpandableDetailsSection(
-                                title = posText(Res.string.pos_w17_stp_security_details_en, Res.string.pos_w17_stp_security_details_ar),
-                                initiallyExpanded = !view.quickOwnerCustodyAvailable,
-                            ) {
-                                ReviewField(posText(Res.string.pos_admin_original_request_en, Res.string.pos_admin_original_request_ar), original.originalRequestId.value)
-                                ReviewField(posText(Res.string.pos_admin_employee_id_en, Res.string.pos_admin_employee_id_ar), original.actorId.value)
-                                ReviewField(posText(Res.string.pos_setup_original_phase_en, Res.string.pos_setup_original_phase_ar), policyNativePhaseText(original.phase), code = false)
+                            if (!view.quickOwnerCustodyAvailable) {
+                                ExpandableDetailsSection(
+                                    title = posText(Res.string.pos_w17_stp_security_details_en, Res.string.pos_w17_stp_security_details_ar),
+                                    initiallyExpanded = true,
+                                ) {
+                                    ReviewField(posText(Res.string.pos_admin_original_request_en, Res.string.pos_admin_original_request_ar), original.originalRequestId.value)
+                                    ReviewField(posText(Res.string.pos_admin_employee_id_en, Res.string.pos_admin_employee_id_ar), original.actorId.value)
+                                    ReviewField(posText(Res.string.pos_setup_original_phase_en, Res.string.pos_setup_original_phase_ar), policyNativePhaseText(original.phase), code = false)
+                                }
                             }
                             PosSecondaryButton(
                                 text = posText(Res.string.pos_setup_inspect_only_this_original_en, Res.string.pos_setup_inspect_only_this_original_ar),
@@ -362,7 +489,12 @@ internal fun LocalSetupEmployeePolicyScreen(controller: LocalSetupController, vi
                 ) { index, grant ->
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                         Box(Modifier.widthIn(max = 680.dp).fillMaxWidth().padding(horizontal = 16.dp)) {
-                            GrantDetails(index, grant, limitsInitiallyExpanded = !view.quickOwnerCustodyAvailable)
+                            GrantDetails(
+                                index = index,
+                                grant = grant,
+                                limitsInitiallyExpanded = !view.quickOwnerCustodyAvailable,
+                                humanLabels = view.quickOwnerCustodyAvailable,
+                            )
                         }
                     }
                 }

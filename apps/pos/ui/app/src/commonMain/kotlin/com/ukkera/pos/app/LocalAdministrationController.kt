@@ -30,6 +30,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -104,18 +105,26 @@ internal class LocalAdministrationController(
     private val mutableState = MutableStateFlow(continuation ?: LocalAdministrationWorkspace())
     val state: StateFlow<LocalAdministrationWorkspace> = mutableState.asStateFlow()
     private var active = false
+    private var paused = false
     private var closed = false
     private var activation = 0L
+    private var loadedBranchDataVersion = -1L
     private var work: Job? = null
     private var monitor: Job? = null
+    private var branchDataMonitor: Job? = null
     private var guard: GuardHandle? = null
     private var guardKind = LeaveGuard.CLEAN
     private var peripheralsDirty: Boolean = false
     private data class Ticket(val activation: Long, val navigation: NavigationToken)
 
     fun activate(directory: LocalAdministrationDirectory) {
-        if (closed || active || !runtime.ownsLocalAttachment(session, owner, attachmentKey)) return
+        if (closed || !runtime.ownsLocalAttachment(session, owner, attachmentKey)) return
+        if (active) {
+            if (paused) resumeFromBackground()
+            return
+        }
         active = true
+        paused = false
         activation++
         mutableState.update { continuation ?: LocalAdministrationWorkspace(query = LocalAdministrationQuery(directory)) }
         continuation = null
@@ -143,6 +152,7 @@ internal class LocalAdministrationController(
                 }
             }
         }
+        startBranchDataMonitor(generation)
         launchWork(LocalAdministrationBusy.RECOVERING) { ticket ->
             val saved = gateway.pending()
             if (current(ticket)) adoptPending(saved)
@@ -163,12 +173,64 @@ internal class LocalAdministrationController(
         }
     }
 
+    private fun startBranchDataMonitor(generation: Long) {
+        if (session.branchChangeSequence == null) return
+        branchDataMonitor?.cancel()
+        branchDataMonitor = scope.launch {
+            var lastObserved = runtime.branchDataVersion.value
+            runtime.branchDataVersion.collect { version ->
+                if (version <= lastObserved) return@collect
+                delay(150L)
+                val latest = runtime.branchDataVersion.value
+                lastObserved = latest
+                if (!current(generation) || paused) return@collect
+                if (loadedBranchDataVersion >= latest) return@collect
+                val s = state.value
+                if (!s.working && !s.passwordEntryOpen && !s.creationOwnsInput && s.original == null &&
+                    s.readProblem != LocalServiceProblem.DENIED && !s.restartRequired
+                ) {
+                    read(s.query, preserveView = s.view != null)
+                }
+            }
+        }
+    }
+
+    fun pauseForBackground() {
+        if (closed || !active || paused) return
+        paused = true
+        val cleanup = LocalSessionCleanup()
+        cleanup.attempt { branchDataMonitor?.cancel(); branchDataMonitor = null }
+        if (state.value.busy in setOf(LocalAdministrationBusy.READING, LocalAdministrationBusy.RECOVERING)) {
+            cleanup.attempt { work?.cancel(); work = null }
+            mutableState.update { it.copy(busy = LocalAdministrationBusy.NONE) }
+        }
+        cleanup.throwIfFailed()
+    }
+
+    fun resumeFromBackground(token: NavigationToken? = null) {
+        if (closed || !active || !paused) return
+        if (!runtime.ownsLocalAttachment(session, owner, attachmentKey)) return
+        if (token != null && !accepts(token)) return
+        paused = false
+        startBranchDataMonitor(activation)
+        val s = state.value
+        val idle = !s.working && !s.passwordEntryOpen && !s.creationOwnsInput && s.original == null
+        if (idle && s.readProblem != LocalServiceProblem.DENIED && !s.restartRequired &&
+            (s.view == null || loadedBranchDataVersion < runtime.branchDataVersion.value)
+        ) {
+            read(s.query, preserveView = s.view != null)
+        }
+    }
+
     fun deactivate() {
         active = false
+        paused = false
+        loadedBranchDataVersion = -1L
         activation++ // Fence non-cooperative late replies before cancelling or clearing views.
         val cleanup = LocalSessionCleanup()
         cleanup.attempt { work?.cancel(); work = null }
         cleanup.attempt { monitor?.cancel(); monitor = null }
+        cleanup.attempt { branchDataMonitor?.cancel(); branchDataMonitor = null }
         mutableState.update { LocalAdministrationWorkspace() }
         continuation = null
         peripheralsDirty = false
@@ -346,6 +408,7 @@ internal class LocalAdministrationController(
                             }
                         }
                         if (state.value.creation.displayed?.phase == LocalEmployeeCreationPhase.APPLIED) {
+                            runtime.notifyBranchDataMutated()
                             mutableState.update {
                                 it.copy(
                                     creation = it.creation.copy(
@@ -426,9 +489,18 @@ internal class LocalAdministrationController(
                 val result = creationGateway.submit(selected.original, input)
                 if (current(ticket)) {
                     when (result) {
-                        is LocalEmployeeCreationSubmissionResult.Inserted -> adoptCreationKnown(result.operation, selected.original)
-                        is LocalEmployeeCreationSubmissionResult.Existing -> adoptCreationKnown(result.operation, selected.original)
-                        is LocalEmployeeCreationSubmissionResult.NeedsRecovery -> adoptCreationKnown(result.operation, selected.original)
+                        is LocalEmployeeCreationSubmissionResult.Inserted -> {
+                            adoptCreationKnown(result.operation, selected.original)
+                            if (result.operation.phase == LocalEmployeeCreationPhase.APPLIED) runtime.notifyBranchDataMutated()
+                        }
+                        is LocalEmployeeCreationSubmissionResult.Existing -> {
+                            adoptCreationKnown(result.operation, selected.original)
+                            if (result.operation.phase == LocalEmployeeCreationPhase.APPLIED) runtime.notifyBranchDataMutated()
+                        }
+                        is LocalEmployeeCreationSubmissionResult.NeedsRecovery -> {
+                            adoptCreationKnown(result.operation, selected.original)
+                            if (result.operation.phase == LocalEmployeeCreationPhase.APPLIED) runtime.notifyBranchDataMutated()
+                        }
                         is LocalEmployeeCreationSubmissionResult.NotDispatched -> creationFailed(result.problem)
                         is LocalEmployeeCreationSubmissionResult.Refused -> creationFailed(
                             if (result.requestId == selected.original.requestId) LocalServiceProblem.INVALID_INPUT else LocalServiceProblem.STORAGE_UNCERTAIN)
@@ -506,15 +578,15 @@ internal class LocalAdministrationController(
             val result = creationGateway.acknowledge(selected.original)
             if (current(ticket)) {
                 adoptCreationControl(result, selected.original)
-                if (result is LocalEmployeeCreationControlResult.AcknowledgedTerminal &&
-                    needsCashCustody &&
-                    canConfigureCashHandling
-                ) {
-                    ensureCashCustodianConfiguredUi(
-                        workflows = session.workflows,
-                        actorId = targetActorId,
-                        ensureDefaultDrawer = true,
-                    )
+                if (result is LocalEmployeeCreationControlResult.AcknowledgedTerminal) {
+                    if (wasApplied) runtime.notifyBranchDataMutated()
+                    if (needsCashCustody && canConfigureCashHandling) {
+                        ensureCashCustodianConfiguredUi(
+                            workflows = session.workflows,
+                            actorId = targetActorId,
+                            ensureDefaultDrawer = true,
+                        )
+                    }
                 }
                 runtime.notifyPendingChanged()
             }
@@ -821,6 +893,7 @@ internal class LocalAdministrationController(
                     return@launchWork
                 }
                 if (submitted.operation.phase == LocalAdministrationPhase.APPLIED) {
+                    runtime.notifyBranchDataMutated()
                     mutableState.update { it.copy(acknowledgementAttempted = true) }
                     val acknowledged = gateway.acknowledge(command.requestId)
                     if (!current(ticket)) return@launchWork
@@ -897,6 +970,9 @@ internal class LocalAdministrationController(
                 val result = gateway.submit(original.requestId, input)
                 if (current(ticket)) {
                     adopt(result, original)
+                    if (result is LocalAdministrationResult.Known && result.operation.phase == LocalAdministrationPhase.APPLIED) {
+                        runtime.notifyBranchDataMutated()
+                    }
                     runtime.notifyPendingChanged()
                 }
             }
@@ -933,10 +1009,14 @@ internal class LocalAdministrationController(
     fun acknowledge(token: NavigationToken) {
         if (!accepts(token) || state.value.working || state.value.creationOwnsInput || state.value.pending?.terminal != true || state.value.operationProblem != null) return
         val original = state.value.original ?: return
+        val wasApplied = state.value.pending?.phase == LocalAdministrationPhase.APPLIED
         mutableState.update { it.copy(acknowledgementAttempted = true) }
         launchWork(LocalAdministrationBusy.ACKNOWLEDGING) { ticket ->
             val acknowledged = gateway.acknowledge(original.requestId)
             if (current(ticket)) {
+                if (acknowledged && wasApplied) {
+                    runtime.notifyBranchDataMutated()
+                }
                 // Old target revisions are not reused after an applied operation or an uncertain ACK.
                 mutableState.update { current ->
                     if (acknowledged) {
@@ -1031,9 +1111,14 @@ internal class LocalAdministrationController(
     }
 
     private fun adoptRead(result: LocalAdministrationReadResult) {
+        if (result is LocalAdministrationReadResult.Available) {
+            loadedBranchDataVersion = runtime.branchDataVersion.value
+        }
         mutableState.update { current ->
             when (result) {
-                is LocalAdministrationReadResult.Available -> current.copy(view = result.view, readProblem = null, reconnectingFromOffline = false, restartRequired = false)
+                is LocalAdministrationReadResult.Available ->
+                    if (current.view == result.view && current.readProblem == null && !current.reconnectingFromOffline && !current.restartRequired) current
+                    else current.copy(view = result.view, readProblem = null, reconnectingFromOffline = false, restartRequired = false)
                 LocalAdministrationReadResult.StaleSnapshot -> current.copy(view = null, readProblem = null, reconnectingFromOffline = false, restartRequired = true)
                 else -> current.copy(
                     view = null,
@@ -1205,6 +1290,7 @@ internal class LocalAdministrationController(
         launchWork(LocalAdministrationBusy.SUBMITTING, failed = { roleTemplateFailed(LocalServiceProblem.UNAVAILABLE) }) { ticket ->
             when (val result = roleTemplatesGateway.upsertTemplate(operationId, template, expectedRevision)) {
                 is LocalRoleTemplateWriteResult.Saved -> if (current(ticket)) {
+                    runtime.notifyBranchDataMutated()
                     val includeArchived = state.value.roleTemplates.includeArchived
                     val listed = roleTemplatesGateway.listTemplates(includeArchived = includeArchived)
                     if (current(ticket)) {
@@ -1250,6 +1336,7 @@ internal class LocalAdministrationController(
         launchWork(LocalAdministrationBusy.SUBMITTING, failed = { roleTemplateFailed(LocalServiceProblem.UNAVAILABLE) }) { ticket ->
             when (val result = roleTemplatesGateway.archiveTemplate(operationId, templateId, expectedRevision)) {
                 is LocalRoleTemplateWriteResult.Saved -> if (current(ticket)) {
+                    runtime.notifyBranchDataMutated()
                     val includeArchived = state.value.roleTemplates.includeArchived
                     val listed = roleTemplatesGateway.listTemplates(includeArchived = includeArchived)
                     if (current(ticket)) {
@@ -1311,6 +1398,7 @@ internal class LocalAdministrationController(
         launchWork(LocalAdministrationBusy.SUBMITTING, failed = { roleTemplateFailed(LocalServiceProblem.UNAVAILABLE) }) { ticket ->
             when (val result = roleTemplatesGateway.updateEmployeePolicy(requestId, nextPolicy)) {
                 is LocalEmployeePolicyUpdateResult.Applied -> if (current(ticket)) {
+                    runtime.notifyBranchDataMutated()
                     mutableState.update {
                         it.copy(
                             roleTemplates = it.roleTemplates.copy(
@@ -1393,6 +1481,9 @@ internal class LocalAdministrationController(
                     UiCashCustodianStatus.ALREADY_CONFIGURED -> CashHandlingEnableNotice.ALREADY_ENABLED
                     UiCashCustodianStatus.UNAUTHORIZED -> CashHandlingEnableNotice.UNAUTHORIZED
                     UiCashCustodianStatus.SKIPPED, UiCashCustodianStatus.FAILED -> CashHandlingEnableNotice.FAILED
+                }
+                if (outcome.custodianStatus == UiCashCustodianStatus.CONFIGURED) {
+                    runtime.notifyBranchDataMutated()
                 }
                 mutableState.update { it.copy(cashHandlingNotice = notice) }
                 runtime.notifyPendingChanged()

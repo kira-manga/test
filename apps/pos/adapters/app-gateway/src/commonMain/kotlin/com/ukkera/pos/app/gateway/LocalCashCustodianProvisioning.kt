@@ -44,6 +44,8 @@ public enum class CashCustodianProvisionStatus {
 public data class CashCustodianProvisionOutcome(
     public val custodianStatus: CashCustodianProvisionStatus,
     public val drawerStatus: CashCustodianProvisionStatus,
+    public val safeStatus: CashCustodianProvisionStatus = CashCustodianProvisionStatus.SKIPPED,
+    public val verifiedDrawerLabel: String? = null,
 ) {
     public val custodianReady: Boolean
         get() = custodianStatus == CashCustodianProvisionStatus.CONFIGURED ||
@@ -52,6 +54,10 @@ public data class CashCustodianProvisionOutcome(
     public val drawerReady: Boolean
         get() = drawerStatus == CashCustodianProvisionStatus.CONFIGURED ||
             drawerStatus == CashCustodianProvisionStatus.ALREADY_CONFIGURED
+
+    public val safeReady: Boolean
+        get() = safeStatus == CashCustodianProvisionStatus.CONFIGURED ||
+            safeStatus == CashCustodianProvisionStatus.ALREADY_CONFIGURED
 }
 
 private val CASH_CUSTODY_ACTIONS: Set<SecurityAction> = setOf(
@@ -70,94 +76,269 @@ private sealed interface CleanStageSubmitOutcome {
     data object Failed : CleanStageSubmitOutcome
 }
 
-private const val ACK_CLEANUP_TIMEOUT_MILLIS: Long = 2_000L
+private const val ACK_CLEANUP_TIMEOUT_MILLIS: Long = 10_000L
+private val ACK_BACKOFF_MILLIS: LongArray = longArrayOf(200L, 500L)
+private val TRANSIENT_RETRY_BACKOFF_MILLIS: LongArray = longArrayOf(200L, 500L)
 
 private suspend fun acknowledgeCleanly(
     workflows: LocalWorkflowGateway,
     operationId: OperationId,
+    actionName: String = "UNKNOWN",
 ): Boolean {
-    repeat(2) { attempt ->
+    var lastProblem: String = "UNKNOWN"
+    for (attempt in 0..2) {
         try {
-            when (workflows.acknowledgeRecorded(operationId)) {
+            when (val ack = workflows.acknowledgeRecorded(operationId)) {
                 is LocalAcknowledgementResult.Acknowledged -> return true
-                is LocalAcknowledgementResult.Unresolved -> Unit
+                is LocalAcknowledgementResult.Unresolved -> {
+                    lastProblem = ack.problem.name
+                }
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (_: Throwable) {
-            // Best-effort retry once below.
+        } catch (failure: Throwable) {
+            lastProblem = failure::class.simpleName ?: "Throwable"
         }
-        if (attempt == 0) delay(150L)
+        if (attempt < ACK_BACKOFF_MILLIS.size) delay(ACK_BACKOFF_MILLIS[attempt])
     }
+    PosDiag.warn(
+        component = "cash.provision",
+        event = "ack_cleanup_failed",
+        fields = mapOf(
+            "action" to actionName,
+            "operationId" to operationId.value,
+            "problem" to lastProblem,
+        ),
+    )
     return false
+}
+
+/**
+ * Drains any `RECORDED_UNACKNOWLEDGED` pending operations already sitting in the client journal
+ * before staging another cash configuration command (preventing `NotStaged(RETRY_LATER)` cascades
+ * between `CUSTODIAN_CONFIGURE`, `DRAWER_CONFIGURE`, and `SAFE_CONFIGURE`).
+ */
+private suspend fun drainUnacknowledgedPending(workflows: LocalWorkflowGateway): Boolean {
+    val pending = try {
+        workflows.pending()
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (failure: Throwable) {
+        PosDiag.warn("cash.provision", "drain_pending_read_failed", error = failure)
+        return false
+    }
+    if (pending !is com.ukkera.pos.app.LocalPendingResult.Available) return false
+    var drainedAny = false
+    for (op in pending.operations) {
+        if (op.phase == LocalPendingPhase.RECORDED_UNACKNOWLEDGED) {
+            val acked = withContext(NonCancellable) {
+                withTimeoutOrNull(ACK_CLEANUP_TIMEOUT_MILLIS) {
+                    acknowledgeCleanly(workflows, op.operationId, op.action.name)
+                } == true
+            }
+            if (acked) drainedAny = true
+        }
+    }
+    return drainedAny
 }
 
 private suspend fun stageSubmitAndAckCleanly(
     workflows: LocalWorkflowGateway,
     intent: LocalCommandIntent,
+    drainPendingBeforeStage: Boolean = false,
 ): CleanStageSubmitOutcome {
-    val staged = try {
-        workflows.stage(intent)
-    } catch (cancelled: CancellationException) {
-        throw cancelled
-    } catch (failure: Throwable) {
-        PosDiag.warn("cash.provision", "stage_failed", fields = mapOf("action" to intent.action.name), error = failure)
-        return CleanStageSubmitOutcome.Failed
+    if (drainPendingBeforeStage) {
+        drainUnacknowledgedPending(workflows)
     }
-    return when (staged) {
-        is LocalStageResult.NotStaged -> CleanStageSubmitOutcome.NotStaged(staged.problem)
-        is LocalStageResult.Uncertain -> CleanStageSubmitOutcome.Failed
-        is LocalStageResult.Staged -> {
-            val opId = staged.operation.operationId
-            val submitted = try {
-                workflows.submit(opId)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (failure: Throwable) {
-                PosDiag.warn("cash.provision", "submit_failed", fields = mapOf("action" to intent.action.name), error = failure)
+    var currentIntent = intent
+    var lastNotStaged: LocalServiceProblem? = null
+    for (stageAttempt in 0..2) {
+        val staged = try {
+            workflows.stage(currentIntent)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Throwable) {
+            PosDiag.warn(
+                component = "cash.provision",
+                event = "stage_failed",
+                fields = mapOf("action" to currentIntent.action.name, "attempt" to (stageAttempt + 1).toString()),
+                error = failure,
+            )
+            return CleanStageSubmitOutcome.Failed
+        }
+        when (staged) {
+            is LocalStageResult.NotStaged -> {
+                lastNotStaged = staged.problem
+                if (staged.problem == LocalServiceProblem.RETRY_LATER && stageAttempt < TRANSIENT_RETRY_BACKOFF_MILLIS.size) {
+                    drainUnacknowledgedPending(workflows)
+                    delay(TRANSIENT_RETRY_BACKOFF_MILLIS[stageAttempt])
+                    currentIntent = LocalCommandIntent(
+                        operationId = OperationId.random(),
+                        action = currentIntent.action,
+                        formVersion = currentIntent.formVersion,
+                        reference = currentIntent.reference,
+                        values = currentIntent.values,
+                        lineField = currentIntent.lineField,
+                        lines = currentIntent.lines,
+                        arrivalEvidence = currentIntent.arrivalEvidence,
+                    )
+                    continue
+                }
+                PosDiag.warn(
+                    component = "cash.provision",
+                    event = "stage_not_staged",
+                    fields = mapOf(
+                        "action" to currentIntent.action.name,
+                        "problem" to staged.problem.name,
+                        "attempt" to (stageAttempt + 1).toString(),
+                    ),
+                )
+                return CleanStageSubmitOutcome.NotStaged(staged.problem)
+            }
+            is LocalStageResult.Uncertain -> {
+                PosDiag.warn(
+                    component = "cash.provision",
+                    event = "stage_uncertain",
+                    fields = mapOf("action" to currentIntent.action.name, "attempt" to (stageAttempt + 1).toString()),
+                )
                 return CleanStageSubmitOutcome.Failed
             }
-            when (submitted) {
-                is LocalOperationResult.Recorded -> {
-                    withContext(NonCancellable) {
+            is LocalStageResult.Staged -> {
+                // Once staged, finish submit/lookup/ACK under NonCancellable so caller timeouts or
+                // UI cancellation never strand an unacknowledged operation in the client journal.
+                val opId = staged.operation.operationId
+                return withContext(NonCancellable) {
+                    finishStagedOperation(workflows, opId, currentIntent.action.name)
+                }
+            }
+        }
+    }
+    return lastNotStaged?.let { CleanStageSubmitOutcome.NotStaged(it) } ?: CleanStageSubmitOutcome.Failed
+}
+
+private suspend fun finishStagedOperation(
+    workflows: LocalWorkflowGateway,
+    opId: OperationId,
+    actionName: String,
+): CleanStageSubmitOutcome {
+    for (submitAttempt in 0..2) {
+        val submitted = try {
+            workflows.submit(opId)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Throwable) {
+            PosDiag.warn(
+                component = "cash.provision",
+                event = "submit_failed",
+                fields = mapOf("action" to actionName, "attempt" to (submitAttempt + 1).toString()),
+                error = failure,
+            )
+            null
+        }
+        when (submitted) {
+            is LocalOperationResult.Recorded -> {
+                withTimeoutOrNull(ACK_CLEANUP_TIMEOUT_MILLIS) {
+                    acknowledgeCleanly(workflows, submitted.operationId, actionName)
+                }
+                if (submitted.decision != LocalRecordedDecision.APPLIED && !isAlreadyConfiguredRejection(submitted)) {
+                    PosDiag.warn(
+                        component = "cash.provision",
+                        event = "submit_recorded_rejected",
+                        fields = mapOf(
+                            "action" to actionName,
+                            "decision" to submitted.decision.name,
+                            "reason" to submitted.message.english.take(160),
+                        ),
+                    )
+                }
+                return CleanStageSubmitOutcome.Recorded(submitted)
+            }
+            is LocalOperationResult.Pending -> {
+                if (submitted.operation.phase == LocalPendingPhase.RECORDED_UNACKNOWLEDGED) {
+                    withTimeoutOrNull(ACK_CLEANUP_TIMEOUT_MILLIS) {
+                        acknowledgeCleanly(workflows, submitted.operation.operationId, actionName)
+                    }
+                }
+                PosDiag.warn(
+                    component = "cash.provision",
+                    event = "submit_returned_pending",
+                    fields = mapOf("action" to actionName, "phase" to submitted.operation.phase.name),
+                )
+                return CleanStageSubmitOutcome.Failed
+            }
+            is LocalOperationResult.Unresolved, null -> {
+                val problemName = (submitted as? LocalOperationResult.Unresolved)?.problem?.name ?: "EXCEPTION"
+                val lookedUp = try {
+                    workflows.lookup(opId)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: Throwable) {
+                    PosDiag.warn(
+                        component = "cash.provision",
+                        event = "lookup_after_unresolved_failed",
+                        fields = mapOf("action" to actionName, "submitProblem" to problemName),
+                        error = failure,
+                    )
+                    null
+                }
+                when (lookedUp) {
+                    is LocalOperationResult.Recorded -> {
                         withTimeoutOrNull(ACK_CLEANUP_TIMEOUT_MILLIS) {
-                            acknowledgeCleanly(workflows, submitted.operationId)
+                            acknowledgeCleanly(workflows, lookedUp.operationId, actionName)
                         }
+                        return CleanStageSubmitOutcome.Recorded(lookedUp)
                     }
-                    CleanStageSubmitOutcome.Recorded(submitted)
-                }
-                is LocalOperationResult.Pending -> {
-                    if (submitted.operation.phase == LocalPendingPhase.RECORDED_UNACKNOWLEDGED) {
-                        withContext(NonCancellable) {
+                    is LocalOperationResult.Pending -> {
+                        if (lookedUp.operation.phase == LocalPendingPhase.RECORDED_UNACKNOWLEDGED) {
                             withTimeoutOrNull(ACK_CLEANUP_TIMEOUT_MILLIS) {
-                                acknowledgeCleanly(workflows, submitted.operation.operationId)
+                                acknowledgeCleanly(workflows, lookedUp.operation.operationId, actionName)
                             }
+                            return CleanStageSubmitOutcome.Failed
                         }
-                    }
-                    CleanStageSubmitOutcome.Failed
-                }
-                is LocalOperationResult.Unresolved -> {
-                    val lookedUp = try {
-                        workflows.lookup(opId)
-                    } catch (cancelled: CancellationException) {
-                        throw cancelled
-                    } catch (_: Throwable) {
-                        null
-                    }
-                    if (lookedUp is LocalOperationResult.Recorded) {
-                        withContext(NonCancellable) {
-                            withTimeoutOrNull(ACK_CLEANUP_TIMEOUT_MILLIS) {
-                                acknowledgeCleanly(workflows, lookedUp.operationId)
-                            }
+                        val transientProblem = (submitted as? LocalOperationResult.Unresolved)?.problem
+                        val retryable = lookedUp.operation.submitAllowed &&
+                            (transientProblem == null || transientProblem == LocalServiceProblem.RETRY_LATER)
+                        if (retryable && submitAttempt < TRANSIENT_RETRY_BACKOFF_MILLIS.size) {
+                            delay(TRANSIENT_RETRY_BACKOFF_MILLIS[submitAttempt])
+                            continue
                         }
-                        CleanStageSubmitOutcome.Recorded(lookedUp)
-                    } else {
-                        CleanStageSubmitOutcome.Failed
+                        PosDiag.warn(
+                            component = "cash.provision",
+                            event = "submit_unresolved_still_pending",
+                            fields = mapOf(
+                                "action" to actionName,
+                                "problem" to problemName,
+                                "phase" to lookedUp.operation.phase.name,
+                                "submitAllowed" to lookedUp.operation.submitAllowed.toString(),
+                            ),
+                        )
+                        return CleanStageSubmitOutcome.Failed
+                    }
+                    is LocalOperationResult.Unresolved, null -> {
+                        val lookupProblem = (lookedUp as? LocalOperationResult.Unresolved)?.problem
+                        if ((lookupProblem == LocalServiceProblem.RETRY_LATER ||
+                                (submitted as? LocalOperationResult.Unresolved)?.problem == LocalServiceProblem.RETRY_LATER) &&
+                            submitAttempt < TRANSIENT_RETRY_BACKOFF_MILLIS.size
+                        ) {
+                            delay(TRANSIENT_RETRY_BACKOFF_MILLIS[submitAttempt])
+                            continue
+                        }
+                        PosDiag.warn(
+                            component = "cash.provision",
+                            event = "submit_and_lookup_unresolved",
+                            fields = mapOf(
+                                "action" to actionName,
+                                "submitProblem" to problemName,
+                                "lookupProblem" to (lookupProblem?.name ?: "EXCEPTION"),
+                            ),
+                        )
+                        return CleanStageSubmitOutcome.Failed
                     }
                 }
             }
         }
     }
+    return CleanStageSubmitOutcome.Failed
 }
 
 private fun pageHasConfiguredCallerCustodian(page: LocalWorkflowPage): Boolean =
@@ -173,19 +354,23 @@ private fun pageHasConfiguredCustodian(page: LocalWorkflowPage, actorId: DomainI
 private fun pageHasKnownDrawer(page: LocalWorkflowPage): Boolean =
     page.records.any { it.reference.kind == LocalRecordKind.DRAWER || it.reference.kind == LocalRecordKind.CASH_SESSION }
 
+private fun pageKnownDrawerLabel(page: LocalWorkflowPage): String? =
+    page.records.firstOrNull { it.reference.kind == LocalRecordKind.DRAWER }?.title?.english
+
 private fun isAlreadyConfiguredRejection(recorded: LocalOperationResult.Recorded): Boolean =
     recorded.decision == LocalRecordedDecision.REJECTED &&
         recorded.message.english.contains("DUPLICATE_SOURCE_ALLOCATION", ignoreCase = true)
 
 /**
- * Best-effort, strictly kernel-authorized cash custodian and default counter drawer provisioning.
+ * Best-effort, strictly kernel-authorized cash custodian, default counter drawer, and optional
+ * branch safe provisioning.
  *
- * - Verifies `LocalWorkflow.CASH` offers `CUSTODIAN_CONFIGURE` / `DRAWER_CONFIGURE` under the
- *   caller's authenticated `BranchUiSession`; skips cleanly if unauthorized.
- * - Treats `DUPLICATE_SOURCE_ALLOCATION` or existing `LocalRecordKind.DRAWER` records as
+ * - Verifies `LocalWorkflow.CASH` offers `CUSTODIAN_CONFIGURE` / `DRAWER_CONFIGURE` /
+ *   `SAFE_CONFIGURE` under the caller's authenticated `BranchUiSession`; skips cleanly if unauthorized.
+ * - Treats `DUPLICATE_SOURCE_ALLOCATION` or existing `LocalRecordKind.DRAWER` / `SAFE` records as
  *   [CashCustodianProvisionStatus.ALREADY_CONFIGURED].
- * - Always acknowledges every recorded operation (including rejections) so no stuck pending
- *   operation is ever left in the client journal.
+ * - Always acknowledges every recorded operation (including rejections) under `NonCancellable`
+ *   so no stuck pending operation is ever left in the client journal.
  */
 public suspend fun ensureCashCustodianConfigured(
     workflows: LocalWorkflowGateway,
@@ -193,11 +378,14 @@ public suspend fun ensureCashCustodianConfigured(
     ensureDefaultDrawer: Boolean = false,
     defaultDrawerLabel: String = "Main Counter",
     isFreshStore: Boolean = false,
+    ensureDefaultSafe: Boolean = false,
+    defaultSafeLabel: String = "Main Safe",
 ): CashCustodianProvisionOutcome {
     if (workflows === com.ukkera.pos.app.UnavailableLocalWorkflows) {
         return CashCustodianProvisionOutcome(
             custodianStatus = CashCustodianProvisionStatus.SKIPPED,
             drawerStatus = CashCustodianProvisionStatus.SKIPPED,
+            safeStatus = CashCustodianProvisionStatus.SKIPPED,
         )
     }
     val initialRead = try {
@@ -209,6 +397,7 @@ public suspend fun ensureCashCustodianConfigured(
         return CashCustodianProvisionOutcome(
             custodianStatus = CashCustodianProvisionStatus.FAILED,
             drawerStatus = if (ensureDefaultDrawer) CashCustodianProvisionStatus.FAILED else CashCustodianProvisionStatus.SKIPPED,
+            safeStatus = if (ensureDefaultSafe) CashCustodianProvisionStatus.FAILED else CashCustodianProvisionStatus.SKIPPED,
         )
     }
     val page = when (initialRead) {
@@ -219,17 +408,27 @@ public suspend fun ensureCashCustodianConfigured(
                 LocalServiceProblem.NOT_CONFIGURED, LocalServiceProblem.NOT_IMPLEMENTED -> CashCustodianProvisionStatus.SKIPPED
                 else -> CashCustodianProvisionStatus.FAILED
             }
+            if (status == CashCustodianProvisionStatus.FAILED) {
+                PosDiag.warn(
+                    component = "cash.provision",
+                    event = "initial_read_unavailable",
+                    fields = mapOf("problem" to initialRead.problem.name),
+                )
+            }
             return CashCustodianProvisionOutcome(
                 custodianStatus = status,
                 drawerStatus = if (ensureDefaultDrawer) status else CashCustodianProvisionStatus.SKIPPED,
+                safeStatus = if (ensureDefaultSafe) status else CashCustodianProvisionStatus.SKIPPED,
             )
         }
     }
 
     val canConfigureCustodian = page.forms.any { it.action == LocalAction.CUSTODIAN_CONFIGURE }
     val canConfigureDrawer = page.forms.any { it.action == LocalAction.DRAWER_CONFIGURE }
+    val canConfigureSafe = page.forms.any { it.action == LocalAction.SAFE_CONFIGURE }
+    var verifiedDrawerLabel: String? = pageKnownDrawerLabel(page)
 
-    val custodianStatus = if (!canConfigureCustodian) {
+    var custodianStatus = if (!canConfigureCustodian) {
         CashCustodianProvisionStatus.UNAUTHORIZED
     } else if (!isFreshStore && pageHasConfiguredCustodian(page, actorId)) {
         CashCustodianProvisionStatus.ALREADY_CONFIGURED
@@ -245,6 +444,7 @@ public suspend fun ensureCashCustodianConfigured(
                     LocalScalarInput(LocalField.CUSTODIAN_ID, LocalScalarValue.Identifier(actorId)),
                 ),
             ),
+            drainPendingBeforeStage = !isFreshStore,
         )
         when (outcome) {
             is CleanStageSubmitOutcome.Recorded -> when {
@@ -260,13 +460,15 @@ public suspend fun ensureCashCustodianConfigured(
         }
     }
 
-    val drawerStatus = if (!ensureDefaultDrawer) {
+    val effectiveDrawerLabel = defaultDrawerLabel.trim().ifEmpty { "Main Counter" }
+    var drawerStatus = if (!ensureDefaultDrawer) {
         CashCustodianProvisionStatus.SKIPPED
     } else if (!canConfigureDrawer) {
         CashCustodianProvisionStatus.UNAUTHORIZED
     } else if (!isFreshStore && pageHasKnownDrawer(page)) {
         CashCustodianProvisionStatus.ALREADY_CONFIGURED
     } else {
+        var alreadyKnownFromPostRead = false
         val shouldConfigureDrawer = if (isFreshStore) {
             true
         } else if (pageHasConfiguredCallerCustodian(page)) {
@@ -285,16 +487,17 @@ public suspend fun ensureCashCustodianConfigured(
             when {
                 postPage == null -> false
                 pageHasKnownDrawer(postPage) -> {
-                    return CashCustodianProvisionOutcome(
-                        custodianStatus = custodianStatus,
-                        drawerStatus = CashCustodianProvisionStatus.ALREADY_CONFIGURED,
-                    )
+                    verifiedDrawerLabel = pageKnownDrawerLabel(postPage) ?: verifiedDrawerLabel
+                    alreadyKnownFromPostRead = true
+                    false
                 }
                 pageHasConfiguredCallerCustodian(postPage) -> true
                 else -> false
             }
         }
-        if (!shouldConfigureDrawer) {
+        if (alreadyKnownFromPostRead) {
+            CashCustodianProvisionStatus.ALREADY_CONFIGURED
+        } else if (!shouldConfigureDrawer) {
             CashCustodianProvisionStatus.SKIPPED
         } else {
             val drawerOutcome = stageSubmitAndAckCleanly(
@@ -306,13 +509,19 @@ public suspend fun ensureCashCustodianConfigured(
                     reference = null,
                     values = listOf(
                         LocalScalarInput(LocalField.DRAWER_ID, LocalScalarValue.Identifier(DomainId.random())),
-                        LocalScalarInput(LocalField.LABEL, LocalScalarValue.Text(defaultDrawerLabel.trim().ifEmpty { "Main Counter" })),
+                        LocalScalarInput(LocalField.LABEL, LocalScalarValue.Text(effectiveDrawerLabel)),
                     ),
                 ),
+                // Always drain any RECORDED_UNACKNOWLEDGED pending op before staging DRAWER_CONFIGURE
+                // so a slow/raced CUSTODIAN_CONFIGURE ACK can never cause NotStaged(RETRY_LATER).
+                drainPendingBeforeStage = true,
             )
             when (drawerOutcome) {
                 is CleanStageSubmitOutcome.Recorded -> when {
-                    drawerOutcome.result.decision == LocalRecordedDecision.APPLIED -> CashCustodianProvisionStatus.CONFIGURED
+                    drawerOutcome.result.decision == LocalRecordedDecision.APPLIED -> {
+                        verifiedDrawerLabel = effectiveDrawerLabel
+                        CashCustodianProvisionStatus.CONFIGURED
+                    }
                     isAlreadyConfiguredRejection(drawerOutcome.result) -> CashCustodianProvisionStatus.ALREADY_CONFIGURED
                     else -> CashCustodianProvisionStatus.FAILED
                 }
@@ -325,18 +534,101 @@ public suspend fun ensureCashCustodianConfigured(
         }
     }
 
+    val safeStatus = if (!ensureDefaultSafe) {
+        CashCustodianProvisionStatus.SKIPPED
+    } else if (!canConfigureSafe) {
+        CashCustodianProvisionStatus.UNAUTHORIZED
+    } else {
+        val existingSafe = if (isFreshStore) {
+            false
+        } else {
+            val safesRead = try {
+                workflows.read(LocalWorkflowQuery(LocalWorkflow.CASH, search = "safes"))
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Throwable) {
+                null
+            }
+            (safesRead as? LocalReadResult.Available)?.page?.records?.any {
+                it.reference.kind == LocalRecordKind.SAFE
+            } == true
+        }
+        if (existingSafe) {
+            CashCustodianProvisionStatus.ALREADY_CONFIGURED
+        } else {
+            val effectiveSafeLabel = defaultSafeLabel.trim().ifEmpty { "Main Safe" }
+            val safeOutcome = stageSubmitAndAckCleanly(
+                workflows = workflows,
+                intent = LocalCommandIntent(
+                    operationId = OperationId.random(),
+                    action = LocalAction.SAFE_CONFIGURE,
+                    formVersion = 1,
+                    reference = null,
+                    values = listOf(
+                        LocalScalarInput(LocalField.CUSTODY_ID, LocalScalarValue.Identifier(DomainId.random())),
+                        LocalScalarInput(LocalField.CUSTODIAN_ID, LocalScalarValue.Identifier(actorId)),
+                        LocalScalarInput(LocalField.LABEL, LocalScalarValue.Text(effectiveSafeLabel)),
+                    ),
+                ),
+                drainPendingBeforeStage = true,
+            )
+            when (safeOutcome) {
+                is CleanStageSubmitOutcome.Recorded -> when {
+                    safeOutcome.result.decision == LocalRecordedDecision.APPLIED -> CashCustodianProvisionStatus.CONFIGURED
+                    isAlreadyConfiguredRejection(safeOutcome.result) -> CashCustodianProvisionStatus.ALREADY_CONFIGURED
+                    else -> CashCustodianProvisionStatus.FAILED
+                }
+                is CleanStageSubmitOutcome.NotStaged -> when (safeOutcome.problem) {
+                    LocalServiceProblem.DENIED -> CashCustodianProvisionStatus.UNAUTHORIZED
+                    else -> CashCustodianProvisionStatus.FAILED
+                }
+                CleanStageSubmitOutcome.Failed -> CashCustodianProvisionStatus.FAILED
+            }
+        }
+    }
+
+    // Final readback verification whenever a mutation ran (or drawer failed) to confirm actual
+    // Master state (`pageHasKnownDrawer` & `pageHasConfiguredCustodian`) and capture drawer label.
+    if (custodianStatus == CashCustodianProvisionStatus.CONFIGURED ||
+        drawerStatus == CashCustodianProvisionStatus.CONFIGURED ||
+        drawerStatus == CashCustodianProvisionStatus.FAILED
+    ) {
+        val verifyRead = try {
+            workflows.read(LocalWorkflowQuery(LocalWorkflow.CASH))
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Throwable) {
+            null
+        }
+        val verifyPage = (verifyRead as? LocalReadResult.Available)?.page
+        if (verifyPage != null) {
+            pageKnownDrawerLabel(verifyPage)?.let { verifiedDrawerLabel = it }
+            if (drawerStatus == CashCustodianProvisionStatus.FAILED && pageHasKnownDrawer(verifyPage)) {
+                drawerStatus = CashCustodianProvisionStatus.ALREADY_CONFIGURED
+            }
+            if (custodianStatus == CashCustodianProvisionStatus.FAILED && pageHasConfiguredCustodian(verifyPage, actorId)) {
+                custodianStatus = CashCustodianProvisionStatus.ALREADY_CONFIGURED
+            }
+        }
+    }
+
     PosDiag.info(
         component = "cash.provision",
         event = "ensure_custodian_completed",
         fields = mapOf(
             "custodianStatus" to custodianStatus.name,
             "drawerStatus" to drawerStatus.name,
+            "safeStatus" to safeStatus.name,
             "ensureDefaultDrawer" to ensureDefaultDrawer.toString(),
+            "ensureDefaultSafe" to ensureDefaultSafe.toString(),
+            "verifiedDrawerLabel" to (verifiedDrawerLabel ?: ""),
         ),
     )
     return CashCustodianProvisionOutcome(
         custodianStatus = custodianStatus,
         drawerStatus = drawerStatus,
+        safeStatus = safeStatus,
+        verifiedDrawerLabel = verifiedDrawerLabel,
     )
 }
 

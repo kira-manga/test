@@ -119,7 +119,16 @@ internal class SetupLanAttachmentCoordinator(private val host: SetupCoordinatorH
             try {
                 if (!attachment.captured) {
                     val actual = host.services.retainLanHost(
-                        master, attachment.retainedScope, settings, host.selfRegistration.buildMasterSelfRegistrationHandler())
+                        master = master,
+                        scope = attachment.retainedScope,
+                        settings = settings,
+                        selfRegistrationHandler = host.selfRegistration.buildMasterSelfRegistrationHandler(),
+                        isRemoteSignInAllowed = {
+                            withSetupLock(host.gate) {
+                                host.quickStore.operatingModeCachedLocked() != com.ukkera.pos.app.setup.LocalBranchOperatingMode.SOLO
+                            }
+                        },
+                    )
                     attachment.capture(actual) // Direct retention before checks or publication.
                 }
                 if (!beginLanObservation(attachment)) return@setupOperation
@@ -191,6 +200,7 @@ internal class SetupLanAttachmentCoordinator(private val host: SetupCoordinatorH
             try {
                 if (!attachment.captured) {
                     val actual = host.services.retainLanClient(target.value, attachment.retainedScope, actionId, settings)
+                    (actual as? InPlaceReconnectLanClient)?.setTransportDropListener { probeLanClientLiveness() }
                     attachment.capture(actual)
                 }
                 if (!beginLanObservation(attachment)) return@setupOperation
@@ -866,6 +876,95 @@ internal class SetupLanAttachmentCoordinator(private val host: SetupCoordinatorH
                 }
             }
         }
+    }
+
+    /**
+     * Switches an active TEAM Master to SOLO mode cleanly: clears the persisted LAN launch record,
+     * closes the running [LanHost] (without touching the Master DB or cohost Owner session), and
+     * releases the confirmed-closed [LanHost] slot so a later SOLO -> TEAM switch can start a fresh host.
+     */
+    suspend fun closeLanHostForSoloMode() {
+        runCatching { host.lanLaunchRecord?.retainStop() }
+        val lanHost = withSetupLock(host.gate) {
+            if (host.retiring) null else host.lanAttachment as? LanHost
+        } ?: return
+        try {
+            closeLanOwned(lanHost)
+            withSetupLock(host.gate) {
+                if (!host.retiring && host.lanAttachment === lanHost && lanHost.status == LocalSetupLanStatus.CLOSED) {
+                    host.lanAttachment = null
+                    host.publishLocked()
+                }
+            }
+            PosDiag.info("setup.lan_host", "host_closed_for_solo_mode")
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Throwable) {
+            PosDiag.warn("setup.lan_host", "host_close_for_solo_mode_failed", error = failure)
+        }
+    }
+
+    /**
+     * Automatically starts [LanHost] on the best available private LAN interface when switching
+     * from SOLO -> TEAM on an operational cohost Master that has no active LAN attachment.
+     */
+    suspend fun startLanHostForTeamModeIfOperational() {
+        val eligible = withSetupLock(host.gate) {
+            val target = host.native as? Target ?: return@withSetupLock false
+            !host.retiring &&
+                host.lanAttachment == null &&
+                !host.acquisitionCloseUnobserved &&
+                host.view.localClientConnected &&
+                target.master?.mode?.value == LocalMasterLifecycleMode.OPERATIONAL &&
+                !target.installedInThisLifetime
+        }
+        if (!eligible) return
+        val observed = runCatching { host.services.observeLanNetworks().take(64).toList() }
+            .onFailure { if (it is CancellationException) throw it }
+            .getOrDefault(emptyList())
+        withSetupLock(host.gate) {
+            if (!host.retiring) {
+                host.lanNetworks = observed
+                host.publishLocked()
+            }
+        }
+        val best = selectBestPrivateLanNetwork(observed) ?: run {
+            PosDiag.info("setup.lan_host", "team_mode_switch_no_private_lan_network")
+            return
+        }
+        val input = LocalSetupLanInput(
+            allowedSubnets = listOf(best.subnet),
+            interfaceName = best.interfaceName,
+            localAddress = best.localAddress,
+            listenPort = 0,
+            advertiseHost = true,
+        )
+        host.start(LocalSetupWork.STARTING_LAN_HOST, SetupCoordinatorConstants.LAN_HOST_PHASES, allowLocked = true) {
+            prepareLanHost(LocalSetupLanSettings.from(input), automatic = false)
+        }
+    }
+
+    private fun selectBestPrivateLanNetwork(networks: List<LocalSetupLanNetwork>): LocalSetupLanNetwork? {
+        val virtualTokens = listOf(
+            "vethernet", "docker", "br-", "virbr", "vmnet", "vbox", "tailscale", "utun", "wg", "wsl",
+            "loopback", "hyper-v", "default switch", "cni", "flannel", "tun", "tap", "awdl", "llw",
+        )
+        return networks
+            .filter {
+                com.ukkera.pos.app.setup.LocalLanPairingInviteV1.isAllowedLanInviteHost(it.localAddress) &&
+                    !it.localAddress.startsWith("127.") &&
+                    !it.localAddress.startsWith("169.254.")
+            }
+            .minByOrNull { net ->
+                val iface = net.interfaceName.lowercase()
+                val virtualPenalty = if (net.isVirtual || virtualTokens.any { it in iface }) 100 else 0
+                val subnetRank = when {
+                    net.localAddress.startsWith("192.168.") -> 0
+                    net.localAddress.startsWith("10.") -> 10
+                    else -> 20
+                }
+                virtualPenalty + subnetRank
+            }
     }
 
     private fun newLanScope(): CoroutineScope = CoroutineScope(

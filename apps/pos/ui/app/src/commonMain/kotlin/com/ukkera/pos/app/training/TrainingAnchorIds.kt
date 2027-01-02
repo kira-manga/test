@@ -19,6 +19,18 @@ public object TrainingAnchorIds {
     public const val SETUP_MANAGE_DEVICES: String = "training.setup.manage_devices"
     public const val SETUP_OPEN_REGISTER: String = "training.setup.open_register"
 
+    // Wave 18: Owner Onboarding Wizard & Store Mode
+    public const val ONBOARDING_WIZARD_CARD: String = "training.onboarding.wizard_card"
+    public const val ONBOARDING_STEP_MODE: String = "training.onboarding.step_mode"
+    public const val ONBOARDING_STEP_CASH: String = "training.onboarding.step_cash"
+    public const val ONBOARDING_STEP_SUPPLIER: String = "training.onboarding.step_supplier"
+    public const val ONBOARDING_STEP_TEAM: String = "training.onboarding.step_team"
+    public const val SETTINGS_STORE_MODE: String = "training.settings.store_mode"
+    public const val SETTINGS_REOPEN_ONBOARDING: String = "training.settings.reopen_onboarding"
+    public const val DEVICES_SOLO_MODE_SWITCH: String = "training.devices.solo_mode_switch"
+    public const val SHELL_TECHNICAL_INFO: String = "training.shell.technical_info"
+    public const val SHELL_LIVE_SYNC_STATUS: String = "training.shell.live_sync_status"
+
     // Sign-In & Shell
     public const val SIGN_IN_ACCOUNT: String = "training.sign_in.account"
     public const val SIGN_IN_PASSWORD: String = "training.sign_in.password"
@@ -149,6 +161,16 @@ public object TrainingAnchorIds {
         DEVICES_PAIR_NEW,
         SETTINGS_BACKGROUND_GRACE,
         SETTINGS_HARDWARE,
+        ONBOARDING_WIZARD_CARD,
+        ONBOARDING_STEP_MODE,
+        ONBOARDING_STEP_CASH,
+        ONBOARDING_STEP_SUPPLIER,
+        ONBOARDING_STEP_TEAM,
+        SETTINGS_STORE_MODE,
+        SETTINGS_REOPEN_ONBOARDING,
+        DEVICES_SOLO_MODE_SWITCH,
+        SHELL_TECHNICAL_INFO,
+        SHELL_LIVE_SYNC_STATUS,
     )
 
     /** Maps a workspace navigation [AppArea] to its shell navigation item anchor ID. */

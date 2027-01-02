@@ -226,6 +226,7 @@ internal abstract class ClientJournalFileCore(
     private var keySecurity: Any? = null
     private var keyWitness: ByteArray? = null
     private var keyWitnessDigest: ByteArray? = null
+    private var keyWitnessVerifiedSinceError: Boolean = false
     private var insideOwnedTask: Boolean = false
     private var keyVerifiedInCurrentTask: Boolean = false
     private var taskMutatedNative: Boolean = false
@@ -984,7 +985,7 @@ internal abstract class ClientJournalFileCore(
             taskMutatedNative = true
             checkedKey()
             requireNotNull(head).prepare(sequence, beforeDigest, write.nextDigest)
-            finishPreparedWrite(write, ahead)
+            finishPreparedWrite(write, ahead, verifyCiphertextWithDecrypt = false)
         } finally { write.clear() }
     }
 
@@ -1129,13 +1130,26 @@ internal abstract class ClientJournalFileCore(
     }
 
     /** Complete only the already native-fenced exact bytes; never retry a business command. */
-    private fun finishPreparedWrite(write: ClientJournalWrite.Single, ahead: ClientJournalMark) {
+    private fun finishPreparedWrite(
+        write: ClientJournalWrite.Single,
+        ahead: ClientJournalMark,
+        verifyCiphertextWithDecrypt: Boolean = true,
+    ) {
         val maximum = writeMaximum(write)
         requireWriteAhead(ahead)
         requireNotNull(head).requireCurrent(write.nextDigest)
         val purpose = write.archiveId?.let { "archive/" + it.value } ?: "manifest"
         checkedKey()
-        decrypt(write.ciphertext, purpose, maximum - ENVELOPE_BYTES).useWiped { }
+        if (verifyCiphertextWithDecrypt) {
+            decrypt(write.ciphertext, purpose, maximum - ENVELOPE_BYTES).useWiped { }
+        } else {
+            // Normal in-memory write path: live hardware Cipher.doFinal just produced write.ciphertext;
+            // validate envelope bounds/magic here and verify written file bytes against in-memory
+            // ciphertext + SHA-256 below instead of paying a redundant TEE/DPAPI decrypt round-trip.
+            known(write.ciphertext.size in (ENVELOPE_BYTES + 1)..maximum, "finish_envelope_bounds")
+            known(ByteBuffer.wrap(write.ciphertext).int == ENVELOPE_MAGIC, "finish_envelope_magic")
+        }
+        val expectedCipherDigest = digest(write.ciphertext).useWiped(::encodeHex)
         val name = write.archiveId?.let(::archiveName) ?: MANIFEST
         val archive = write.archiveId != null
         when (capturePreparedCut(write)) {
@@ -1155,7 +1169,12 @@ internal abstract class ClientJournalFileCore(
         }
         // Force the actual target and affected directory entries, then hash the complete cut.
         val actual = native.readSnapshot(name, archive, maximum, force = true)
-        try { known(actual.bytes.contentEquals(write.ciphertext), "finish_readback_mismatch") } finally { actual.clear() }
+        try {
+            known(
+                actual.mark.digest == expectedCipherDigest && actual.bytes.contentEquals(write.ciphertext),
+                "finish_readback_mismatch",
+            )
+        } finally { actual.clear() }
         native.syncDirectories(archive)
         known(capturePreparedCut(write, expectTargetPublished = true) == write.nextDigest, "finish_post_digest")
         requireWriteAhead(ahead)
@@ -1366,7 +1385,12 @@ internal abstract class ClientJournalFileCore(
 
     private fun encrypt(plaintext: ByteArray, purpose: String, checked: Boolean = true): ByteArray {
         if (checked) checkedKey() else inspectDataKey()
-        val (nonce, ciphertext) = aad(purpose).useWiped { native.encrypt(alias, it, plaintext) }
+        val (nonce, ciphertext) = try {
+            aad(purpose).useWiped { native.encrypt(alias, it, plaintext) }
+        } catch (failure: Throwable) {
+            keyWitnessVerifiedSinceError = false
+            throw failure
+        }
         try {
             known(nonce.size == 12 && ciphertext.size == plaintext.size + 16, "encrypt_envelope_size")
             val encoded = ByteBuffer.allocate(ENVELOPE_BYTES + plaintext.size).putInt(ENVELOPE_MAGIC).put(nonce).put(ciphertext).array()
@@ -1386,21 +1410,39 @@ internal abstract class ClientJournalFileCore(
             input.get(nonce)
             val ciphertext = encrypted.copyOfRange(16, encrypted.size)
             try {
-                val plain = aad(purpose).useWiped { native.decrypt(alias, nonce, ciphertext, it) }
+                val plain = try {
+                    aad(purpose).useWiped { native.decrypt(alias, nonce, ciphertext, it) }
+                } catch (failure: Throwable) {
+                    keyWitnessVerifiedSinceError = false
+                    throw failure
+                }
                 try { known(plain.size in 1..maximum, "decrypt_plain_bounds"); return plain } catch (failure: Throwable) { plain.fill(0); throw failure }
             } finally { ciphertext.fill(0) }
         } finally { nonce.fill(0) }
     }
 
-    /** The same original data key: single key in its namespace, same policy, decrypts the witness. */
+    /**
+     * Verifies the same original data key: single key in its namespace with unchanged policy.
+     * Decrypts [keyWitness] on open (`force = true`) and after any crypto/key error, avoiding
+     * redundant TEE/DPAPI round-trips before and after every routine write where live hardware
+     * `Cipher.doFinal` already proves active key custody.
+     */
     private fun checkedKey(force: Boolean = false) {
         if (!force && insideOwnedTask && keyVerifiedInCurrentTask) {
             work.requireActive()
             return
         }
-        inspectDataKey()
-        decrypt(requireNotNull(keyWitness), "manifest", maximumManifest).useWiped { plain ->
-            digest(plain).useWiped { known(MessageDigest.isEqual(it, requireNotNull(keyWitnessDigest)), "key_witness_mismatch") }
+        try {
+            inspectDataKey()
+            if (force || !keyWitnessVerifiedSinceError) {
+                decrypt(requireNotNull(keyWitness), "manifest", maximumManifest).useWiped { plain ->
+                    digest(plain).useWiped { known(MessageDigest.isEqual(it, requireNotNull(keyWitnessDigest)), "key_witness_mismatch") }
+                }
+                keyWitnessVerifiedSinceError = true
+            }
+        } catch (failure: Throwable) {
+            keyWitnessVerifiedSinceError = false
+            throw failure
         }
         work.requireActive()
         if (insideOwnedTask) keyVerifiedInCurrentTask = true
@@ -1450,6 +1492,7 @@ internal abstract class ClientJournalFileCore(
             native.release()
             keyWitness?.fill(0); keyWitnessDigest?.fill(0)
             keyWitness = null; keyWitnessDigest = null; keySecurity = null
+            keyWitnessVerifiedSinceError = false
             insideOwnedTask = false; keyVerifiedInCurrentTask = false; taskMutatedNative = false
             head = null; headAdmitted = false; recoveredWriteHead = false
             manifestStamp = null; archiveStamps = null

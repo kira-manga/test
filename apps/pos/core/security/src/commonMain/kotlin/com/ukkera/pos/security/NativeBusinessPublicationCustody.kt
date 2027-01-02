@@ -5,6 +5,7 @@ import com.ukkera.pos.types.DomainId
 /** Native IO/keys/head ceremony only. Possessing these data projections never grants authority. */
 internal interface NativeBusinessPublicationCustody {
     fun <T> withOperationVerificationScope(block: () -> T): T = block()
+    fun businessPublicationsFileStamp(): Any? = null
     fun requireOriginalObservation()
     fun requireNewIssuance()
     fun assertContinuity()

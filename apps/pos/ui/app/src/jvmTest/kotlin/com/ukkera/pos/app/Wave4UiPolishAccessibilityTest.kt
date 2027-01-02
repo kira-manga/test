@@ -132,7 +132,7 @@ class Wave4UiPolishAccessibilityTest {
         compose.onNode(hasText("نفاد الورق", substring = true)).performScrollTo().assertIsDisplayed()
 
         compose.onNodeWithTag("peripherals-decode-test-button").performScrollTo().performClick()
-        compose.onNode(hasText("1.250 kg", substring = true)).performScrollTo().assertIsDisplayed()
+        compose.onNode(hasText("١.٢٥٠ كجم", substring = true)).performScrollTo().assertIsDisplayed()
 
         assertAllRenderedTextsHaveBalancedIsolates()
     }

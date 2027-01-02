@@ -220,7 +220,7 @@ public class AndroidLocalSetupNativeServices(
             owner = this,
             isActiveSlot = { masterTransfer === it },
             clearActiveSlot = { masterTransfer = null },
-            createLanHost = { master, scope, settings, selfRegistrationHandler ->
+            createLanHost = { master, scope, settings, selfRegistrationHandler, isRemoteSignInAllowed ->
                 JcaSetupLanHostAdapter(
                     retainedMaster = master,
                     retainedScope = scope,
@@ -228,12 +228,13 @@ public class AndroidLocalSetupNativeServices(
                     requireNetworkAccess = { AndroidLocalNetworkPermission.requireGranted(application) },
                     retainHostOwner = { original ->
                         AndroidOriginalRpcHostOwner.retainExisting(
-                            application,
-                            scope,
-                            original,
-                            settings.lan,
-                            settings.advertiseHost,
-                            selfRegistrationHandler,
+                            application = application,
+                            applicationScope = scope,
+                            original = original,
+                            lan = settings.lan,
+                            advertise = settings.advertiseHost,
+                            selfRegistrationHandler = selfRegistrationHandler,
+                            isRemoteSignInAllowed = isRemoteSignInAllowed,
                         )
                     },
                     startOwner = { it.start() },
@@ -336,11 +337,19 @@ public class AndroidLocalSetupNativeServices(
         scope: CoroutineScope,
         settings: LocalSetupLanSettings,
         selfRegistrationHandler: LocalRpcSelfRegistrationHandler?,
+    ): LocalSetupLanHost = retainLanHost(master, scope, settings, selfRegistrationHandler) { true }
+
+    override fun retainLanHost(
+        master: LocalSetupMaster,
+        scope: CoroutineScope,
+        settings: LocalSetupLanSettings,
+        selfRegistrationHandler: LocalRpcSelfRegistrationHandler?,
+        isRemoteSignInAllowed: () -> Boolean,
     ): LocalSetupLanHost {
         AndroidLocalNetworkPermission.requireGranted(application)
         val actual = master as? JcaSetupMasterAdapter
         check(actual != null && actual.owner === this && masterTransfer === actual)
-        return actual.retainLanHost(scope, settings, selfRegistrationHandler)
+        return actual.retainLanHost(scope, settings, selfRegistrationHandler, isRemoteSignInAllowed)
     }
 
     override fun retainLanClient(

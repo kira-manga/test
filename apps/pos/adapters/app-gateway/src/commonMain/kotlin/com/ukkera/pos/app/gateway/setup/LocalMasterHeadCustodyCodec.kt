@@ -1,5 +1,6 @@
 package com.ukkera.pos.app.gateway.setup
 
+import com.ukkera.pos.app.setup.LocalBranchOperatingMode
 import com.ukkera.pos.app.setup.LocalBusinessType
 import kotlin.io.encoding.Base64
 
@@ -263,6 +264,8 @@ public object LocalMasterHeadCustodyCodec {
             sanitizeField(profile.taxRatePercent).encodeToByteArray(),
             sanitizeField(profile.ownerLogin).encodeToByteArray(),
             sanitizeField(profile.ownerDisplayName).encodeToByteArray(),
+            profile.operatingMode.name.encodeToByteArray(),
+            profile.ownerOnboardingCompleted.toString().encodeToByteArray(),
         )
         var totalSize = 0
         for (part in parts) totalSize += part.size + 1
@@ -295,6 +298,17 @@ public object LocalMasterHeadCustodyCodec {
                 val (secretStart, secretEnd) = ranges[2]
                 val secretChars = decodeSecret(bytes, secretStart, secretEnd) ?: return null
                 val type = LocalBusinessType.entries.firstOrNull { it.name == decodeMeta(4) } ?: LocalBusinessType.RETAIL
+                val operatingMode = if (ranges.size >= 10) {
+                    LocalBranchOperatingMode.entries.firstOrNull { it.name == decodeMeta(9) }
+                        ?: LocalBranchOperatingMode.TEAM
+                } else {
+                    LocalBranchOperatingMode.TEAM
+                }
+                val ownerOnboardingCompleted = if (ranges.size >= 11) {
+                    decodeMeta(10).toBooleanStrictOrNull() ?: true
+                } else {
+                    true
+                }
                 LocalMasterHeadCustodyPayload(
                     headLogin = decodeMeta(1),
                     secret = secretChars,
@@ -305,6 +319,8 @@ public object LocalMasterHeadCustodyCodec {
                         taxRatePercent = decodeMeta(6).ifBlank { "0" },
                         ownerLogin = decodeMeta(7),
                         ownerDisplayName = decodeMeta(8),
+                        operatingMode = operatingMode,
+                        ownerOnboardingCompleted = ownerOnboardingCompleted,
                     ),
                 )
             }

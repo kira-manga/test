@@ -67,10 +67,15 @@ internal class LocalCompanyBusinessPublicationCore(
 
     /** Same native worker/registry/root, before the actual writer attach and BEGIN. */
     fun captureRoomObservation(frame: SelfOwnedNativeRoomFrame): NativeCompanyBusinessPublicationObservation? {
-        val snapshot = readTrust().currentCompletedSnapshot() ?: return null
-        try { NativeBusinessPublicationObservationWire.requireBeforeRoomSubmission(frame.original) }
-        catch (_: IllegalArgumentException) { return null } // Optional source capacity, never known absence.
+        val snapshot = captureRoomSnapshot(frame.original) ?: return null
         return NativeCompanyBusinessPublicationObservation(frame, snapshot)
+    }
+
+    /** Authenticated completed snapshot for a Room frame, before the actual writer attach and BEGIN. */
+    fun captureRoomSnapshot(original: OriginalNativeHistorySnapshot): NativeCompanyBusinessPublicationSnapshot? {
+        try { NativeBusinessPublicationObservationWire.requireBeforeRoomSubmission(original) }
+        catch (_: IllegalArgumentException) { return null } // Optional source capacity, never known absence.
+        return readTrust().currentCompletedSnapshot()
     }
 
     /** Select the original signed manifests first, then reauthenticate every immutable
@@ -305,7 +310,8 @@ internal class LocalCompanyBusinessPublicationCore(
             origin.originalAllocationDigest, authority)
     }
 
-    fun prepare(proposal: CompanyBusinessPublicationProposal): CompanyBusinessPublicationAction = prepareNative(proposal, null)
+    fun prepare(proposal: CompanyBusinessPublicationProposal): CompanyBusinessPublicationAction =
+        custody.withOperationVerificationScope { prepareNative(proposal, null) }
 
     private fun prepareNative(proposal: CompanyBusinessPublicationProposal,
         nativeAuthorityOrigin: LocalCompanySerialIssuerOriginV1?): CompanyBusinessPublicationAction {
@@ -401,13 +407,14 @@ internal class LocalCompanyBusinessPublicationCore(
             current.accountRevision, current.credentialRevision, custody.boot, now + SelfOwnedInstallationProfileV1.PENDING_ACTION_MILLIS)
     }
 
-    fun approve(action: CompanyBusinessPublicationAction, login: String, secret: CharArray): CompanyBusinessPublicationOutput {
+    fun approve(action: CompanyBusinessPublicationAction, login: String, secret: CharArray): CompanyBusinessPublicationOutput =
+        custody.withOperationVerificationScope {
         var ledger = custody.readBusinessPublications() ?: selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
         var record = ledger.records.singleOrNull { it.originalActionId == action.originalActionId }
             ?: selfOwnedFail(SelfOwnedInstallationFailureV1.ORIGINAL_ACTION_REQUIRED)
         requireAction(action, record, current = false)
         val completed = record.phase == CompanyBusinessPublicationPhase.COMPLETED
-        if (completed && !record.kind.isOriginalSerialKindV1()) return recover(record.originalActionId)
+        if (completed && !record.kind.isOriginalSerialKindV1()) return@withOperationVerificationScope recover(record.originalActionId)
         if ((!completed && record.phase != CompanyBusinessPublicationPhase.PREPARED) ||
             ledger.records.any { it.phase == CompanyBusinessPublicationPhase.SIGNING_INTENT }) {
             selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
@@ -425,7 +432,7 @@ internal class LocalCompanyBusinessPublicationCore(
             // A cached serial action is not private recovery authority. Authenticate the
             // actual named head even for an unchanged completed result; never sign again.
             val result = recover(record.originalActionId)
-            return try {
+            return@withOperationVerificationScope try {
                 custody.requirePublicationStillCurrent(approval, record.originalActionId, actionDigest)
                 requireAction(action, record, current = true); requireNewIssuance()
                 result
@@ -464,7 +471,7 @@ internal class LocalCompanyBusinessPublicationCore(
             }
             publicationPhase("completion-retention") { custody.retainBusinessPublications(ledger.next(completed)) }
             val result = publicationPhase("completion-recovery") { recover(completed.originalActionId) }
-            return try {
+            return@withOperationVerificationScope try {
                 publicationPhase("completion-delivery-currentness") {
                     custody.requirePublicationStillCurrent(approval, record.originalActionId, actionDigest)
                     requireNewIssuance()
@@ -507,7 +514,7 @@ internal class LocalCompanyBusinessPublicationCore(
         proposal: CompanyCatalogBatchProposal,
         login: String,
         secret: CharArray,
-    ): CompanyCatalogBatchOutput {
+    ): CompanyCatalogBatchOutput = custody.withOperationVerificationScope {
         requireNewIssuance()
         val original = original()
         val company = CompanyScope(original.original.organizationId, original.original.companyId)
@@ -596,7 +603,7 @@ internal class LocalCompanyBusinessPublicationCore(
             val currentTrust = readTrust()
             custody.requirePublicationStillCurrent(approval, actionId, actionDigest)
             requireNewIssuance()
-            return CompanyCatalogBatchOutput(
+            CompanyCatalogBatchOutput(
                 actionId, proposal.batchId, company, keyId, currentTrust.rootFingerprint,
                 proposal.itemsCommitmentDigest, itemSignatures,
             )

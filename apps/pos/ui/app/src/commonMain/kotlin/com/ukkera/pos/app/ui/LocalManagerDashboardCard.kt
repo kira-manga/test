@@ -195,17 +195,20 @@ internal fun LocalManagerDashboardCard(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            val cleanBranch = sanitizeDisplayTitle(context.branchName, context.branchName)
+            val cleanCompany = context.companyName?.let { sanitizeDisplayTitle(it, it) }
+            val cleanActor = sanitizeDisplayTitle(context.actorName, context.actorName)
             CardHeading(
                 title = posText(Res.string.pos_dashboard_title_en, Res.string.pos_dashboard_title_ar),
                 subtitle = buildString {
-                    append(context.branchName)
-                    if (!context.companyName.isNullOrBlank() && context.companyName != context.branchName) {
+                    append(cleanBranch)
+                    if (!cleanCompany.isNullOrBlank() && cleanCompany != cleanBranch) {
                         append(" · ")
-                        append(context.companyName)
+                        append(cleanCompany)
                     }
-                    if (context.actorName.isNotBlank()) {
+                    if (cleanActor.isNotBlank()) {
                         append(" · ")
-                        append(context.actorName)
+                        append(cleanActor)
                     }
                 },
             )
@@ -229,8 +232,8 @@ internal fun LocalManagerDashboardCard(
             }
         }
 
-        // Featured Paid Sales KPI + View Financial Reports CTA
-        val canOpenReports = onViewReports != null || AppArea.REPORTS in context.allowedAreas
+        // Featured Paid Sales KPI (only shows Reports CTA when explicitly requested; no ping-pong loop)
+        val canOpenReports = onViewReports != null
         val paidSalesValue = effectiveSummary?.let { formatMoneyGrouped(it.paidSalesTotal, language) } ?: "—"
         val paidSalesCountCaption = effectiveSummary?.let {
             posText(
@@ -505,6 +508,183 @@ internal fun LocalManagerDashboardCard(
                             repeat(actionCols - rowAreas.size) {
                                 Spacer(Modifier.weight(1f))
                             }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Compact live branch KPI summary strip folded directly into the Reports Overview tab,
+ * eliminating the redundant Reports <-> Manager Dashboard ping-pong navigation loop.
+ */
+@Composable
+internal fun ManagerOverviewKpiStrip(
+    summary: LocalBranchWholePeriodSummary,
+    modifier: Modifier = Modifier,
+) {
+    val language = LocalAppLanguage.current
+    val attentionCount = summary.unresolvedCollectionAttempts +
+        summary.pendingSafeTransferCount +
+        (if (summary.totalClosingVariance.minor != 0L) 1 else 0) +
+        (if (summary.refundDue.minor > 0L) 1 else 0) +
+        (if (summary.collectionsRemainingPayable.minor > 0L) 1 else 0)
+
+    val paidSalesCaption = posText(
+        Res.string.pos_reports_paid_sale_count_en,
+        Res.string.pos_reports_paid_sale_count_ar,
+    ) + ": " + BilingualRtlFormatting.isolateCode(language.digits(summary.paidSaleCount.toString()))
+
+    val openDrawersValue = BilingualRtlFormatting.isolateCode(language.digits(summary.openCashSessionCount.toString()))
+    val openDrawersCaption = formatMoneyGrouped(summary.totalExpectedCash, language)
+
+    val safeDropsValue = formatMoneyGrouped(summary.totalSafeDrops, language)
+    val safeDropsCaption = if (summary.pendingSafeTransferCount > 0) {
+        posText(
+            Res.string.pos_w18_rpt_pulse_pending_count_en,
+            Res.string.pos_w18_rpt_pulse_pending_count_ar,
+            BilingualRtlFormatting.isolateCode(language.digits(summary.pendingSafeTransferCount.toString())),
+        )
+    } else {
+        posText(
+            Res.string.pos_w18_rpt_pulse_all_settled_en,
+            Res.string.pos_w18_rpt_pulse_all_settled_ar,
+        )
+    }
+
+    val attentionValue = if (attentionCount == 0) {
+        posText(Res.string.pos_dashboard_all_clear_en, Res.string.pos_dashboard_all_clear_ar)
+    } else {
+        BilingualRtlFormatting.isolateCode(language.digits(attentionCount.toString()))
+    }
+    val attentionCaption = if (attentionCount > 0) {
+        posText(
+            Res.string.pos_dashboard_attention_items_en,
+            Res.string.pos_dashboard_attention_items_ar,
+            BilingualRtlFormatting.isolateCode(language.digits(attentionCount.toString())),
+        )
+    } else {
+        null
+    }
+
+    data class OverviewPulseTile(
+        val label: String,
+        val value: String,
+        val caption: String?,
+        val emeraldAccent: Boolean,
+        val cautionSurface: Boolean,
+        val tag: String,
+    )
+
+    val tiles = listOf(
+        OverviewPulseTile(
+            label = posText(Res.string.pos_w12_b6_rpt_todays_paid_sales_en, Res.string.pos_w12_b6_rpt_todays_paid_sales_ar),
+            value = formatMoneyGrouped(summary.paidSalesTotal, language),
+            caption = paidSalesCaption,
+            emeraldAccent = true,
+            cautionSurface = false,
+            tag = "reports-overview-kpi-sales",
+        ),
+        OverviewPulseTile(
+            label = posText(Res.string.pos_dashboard_open_drawers_en, Res.string.pos_dashboard_open_drawers_ar),
+            value = openDrawersValue,
+            caption = openDrawersCaption,
+            emeraldAccent = true,
+            cautionSurface = false,
+            tag = "reports-overview-kpi-drawers",
+        ),
+        OverviewPulseTile(
+            label = posText(Res.string.pos_w18_rpt_pulse_safe_drops_en, Res.string.pos_w18_rpt_pulse_safe_drops_ar),
+            value = safeDropsValue,
+            caption = safeDropsCaption,
+            emeraldAccent = false,
+            cautionSurface = summary.pendingSafeTransferCount > 0,
+            tag = "reports-overview-kpi-safes",
+        ),
+        OverviewPulseTile(
+            label = posText(Res.string.pos_dashboard_attention_en, Res.string.pos_dashboard_attention_ar),
+            value = attentionValue,
+            caption = attentionCaption,
+            emeraldAccent = false,
+            cautionSurface = attentionCount > 0,
+            tag = "reports-overview-kpi-attention",
+        ),
+    )
+
+    PosCard(
+        padding = PaddingValues(16.dp),
+        modifier = modifier.testTag("reports-overview-pulse-strip"),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = posText(Res.string.pos_w18_rpt_pulse_title_en, Res.string.pos_w18_rpt_pulse_title_ar),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = TextPrimary,
+            )
+            StatusPill(
+                text = posText(Res.string.pos_dashboard_live_badge_en, Res.string.pos_dashboard_live_badge_ar),
+            )
+        }
+
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val columns = when {
+                maxWidth >= 760.dp -> 4
+                maxWidth >= 340.dp -> 2
+                else -> 1
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                tiles.chunked(columns).forEach { rowTiles ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        rowTiles.forEach { tile ->
+                            Surface(
+                                color = if (tile.cautionSurface) AmberSurface else SurfaceSubtle,
+                                shape = RoundedCornerShape(14.dp),
+                                border = BorderStroke(1.dp, if (tile.cautionSurface) AmberBorder else Outline),
+                                modifier = Modifier.weight(1f).fillMaxHeight().testTag(tile.tag),
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                                ) {
+                                    Text(
+                                        text = tile.label,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = Muted,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        text = tile.value,
+                                        style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (tile.emeraldAccent) PrimaryEmerald else TextPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    if (!tile.caption.isNullOrBlank()) {
+                                        Text(
+                                            text = tile.caption,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = Muted,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        repeat(columns - rowTiles.size) {
+                            Spacer(Modifier.weight(1f))
                         }
                     }
                 }

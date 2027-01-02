@@ -67,6 +67,23 @@ public class DesktopOriginalRpcHostOwner private constructor(private val owner: 
                 RpcPlatform.jvm(identityStore())
             }
 
+        /** Explicit advertisement + self-registration + remote sign-in guard (e.g., solo mode). */
+        public fun retainExisting(
+            host: SelfOwnedMasterHostOwner,
+            applicationScope: CoroutineScope,
+            original: AndroidOriginalLocalClient,
+            lan: OrganizationLan,
+            advertise: Boolean,
+            selfRegistrationHandler: LocalRpcSelfRegistrationHandler?,
+            identityStore: () -> JvmSecureIdentityStore,
+            isRemoteSignInAllowed: () -> Boolean,
+        ): DesktopOriginalRpcHostOwner =
+            retainExistingOnPlatform(
+                host, applicationScope, original, lan, advertise, selfRegistrationHandler, isRemoteSignInAllowed,
+            ) {
+                RpcPlatform.jvm(identityStore())
+            }
+
         internal fun retainExistingOnPlatform(
             host: SelfOwnedMasterHostOwner,
             applicationScope: CoroutineScope,
@@ -74,6 +91,7 @@ public class DesktopOriginalRpcHostOwner private constructor(private val owner: 
             lan: OrganizationLan,
             advertise: Boolean,
             selfRegistrationHandler: LocalRpcSelfRegistrationHandler? = null,
+            isRemoteSignInAllowed: () -> Boolean = { true },
             platform: () -> RpcPlatform,
         ): DesktopOriginalRpcHostOwner {
             require(original.belongsTo(host)) { "The original desktop Master is unavailable" }
@@ -83,6 +101,7 @@ public class DesktopOriginalRpcHostOwner private constructor(private val owner: 
                 advertise = advertise,
                 selfRegistrationHandler = selfRegistrationHandler,
                 platform = platform,
+                isRemoteSignInAllowed = isRemoteSignInAllowed,
                 retainRegistration = { resource ->
                     val registration = original.retainRpcHostResource(resource)
                     object : LocalMasterRpcHostRegistrationBinding {

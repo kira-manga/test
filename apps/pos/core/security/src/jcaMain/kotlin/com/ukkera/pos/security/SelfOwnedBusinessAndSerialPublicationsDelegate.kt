@@ -24,6 +24,15 @@ internal class SelfOwnedBusinessAndSerialPublicationsDelegate :
     internal var businessPublicationsNative: LocalCompanyBusinessPublicationCore? = null
     private var businessPublications: LocalCompanyBusinessPublications? = null
     private var serialCustodyControl: OriginalLocalSerialCustodyControlV1? = null
+    private class CachedBusinessPublicationSnapshot(
+        val stamp: Any,
+        val snapshot: NativeCompanyBusinessPublicationSnapshot,
+    )
+    @Volatile private var cachedRoomPublicationSnapshot: CachedBusinessPublicationSnapshot? = null
+
+    internal fun clearVerifiedObservations() {
+        cachedRoomPublicationSnapshot = null
+    }
 
     internal fun sameBusinessPublicationsNative(): LocalCompanyBusinessPublicationCore {
         businessPublicationsNative?.let { return it }
@@ -40,17 +49,48 @@ internal class SelfOwnedBusinessAndSerialPublicationsDelegate :
     internal fun captureOriginalBusinessPublicationObservationNative(
         frame: SelfOwnedNativeRoomFrame,
     ): NativeCompanyBusinessPublicationObservation? {
+        val snapshot = captureOriginalBusinessPublicationSnapshotNative(frame.original) ?: return null
+        return NativeCompanyBusinessPublicationObservation(frame, snapshot)
+    }
+
+    /**
+     * Captures the completed business-publication snapshot for a write Room frame, keyed by the
+     * live P1 `BUSINESS_PUBLICATIONS` (+ registry/bootstrap) file stat stamp so ordinary writes
+     * (orders, stock, cash, payments, routes) do not trigger a full P1 registry continuity scan
+     * and decryption when nothing in P1 changed — while any actual change immediately busts the
+     * cache and forces a full authenticated read.
+     */
+    internal fun captureOriginalBusinessPublicationSnapshotNative(
+        original: OriginalNativeHistorySnapshot,
+    ): NativeCompanyBusinessPublicationSnapshot? {
+        try { NativeBusinessPublicationObservationWire.requireBeforeRoomSubmission(original) }
+        catch (_: IllegalArgumentException) { return null }
         val authority = owner.companyAuthority
         if (authority.isAdditionalBranchInstallation()) {
             authority.requireAdditionalBranchOriginVerified()
             return null
+        }
+        val cached = cachedRoomPublicationSnapshot
+        if (cached != null) {
+            val stamp = authority.businessPublicationsFileStampIfOpen()
+            if (stamp != null && stamp == cached.stamp) {
+                return cached.snapshot
+            }
         }
         val registry = authority.sameOriginalIssuerRegistryNeutral()
         if (!authority.holdsCompanyContainer(registry)) {
             authority.requireOriginalOnlyIssuerNative(registry)
             return null
         }
-        return sameBusinessPublicationsNative().captureRoomObservation(frame)
+        val stampBefore = registry.businessPublicationsFileStamp()
+        val snapshot = sameBusinessPublicationsNative().captureRoomSnapshot(original)
+        val stampAfter = registry.businessPublicationsFileStamp()
+        if (snapshot != null && stampBefore != null && stampBefore == stampAfter && !owner.dataUseDeniedNoIo()) {
+            cachedRoomPublicationSnapshot = CachedBusinessPublicationSnapshot(stampAfter, snapshot)
+        } else {
+            cachedRoomPublicationSnapshot = null
+        }
+        return snapshot
     }
 
     override suspend fun prepareSerialPrivateRoomChild(

@@ -187,9 +187,151 @@ class Wave15CashCustodianAndQuickShiftTest {
         )
         assertEquals(UiCashCustodianStatus.ALREADY_CONFIGURED, outcome.custodianStatus)
         assertEquals(UiCashCustodianStatus.ALREADY_CONFIGURED, outcome.drawerStatus)
+        assertEquals(emptyList(), stagedActions, "Wave 18 P0-4 pre-check must skip CUSTODIAN_CONFIGURE when actorId is already configured on page")
+        assertTrue(acknowledgedOps.isEmpty(), "No operation should be staged or acknowledged when pre-check confirms ready")
+        assertTrue(pendingOps.isEmpty(), "Zero pending operations must remain")
+    }
+
+    @Test
+    fun ensureCashCustodianConfiguredUiFallsBackGracefullyOnDuplicateSourceAllocation(): Unit = runBlocking {
+        val actorId = DomainId.random()
+        val existingDrawerId = DomainId.random()
+        val pendingOps = mutableSetOf<OperationId>()
+        val stagedActions = mutableListOf<LocalAction>()
+        val acknowledgedOps = mutableListOf<OperationId>()
+
+        val fakeGateway = object : LocalWorkflowGateway {
+            override suspend fun read(query: LocalWorkflowQuery): LocalReadResult =
+                LocalReadResult.Available(
+                    LocalWorkflowPage(
+                        workflow = LocalWorkflow.CASH,
+                        records = listOf(
+                            // actorId is intentionally NOT present in page.records so pre-check cannot skip stage
+                            LocalRecord(LocalRecordReference(LocalRecordKind.DRAWER, existingDrawerId, Revision(0)), LocalText("Main Counter", "Main Counter")),
+                        ),
+                        forms = listOf(configureForm(LocalAction.CUSTODIAN_CONFIGURE), configureForm(LocalAction.DRAWER_CONFIGURE)),
+                    ),
+                )
+
+            override suspend fun stage(intent: LocalCommandIntent): LocalStageResult {
+                stagedActions += intent.action
+                pendingOps += intent.operationId
+                return LocalStageResult.Staged(
+                    LocalPendingOperation(intent.operationId, intent.action, LocalText(intent.action.name, intent.action.name)),
+                )
+            }
+
+            override suspend fun submit(operationId: OperationId): LocalOperationResult =
+                LocalOperationResult.Recorded(
+                    operationId = operationId,
+                    decision = LocalRecordedDecision.REJECTED,
+                    message = LocalText("Recorded cash rejection: DUPLICATE_SOURCE_ALLOCATION", "رفض نقدي مسجل: DUPLICATE_SOURCE_ALLOCATION"),
+                    result = null,
+                    replayed = false,
+                )
+
+            override suspend fun acknowledgeRecorded(operationId: OperationId): LocalAcknowledgementResult {
+                pendingOps.remove(operationId)
+                acknowledgedOps += operationId
+                return LocalAcknowledgementResult.Acknowledged(operationId)
+            }
+
+            override suspend fun pending(cursor: String?): LocalPendingResult =
+                LocalPendingResult.Available(emptyList(), null)
+
+            override suspend fun lookup(operationId: OperationId): LocalOperationResult =
+                LocalOperationResult.Unresolved(operationId, LocalServiceProblem.UNAVAILABLE)
+        }
+
+        val outcome = ensureCashCustodianConfiguredUi(
+            workflows = fakeGateway,
+            actorId = actorId,
+            ensureDefaultDrawer = true,
+        )
+        assertEquals(UiCashCustodianStatus.ALREADY_CONFIGURED, outcome.custodianStatus)
+        assertEquals(UiCashCustodianStatus.ALREADY_CONFIGURED, outcome.drawerStatus)
         assertEquals(listOf(LocalAction.CUSTODIAN_CONFIGURE), stagedActions)
         assertEquals(1, acknowledgedOps.size)
-        assertTrue(pendingOps.isEmpty(), "Zero pending operations must remain after DUPLICATE_SOURCE_ALLOCATION")
+        assertTrue(pendingOps.isEmpty(), "Zero pending operations must remain after DUPLICATE_SOURCE_ALLOCATION fallback")
+    }
+
+    @Test
+    fun classifyCashShiftReadinessReturnsAllDrawersInUseAndForceCreateDrawerCreatesCounter2(): Unit = runBlocking {
+        val actorId = DomainId.random()
+        val existingDrawerId = DomainId.random()
+        val allInUsePage = LocalWorkflowPage(
+            workflow = LocalWorkflow.CASH,
+            records = listOf(
+                LocalRecord(LocalRecordReference(LocalRecordKind.CUSTODIAN, actorId, Revision(0)), LocalText("Your cash", "عهدتك")),
+                LocalRecord(LocalRecordReference(LocalRecordKind.DRAWER, existingDrawerId, Revision(0)), LocalText("Main Counter", "الكاشير الرئيسي")),
+            ),
+            forms = listOf(
+                sampleOpenForm(drawers = emptyList(), currency = Currency.EGP),
+                configureForm(LocalAction.CUSTODIAN_CONFIGURE),
+                configureForm(LocalAction.DRAWER_CONFIGURE),
+            ),
+        )
+
+        val readiness = assertIs<CashShiftReadiness.AllDrawersInUse>(
+            classifyCashShiftReadiness(allInUsePage, Currency.EGP),
+        )
+        assertTrue(readiness.canConfigure)
+        assertEquals(1, readiness.existingDrawerCount)
+        assertEquals("Counter 2", readiness.suggestedDrawerLabel)
+
+        val pendingOps = mutableSetOf<OperationId>()
+        val stagedIntents = mutableListOf<LocalCommandIntent>()
+        val acknowledgedOps = mutableListOf<OperationId>()
+        val fakeGateway = object : LocalWorkflowGateway {
+            override suspend fun read(query: LocalWorkflowQuery): LocalReadResult =
+                LocalReadResult.Available(allInUsePage)
+
+            override suspend fun stage(intent: LocalCommandIntent): LocalStageResult {
+                stagedIntents += intent
+                pendingOps += intent.operationId
+                return LocalStageResult.Staged(
+                    LocalPendingOperation(intent.operationId, intent.action, LocalText(intent.action.name, intent.action.name)),
+                )
+            }
+
+            override suspend fun submit(operationId: OperationId): LocalOperationResult =
+                LocalOperationResult.Recorded(
+                    operationId = operationId,
+                    decision = LocalRecordedDecision.APPLIED,
+                    message = LocalText("Drawer configured", "تم إعداد الدرج"),
+                    result = null,
+                    replayed = false,
+                )
+
+            override suspend fun acknowledgeRecorded(operationId: OperationId): LocalAcknowledgementResult {
+                pendingOps.remove(operationId)
+                acknowledgedOps += operationId
+                return LocalAcknowledgementResult.Acknowledged(operationId)
+            }
+
+            override suspend fun pending(cursor: String?): LocalPendingResult =
+                LocalPendingResult.Available(emptyList(), null)
+
+            override suspend fun lookup(operationId: OperationId): LocalOperationResult =
+                LocalOperationResult.Unresolved(operationId, LocalServiceProblem.UNAVAILABLE)
+        }
+
+        val outcome = ensureCashCustodianConfiguredUi(
+            workflows = fakeGateway,
+            actorId = actorId,
+            ensureDefaultDrawer = true,
+            defaultDrawerLabel = readiness.suggestedDrawerLabel,
+            forceCreateDrawer = true,
+        )
+        assertEquals(UiCashCustodianStatus.ALREADY_CONFIGURED, outcome.custodianStatus)
+        assertEquals(UiCashCustodianStatus.CONFIGURED, outcome.drawerStatus)
+        assertEquals(listOf(LocalAction.DRAWER_CONFIGURE), stagedIntents.map { it.action })
+        val drawerLabel = assertIs<LocalScalarValue.Text>(
+            stagedIntents.single().values.first { it.field == LocalField.LABEL }.value,
+        )
+        assertEquals("Counter 2", drawerLabel.value)
+        assertEquals(1, acknowledgedOps.size)
+        assertTrue(pendingOps.isEmpty(), "Zero pending operations must remain after creating Counter 2")
     }
 
     @Test

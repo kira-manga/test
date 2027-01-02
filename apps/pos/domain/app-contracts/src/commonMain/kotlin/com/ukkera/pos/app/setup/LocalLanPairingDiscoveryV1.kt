@@ -28,6 +28,8 @@ public class LocalSetupQuickBranchInput(
     public val ownerDisplayName: String,
     public val ownerLogin: String,
     public val protection: SelfOwnedKeyProtectionV1 = SelfOwnedKeyProtectionV1.OS_ISOLATED,
+    public val initialOperatingMode: LocalBranchOperatingMode = LocalBranchOperatingMode.TEAM,
+    public val ownerOnboardingCompleted: Boolean = false,
 ) {
     init {
         require(branchName.trim().length in 1..160) { "Branch name must be 1..160 characters" }
@@ -190,6 +192,7 @@ public enum class LocalSelfRegistrationStatus {
     REJECTED,
     EXPIRED,
     USERNAME_TAKEN,
+    SOLO_MODE_ACTIVE,
 }
 
 /** Public branch info auto-fetched by a paired Client for zero-config employee registration. */

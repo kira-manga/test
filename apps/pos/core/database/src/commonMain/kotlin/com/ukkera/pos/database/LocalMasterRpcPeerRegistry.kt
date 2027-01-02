@@ -203,6 +203,10 @@ public class LocalMasterRpcPeerRegistration internal constructor(
         resourceSession: RpcApplicationSession): LookupReply =
         registry.lookupBusiness(this, credentials, identity, profile, peer, resourceSession)
 
+    public suspend fun lookupLanBusinessVerified(credentials: LocalGatewayCredentials, identity: OperationIdentity,
+        peer: LocalMasterRpcRegisteredPeer, resourceSession: RpcApplicationSession): LanBusinessLookupResult =
+        registry.lookupLanBusinessVerified(this, credentials, identity, peer, resourceSession)
+
     /** The SAME Master's actual creation service while this registration owns the current
      * Host. Every call on it still reauthorizes the transport-authenticated creator. */
     public suspend fun employeeCreationService(): LocalMasterEmployeeCreationClient? =
@@ -797,6 +801,35 @@ internal class LocalMasterRpcPeerRegistry(
         val endpoint = token.client as? LocalMasterEndpoint
             ?: return LookupReply.Deferred(identity.operationId, DeferredReason.AUTHORIZATION_DENIED)
         return endpoint.lookupRpcBusiness(credentials, identity, audience)
+    }
+
+    internal suspend fun lookupLanBusinessVerified(
+        token: LocalMasterRpcPeerRegistration,
+        credentials: LocalGatewayCredentials,
+        identity: OperationIdentity,
+        peer: LocalMasterRpcRegisteredPeer,
+        session: RpcApplicationSession,
+    ): LanBusinessLookupResult {
+        val retained = changesResource(token, credentials, peer, session)
+            ?: return LanBusinessLookupResult(
+                LookupReply.Deferred(identity.operationId, DeferredReason.AUTHORIZATION_DENIED),
+                false,
+                -1L,
+            )
+        val endpoint = token.client as? LocalMasterEndpoint
+            ?: return LanBusinessLookupResult(
+                LookupReply.Deferred(identity.operationId, DeferredReason.AUTHORIZATION_DENIED),
+                false,
+                -1L,
+            )
+        val result = endpoint.lookupLanBusinessVerified(credentials, identity, retained)
+        currentCoroutineContext().ensureActive()
+        return if (ownsCurrent(token) && peer.isCurrent() && retained.current()) result
+        else LanBusinessLookupResult(
+            LookupReply.Deferred(identity.operationId, DeferredReason.AUTHORIZATION_DENIED),
+            false,
+            -1L,
+        )
     }
 
     internal suspend fun employeeCreationService(token: LocalMasterRpcPeerRegistration): LocalMasterEmployeeCreationClient? {

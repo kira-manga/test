@@ -21,7 +21,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -33,6 +32,8 @@ import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.*
 import com.ukkera.pos.app.navigation.NavigationToken
 import com.ukkera.pos.app.resources.*
+import com.ukkera.pos.security.PurchasingEvidenceMediaV1
+import com.ukkera.pos.security.PurchasingEvidencePurposeV1
 
 @Composable
 private fun approvalActionHumanLabel(action: LocalAction): String = when (action) {
@@ -72,8 +73,12 @@ private fun retirementNoAdmissionText(reason: LocalActionApprovalRetirementNoAdm
 /** Separate local authentication, never a manager sign-in or a replacement cashier session. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun LocalActionApprovalDialog(presentation: LocalActionApprovalPresentation, working: Boolean,
-    controller: LocalWorkflowController, token: NavigationToken) {
+internal fun LocalActionApprovalDialog(
+    presentation: LocalActionApprovalPresentation,
+    working: Boolean,
+    controller: LocalWorkflowController,
+    token: NavigationToken,
+) {
     if (!controller.actionApprovalDisplayCurrent(token)) return
     val approval = presentation.approval
     val review = approval?.review
@@ -82,11 +87,130 @@ internal fun LocalActionApprovalDialog(presentation: LocalActionApprovalPresenta
         ActionApproverPassword(presentation, controller, token)
         return
     }
+
+    val technicalEntries = buildList {
+        add(PosTechnicalDetailEntry(copy(Copy.OPERATION_ID), presentation.operationId.value))
+        approval?.let { state ->
+            state.approvalId?.let { id ->
+                add(PosTechnicalDetailEntry(posText(Res.string.pos_workflow_original_approval_id_en, Res.string.pos_workflow_original_approval_id_ar), id.value))
+            }
+            state.approverId?.let { id ->
+                add(PosTechnicalDetailEntry(posText(Res.string.pos_workflow_actual_approver_en, Res.string.pos_workflow_actual_approver_ar), id.value))
+            }
+            state.issuedAt?.let { time ->
+                add(
+                    PosTechnicalDetailEntry(
+                        posText(Res.string.pos_workflow_issuing_boot_elapsed_milliseconds_en, Res.string.pos_workflow_issuing_boot_elapsed_milliseconds_ar),
+                        "${time.bootId.value} / ${time.elapsedMillis}",
+                    ),
+                )
+            }
+            state.expiresAt?.let { time ->
+                add(
+                    PosTechnicalDetailEntry(
+                        posText(Res.string.pos_workflow_expiry_boot_elapsed_milliseconds_en, Res.string.pos_workflow_expiry_boot_elapsed_milliseconds_ar),
+                        "${time.bootId.value} / ${time.elapsedMillis}",
+                    ),
+                )
+            }
+            state.retirementAttempt?.let { attempt ->
+                add(
+                    PosTechnicalDetailEntry(
+                        posText(Res.string.pos_workflow_retirement_invocation_sequence_en, Res.string.pos_workflow_retirement_invocation_sequence_ar),
+                        "${attempt.attemptId.value} / ${attempt.sequence}",
+                    ),
+                )
+            }
+            state.retirement?.let { retired ->
+                add(PosTechnicalDetailEntry(posText(Res.string.pos_workflow_master_retirement_id_en, Res.string.pos_workflow_master_retirement_id_ar), retired.retirementId.value))
+                add(PosTechnicalDetailEntry(posText(Res.string.pos_workflow_retired_original_digest_en, Res.string.pos_workflow_retired_original_digest_ar), retired.originalApprovalDigest.value))
+            }
+            state.retiredApprovals.forEach { previous ->
+                add(
+                    PosTechnicalDetailEntry(
+                        posText(Res.string.pos_workflow_previous_retired_approval_actual_app_en, Res.string.pos_workflow_previous_retired_approval_actual_app_ar),
+                        "${previous.approvalId.value} / ${previous.approverId.value}",
+                    ),
+                )
+                add(
+                    PosTechnicalDetailEntry(
+                        posText(Res.string.pos_workflow_previous_retirement_id_en, Res.string.pos_workflow_previous_retirement_id_ar),
+                        previous.retirement.retirementId.value,
+                    ),
+                )
+                previous.retirementAttempt?.let { attempt ->
+                    add(
+                        PosTechnicalDetailEntry(
+                            posText(Res.string.pos_workflow_previous_retirement_invocation_seque_en, Res.string.pos_workflow_previous_retirement_invocation_seque_ar),
+                            "${attempt.attemptId.value} / ${attempt.sequence}",
+                        ),
+                    )
+                }
+            }
+        }
+        review?.let { rev ->
+            add(
+                PosTechnicalDetailEntry(
+                    posText(Res.string.pos_workflow_original_requester_policy_revision_en, Res.string.pos_workflow_original_requester_policy_revision_ar),
+                    "${rev.requestorId.value} / ${rev.requestorPolicyRevision.value}",
+                ),
+            )
+            add(
+                PosTechnicalDetailEntry(
+                    posText(Res.string.pos_workflow_exact_action_en, Res.string.pos_workflow_exact_action_ar),
+                    rev.requirement.permission.action.name,
+                ),
+            )
+            rev.requirement.binding?.let { binding ->
+                add(
+                    PosTechnicalDetailEntry(
+                        posText(Res.string.pos_workflow_target_expected_revision_en, Res.string.pos_workflow_target_expected_revision_ar),
+                        "${binding.documentId.value} / ${binding.revision.value}",
+                    ),
+                )
+                add(
+                    PosTechnicalDetailEntry(
+                        posText(Res.string.pos_admin_original_content_digest_en, Res.string.pos_admin_original_content_digest_ar),
+                        binding.payloadDigest.value,
+                    ),
+                )
+                add(
+                    PosTechnicalDetailEntry(
+                        posText(Res.string.pos_workflow_reason_code_en, Res.string.pos_workflow_reason_code_ar),
+                        binding.reasonCode,
+                    ),
+                )
+            }
+            add(
+                PosTechnicalDetailEntry(
+                    posText(Res.string.pos_workflow_server_confirmation_digest_en, Res.string.pos_workflow_server_confirmation_digest_ar),
+                    rev.confirmationDigest.value,
+                ),
+            )
+        }
+    }
+
     PosModalSheet(
         visible = true,
         onDismissRequest = { if (!working) controller.closeActionApproval(token) },
         title = posText(Res.string.pos_w12_b2_approval_dialog_title_en, Res.string.pos_w12_b2_approval_dialog_title_ar),
         modifier = Modifier.testTag(PosTestTags.APPROVAL_DIALOG),
+        headerActions = {
+            PosInfoDetailsButton(
+                title = posText(Res.string.pos_w12_b2_approval_technical_details_en, Res.string.pos_w12_b2_approval_technical_details_ar),
+                subtitle = posText(Res.string.pos_w12_b2_approval_technical_details_sub_en, Res.string.pos_w12_b2_approval_technical_details_sub_ar),
+                entries = technicalEntries,
+                closeLabel = posText(Res.string.pos_w18_adm_close_en, Res.string.pos_w18_adm_close_ar),
+                copyLabel = posText(Res.string.pos_w18_adm_copy_en, Res.string.pos_w18_adm_copy_ar),
+                copiedLabel = posText(Res.string.pos_w18_adm_copied_en, Res.string.pos_w18_adm_copied_ar),
+                testTag = "action-approval-technical-details",
+                extraContent = review?.let { rev ->
+                    {
+                        ArrivalApprovalRule(rev.rule)
+                    }
+                },
+            )
+        },
         footer = {
             PosSecondaryButton(
                 text = copy(Copy.CLOSE),
@@ -276,94 +400,27 @@ internal fun LocalActionApprovalDialog(presentation: LocalActionApprovalPresenta
                 color = Muted,
             )
 
-            // All cryptographic / technical verification fields tucked inside collapsed disclosure
-            ExpandableDetailsSection(
-                title = posText(Res.string.pos_w12_b2_approval_technical_details_en, Res.string.pos_w12_b2_approval_technical_details_ar),
-                subtitle = posText(Res.string.pos_w12_b2_approval_technical_details_sub_en, Res.string.pos_w12_b2_approval_technical_details_sub_ar),
-                initiallyExpanded = false,
-                tag = "action-approval-technical-details",
-            ) {
-                IdentifierText(copy(Copy.OPERATION_ID), presentation.operationId.value)
-                approval?.let { state ->
-                    state.approvalId?.let { id -> IdentifierText(posText(Res.string.pos_workflow_original_approval_id_en, Res.string.pos_workflow_original_approval_id_ar), id.value) }
-                    state.approverId?.let { id -> IdentifierText(posText(Res.string.pos_workflow_actual_approver_en, Res.string.pos_workflow_actual_approver_ar), id.value) }
-                    state.issuedAt?.let { time ->
-                        IdentifierText(
-                            posText(Res.string.pos_workflow_issuing_boot_elapsed_milliseconds_en, Res.string.pos_workflow_issuing_boot_elapsed_milliseconds_ar),
-                            "${time.bootId.value} / ${time.elapsedMillis}",
-                        )
-                    }
-                    state.expiresAt?.let { time ->
-                        IdentifierText(
-                            posText(Res.string.pos_workflow_expiry_boot_elapsed_milliseconds_en, Res.string.pos_workflow_expiry_boot_elapsed_milliseconds_ar),
-                            "${time.bootId.value} / ${time.elapsedMillis}",
-                        )
-                    }
-                    state.retirementAttempt?.let { attempt ->
-                        IdentifierText(
-                            posText(Res.string.pos_workflow_retirement_invocation_sequence_en, Res.string.pos_workflow_retirement_invocation_sequence_ar),
-                            "${attempt.attemptId.value} / ${attempt.sequence}",
-                        )
-                    }
-                    state.retirement?.let { retired ->
-                        IdentifierText(posText(Res.string.pos_workflow_master_retirement_id_en, Res.string.pos_workflow_master_retirement_id_ar), retired.retirementId.value)
-                        IdentifierText(posText(Res.string.pos_workflow_retired_original_digest_en, Res.string.pos_workflow_retired_original_digest_ar), retired.originalApprovalDigest.value)
-                    }
-                    state.retiredApprovals.forEach { previous ->
-                        key(previous.approvalId.value) {
-                            IdentifierText(
-                                posText(Res.string.pos_workflow_previous_retired_approval_actual_app_en, Res.string.pos_workflow_previous_retired_approval_actual_app_ar),
-                                "${previous.approvalId.value} / ${previous.approverId.value}",
-                            )
-                            IdentifierText(posText(Res.string.pos_workflow_previous_retirement_id_en, Res.string.pos_workflow_previous_retirement_id_ar), previous.retirement.retirementId.value)
-                            previous.retirementAttempt?.let { attempt ->
-                                IdentifierText(
-                                    posText(Res.string.pos_workflow_previous_retirement_invocation_seque_en, Res.string.pos_workflow_previous_retirement_invocation_seque_ar),
-                                    "${attempt.attemptId.value} / ${attempt.sequence}",
-                                )
-                            }
-                        }
-                    }
-                }
-                review?.let { rev ->
-                    IdentifierText(
-                        posText(Res.string.pos_workflow_original_requester_policy_revision_en, Res.string.pos_workflow_original_requester_policy_revision_ar),
-                        "${rev.requestorId.value} / ${rev.requestorPolicyRevision.value}",
-                    )
-                    IdentifierText(posText(Res.string.pos_workflow_exact_action_en, Res.string.pos_workflow_exact_action_ar), rev.requirement.permission.action.name)
-                    rev.requirement.binding?.let { binding ->
-                        IdentifierText(
-                            posText(Res.string.pos_workflow_target_expected_revision_en, Res.string.pos_workflow_target_expected_revision_ar),
-                            "${binding.documentId.value} / ${binding.revision.value}",
-                        )
-                        IdentifierText(posText(Res.string.pos_admin_original_content_digest_en, Res.string.pos_admin_original_content_digest_ar), binding.payloadDigest.value)
-                        IdentifierText(posText(Res.string.pos_workflow_reason_code_en, Res.string.pos_workflow_reason_code_ar), binding.reasonCode)
-                    }
-                    IdentifierText(posText(Res.string.pos_workflow_server_confirmation_digest_en, Res.string.pos_workflow_server_confirmation_digest_ar), rev.confirmationDigest.value)
-                    ArrivalApprovalRule(rev.rule)
-                }
-                // Secondary retirement / status lookup controls tucked cleanly out of primary post-approval path
-                if (!presentation.lookupRequired && approval?.phase == LocalActionApprovalPhase.ATTACHED) {
-                    HorizontalDivider(color = Outline)
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
+            // Secondary retirement / status lookup controls tucked cleanly out of primary post-approval path
+            if (!presentation.lookupRequired && approval?.phase == LocalActionApprovalPhase.ATTACHED) {
+                HorizontalDivider(color = Outline)
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    TextButton(
+                        onClick = { controller.lookupActionApproval(presentation.operationId, token) },
+                        enabled = lookupEnabled,
+                        modifier = Modifier.touchTarget(),
                     ) {
-                        TextButton(
-                            onClick = { controller.lookupActionApproval(presentation.operationId, token) },
-                            enabled = lookupEnabled,
-                            modifier = Modifier.touchTarget(),
-                        ) {
-                            Text(posText(Res.string.pos_workflow_look_up_original_approval_en, Res.string.pos_workflow_look_up_original_approval_ar))
-                        }
-                        TextButton(
-                            onClick = { controller.retireActionApproval(token) },
-                            enabled = !working,
-                            colors = ButtonDefaults.textButtonColors(contentColor = ErrorText),
-                            modifier = Modifier.touchTarget(),
-                        ) {
-                            Text(posText(Res.string.pos_w12_b2_approval_cancel_this_en, Res.string.pos_w12_b2_approval_cancel_this_ar))
-                        }
+                        Text(posText(Res.string.pos_workflow_look_up_original_approval_en, Res.string.pos_workflow_look_up_original_approval_ar))
+                    }
+                    TextButton(
+                        onClick = { controller.retireActionApproval(token) },
+                        enabled = !working,
+                        colors = ButtonDefaults.textButtonColors(contentColor = ErrorText),
+                        modifier = Modifier.touchTarget(),
+                    ) {
+                        Text(posText(Res.string.pos_w12_b2_approval_cancel_this_en, Res.string.pos_w12_b2_approval_cancel_this_ar))
                     }
                 }
             }
@@ -372,30 +429,65 @@ internal fun LocalActionApprovalDialog(presentation: LocalActionApprovalPresenta
 }
 
 @Composable
+private fun approvalRouteModeText(mode: LocalArrivalApprovalModeV2): String = when (mode) {
+    LocalArrivalApprovalModeV2.DIRECT -> posText(Res.string.pos_w18_appr_mode_direct_en, Res.string.pos_w18_appr_mode_direct_ar)
+    LocalArrivalApprovalModeV2.SEPARATE -> posText(Res.string.pos_w18_appr_mode_separate_en, Res.string.pos_w18_appr_mode_separate_ar)
+    LocalArrivalApprovalModeV2.NAMED_SELF -> posText(Res.string.pos_w18_appr_mode_named_self_en, Res.string.pos_w18_appr_mode_named_self_ar)
+}
+
+@Composable
+private fun evidenceMediaText(media: PurchasingEvidenceMediaV1): String = when (media) {
+    PurchasingEvidenceMediaV1.JPEG -> posText(Res.string.pos_w18_appr_media_jpeg_en, Res.string.pos_w18_appr_media_jpeg_ar, BilingualRtlFormatting.isolateCode("JPEG"))
+    PurchasingEvidenceMediaV1.PNG -> posText(Res.string.pos_w18_appr_media_png_en, Res.string.pos_w18_appr_media_png_ar, BilingualRtlFormatting.isolateCode("PNG"))
+    PurchasingEvidenceMediaV1.PDF -> posText(Res.string.pos_w18_appr_media_pdf_en, Res.string.pos_w18_appr_media_pdf_ar, BilingualRtlFormatting.isolateCode("PDF"))
+}
+
+@Composable
+private fun evidencePurposeText(purpose: PurchasingEvidencePurposeV1): String = when (purpose) {
+    PurchasingEvidencePurposeV1.SUPPLIER_DELIVERY -> posText(Res.string.pos_w18_appr_purpose_delivery_en, Res.string.pos_w18_appr_purpose_delivery_ar)
+    PurchasingEvidencePurposeV1.OWNERSHIP_ATTESTATION -> posText(Res.string.pos_w18_appr_purpose_ownership_en, Res.string.pos_w18_appr_purpose_ownership_ar)
+    PurchasingEvidencePurposeV1.INSPECTION -> posText(Res.string.pos_w18_appr_purpose_inspection_en, Res.string.pos_w18_appr_purpose_inspection_ar)
+    PurchasingEvidencePurposeV1.PURCHASE_AGREEMENT -> posText(Res.string.pos_w18_appr_purpose_agreement_en, Res.string.pos_w18_appr_purpose_agreement_ar)
+    PurchasingEvidencePurposeV1.SUPPLIER_INVOICE -> posText(Res.string.pos_w18_appr_purpose_invoice_en, Res.string.pos_w18_appr_purpose_invoice_ar)
+    PurchasingEvidencePurposeV1.SUPPLIER_DISPATCH -> posText(Res.string.pos_w18_appr_purpose_dispatch_en, Res.string.pos_w18_appr_purpose_dispatch_ar)
+    PurchasingEvidencePurposeV1.CLAIM_SUPPORT -> posText(Res.string.pos_w18_appr_purpose_claim_en, Res.string.pos_w18_appr_purpose_claim_ar)
+}
+
+@Composable
 private fun ArrivalApprovalRule(rule: LocalArrivalRuleOptionV2) {
     IdentifierText(posText(Res.string.pos_workflow_selected_rule_en, Res.string.pos_workflow_selected_rule_ar), rule.ruleId.value)
     rule.ruleDetails?.let { details -> Text(details) }
     val route = rule.approvalRoute ?: return
-    Text(posText(Res.string.pos_workflow_approval_mode_en, Res.string.pos_workflow_approval_mode_ar) + ": " + route.mode.name)
+    val branchStaffLabel = posText(Res.string.pos_w18_appr_branch_staff_en, Res.string.pos_w18_appr_branch_staff_ar)
+    Text(posText(Res.string.pos_workflow_approval_mode_en, Res.string.pos_workflow_approval_mode_ar) + ": " + approvalRouteModeText(route.mode))
     if (route.mode == LocalArrivalApprovalModeV2.NAMED_SELF) Text(posText(Res.string.pos_workflow_requester_approver_equality_is_allow_en, Res.string.pos_workflow_requester_approver_equality_is_allow_ar))
     fun selector(value: LocalArrivalActorSelectionV2): String = when (value.mode) {
-        LocalArrivalActorSelectionModeV2.CURRENT_BRANCH_GRANTEES -> "CURRENT_BRANCH_GRANTEES"
+        LocalArrivalActorSelectionModeV2.CURRENT_BRANCH_GRANTEES -> branchStaffLabel
         LocalArrivalActorSelectionModeV2.NAMED_EMPLOYEES -> value.employeeIds.joinToString { it.value }
     }
     route.performers?.let { IdentifierText(posText(Res.string.pos_workflow_performers_en, Res.string.pos_workflow_performers_ar), selector(it)) }
     route.requesters?.let { IdentifierText(posText(Res.string.pos_workflow_requesters_en, Res.string.pos_workflow_requesters_ar), selector(it)) }
     route.approvers?.let { IdentifierText(posText(Res.string.pos_workflow_approvers_en, Res.string.pos_workflow_approvers_ar), selector(it)) }
-    if (route.namedEmployeeIds.isNotEmpty()) IdentifierText(posText(Res.string.pos_workflow_named_equality_exception_en, Res.string.pos_workflow_named_equality_exception_ar),
-        route.namedEmployeeIds.joinToString { it.value })
+    if (route.namedEmployeeIds.isNotEmpty()) IdentifierText(
+        posText(Res.string.pos_workflow_named_equality_exception_en, Res.string.pos_workflow_named_equality_exception_ar),
+        route.namedEmployeeIds.joinToString { it.value },
+    )
     Text(posText(Res.string.pos_workflow_document_count_en, Res.string.pos_workflow_document_count_ar) + ": ${rule.minimumDocuments}–${rule.maximumDocuments}")
-    Text(posText(Res.string.pos_workflow_allowed_media_purposes_en, Res.string.pos_workflow_allowed_media_purposes_ar) +
-        ": ${rule.media.joinToString { it.name }} / ${rule.purposes.joinToString { it.name }}")
+    val mediaLabels = rule.media.map { evidenceMediaText(it) }.joinToString(", ")
+    val purposeLabels = rule.purposes.map { evidencePurposeText(it) }.joinToString(", ")
+    Text(
+        posText(Res.string.pos_workflow_allowed_media_purposes_en, Res.string.pos_workflow_allowed_media_purposes_ar) +
+            ": $mediaLabels / $purposeLabels",
+    )
     IdentifierText(posText(Res.string.pos_workflow_retention_class_revision_en, Res.string.pos_workflow_retention_class_revision_ar), rule.retention.choiceCode)
 }
 
 @Composable
-private fun ActionApproverPassword(presentation: LocalActionApprovalPresentation, controller: LocalWorkflowController,
-    token: NavigationToken) {
+private fun ActionApproverPassword(
+    presentation: LocalActionApprovalPresentation,
+    controller: LocalWorkflowController,
+    token: NavigationToken,
+) {
     // Transient, not saveable. OS/IME and immutable String buffers cannot be promised wiped.
     var login by remember(presentation.operationId) { mutableStateOf("") }
     var password by remember(presentation.operationId) { mutableStateOf("") }

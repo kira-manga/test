@@ -182,6 +182,37 @@ internal fun ClientEmployeeRegisterCard(
                     enabled = enabled,
                 )
             }
+            LocalSelfRegistrationStatus.SOLO_MODE_ACTIVE -> {
+                SectionHeading(
+                    title = posText(Res.string.pos_w18_onb_solo_refusal_title_en, Res.string.pos_w18_onb_solo_refusal_title_ar),
+                    subtitle = branchTitle,
+                )
+                Notice(
+                    text = posText(Res.string.pos_w18_onb_solo_refusal_body_en, Res.string.pos_w18_onb_solo_refusal_body_ar),
+                    caution = true,
+                    code = "POS-PAIR-011",
+                    screen = "client.employee.register.card",
+                )
+                PosSecondaryButton(
+                    text = posText(Res.string.pos_w18_onb_solo_refusal_retry_en, Res.string.pos_w18_onb_solo_refusal_retry_ar),
+                    glyph = Glyph.REFRESH,
+                    onClick = {
+                        submitted = false
+                        controller.clearClientEmployeeRegistration()
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = enabled,
+                )
+                PosSecondaryButton(
+                    text = posText(Res.string.pos_setup_done_en, Res.string.pos_setup_done_ar),
+                    onClick = {
+                        controller.clearClientEmployeeRegistration()
+                        onClose()
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = enabled,
+                )
+            }
             LocalSelfRegistrationStatus.USERNAME_TAKEN, null -> {
                 SectionHeading(
                     title = posText(Res.string.pos_setup_register_account_en, Res.string.pos_setup_register_account_ar),
@@ -302,10 +333,11 @@ internal fun MasterPendingEmployeeApprovalsCard(
     enabled: Boolean,
     onApprove: (DomainId, Set<SecurityAction>) -> Unit,
     onReject: (DomainId) -> Unit,
+    inCard: Boolean = true,
 ) {
     val activePending = remember(pending) { pending.filter { it.status == LocalSelfRegistrationStatus.PENDING } }
     if (activePending.isEmpty()) return
-    PosCard {
+    val content: @Composable () -> Unit = {
         SectionHeading(
             title = posText(Res.string.pos_setup_pending_staff_approvals_en, Res.string.pos_setup_pending_staff_approvals_ar),
         )
@@ -350,6 +382,16 @@ internal fun MasterPendingEmployeeApprovalsCard(
                     }
                 }
             }
+        }
+    }
+    if (inCard) {
+        PosCard { content() }
+    } else {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            content()
         }
     }
 }

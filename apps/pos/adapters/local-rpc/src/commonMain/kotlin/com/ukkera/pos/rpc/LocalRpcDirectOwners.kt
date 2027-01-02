@@ -60,6 +60,7 @@ internal class LocalRpcDirectHostOwner(
     private val platform: () -> RpcPlatform,
     private val diagComponent: String = "ios.rpc.host",
     private val ownerLabel: String = "iOS RPC Host",
+    private val isRemoteSignInAllowed: () -> Boolean = { true },
 ) {
     private val gate = Mutex()
     private val trustReloadLock = Mutex()
@@ -269,6 +270,7 @@ internal class LocalRpcDirectHostOwner(
                 parent = parentJob,
                 ownsRegistration = false,
                 selfRegistrationHandler = selfRegistrationHandler,
+                isRemoteSignInAllowed = isRemoteSignInAllowed,
             )
             val created = try {
                 RpcHost.create(platform(), hostScope) {

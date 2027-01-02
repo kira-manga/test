@@ -446,7 +446,7 @@ internal class AtomicMasterChangefeedReader(
             val requestContext = currentCoroutineContext()
             var readVerification: RoomLocalAccessPrincipalVerifier.ReadVerification? = null
             val result = database.runtimeConcurrentReaderConnection { connection ->
-                requireDurableWriter(connection)
+                requireDurableReadConnection(database, connection)
                 connection.withTransaction(store.readTransactionType()) {
                     database.runtimeHistoryOwner?.frameFor(connection)?.enterTransaction(currentCoroutineContext())
                     val principal = if (authentication == null) requestPrincipal as LocalEmployeePrincipal else {
@@ -647,7 +647,7 @@ internal class AtomicMasterChangefeedReader(
             val requestContext = currentCoroutineContext()
             var readVerification: RoomLocalAccessPrincipalVerifier.ReadVerification? = null
             val result = database.runtimeConcurrentReaderConnection { connection ->
-                requireDurableWriter(connection)
+                requireDurableReadConnection(database, connection)
                 connection.withTransaction(store.readTransactionType()) {
                     database.runtimeHistoryOwner?.frameFor(connection)?.enterTransaction(currentCoroutineContext())
                     val principal = if (authentication == null) requestPrincipal as LocalEmployeePrincipal else {
@@ -873,7 +873,7 @@ internal class AtomicMasterChangefeedReader(
             val requestContext = currentCoroutineContext()
             var readVerification: RoomLocalAccessPrincipalVerifier.ReadVerification? = null
             val result = database.runtimeConcurrentReaderConnection { connection ->
-                requireDurableWriter(connection)
+                requireDurableReadConnection(database, connection)
                 connection.withTransaction(store.readTransactionType()) {
                     database.runtimeHistoryOwner?.frameFor(connection)?.enterTransaction(currentCoroutineContext())
                     val principal = if (authentication == null) requestPrincipal as LocalEmployeePrincipal else {

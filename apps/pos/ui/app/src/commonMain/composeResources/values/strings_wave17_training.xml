@@ -72,8 +72,8 @@
     <!-- Visual Diagram 1: Single-Device vs Multi-Device Store -->
     <string name="pos_w17_trn_vis_single_title_en">Single-Device Store</string>
     <string name="pos_w17_trn_vis_single_title_ar">متجر بجهاز واحد</string>
-    <string name="pos_w17_trn_vis_single_badge_en">All-in-One</string>
-    <string name="pos_w17_trn_vis_single_badge_ar">الكل في واحد</string>
+    <string name="pos_w17_trn_vis_single_badge_en">Single-Device Store</string>
+    <string name="pos_w17_trn_vis_single_badge_ar">متجر بجهاز واحد</string>
     <string name="pos_w17_trn_vis_single_body_en">1 PC or tablet runs both the Store Master and Register together — no extra hardware needed.</string>
     <string name="pos_w17_trn_vis_single_body_ar">جهاز كمبيوتر أو تابلت واحد يشغّل الجهاز الرئيسي والكاشير معًا دون الحاجة لأجهزة إضافية.</string>
     <string name="pos_w17_trn_vis_single_best_en">Best for small shops, kiosks, and 1-counter stores.</string>
@@ -81,8 +81,8 @@
 
     <string name="pos_w17_trn_vis_multi_title_en">Multi-Device Store</string>
     <string name="pos_w17_trn_vis_multi_title_ar">متجر بعدة أجهزة</string>
-    <string name="pos_w17_trn_vis_multi_badge_en">Local Wi-Fi / LAN</string>
-    <string name="pos_w17_trn_vis_multi_badge_ar">شبكة محلية Wi-Fi / LAN</string>
+    <string name="pos_w17_trn_vis_multi_badge_en">Multi-Device Store</string>
+    <string name="pos_w17_trn_vis_multi_badge_ar">متجر بعدة أجهزة</string>
     <string name="pos_w17_trn_vis_multi_body_en">1 Master PC or tablet connects paired Windows, macOS, Android, iPhone, or iPad devices over local store Wi-Fi.</string>
     <string name="pos_w17_trn_vis_multi_body_ar">جهاز رئيسي واحد يربط أجهزة ويندوز وماك وأندرويد وآيفون وآيباد إضافية عبر شبكة المتجر المحلية.</string>
     <string name="pos_w17_trn_vis_multi_best_en">Best for multiple counters, waiters, kitchen displays, and back-office managers.</string>
@@ -119,15 +119,15 @@
     <string name="pos_w17_trn_m01_badge_ar">٠١ · البداية وإعداد المتجر</string>
     <string name="pos_w17_trn_m01_title_en">Getting Started: Master Setup &amp; Store Modes</string>
     <string name="pos_w17_trn_m01_title_ar">البداية: إعداد الجهاز الرئيسي وأوضاع المتجر</string>
-    <string name="pos_w17_trn_m01_summary_en">Understand single-device vs. multi-device stores, create your store on Master, and open your register.</string>
-    <string name="pos_w17_trn_m01_summary_ar">تعرّف على الفرق بين متجر الجهاز الواحد ومتعدد الأجهزة، وأنشئ متجرك على الجهاز الرئيسي وافتح الكاشير.</string>
+    <string name="pos_w17_trn_m01_summary_en">Compare Solo Mode vs. Team Mode, create your store on Master, finish Owner Onboarding, and open your register.</string>
+    <string name="pos_w17_trn_m01_summary_ar">قارن بين الوضع الفردي ووضع الفريق، وأنشئ متجرك على الجهاز الرئيسي، وأكمل معالج إعداد المالك وافتح الكاشير.</string>
 
-    <string name="pos_w17_trn_m01_s01_title_en">Single-Device vs. Multi-Device Store</string>
-    <string name="pos_w17_trn_m01_s01_title_ar">متجر بجهاز واحد مقابل متجر بعدة أجهزة</string>
-    <string name="pos_w17_trn_m01_s01_what_en">Every Ukkera store starts with one Master device that safely stores your branch database and settings.</string>
-    <string name="pos_w17_trn_m01_s01_what_ar">يبدأ كل متجر على أوكيرا بجهاز رئيسي واحد يحفظ قاعدة بيانات الفرع وإعداداته بأمان.</string>
-    <string name="pos_w17_trn_m01_s01_action_en">Compare both layouts below: you can sell directly on the Master today and pair extra devices whenever your team grows.</string>
-    <string name="pos_w17_trn_m01_s01_action_ar">قارن بين الوضعين أدناه: يمكنك البيع مباشرة من الجهاز الرئيسي اليوم وربط أجهزة إضافية متى كبر فريقك.</string>
+    <string name="pos_w17_trn_m01_s01_title_en">Solo Mode vs. Team / Multi-Device Mode</string>
+    <string name="pos_w17_trn_m01_s01_title_ar">الوضع الفردي مقابل وضع الفريق / عدة أجهزة</string>
+    <string name="pos_w17_trn_m01_s01_what_en">Every Ukkera store starts with one Master device that safely stores your branch records and settings.</string>
+    <string name="pos_w17_trn_m01_s01_what_ar">يبدأ كل متجر على أوكيرا بجهاز رئيسي واحد يحفظ سجلات الفرع وإعداداته بأمان.</string>
+    <string name="pos_w17_trn_m01_s01_action_en">Compare Solo Mode and Team Mode below: start on one device today and switch anytime in Settings → Store Mode whenever your team grows.</string>
+    <string name="pos_w17_trn_m01_s01_action_ar">قارن بين الوضع الفردي ووضع الفريق أدناه: ابدأ على جهاز واحد اليوم وبدّل في أي وقت من الإعدادات ← وضع المتجر متى كبر فريقك.</string>
     <string name="pos_w17_trn_m01_s01_why_en">Choosing the right starting layout keeps checkout fast and offline-ready from day one.</string>
     <string name="pos_w17_trn_m01_s01_why_ar">اختيار البنية المناسبة منذ البداية يضمن سرعة الكاشير واستمرار العمل دون انقطاع حتى بدون إنترنت.</string>
 
@@ -165,8 +165,8 @@
     <string name="pos_w17_trn_m02_badge_ar">٠٢ · تعدد الأجهزة</string>
     <string name="pos_w17_trn_m02_title_en">Multi-Device Setup: Pairing Registers &amp; Approving Staff</string>
     <string name="pos_w17_trn_m02_title_ar">إعداد تعدد الأجهزة: ربط الكاشيرات واعتماد الموظفين</string>
-    <string name="pos_w17_trn_m02_summary_en">Pair extra registers over local Wi-Fi, admit them on Master, and approve staff accounts.</string>
-    <string name="pos_w17_trn_m02_summary_ar">اربط أجهزة كاشير إضافية عبر شبكة المتجر المحلية، واعتمدها من الجهاز الرئيسي، وفعّل حسابات الموظفين.</string>
+    <string name="pos_w17_trn_m02_summary_en">Switch from Solo Mode to Team Mode anytime, pair extra registers over local Wi-Fi, admit them on Master, and approve staff accounts.</string>
+    <string name="pos_w17_trn_m02_summary_ar">بدّل من الوضع الفردي إلى وضع الفريق في أي وقت، واربط أجهزة كاشير إضافية عبر شبكة المتجر، واعتمدها من الجهاز الرئيسي، وفعّل حسابات الموظفين.</string>
 
     <string name="pos_w17_trn_m02_s01_title_en">How Local Pairing Works</string>
     <string name="pos_w17_trn_m02_s01_title_ar">كيف يعمل الاقتران المحلي</string>
@@ -211,8 +211,8 @@
     <string name="pos_w17_trn_m03_badge_ar">٠٣ · الدخول والتنقل</string>
     <string name="pos_w17_trn_m03_title_en">Signing In &amp; Workspace Navigation</string>
     <string name="pos_w17_trn_m03_title_ar">تسجيل الدخول والتنقل في مساحة العمل</string>
-    <string name="pos_w17_trn_m03_summary_en">Learn what each role sees, sign in cleanly, switch EN/AR anytime, and lock your screen safely.</string>
-    <string name="pos_w17_trn_m03_summary_ar">تعرّف على ما يراه كل دور، وسجّل دخولك بسهولة، وبدّل اللغة بين العربية والإنجليزية، واقفل شاشتك بأمان.</string>
+    <string name="pos_w17_trn_m03_summary_en">Explore clean flat screens, automatic live Master sync, instant EN/AR switching, ⓘ technical details, and 1-tap screen lock.</string>
+    <string name="pos_w17_trn_m03_summary_ar">تعرّف على الشاشات المبسّطة، والمزامنة الحية التلقائية مع الجهاز الرئيسي، وتبديل اللغة الفوري، وأزرار المعلومات ⓘ، وقفل الشاشة بأمان.</string>
 
     <string name="pos_w17_trn_m03_s01_title_en">Who Sees What by Role</string>
     <string name="pos_w17_trn_m03_s01_title_ar">ما يراه كل دور وظيفي</string>
@@ -232,23 +232,23 @@
     <string name="pos_w17_trn_m03_s02_why_en">The Master verifies your current role on every sign-in so revoked accounts stop working immediately.</string>
     <string name="pos_w17_trn_m03_s02_why_ar">يتحقق الجهاز الرئيسي من صلاحياتك الحالية عند كل دخول لضمان إيقاف أي حساب موقوف فورًا.</string>
 
-    <string name="pos_w17_trn_m03_s03_title_en">Switch Language &amp; Navigate Tabs</string>
-    <string name="pos_w17_trn_m03_s03_title_ar">تبديل اللغة والتنقل بين التبويبات</string>
-    <string name="pos_w17_trn_m03_s03_what_en">The top language toggle switches the entire interface instantly between English and Arabic, while the sidebar or bottom bar moves between workspaces.</string>
-    <string name="pos_w17_trn_m03_s03_what_ar">يبدّل زر اللغة في الشريط العلوي الواجهة بالكامل فورًا بين العربية والإنجليزية، بينما ينقلك الشريط الجانبي أو السفلي بين الأقسام.</string>
-    <string name="pos_w17_trn_m03_s03_action_en">Tap the language toggle anytime — your cart and open forms stay intact as the layout mirrors.</string>
-    <string name="pos_w17_trn_m03_s03_action_ar">اضغط على زر اللغة في أي وقت — تبقى سلتك ونماذجك المفتوحة محفوظة بالكامل مع انعكاس الاتجاه.</string>
-    <string name="pos_w17_trn_m03_s03_why_en">Bilingual teams can switch languages per person without restarting the app or losing work.</string>
-    <string name="pos_w17_trn_m03_s03_why_ar">يمكن للفرق ثنائية اللغة تبديل اللغة لكل موظف دون إعادة تشغيل التطبيق أو فقدان أي عمل.</string>
+    <string name="pos_w17_trn_m03_s03_title_en">Flat Screens, Language Toggle &amp; Live Sync</string>
+    <string name="pos_w17_trn_m03_s03_title_ar">الشاشات المبسّطة وتبديل اللغة والمزامنة الحية</string>
+    <string name="pos_w17_trn_m03_s03_what_en">Every workspace uses a single clean flat navigation level with no nested tabs, instant EN/AR switching, and automatic live sync with your Store Master.</string>
+    <string name="pos_w17_trn_m03_s03_what_ar">يستخدم كل قسم تنقلاً مسطحًا وواضحًا دون تبويبات متداخلة، مع تبديل فوري بين العربية والإنجليزية ومزامنة حية تلقائية مع الجهاز الرئيسي للمتجر.</string>
+    <string name="pos_w17_trn_m03_s03_action_en">Move across workspaces with one tap and toggle EN/AR anytime — your cart stays intact and updates sync automatically without manual refresh.</string>
+    <string name="pos_w17_trn_m03_s03_action_ar">تنقّل بين الأقسام بضغطة واحدة وبدّل اللغة في أي وقت — تبقى سلتك محفوظة وتتحدّث البيانات تلقائيًا دون تحديث يدوي.</string>
+    <string name="pos_w17_trn_m03_s03_why_en">Flat screens and automatic live Master sync keep bilingual teams fast and aligned across every counter.</string>
+    <string name="pos_w17_trn_m03_s03_why_ar">الشاشات المبسّطة والمزامنة التلقائية مع الجهاز الرئيسي تُبقي فريقك سريعًا ومتناسقًا في جميع الكاشيرات.</string>
 
-    <string name="pos_w17_trn_m03_s04_title_en">Get Help Anytime &amp; Lock Safely</string>
-    <string name="pos_w17_trn_m03_s04_title_ar">المساعدة في أي وقت وقفل الشاشة بأمان</string>
-    <string name="pos_w17_trn_m03_s04_what_en">The ? button opens Guided Training for your current screen, and Lock closes your session when you step away.</string>
-    <string name="pos_w17_trn_m03_s04_what_ar">يفتح زر المساعدة (?) التدريب التفاعلي للشاشة الحالية، بينما يقفل زر القفل جلستك عند مغادرة الكاشير.</string>
-    <string name="pos_w17_trn_m03_s04_action_en">Tap ? whenever you want a quick walkthrough, and tap Lock before another colleague uses the counter.</string>
-    <string name="pos_w17_trn_m03_s04_action_ar">اضغط على (?) متى احتجت إرشادًا سريعًا، واضغط على القفل قبل استخدام زميل آخر للجهاز.</string>
-    <string name="pos_w17_trn_m03_s04_why_en">Locking takes one tap and prevents accidental orders under your name.</string>
-    <string name="pos_w17_trn_m03_s04_why_ar">قفل الشاشة بضغطة واحدة يمنع تسجيل أي عمليات غير مقصودة باسمك.</string>
+    <string name="pos_w17_trn_m03_s04_title_en">Help, ⓘ Technical Info &amp; Safe Lock</string>
+    <string name="pos_w17_trn_m03_s04_title_ar">المساعدة وأزرار المعلومات ⓘ وقفل الشاشة</string>
+    <string name="pos_w17_trn_m03_s04_what_en">The ? button opens Guided Training, subtle ⓘ info buttons tuck technical IDs cleanly off everyday screens, and Lock closes your session when you step away.</string>
+    <string name="pos_w17_trn_m03_s04_what_ar">يفتح زر (?) التدريب التفاعلي، وتُبقي أزرار المعلومات ⓘ المعرّفات التقنية بعيدًا عن شاشات العمل اليومي، بينما يقفل زر القفل جلستك عند المغادرة.</string>
+    <string name="pos_w17_trn_m03_s04_action_en">Tap ? for a walkthrough, tap ⓘ whenever support asks for a reference code, and tap Lock before a colleague uses the counter.</string>
+    <string name="pos_w17_trn_m03_s04_action_ar">اضغط على (?) للإرشاد، واضغط على ⓘ عند الحاجة لرمز مرجعي للدعم، واضغط على القفل قبل استخدام زميل آخر للجهاز.</string>
+    <string name="pos_w17_trn_m03_s04_why_en">Keeping technical details behind ⓘ keeps counters clutter-free while one-tap locking protects your account.</string>
+    <string name="pos_w17_trn_m03_s04_why_ar">إخفاء التفاصيل التقنية خلف ⓘ يُبقي الشاشات واضحة ومرتبة، بينما يحمي القفل الفوري حسابك.</string>
 
     <!-- ================================================================ -->
     <!-- MODULE 4: Adding Products & Stock                                -->
@@ -294,22 +294,22 @@
     <string name="pos_w17_trn_m05_badge_ar">٠٥ · درج النقدية</string>
     <string name="pos_w17_trn_m05_title_en">Cash Drawer: Opening a Shift &amp; Daily Cash Moves</string>
     <string name="pos_w17_trn_m05_title_ar">درج النقدية: فتح الوردية والحركات النقدية اليومية</string>
-    <string name="pos_w17_trn_m05_summary_en">Open your drawer shift in one tap, watch live expected cash, pop the till, and log Cash In or Cash Out.</string>
-    <string name="pos_w17_trn_m05_summary_ar">افتح وردية الدرج بضغطة واحدة، وتابع النقدية المتوقعة لحظيًا، وافتح الدرج وسجّل الإيداعات والمصروفات النقدية.</string>
+    <string name="pos_w17_trn_m05_summary_en">Use your verified default drawer in the clean flat Drawer layout to open a shift in one tap, watch live cash, and log Cash In or Out.</string>
+    <string name="pos_w17_trn_m05_summary_ar">استخدم درجك الافتراضي المؤكّد في شاشة درج النقدية المبسّطة لفتح الوردية بضغطة واحدة ومتابعة النقدية وتسجيل الإيداع والمصروفات.</string>
 
-    <string name="pos_w17_trn_m05_s01_title_en">Open the Cash Drawer Hub</string>
-    <string name="pos_w17_trn_m05_s01_title_ar">افتح شاشة درج النقدية</string>
-    <string name="pos_w17_trn_m05_s01_what_en">The Cash Drawer tab manages your active shift, drawer cash balance, and shift history.</string>
-    <string name="pos_w17_trn_m05_s01_what_ar">يدير تبويب درج النقدية ورديتك الحالية ورصيد النقدية بالدرج وسجل الورديات.</string>
+    <string name="pos_w17_trn_m05_s01_title_en">Open the Flat Cash Drawer Hub</string>
+    <string name="pos_w17_trn_m05_s01_title_ar">افتح شاشة درج النقدية المبسّطة</string>
+    <string name="pos_w17_trn_m05_s01_what_en">The clean flat Cash Drawer layout puts your active shift, verified default drawer and optional safe, and shift history in one clear strip with zero clutter.</string>
+    <string name="pos_w17_trn_m05_s01_what_ar">تجمع شاشة درج النقدية المبسّطة ورديتك الحالية والدرج الافتراضي والخزنة الاختيارية وسجل الورديات في شريط واحد واضح دون تعقيد.</string>
     <string name="pos_w17_trn_m05_s01_action_en">Tap Drawer in the navigation bar before taking your first cash sale of the day.</string>
     <string name="pos_w17_trn_m05_s01_action_ar">اضغط على درج النقدية في شريط التنقل قبل إجراء أول عملية بيع نقدية في اليوم.</string>
-    <string name="pos_w17_trn_m05_s01_why_en">Starting every day with an open shift keeps cash sales and change tracked cleanly from zero errors.</string>
-    <string name="pos_w17_trn_m05_s01_why_ar">بدء اليوم بوردية مفتوحة يضمن تتبع المبيعات النقدية والفكة بدقة ودون أخطاء.</string>
+    <string name="pos_w17_trn_m05_s01_why_en">Because your default register drawer and optional safe are already verified during Owner Onboarding, you can start taking cash immediately.</string>
+    <string name="pos_w17_trn_m05_s01_why_ar">لأن درج الكاشير الافتراضي والخزنة الاختيارية مؤكّدان مسبقًا في معالج إعداد المالك، يمكنك البدء في استلام النقدية فورًا.</string>
 
     <string name="pos_w17_trn_m05_s02_title_en">Count Starting Cash &amp; Open Your Shift</string>
     <string name="pos_w17_trn_m05_s02_title_ar">عدّ النقدية الافتتاحية وافتح ورديتك</string>
-    <string name="pos_w17_trn_m05_s02_what_en">This card lets you select your counter drawer, enter your opening float, and open the shift in one tap.</string>
-    <string name="pos_w17_trn_m05_s02_what_ar">تتيح لك هذه البطاقة اختيار درج الكاشير وإدخال الرصيد الافتتاحي وفتح الوردية بضغطة واحدة.</string>
+    <string name="pos_w17_trn_m05_s02_what_en">Your default counter drawer from Owner Onboarding is pre-selected — enter your opening float and open the shift in one tap.</string>
+    <string name="pos_w17_trn_m05_s02_what_ar">درج الكاشير الافتراضي من إعداد المالك محدد مسبقًا — أدخل الرصيد الافتتاحي وافتح الوردية بضغطة واحدة.</string>
     <string name="pos_w17_trn_m05_s02_action_en">Count the cash currently in the till, enter that amount, and tap Open Shift.</string>
     <string name="pos_w17_trn_m05_s02_action_ar">عدّ النقدية الموجودة في الدرج الآن وأدخل المبلغ ثم اضغط على فتح الوردية.</string>
     <string name="pos_w17_trn_m05_s02_why_en">Recording the exact starting float makes end-of-shift reconciliation effortless and fair.</string>
@@ -423,22 +423,22 @@
     <string name="pos_w17_trn_m08_badge_ar">٠٨ · إغلاق الوردية والمراجعة</string>
     <string name="pos_w17_trn_m08_title_en">Closing a Shift &amp; Manager Shift Review</string>
     <string name="pos_w17_trn_m08_title_ar">إغلاق الوردية ومراجعة المدير</string>
-    <string name="pos_w17_trn_m08_summary_en">Count actual drawer cash at close, handle optional safe drops, and review or approve closed shifts in one tap.</string>
-    <string name="pos_w17_trn_m08_summary_ar">عدّ النقدية الفعلية عند الإغلاق، وأجرِ التحويل للخزينة عند الحاجة، وراجع واعتمد الورديات المغلقة بضغطة واحدة.</string>
+    <string name="pos_w17_trn_m08_summary_en">Count drawer cash in the flat Drawer screen, drop to your verified optional safe, and approve closed shifts in one tap.</string>
+    <string name="pos_w17_trn_m08_summary_ar">عدّ النقدية في شاشة درج النقدية المبسّطة، وحوّل للخزنة الاختيارية المؤكّدة عند الحاجة، واعتمد الورديات المغلقة بضغطة واحدة.</string>
 
     <string name="pos_w17_trn_m08_s01_title_en">Count Cash &amp; Close Your Shift</string>
     <string name="pos_w17_trn_m08_s01_title_ar">عدّ النقدية وأغلق ورديتك</string>
-    <string name="pos_w17_trn_m08_s01_what_en">Close Shift guides you to count physical cash in the drawer and automatically calculates any over or short variance.</string>
-    <string name="pos_w17_trn_m08_s01_what_ar">يرشدك زر إغلاق الوردية إلى عدّ النقدية الفعلية بالدرج ويحسب تلقائيًا أي زيادة أو عجز.</string>
+    <string name="pos_w17_trn_m08_s01_what_en">Close Shift guides you to count physical cash in your verified default drawer and automatically calculates any over or short variance.</string>
+    <string name="pos_w17_trn_m08_s01_what_ar">يرشدك زر إغلاق الوردية إلى عدّ النقدية الفعلية في درجك الافتراضي المؤكّد ويحسب تلقائيًا أي زيادة أو عجز.</string>
     <string name="pos_w17_trn_m08_s01_action_en">Tap Close Shift, enter your counted cash, add a short note if there is a difference, and confirm.</string>
     <string name="pos_w17_trn_m08_s01_action_ar">اضغط على إغلاق الوردية وأدخل المبلغ المعدود وأضف ملاحظة مختصرة عند وجود فرق ثم أكد.</string>
     <string name="pos_w17_trn_m08_s01_why_en">Closing cleanly frees the counter drawer for the next cashier and locks your shift totals.</string>
     <string name="pos_w17_trn_m08_s01_why_ar">الإغلاق السليم يجهّز الدرج للوردية التالية ويثبّت إجماليات ورديتك بدقة.</string>
 
-    <string name="pos_w17_trn_m08_s02_title_en">Safe Drops &amp; Safes / Transfers</string>
-    <string name="pos_w17_trn_m08_s02_title_ar">التحويل للخزينة وإدارة الخزائن</string>
-    <string name="pos_w17_trn_m08_s02_what_en">The Safes &amp; Transfers tab tracks store safes and cash drops moved out of counter drawers.</string>
-    <string name="pos_w17_trn_m08_s02_what_ar">يتابع تبويب الخزائن والتحويلات خزائن المتجر والمبالغ المحوّلة من أدراج الكاشير إليها.</string>
+    <string name="pos_w17_trn_m08_s02_title_en">Safe Drops &amp; Safes / Setup</string>
+    <string name="pos_w17_trn_m08_s02_title_ar">التحويل للخزنة وإعداد الخزائن</string>
+    <string name="pos_w17_trn_m08_s02_what_en">The flat Safes &amp; Setup tab tracks the optional store safe verified during Owner Onboarding alongside counter drawers and safe transfers.</string>
+    <string name="pos_w17_trn_m08_s02_what_ar">يتابع تبويب الخزائن والإعداد المبسّط الخزنة الاختيارية المؤكّدة خلال معالج إعداد المالك إلى جانب أدراج الكاشير وتحويلات الخزنة.</string>
     <string name="pos_w17_trn_m08_s02_action_en">Use an optional safe drop at shift close or open Safes &amp; Transfers to receive cash into the back-office safe.</string>
     <string name="pos_w17_trn_m08_s02_action_ar">استخدم خيار التحويل للخزينة عند الإغلاق أو افتح تبويب الخزائن والتحويلات لاستلام النقدية بالخزينة الرئيسية.</string>
     <string name="pos_w17_trn_m08_s02_why_en">Moving excess cash to the safe keeps counter drawers light and secure throughout the day.</string>
@@ -460,24 +460,24 @@
     <string name="pos_w17_trn_m09_badge_ar">٠٩ · المشتريات والموردون</string>
     <string name="pos_w17_trn_m09_title_en">Purchasing, Suppliers &amp; Receiving Stock</string>
     <string name="pos_w17_trn_m09_title_ar">المشتريات والموردون واستلام البضائع</string>
-    <string name="pos_w17_trn_m09_summary_en">Add suppliers, navigate purchasing tabs, receive deliveries, and record supplier invoices cleanly.</string>
-    <string name="pos_w17_trn_m09_summary_ar">أضف الموردين، وتنقل بين تبويبات المشتريات، واستلم التوريدات، وسجّل فواتير الموردين بوضوح.</string>
+    <string name="pos_w17_trn_m09_summary_en">Start with your onboarding default supplier, use the 4 flat tabs (Suppliers, Orders, Invoices, Payables), and receive stock cleanly.</string>
+    <string name="pos_w17_trn_m09_summary_ar">ابدأ بموردك الافتراضي من الإعداد، واستخدم التبويبات الأربعة المبسّطة (الموردون، الطلبات، الفواتير، المستحقات) لاستلام البضائع بوضوح.</string>
 
-    <string name="pos_w17_trn_m09_s01_title_en">Open Purchasing &amp; Add a Supplier</string>
-    <string name="pos_w17_trn_m09_s01_title_ar">افتح المشتريات وأضف موردًا</string>
-    <string name="pos_w17_trn_m09_s01_what_en">The Suppliers directory stores vendor names, contacts, and payment terms for your branch.</string>
-    <string name="pos_w17_trn_m09_s01_what_ar">يحفظ دليل الموردين أسماء الموردين وبيانات التواصل وشروط الدفع الخاصة بفرعك.</string>
-    <string name="pos_w17_trn_m09_s01_action_en">Open Purchasing and tap Add Supplier to register each distributor or wholesaler you buy from.</string>
-    <string name="pos_w17_trn_m09_s01_action_ar">افتح المشتريات واضغط على إضافة مورد لتسجيل كل موزع أو تاجر جملة تتعامل معه.</string>
-    <string name="pos_w17_trn_m09_s01_why_en">Saved suppliers speed up purchase orders, receiving, and tracking what you still owe.</string>
-    <string name="pos_w17_trn_m09_s01_why_ar">حفظ الموردين يسرّع أوامر الشراء والاستلام ومتابعة المستحقات المالية بدقة.</string>
+    <string name="pos_w17_trn_m09_s01_title_en">Review Default Supplier &amp; Add Vendors</string>
+    <string name="pos_w17_trn_m09_s01_title_ar">راجع المورد الافتراضي وأضف موردين</string>
+    <string name="pos_w17_trn_m09_s01_what_en">Your starter default supplier from Owner Onboarding is already listed in Suppliers alongside every vendor contact and payment term you add.</string>
+    <string name="pos_w17_trn_m09_s01_what_ar">موردك الافتراضي المؤكّد خلال إعداد المالك ظاهر بالفعل في قائمة الموردين إلى جانب أي موردين إضافيين وبيانات التواصل وشروط الدفع.</string>
+    <string name="pos_w17_trn_m09_s01_action_en">Open Purchasing to use your default supplier right away, or tap Add Supplier for additional wholesalers and distributors.</string>
+    <string name="pos_w17_trn_m09_s01_action_ar">افتح المشتريات لاستخدام موردك الافتراضي فورًا، أو اضغط على إضافة مورد لتسجيل الموزعين وتجار الجملة الإضافيين.</string>
+    <string name="pos_w17_trn_m09_s01_why_en">Having a ready default supplier lets you receive stock on day one while saved vendors speed up repeat orders and payable tracking.</string>
+    <string name="pos_w17_trn_m09_s01_why_ar">وجود مورد افتراضي جاهز يتيح لك استلام البضائع من اليوم الأول، بينما يسرّع حفظ الموردين أوامر الشراء ومتابعة المستحقات.</string>
 
-    <string name="pos_w17_trn_m09_s02_title_en">Navigate Purchasing Tabs</string>
-    <string name="pos_w17_trn_m09_s02_title_ar">التنقل بين تبويبات المشتريات</string>
-    <string name="pos_w17_trn_m09_s02_what_en">Purchasing is organized into four clear sections: Suppliers, Orders &amp; Receiving, Invoices &amp; Credits, and Payables.</string>
-    <string name="pos_w17_trn_m09_s02_what_ar">ينقسم قسم المشتريات إلى أربعة تبويبات واضحة: الموردون، الطلبات والاستلام، الفواتير والإشعارات، والمدفوعات المستحقة.</string>
-    <string name="pos_w17_trn_m09_s02_action_en">Switch across these tabs as stock moves from an order to a delivery, supplier invoice, and payment.</string>
-    <string name="pos_w17_trn_m09_s02_action_ar">انتقل بين هذه التبويبات مع تحرك البضاعة من أمر الشراء إلى الاستلام ثم فاتورة المورد والسداد.</string>
+    <string name="pos_w17_trn_m09_s02_title_en">Use the 4 Flat Purchasing Tabs</string>
+    <string name="pos_w17_trn_m09_s02_title_ar">استخدم تبويبات المشتريات الأربعة المبسّطة</string>
+    <string name="pos_w17_trn_m09_s02_what_en">Purchasing uses one flat tab bar with zero nested tabs: Suppliers | Orders | Invoices | Payables.</string>
+    <string name="pos_w17_trn_m09_s02_what_ar">يستخدم قسم المشتريات شريط تبويبات واحدًا مسطحًا دون تبويبات فرعية: الموردون | الطلبات | الفواتير | المستحقات.</string>
+    <string name="pos_w17_trn_m09_s02_action_en">Switch across Suppliers, Orders, Invoices, and Payables as stock moves from an order to a delivery, invoice, and supplier payment.</string>
+    <string name="pos_w17_trn_m09_s02_action_ar">انتقل بين الموردين والطلبات والفواتير والمستحقات مع تحرك البضاعة من أمر الشراء إلى التوريد والفاتورة ثم السداد.</string>
     <string name="pos_w17_trn_m09_s02_why_en">Separating deliveries from invoices ensures you only pay for quantities actually received.</string>
     <string name="pos_w17_trn_m09_s02_why_ar">الفصل بين الاستلام والفواتير يضمن سداد قيمة الكميات المستلمة فعليًا فقط.</string>
 
@@ -497,8 +497,8 @@
     <string name="pos_w17_trn_m10_badge_ar">١٠ · التقارير والإدارة</string>
     <string name="pos_w17_trn_m10_title_en">Reports, Staff &amp; Devices, Settings &amp; Pending Actions</string>
     <string name="pos_w17_trn_m10_title_ar">التقارير والموظفون والأجهزة والإعدادات والعمليات المعلقة</string>
-    <string name="pos_w17_trn_m10_summary_en">Track daily revenue and exports, manage roles and devices, tune auto-lock and hardware, and clear pending actions.</string>
-    <string name="pos_w17_trn_m10_summary_ar">تابع المبيعات اليومية والتصدير، وأدر الأدوار والأجهزة، واضبط القفل التلقائي والملحقات، وأنهِ العمليات المعلقة.</string>
+    <string name="pos_w17_trn_m10_summary_en">Track live reports, manage roles and devices, switch Store Mode or re-open Onboarding, tune hardware, and clear pending actions.</string>
+    <string name="pos_w17_trn_m10_summary_ar">تابع التقارير الحية، وأدر الأدوار والأجهزة، وبدّل وضع المتجر أو أعد فتح معالج الإعداد، واضبط الملحقات، وأنهِ العمليات المعلقة.</string>
 
     <string name="pos_w17_trn_m10_s01_title_en">Manager Dashboard &amp; Exportable Reports</string>
     <string name="pos_w17_trn_m10_s01_title_ar">لوحة المدير والتقارير القابلة للتصدير</string>

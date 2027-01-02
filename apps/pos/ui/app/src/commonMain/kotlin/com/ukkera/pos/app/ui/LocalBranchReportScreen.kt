@@ -1,6 +1,7 @@
 package com.ukkera.pos.app.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -14,10 +15,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -36,11 +42,11 @@ import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.LocalBranchReportDocument
 import com.ukkera.pos.app.LocalBranchReportExportCoverage
 import com.ukkera.pos.app.LocalBranchReportExportHistory
+import com.ukkera.pos.app.LocalBranchReportPage
 import com.ukkera.pos.app.LocalBranchReportSection
 import com.ukkera.pos.app.LocalServiceProblem
 import com.ukkera.pos.app.LocalWorkBusy
 import com.ukkera.pos.app.LocalWorkspaceState
-import com.ukkera.pos.app.navigation.AppArea
 import com.ukkera.pos.app.resources.*
 import com.ukkera.pos.app.training.TrainingAnchorIds
 import com.ukkera.pos.types.DomainId
@@ -151,6 +157,7 @@ internal fun utcBoundsToPosDateRange(
 }
 
 /** Actual branch-workspace report route; never used to dress training/central data as local facts. */
+@Suppress("UNUSED_PARAMETER")
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun LocalBranchReportScreen(
@@ -175,8 +182,10 @@ internal fun LocalBranchReportScreen(
     showFoodSections: Boolean = true,
 ) {
     val language = LocalAppLanguage.current
-    val selectedReport = state.branchReportQuery.section == LocalBranchReportSection.RETAIL_TENDER_BREAKDOWNS
-    val wholePeriodReport = state.branchReportQuery.section == LocalBranchReportSection.WHOLE_PERIOD_SUMMARY
+    val tokens = LocalUkkeraTokens.current
+    var inspectTenderModalSaleId by remember { mutableStateOf<DomainId?>(null) }
+    var lastPaidSalesPage by remember { mutableStateOf<LocalBranchReportPage?>(null) }
+    var saleLookupModalOpen by remember { mutableStateOf(false) }
     var saleIdInput by remember(state.branchReportQuery.section, state.branchReportQuery.selectedSaleId) {
         mutableStateOf(state.branchReportQuery.selectedSaleId?.value.orEmpty())
     }
@@ -194,37 +203,62 @@ internal fun LocalBranchReportScreen(
     }
     val enteredSaleId = runCatching { DomainId(saleIdInput.trim()) }.getOrNull()
     val exporting = state.busy in setOf(LocalWorkBusy.REPORT_EXPORT, LocalWorkBusy.REPORT_EXPORT_LOOKUP)
+    val rawWholePeriod = state.branchReportQuery.section == LocalBranchReportSection.WHOLE_PERIOD_SUMMARY
     // A known-invalid session/connection cannot retain even a previously authorized page.
     val page = state.page?.branchReport?.takeIf {
         capabilityCurrent && (!state.working || exporting) && state.readProblem == null &&
             it.section == state.branchReportQuery.section && it.after == state.branchReportQuery.after &&
             it.selectedSaleId == state.branchReportQuery.selectedSaleId &&
-            (!wholePeriodReport || (it.wholePeriodSummary?.periodFromInclusive == state.branchReportQuery.periodFromInclusive &&
+            (!rawWholePeriod || (it.wholePeriodSummary?.periodFromInclusive == state.branchReportQuery.periodFromInclusive &&
                 it.wholePeriodSummary?.periodThroughExclusive == state.branchReportQuery.periodThroughExclusive))
     }
-    // Remember recently loaded paid sales so the Tender Breakdown Sale Picker can offer instant search.
+    // Remember recently loaded paid sales so the Tender Breakdown Sale Picker and 1-step Inspect modal stay seamless.
     var knownPaidSales by remember { mutableStateOf<List<LocalBranchReportDocument>>(emptyList()) }
     LaunchedEffect(page, capabilityCurrent) {
         if (!capabilityCurrent) {
             knownPaidSales = emptyList()
-        } else if (page?.section == LocalBranchReportSection.PAID_SALES && page.documents.isNotEmpty()) {
-            val merged = LinkedHashMap<DomainId, LocalBranchReportDocument>()
-            page.documents.forEach { merged[it.id] = it }
-            knownPaidSales.forEach { if (it.id !in merged) merged[it.id] = it }
-            knownPaidSales = merged.values.take(200)
+            lastPaidSalesPage = null
+            inspectTenderModalSaleId = null
+        } else if (page?.section == LocalBranchReportSection.PAID_SALES) {
+            lastPaidSalesPage = page
+            if (page.documents.isNotEmpty()) {
+                val merged = LinkedHashMap<DomainId, LocalBranchReportDocument>()
+                page.documents.forEach { merged[it.id] = it }
+                knownPaidSales.forEach { if (it.id !in merged) merged[it.id] = it }
+                knownPaidSales = merged.values.take(200)
+            }
         }
     }
 
-    val currentSection = state.branchReportQuery.section
-    val activeGroup = remember(currentSection) { reportGroupFor(currentSection) }
+    val tenderModalActive = inspectTenderModalSaleId != null && capabilityCurrent
+    val displaySection = if (tenderModalActive) {
+        LocalBranchReportSection.PAID_SALES
+    } else {
+        state.branchReportQuery.section
+    }
+    val displayPage = if (tenderModalActive) {
+        lastPaidSalesPage
+    } else {
+        page
+    }
+    val selectedReport = displaySection == LocalBranchReportSection.RETAIL_TENDER_BREAKDOWNS
+    val wholePeriodReport = displaySection == LocalBranchReportSection.WHOLE_PERIOD_SUMMARY
+    val activeGroup = remember(displaySection) { reportGroupFor(displaySection) }
     val canRead = capabilityCurrent && !state.working
     val problem = state.readProblem ?: if (!capabilityCurrent) LocalServiceProblem.SESSION_ENDED else null
+
+    fun dismissInspectTenderModal() {
+        inspectTenderModalSaleId = null
+        if (state.branchReportQuery.section == LocalBranchReportSection.RETAIL_TENDER_BREAKDOWNS) {
+            selectSection(LocalBranchReportSection.PAID_SALES)
+        }
+    }
 
     BoxWithConstraints(Modifier.fillMaxSize().testTag(PosTestTags.REPORTS_SCREEN), contentAlignment = Alignment.TopCenter) {
         val compact = maxWidth < 600.dp
         val wideGrid = maxWidth >= 720.dp
 
-        // Dedicated Manager Dashboard view: never render Reports chrome below it (eliminates flicker).
+        // Dedicated Manager Dashboard deep-link view (no ping-pong CTA back to Reports).
         if (dashboardContext != null) {
             LazyColumn(
                 modifier = Modifier.widthIn(max = 1120.dp).fillMaxSize().padding(if (compact) 12.dp else 20.dp),
@@ -236,7 +270,7 @@ internal fun LocalBranchReportScreen(
                             context = dashboardContext,
                             summary = page?.wholePeriodSummary,
                             capabilityCurrent = capabilityCurrent,
-                            onViewReports = { dashboardContext.onNavigateArea(AppArea.REPORTS) },
+                            onViewReports = null,
                         )
                     }
                 }
@@ -250,7 +284,7 @@ internal fun LocalBranchReportScreen(
                                 localReadProblem(value, remoteMasterClient),
                                 caution = true,
                                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
-                                code = "POS-RPT-004",
+                                code = "POS-RPT-012",
                                 screen = "branch.report.screen",
                             )
                             if (value != LocalServiceProblem.REPORT_RESTART_REQUIRED) {
@@ -268,7 +302,7 @@ internal fun LocalBranchReportScreen(
             return@BoxWithConstraints
         }
 
-        PosContentTransition(targetState = initialPageLoading(state, state.workflow) && capabilityCurrent) { loading ->
+        PosContentTransition(targetState = initialPageLoading(state, state.workflow) && capabilityCurrent && !tenderModalActive) { loading ->
             if (loading) {
                 PosSkeletonCardList(rows = 4, modifier = Modifier.padding(20.dp))
                 return@PosContentTransition
@@ -277,11 +311,31 @@ internal fun LocalBranchReportScreen(
                 modifier = Modifier.widthIn(max = 1120.dp).fillMaxSize().padding(if (compact) 12.dp else 20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                if (openDashboard != null && capabilityCurrent) item {
-                    PosDestinationRow(posText(Res.string.pos_dashboard_title_en, Res.string.pos_dashboard_title_ar), onClick = openDashboard)
-                }
-
                 item {
+                    val sectionLabel = posText(Res.string.pos_w18_rpt_section_label_en, Res.string.pos_w18_rpt_section_label_ar)
+                    val revLabel = posText(Res.string.pos_reports_branch_read_revision_en, Res.string.pos_reports_branch_read_revision_ar)
+                    val observedLabel = posText(Res.string.pos_reports_observed_at_the_local_master_utc_en, Res.string.pos_reports_observed_at_the_local_master_utc_ar)
+                    val branchIdLabel = posText(Res.string.pos_reports_branch_id_en, Res.string.pos_reports_branch_id_ar)
+                    val actorIdLabel = posText(Res.string.pos_reports_authorized_local_actor_id_en, Res.string.pos_reports_authorized_local_actor_id_ar)
+                    val selectedSaleLabel = posText(Res.string.pos_reports_explicitly_selected_paid_sale_id_en, Res.string.pos_reports_explicitly_selected_paid_sale_id_ar)
+                    val pageAfterLabel = posText(Res.string.pos_reports_page_after_document_id_en, Res.string.pos_reports_page_after_document_id_ar)
+                    val currentSectionTitle = reportSectionTitle(displaySection)
+                    val metadataEntries = buildList {
+                        add(PosTechnicalDetailEntry(sectionLabel, currentSectionTitle, monospace = false))
+                        displayPage?.let { p ->
+                            add(PosTechnicalDetailEntry(revLabel, language.digits(p.branchRevision.value.toString())))
+                            add(PosTechnicalDetailEntry(observedLabel, p.observedAt.canonicalString()))
+                            add(PosTechnicalDetailEntry(branchIdLabel, p.branchId.value))
+                            add(PosTechnicalDetailEntry(actorIdLabel, p.actorId.value))
+                            p.selectedSaleId?.let { sid ->
+                                add(PosTechnicalDetailEntry(selectedSaleLabel, sid.value))
+                            }
+                            p.after?.let { afterId ->
+                                add(PosTechnicalDetailEntry(pageAfterLabel, afterId.value))
+                            }
+                        }
+                    }
+
                     FlowRow(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -290,19 +344,44 @@ internal fun LocalBranchReportScreen(
                     ) {
                         SectionHeading(
                             title = if (!showSections) {
-                                reportSectionTitle(currentSection)
+                                currentSectionTitle
                             } else {
                                 posText(Res.string.pos_reports_branch_reports_totals_en, Res.string.pos_reports_branch_reports_totals_ar)
                             },
                             subtitle = posText(Res.string.pos_w17_rpt_header_sub_en, Res.string.pos_w17_rpt_header_sub_ar),
                         )
-                        LiveSyncStatusPill(
-                            readProblem = problem,
-                            sessionProblem = sessionProblem,
-                            working = state.working || (capabilityCurrent && state.page == null && state.readProblem == null),
-                            onlineText = posText(Res.string.pos_reports_local_live_data_en, Res.string.pos_reports_local_live_data_ar),
-                            wasOffline = state.reconnectingFromOffline,
-                        )
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            LiveSyncStatusPill(
+                                readProblem = problem,
+                                sessionProblem = sessionProblem,
+                                working = state.working || (capabilityCurrent && state.page == null && state.readProblem == null),
+                                onlineText = posText(Res.string.pos_reports_local_live_data_en, Res.string.pos_reports_local_live_data_ar),
+                                wasOffline = state.reconnectingFromOffline,
+                            )
+                            PosInfoDetailsButton(
+                                title = posText(Res.string.pos_w18_rpt_info_btn_title_en, Res.string.pos_w18_rpt_info_btn_title_ar),
+                                subtitle = posText(Res.string.pos_w18_rpt_info_btn_sub_en, Res.string.pos_w18_rpt_info_btn_sub_ar),
+                                entries = metadataEntries,
+                                closeLabel = copy(Copy.CLOSE),
+                                copyLabel = posText(Res.string.pos_w18_drawer_copy_en, Res.string.pos_w18_drawer_copy_ar),
+                                copiedLabel = posText(Res.string.pos_w18_drawer_copied_en, Res.string.pos_w18_drawer_copied_ar),
+                                testTag = "reports-header-info-btn",
+                                extraContent = {
+                                    Notice(
+                                        posText(Res.string.pos_reports_local_freshness_standby_copy_not_con_en, Res.string.pos_reports_local_freshness_standby_copy_not_con_ar),
+                                        info = true,
+                                    )
+                                    Notice(
+                                        posText(Res.string.pos_reports_whole_period_summary_scans_all_match_en, Res.string.pos_reports_whole_period_summary_scans_all_match_ar),
+                                        info = true,
+                                    )
+                                    Notice(reportSectionNotice(displaySection))
+                                },
+                            )
+                        }
                     }
                 }
 
@@ -334,8 +413,9 @@ internal fun LocalBranchReportScreen(
                         selectedIndex = ReportBusinessGroup.entries.indexOf(activeGroup),
                         onSelect = { idx ->
                             val targetGroup = ReportBusinessGroup.entries[idx]
-                            val groupSections = visibleReportSectionsForGroup(targetGroup.sections, showFoodSections, currentSection)
-                            if (canRead && currentSection !in groupSections && groupSections.isNotEmpty()) {
+                            val groupSections = visibleReportSectionsForGroup(targetGroup.sections, showFoodSections, displaySection)
+                            if (canRead && displaySection !in groupSections && groupSections.isNotEmpty()) {
+                                inspectTenderModalSaleId = null
                                 selectSection(groupSections.first())
                             }
                         },
@@ -344,53 +424,120 @@ internal fun LocalBranchReportScreen(
                     )
                 }
 
-                val visibleGroupSections = visibleReportSectionsForGroup(activeGroup.sections, showFoodSections, currentSection)
-                if ((showSections && visibleGroupSections.size > 1) || wholePeriodReport || selectedReport) item {
+                val visibleGroupSections = visibleReportSectionsForGroup(activeGroup.sections, showFoodSections, displaySection)
+                if ((showSections && visibleGroupSections.size > 1) || wholePeriodReport || selectedReport) item(key = "report-filter-bar") {
                     PosCard(padding = PaddingValues(14.dp)) {
-                        if (showSections && visibleGroupSections.size > 1) {
-                            FlowRow(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                        val hasSectionDropdown = showSections && visibleGroupSections.size > 1
+                        val sectionDropdownOptions = visibleGroupSections.map { sec ->
+                            PosDropdownOption(
+                                value = sec,
+                                label = reportSectionTitle(sec),
+                            )
+                        }
+
+                        val filterDropdown: @Composable (Modifier) -> Unit = { mod ->
+                            PosDropdownField(
+                                selected = displaySection,
+                                options = sectionDropdownOptions,
+                                onSelect = { chosen ->
+                                    inspectTenderModalSaleId = null
+                                    selectSection(chosen)
+                                },
+                                label = posText(Res.string.pos_w18_rpt_view_selector_label_en, Res.string.pos_w18_rpt_view_selector_label_ar),
+                                enabled = canRead,
+                                testTag = "reports-view-dropdown",
+                                modifier = mod,
+                            )
+                        }
+
+                        val dateRangeField: @Composable (Modifier) -> Unit = { mod ->
+                            Column(
+                                modifier = mod,
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
-                                visibleGroupSections.forEach { section ->
-                                    PosChip(
-                                        selected = currentSection == section,
-                                        enabled = canRead,
-                                        onClick = { selectSection(section) },
-                                        label = reportSectionTitle(section),
+                                PosDateRangePickerField(
+                                    value = if (wholePeriodReport) dateRange else PosDateRange(preset = PosDateRangePreset.ALL_TIME),
+                                    onValueChange = { nextRange ->
+                                        dateRange = nextRange
+                                        if (wholePeriodReport) {
+                                            val (from, through) = posDateRangeToUtcBounds(nextRange)
+                                            selectReportPeriod(from, through)
+                                        }
+                                    },
+                                    label = posText(Res.string.pos_w12_b6_rpt_period_label_en, Res.string.pos_w12_b6_rpt_period_label_ar),
+                                    enabled = canRead && wholePeriodReport,
+                                    modifier = Modifier.spotlightAnchor(TrainingAnchorIds.REPORTS_DATE_RANGE),
+                                )
+                                if (!wholePeriodReport) {
+                                    Text(
+                                        text = posText(Res.string.pos_w18_rpt_date_overview_hint_en, Res.string.pos_w18_rpt_date_overview_hint_ar),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = Muted,
                                     )
                                 }
                             }
                         }
 
-                        if (wholePeriodReport) {
-                            if (showSections && visibleGroupSections.size > 1) HorizontalDivider(color = Outline)
-                            PosDateRangePickerField(
-                                value = dateRange,
-                                onValueChange = { nextRange ->
-                                    dateRange = nextRange
-                                    val (from, through) = posDateRangeToUtcBounds(nextRange)
-                                    selectReportPeriod(from, through)
-                                },
-                                label = posText(Res.string.pos_w12_b6_rpt_period_label_en, Res.string.pos_w12_b6_rpt_period_label_ar),
-                                enabled = canRead,
-                                modifier = Modifier.spotlightAnchor(TrainingAnchorIds.REPORTS_DATE_RANGE),
-                            )
-                            PosSecondaryButton(
-                                text = posText(Res.string.pos_w12_b6_rpt_refresh_summary_en, Res.string.pos_w12_b6_rpt_refresh_summary_ar),
-                                glyph = Glyph.REFRESH,
-                                onClick = {
-                                    val (from, through) = posDateRangeToUtcBounds(dateRange)
-                                    selectReportPeriod(from, through)
-                                },
-                                enabled = canRead,
-                                modifier = Modifier.testTag(PosTestTags.REPORTS_REFRESH_BUTTON),
-                            )
+                        if (hasSectionDropdown) {
+                            if (compact) {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    filterDropdown(Modifier.fillMaxWidth())
+                                    dateRangeField(Modifier.fillMaxWidth())
+                                }
+                            } else {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    verticalAlignment = Alignment.Top,
+                                ) {
+                                    filterDropdown(Modifier.weight(1f))
+                                    dateRangeField(Modifier.weight(1f))
+                                }
+                            }
+                        } else if (wholePeriodReport) {
+                            if (compact) {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    dateRangeField(Modifier.fillMaxWidth())
+                                    PosSecondaryButton(
+                                        text = posText(Res.string.pos_w12_b6_rpt_refresh_summary_en, Res.string.pos_w12_b6_rpt_refresh_summary_ar),
+                                        glyph = Glyph.REFRESH,
+                                        onClick = {
+                                            val (from, through) = posDateRangeToUtcBounds(dateRange)
+                                            selectReportPeriod(from, through)
+                                        },
+                                        enabled = canRead,
+                                        modifier = Modifier.testTag(PosTestTags.REPORTS_REFRESH_BUTTON),
+                                    )
+                                }
+                            } else {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    dateRangeField(Modifier.weight(1f))
+                                    PosSecondaryButton(
+                                        text = posText(Res.string.pos_w12_b6_rpt_refresh_summary_en, Res.string.pos_w12_b6_rpt_refresh_summary_ar),
+                                        glyph = Glyph.REFRESH,
+                                        onClick = {
+                                            val (from, through) = posDateRangeToUtcBounds(dateRange)
+                                            selectReportPeriod(from, through)
+                                        },
+                                        enabled = canRead,
+                                        modifier = Modifier.testTag(PosTestTags.REPORTS_REFRESH_BUTTON),
+                                    )
+                                }
+                            }
                         }
 
                         if (selectedReport) {
-                            if (showSections && visibleGroupSections.size > 1) HorizontalDivider(color = Outline)
+                            if (hasSectionDropdown) HorizontalDivider(color = Outline)
                             val saleOptions = remember(knownPaidSales, language) {
                                 knownPaidSales.mapIndexed { idx, doc ->
                                     val primaryAmount = doc.amounts.firstOrNull()?.let { formatMoneyGrouped(it.amount, language) }
@@ -421,58 +568,54 @@ internal fun LocalBranchReportScreen(
                                         ),
                                     )
                             }
-                            if (saleOptions.isNotEmpty()) {
-                                PosSearchablePickerField(
-                                    selected = selectedSaleOption,
-                                    options = saleOptions,
-                                    onSelect = { opt ->
-                                        opt?.let {
-                                            saleIdInput = it.value.value
-                                            selectReportSale(it.value)
-                                        }
-                                    },
-                                    label = posText(Res.string.pos_w12_b6_rpt_select_sale_label_en, Res.string.pos_w12_b6_rpt_select_sale_label_ar),
-                                    placeholder = posText(Res.string.pos_w12_b6_rpt_select_sale_placeholder_en, Res.string.pos_w12_b6_rpt_select_sale_placeholder_ar),
-                                    enabled = canRead,
-                                )
-                            } else {
-                                Text(
-                                    posText(Res.string.pos_w12_b6_rpt_browse_paid_sales_hint_en, Res.string.pos_w12_b6_rpt_browse_paid_sales_hint_ar),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = Muted,
-                                )
-                                PosSecondaryButton(
-                                    text = posText(Res.string.pos_w12_b6_rpt_browse_paid_sales_cta_en, Res.string.pos_w12_b6_rpt_browse_paid_sales_cta_ar),
-                                    glyph = Glyph.BAG,
-                                    onClick = { selectSection(LocalBranchReportSection.PAID_SALES) },
-                                    enabled = canRead,
-                                )
-                            }
-                            ExpandableDetailsSection(
-                                title = posText(Res.string.pos_w12_b6_rpt_manual_sale_ref_toggle_en, Res.string.pos_w12_b6_rpt_manual_sale_ref_toggle_ar),
-                                initiallyExpanded = false,
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                OutlinedTextField(
-                                    value = saleIdInput,
-                                    onValueChange = { if (it.length <= 36) saleIdInput = it },
-                                    enabled = canRead,
-                                    singleLine = true,
-                                    isError = saleIdInput.isNotEmpty() && enteredSaleId == null,
-                                    label = { Text(posText(Res.string.pos_reports_selected_paid_sale_id_en, Res.string.pos_reports_selected_paid_sale_id_ar)) },
-                                    supportingText = {
-                                        Text(
-                                            posText(Res.string.pos_reports_enter_the_exact_canonical_lowercase_en, Res.string.pos_reports_enter_the_exact_canonical_lowercase_ar),
+                                Box(modifier = Modifier.weight(1f)) {
+                                    if (saleOptions.isNotEmpty()) {
+                                        PosSearchablePickerField(
+                                            selected = selectedSaleOption,
+                                            options = saleOptions,
+                                            onSelect = { opt ->
+                                                opt?.let {
+                                                    saleIdInput = it.value.value
+                                                    selectReportSale(it.value)
+                                                }
+                                            },
+                                            label = posText(Res.string.pos_w12_b6_rpt_select_sale_label_en, Res.string.pos_w12_b6_rpt_select_sale_label_ar),
+                                            placeholder = posText(Res.string.pos_w12_b6_rpt_select_sale_placeholder_en, Res.string.pos_w12_b6_rpt_select_sale_placeholder_ar),
+                                            enabled = canRead,
                                         )
-                                    },
-                                    textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace, textDirection = TextDirection.Ltr),
-                                    modifier = Modifier.fillMaxWidth(),
-                                )
-                                PosPrimaryButton(
-                                    text = posText(Res.string.pos_reports_read_selected_paid_sale_en, Res.string.pos_reports_read_selected_paid_sale_ar),
-                                    glyph = Glyph.SEARCH,
-                                    onClick = { enteredSaleId?.let(selectReportSale) },
-                                    enabled = canRead && enteredSaleId != null,
-                                )
+                                    } else {
+                                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            Text(
+                                                posText(Res.string.pos_w12_b6_rpt_browse_paid_sales_hint_en, Res.string.pos_w12_b6_rpt_browse_paid_sales_hint_ar),
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = Muted,
+                                            )
+                                            PosSecondaryButton(
+                                                text = posText(Res.string.pos_w12_b6_rpt_browse_paid_sales_cta_en, Res.string.pos_w12_b6_rpt_browse_paid_sales_cta_ar),
+                                                glyph = Glyph.BAG,
+                                                onClick = { selectSection(LocalBranchReportSection.PAID_SALES) },
+                                                enabled = canRead,
+                                            )
+                                        }
+                                    }
+                                }
+                                IconButton(
+                                    onClick = { saleLookupModalOpen = true },
+                                    enabled = canRead,
+                                    modifier = Modifier.touchTarget().testTag("reports-sale-manual-lookup-btn"),
+                                ) {
+                                    PosIcon(
+                                        glyph = Glyph.INFO,
+                                        description = posText(Res.string.pos_w18_rpt_sale_lookup_btn_en, Res.string.pos_w18_rpt_sale_lookup_btn_ar),
+                                        tint = if (canRead) tokens.text.secondary else tokens.text.disabled,
+                                        size = 18.dp,
+                                    )
+                                }
                             }
                             if (state.branchReportQuery.selectedSaleId == null) {
                                 Text(
@@ -485,7 +628,7 @@ internal fun LocalBranchReportScreen(
                     }
                 }
 
-                item { PosFixedProgressSlot(visible = state.working && capabilityCurrent) }
+                item { PosFixedProgressSlot(visible = state.working && capabilityCurrent && !tenderModalActive) }
                 if (state.working && capabilityCurrent && exporting) item(key = "branch-report-loading") {
                     Column(
                         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -508,36 +651,43 @@ internal fun LocalBranchReportScreen(
                     }
                 }
 
-                problem?.let { value ->
-                    item {
-                        PosCard {
-                            Notice(
-                                localReadProblem(value, remoteMasterClient),
-                                caution = true,
-                                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }, code = "POS-RPT-004", screen = "branch.report.screen")
-                            if (value != LocalServiceProblem.REPORT_RESTART_REQUIRED) {
-                                Text(
-                                    posText(Res.string.pos_reports_no_retained_report_amounts_are_shown_en, Res.string.pos_reports_no_retained_report_amounts_are_shown_ar),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = Muted,
-                                )
-                                PosSecondaryButton(
-                                    text = posText(Res.string.pos_reports_retry_this_page_en, Res.string.pos_reports_retry_this_page_ar),
-                                    onClick = retry,
-                                    enabled = canRead,
-                                    glyph = Glyph.REFRESH,
-                                )
+                if (!tenderModalActive) {
+                    problem?.let { value ->
+                        item {
+                            PosCard {
+                                Notice(
+                                    localReadProblem(value, remoteMasterClient),
+                                    caution = true,
+                                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }, code = "POS-RPT-004", screen = "branch.report.screen")
+                                if (value != LocalServiceProblem.REPORT_RESTART_REQUIRED) {
+                                    Text(
+                                        posText(Res.string.pos_reports_no_retained_report_amounts_are_shown_en, Res.string.pos_reports_no_retained_report_amounts_are_shown_ar),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = Muted,
+                                    )
+                                    PosSecondaryButton(
+                                        text = posText(Res.string.pos_reports_retry_this_page_en, Res.string.pos_reports_retry_this_page_ar),
+                                        onClick = retry,
+                                        enabled = canRead,
+                                        glyph = Glyph.REFRESH,
+                                    )
+                                }
                             }
                         }
                     }
                 }
 
-                if (page != null) {
-                    val wholeSummary = page.wholePeriodSummary
+                if (displayPage != null) {
+                    val wholeSummary = displayPage.wholePeriodSummary
                     if (wholeSummary != null) {
-                        item { ReportWholePeriodSummaryCard(wholeSummary) }
+                        item(key = "overview-manager-pulse") {
+                            ManagerOverviewKpiStrip(summary = wholeSummary)
+                        }
+                        item(key = "overview-whole-period-summary") {
+                            ReportWholePeriodSummaryCard(wholeSummary)
+                        }
                     } else {
-                        if (page.documents.isEmpty()) item {
+                        if (displayPage.documents.isEmpty()) item {
                             PosEmptyState(
                                 glyph = Glyph.ORDER,
                                 title = posText(Res.string.pos_reports_no_documents_in_this_authorized_page_en, Res.string.pos_reports_no_documents_in_this_authorized_page_ar),
@@ -546,11 +696,11 @@ internal fun LocalBranchReportScreen(
                             )
                         }
                         // Retail and FOOD can genuinely share a UUID without sharing a document source.
-                        val documentRows = page.documents.chunked(if (wideGrid) 2 else 1)
+                        val documentRows = displayPage.documents.chunked(if (wideGrid) 2 else 1)
                         items(
                             documentRows,
-                            key = { row -> "${page.section.name}/${row.joinToString(",") { it.id.value }}" },
-                            contentType = { "report-document-row-${page.section.name}" },
+                            key = { row -> "${displayPage.section.name}/${row.joinToString(",") { it.id.value }}" },
+                            contentType = { "report-document-row-${displayPage.section.name}" },
                         ) { row ->
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -561,14 +711,20 @@ internal fun LocalBranchReportScreen(
                                         modifier = Modifier.weight(1f),
                                         verticalArrangement = Arrangement.spacedBy(8.dp),
                                     ) {
-                                        ReportDocumentCard(page.section, document)
-                                        if (page.section == LocalBranchReportSection.PAID_SALES) {
+                                        ReportDocumentCard(displayPage.section, document)
+                                        if (displayPage.section == LocalBranchReportSection.PAID_SALES) {
                                             PosSecondaryButton(
                                                 text = posText(Res.string.pos_w17_rpt_inspect_tenders_btn_en, Res.string.pos_w17_rpt_inspect_tenders_btn_ar),
-                                                onClick = { selectReportSale(document.id) },
+                                                onClick = {
+                                                    lastPaidSalesPage = displayPage
+                                                    inspectTenderModalSaleId = document.id
+                                                    selectReportSale(document.id)
+                                                },
                                                 enabled = canRead,
                                                 glyph = Glyph.WALLET,
-                                                modifier = Modifier.fillMaxWidth(),
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .testTag("reports-inspect-tenders-${document.id.value}"),
                                             )
                                         }
                                     }
@@ -580,7 +736,7 @@ internal fun LocalBranchReportScreen(
                         }
                         item {
                             Text(
-                                posText(Res.string.pos_w17_rpt_page_count_en, Res.string.pos_w17_rpt_page_count_ar, language.digits(page.documents.size.toString())),
+                                posText(Res.string.pos_w17_rpt_page_count_en, Res.string.pos_w17_rpt_page_count_ar, language.digits(displayPage.documents.size.toString())),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = Muted,
                             )
@@ -588,29 +744,7 @@ internal fun LocalBranchReportScreen(
                     }
                 }
 
-                item {
-                    ExpandableDetailsSection(
-                        title = posText(Res.string.pos_w17_rpt_details_title_en, Res.string.pos_w17_rpt_details_title_ar),
-                        subtitle = posText(Res.string.pos_w17_rpt_details_sub_en, Res.string.pos_w17_rpt_details_sub_ar),
-                        initiallyExpanded = false,
-                    ) {
-                        if (page != null) {
-                            ReportReadMetadataContent(page)
-                            HorizontalDivider(color = Outline)
-                        }
-                        Notice(
-                            posText(Res.string.pos_reports_local_freshness_standby_copy_not_con_en, Res.string.pos_reports_local_freshness_standby_copy_not_con_ar),
-                            info = true,
-                        )
-                        Notice(
-                            posText(Res.string.pos_reports_whole_period_summary_scans_all_match_en, Res.string.pos_reports_whole_period_summary_scans_all_match_ar),
-                            info = true,
-                        )
-                        Notice(reportSectionNotice(state.branchReportQuery.section))
-                    }
-                }
-
-                if (state.branchReportQuery.after != null || page?.nextAfter != null) item {
+                if (!tenderModalActive && (state.branchReportQuery.after != null || displayPage?.nextAfter != null)) item {
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -622,7 +756,7 @@ internal fun LocalBranchReportScreen(
                                 enabled = canRead && (!selectedReport || state.branchReportQuery.selectedSaleId != null),
                             )
                         }
-                        if (!selectedReport && !wholePeriodReport && page?.nextAfter != null) {
+                        if (!selectedReport && !wholePeriodReport && displayPage?.nextAfter != null) {
                             PosSecondaryButton(
                                 text = posText(Res.string.pos_reports_next_page_same_read_revision_en, Res.string.pos_reports_next_page_same_read_revision_ar),
                                 onClick = next,
@@ -634,10 +768,40 @@ internal fun LocalBranchReportScreen(
 
                 if (!wholePeriodReport) item {
                     PosCard {
-                        CardHeading(
-                            title = posText(Res.string.pos_w17_rpt_export_title_en, Res.string.pos_w17_rpt_export_title_ar),
-                            subtitle = posText(Res.string.pos_w17_rpt_export_sub_en, Res.string.pos_w17_rpt_export_sub_ar),
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            CardHeading(
+                                title = posText(Res.string.pos_w17_rpt_export_title_en, Res.string.pos_w17_rpt_export_title_ar),
+                                subtitle = posText(Res.string.pos_w17_rpt_export_sub_en, Res.string.pos_w17_rpt_export_sub_ar),
+                                modifier = Modifier.weight(1f),
+                            )
+                            PosInfoDetailsButton(
+                                title = posText(Res.string.pos_w18_rpt_export_info_title_en, Res.string.pos_w18_rpt_export_info_title_ar),
+                                entries = emptyList(),
+                                closeLabel = copy(Copy.CLOSE),
+                                copyLabel = posText(Res.string.pos_w18_drawer_copy_en, Res.string.pos_w18_drawer_copy_ar),
+                                copiedLabel = posText(Res.string.pos_w18_drawer_copied_en, Res.string.pos_w18_drawer_copied_ar),
+                                testTag = "reports-export-policy-info-btn",
+                                extraContent = {
+                                    Notice(
+                                        posText(Res.string.pos_reports_choose_a_file_name_in_this_app_s_fix_en, Res.string.pos_reports_choose_a_file_name_in_this_app_s_fix_ar),
+                                        info = true,
+                                    )
+                                    Text(
+                                        if (selectedReport) {
+                                            posText(Res.string.pos_reports_export_freshly_reads_exactly_this_se_en, Res.string.pos_reports_export_freshly_reads_exactly_this_se_ar)
+                                        } else {
+                                            posText(Res.string.pos_reports_export_reads_fresh_data_after_record_en, Res.string.pos_reports_export_reads_fresh_data_after_record_ar)
+                                        },
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = Muted,
+                                    )
+                                },
+                            )
+                        }
                         if (!filesBound) {
                             Notice(
                                 posText(Res.string.pos_reports_native_local_file_delivery_is_not_bo_en, Res.string.pos_reports_native_local_file_delivery_is_not_bo_ar),
@@ -650,7 +814,7 @@ internal fun LocalBranchReportScreen(
                             PosPrimaryButton(
                                 text = posText(Res.string.pos_w17_rpt_export_csv_btn_en, Res.string.pos_w17_rpt_export_csv_btn_ar),
                                 onClick = { export(null) },
-                                enabled = canRead && filesBound && page != null,
+                                enabled = canRead && filesBound && displayPage != null && !tenderModalActive,
                                 glyph = Glyph.DOWNLOAD,
                                 modifier = Modifier
                                     .testTag(PosTestTags.REPORTS_EXPORT_BUTTON)
@@ -660,33 +824,15 @@ internal fun LocalBranchReportScreen(
                                 PosSecondaryButton(
                                     text = posText(Res.string.pos_w17_rpt_export_all_csv_btn_en, Res.string.pos_w17_rpt_export_all_csv_btn_ar),
                                     onClick = { export(LocalBranchReportExportCoverage.COMPLETE_CURRENT_SECTION_V2) },
-                                    enabled = canRead && filesBound && page != null,
+                                    enabled = canRead && filesBound && displayPage != null && !tenderModalActive,
                                     glyph = Glyph.DOWNLOAD,
                                 )
                             }
                             PosSecondaryButton(
                                 text = posText(Res.string.pos_w17_rpt_export_history_btn_en, Res.string.pos_w17_rpt_export_history_btn_ar),
                                 onClick = { exportHistory(false) },
-                                enabled = canRead && filesBound,
+                                enabled = canRead && filesBound && !tenderModalActive,
                                 glyph = Glyph.CLOCK,
-                            )
-                        }
-                        ExpandableDetailsSection(
-                            title = posText(Res.string.pos_reports_export_policy_bounds_en, Res.string.pos_reports_export_policy_bounds_ar),
-                            initiallyExpanded = false,
-                        ) {
-                            Notice(
-                                posText(Res.string.pos_reports_choose_a_file_name_in_this_app_s_fix_en, Res.string.pos_reports_choose_a_file_name_in_this_app_s_fix_ar),
-                                info = true,
-                            )
-                            Text(
-                                if (selectedReport) {
-                                    posText(Res.string.pos_reports_export_freshly_reads_exactly_this_se_en, Res.string.pos_reports_export_freshly_reads_exactly_this_se_ar)
-                                } else {
-                                    posText(Res.string.pos_reports_export_reads_fresh_data_after_record_en, Res.string.pos_reports_export_reads_fresh_data_after_record_ar)
-                                },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = Muted,
                             )
                         }
                     }
@@ -737,6 +883,106 @@ internal fun LocalBranchReportScreen(
                     }
                 }
             }
+        }
+    }
+
+    // 1-step Inspect Tenders modal: displays tender breakdown right over Paid Sales without jumping tabs.
+    val modalSaleId = inspectTenderModalSaleId
+    if (modalSaleId != null && capabilityCurrent) {
+        val loadedTenderDoc = page
+            ?.takeIf { it.section == LocalBranchReportSection.RETAIL_TENDER_BREAKDOWNS && it.selectedSaleId == modalSaleId }
+            ?.documents
+            ?.firstOrNull()
+        PosModalSheet(
+            visible = true,
+            onDismissRequest = ::dismissInspectTenderModal,
+            title = posText(Res.string.pos_w18_rpt_inspect_tenders_modal_title_en, Res.string.pos_w18_rpt_inspect_tenders_modal_title_ar),
+            subtitle = posText(Res.string.pos_w18_rpt_inspect_tenders_modal_sub_en, Res.string.pos_w18_rpt_inspect_tenders_modal_sub_ar),
+            maxDialogWidth = 640.dp,
+            modifier = Modifier.testTag("reports-inspect-tenders-modal"),
+            footer = {
+                if (filesBound && loadedTenderDoc != null) {
+                    PosSecondaryButton(
+                        text = posText(Res.string.pos_w17_rpt_export_csv_btn_en, Res.string.pos_w17_rpt_export_csv_btn_ar),
+                        glyph = Glyph.DOWNLOAD,
+                        enabled = canRead,
+                        onClick = { export(null) },
+                    )
+                }
+                PosPrimaryButton(
+                    text = copy(Copy.CLOSE),
+                    onClick = ::dismissInspectTenderModal,
+                )
+            },
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                when {
+                    loadedTenderDoc != null -> {
+                        ReportDocumentCard(LocalBranchReportSection.RETAIL_TENDER_BREAKDOWNS, loadedTenderDoc)
+                    }
+                    problem != null -> {
+                        Notice(
+                            localReadProblem(problem, remoteMasterClient),
+                            caution = true,
+                            code = "POS-RPT-013",
+                            screen = "branch.report.screen",
+                        )
+                        if (problem != LocalServiceProblem.REPORT_RESTART_REQUIRED) {
+                            PosSecondaryButton(
+                                text = posText(Res.string.pos_reports_retry_this_page_en, Res.string.pos_reports_retry_this_page_ar),
+                                onClick = retry,
+                                enabled = canRead,
+                                glyph = Glyph.REFRESH,
+                            )
+                        }
+                    }
+                    else -> {
+                        PosSkeletonCardList(rows = 2)
+                    }
+                }
+            }
+        }
+    }
+
+    // Support-only sale reference code lookup modal (keeps raw ID input off the main report form).
+    if (saleLookupModalOpen) {
+        PosModalSheet(
+            visible = true,
+            onDismissRequest = { saleLookupModalOpen = false },
+            title = posText(Res.string.pos_w18_rpt_sale_lookup_modal_title_en, Res.string.pos_w18_rpt_sale_lookup_modal_title_ar),
+            subtitle = posText(Res.string.pos_w18_rpt_sale_lookup_modal_sub_en, Res.string.pos_w18_rpt_sale_lookup_modal_sub_ar),
+            maxDialogWidth = 480.dp,
+            footer = {
+                TextButton(onClick = { saleLookupModalOpen = false }, modifier = Modifier.touchTarget()) {
+                    Text(copy(Copy.CLOSE), color = Muted)
+                }
+                PosPrimaryButton(
+                    text = posText(Res.string.pos_reports_read_selected_paid_sale_en, Res.string.pos_reports_read_selected_paid_sale_ar),
+                    glyph = Glyph.SEARCH,
+                    enabled = canRead && enteredSaleId != null,
+                    onClick = {
+                        enteredSaleId?.let { id ->
+                            saleLookupModalOpen = false
+                            selectReportSale(id)
+                        }
+                    },
+                )
+            },
+        ) {
+            OutlinedTextField(
+                value = saleIdInput,
+                onValueChange = { if (it.length <= 36) saleIdInput = it },
+                enabled = canRead,
+                singleLine = true,
+                isError = saleIdInput.isNotEmpty() && enteredSaleId == null,
+                shape = RoundedCornerShape(12.dp),
+                label = { Text(posText(Res.string.pos_w18_rpt_sale_id_field_en, Res.string.pos_w18_rpt_sale_id_field_ar)) },
+                textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace, textDirection = TextDirection.Ltr),
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }

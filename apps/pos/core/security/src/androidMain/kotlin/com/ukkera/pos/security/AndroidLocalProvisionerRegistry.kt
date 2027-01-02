@@ -46,6 +46,22 @@ internal class AndroidLocalProvisionerRegistry(
     private var verifiedDevicePairings: VerifiedSnapshot<NativeDevicePairingStateV1>? = null
     private var verifiedDeviceAdmissions: VerifiedSnapshot<NativeDeviceAdmissionStateV1>? = null
     private var serialCustodyWrite: SerialCustodyWrite? = null
+    private var writeGeneration: Long = 0L
+
+    private data class BusinessPublicationFileStampV1(
+        val writeGeneration: Long,
+        val bootstrap: Stamp,
+        val registry: Stamp,
+        val businessPublications: Stamp?,
+    )
+
+    override fun businessPublicationsFileStamp(): Any? {
+        if (phase != Phase.OPEN) return null
+        val boot = lstatOrNull(File(directory, BOOTSTRAP))?.let(::stamp) ?: return null
+        val reg = lstatOrNull(File(directory, REGISTRY))?.let(::stamp) ?: return null
+        val bp = lstatOrNull(File(directory, BUSINESS_PUBLICATIONS))?.let(::stamp)
+        return BusinessPublicationFileStampV1(writeGeneration, boot, reg, bp)
+    }
 
     private data class SerialCustodyWrite(
         val before: NativeCompanySerialAuthorityCustodyV1?, val after: NativeCompanySerialAuthorityCustodyV1,
@@ -59,7 +75,7 @@ internal class AndroidLocalProvisionerRegistry(
     private fun openNative(existingOriginal: Boolean) {
         check(phase == Phase.NEW)
         phase = Phase.OPENING
-        if (existingOriginal) environment.requireExistingOriginalObservation() else environment.requireCurrent()
+        if (existingOriginal) environment.requireExistingOriginalObservationUncached() else environment.requireCurrentUncached()
         val chain = generateSequence(environment.noBackupDirectory) { it.parentFile }.toList().asReversed()
         for (path in chain) {
             val observed = stamp(Os.lstat(path.path))
@@ -472,11 +488,18 @@ internal class AndroidLocalProvisionerRegistry(
     }
 
     /** Separate authenticated native-local ledger; absent means no publication trust, never a new root. */
-    override fun readBusinessPublications(keys: LocalProvisionerNativeKeys): NativeCompanyBusinessPublicationStateV1? {
+    override fun readBusinessPublications(keys: LocalProvisionerNativeKeys): NativeCompanyBusinessPublicationStateV1? = withContinuityBracket {
         assertContinuity()
         val original = companyBootstrapRecord() ?: localCompanyRefuse(LocalCompanyAuthorityFailure.HEAD_ENROLLMENT_REQUIRED)
         val company = readCompanyState(keys) ?: localCompanyRefuse(LocalCompanyAuthorityFailure.ORIGINAL_RESULT_REQUIRED)
-        return readBusinessPublicationsWithCompany(keys, original, company)
+        val androidKeys = keys as? AndroidLocalProvisionerKeys
+        if (androidKeys != null) {
+            androidKeys.withCompanyKeysAlreadyVerifiedBracket {
+                readBusinessPublicationsWithCompany(keys, original, company)
+            }
+        } else {
+            readBusinessPublicationsWithCompany(keys, original, company)
+        }
     }
 
     private fun readBusinessPublicationsWithCompany(keys: LocalProvisionerNativeKeys,
@@ -522,54 +545,63 @@ internal class AndroidLocalProvisionerRegistry(
     }
 
     override fun retainBusinessPublications(next: NativeCompanyBusinessPublicationStateV1,
-        keys: LocalProvisionerNativeKeys): NativeCompanyBusinessPublicationStateV1 {
+        keys: LocalProvisionerNativeKeys): NativeCompanyBusinessPublicationStateV1 = withContinuityBracket {
         val original = companyBootstrapRecord() ?: localCompanyRefuse(LocalCompanyAuthorityFailure.HEAD_ENROLLMENT_REQUIRED)
         val company = readCompanyState(keys) ?: localCompanyRefuse(LocalCompanyAuthorityFailure.ORIGINAL_RESULT_REQUIRED)
-        val previous = readBusinessPublications(keys)
-        NativeCompanyBusinessPublicationWireV1.validateTransition(previous, next)
-        validateBusinessPublications(next, original, keys)
-        // BEGIN new-writer pairing identity reservation V1 (old history/references unchanged).
-        val existingActions = previous?.records.orEmpty().map { it.originalActionId }.toSet()
-        requireNoNewPairingIdentityCollisions(next.records.filter { it.originalActionId !in existingActions }.flatMap {
-            it.reservedIdentityIdsV1()
-        }, keys)
-        val previousIds = previous?.records.orEmpty().flatMap {
-            it.reservedIdentityIdsV1()
-        }.toSet()
-        requireNoNewPolicyIdentityCollisions(next.records.flatMap {
-            it.reservedIdentityIdsV1()
-        }.filterNot { it in previousIds }, keys)
-        requireNoNewDeviceAdmissionIdentityCollisions(next.records.flatMap {
-            it.reservedIdentityIdsV1()
-        }.filterNot { it in previousIds }, keys)
-        // END new-writer pairing identity reservation V1.
-        val plaintext = NativeCompanyBusinessPublicationWireV1.encodeWithCompletionCapacity(next)
-        try {
-            val changedSerial = next.records.filter { record -> record.kind.isOriginalSerialKindV1() &&
-                previous?.records.orEmpty().none { it == record } }
-            known(changedSerial.size <= 1)
-            val intent = changedSerial.singleOrNull()?.let { changed ->
-                val pending = try {
-                    company.serialCustody?.beginNext(previous, next, changed)
-                        ?: NativeCompanySerialAuthorityCustodyV1.firstIntent(previous, next, changed)
-                } catch (_: IllegalArgumentException) { selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN) }
-                retainSerialCustody(pending, keys).serialCustody
-                    ?: selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
-            }
-            val aad = NativeCompanyBusinessPublicationWireV1.aad(original)
-            val envelope = try { keys.sealRegistry(aad, plaintext) } finally { aad.fill(0) }
-            val bytes = try { LocalCompanyAuthorityWireV1.encodeEnvelope(envelope) } finally { envelope.clear() }
-            try { replaceFile(BUSINESS_PUBLICATIONS, bytes) } finally { bytes.fill(0) }
-            if (intent != null) {
-                val actual = readBusinessPublicationsSource(keys, original)
-                    ?: selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
-                known(actual == next && readCompanyState(keys)?.serialCustody == intent)
-                val settled = try { intent.settleActualNext(actual) }
-                catch (_: IllegalArgumentException) { selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN) }
-                retainSerialCustody(settled, keys)
-            }
-        } finally { plaintext.fill(0) }
-        return requireNotNull(readBusinessPublications(keys)).also { known(it == next) }
+        val androidKeys = keys as? AndroidLocalProvisionerKeys
+        val run: () -> NativeCompanyBusinessPublicationStateV1 = {
+            val previous = readBusinessPublicationsWithCompany(keys, original, company)
+            NativeCompanyBusinessPublicationWireV1.validateTransition(previous, next)
+            validateBusinessPublications(next, original, keys)
+            // BEGIN new-writer pairing identity reservation V1 (old history/references unchanged).
+            val companySnapshot = requireNotNull(snapshots[REGISTRY])
+            val existingActions = previous?.records.orEmpty().map { it.originalActionId }.toSet()
+            requireNoNewPairingIdentityCollisions(next.records.filter { it.originalActionId !in existingActions }.flatMap {
+                it.reservedIdentityIdsV1()
+            }, keys, original, company, companySnapshot)
+            val previousIds = previous?.records.orEmpty().flatMap {
+                it.reservedIdentityIdsV1()
+            }.toSet()
+            requireNoNewPolicyIdentityCollisions(next.records.flatMap {
+                it.reservedIdentityIdsV1()
+            }.filterNot { it in previousIds }, keys, original, company, companySnapshot)
+            requireNoNewDeviceAdmissionIdentityCollisions(next.records.flatMap {
+                it.reservedIdentityIdsV1()
+            }.filterNot { it in previousIds }, keys, original, company, companySnapshot)
+            // END new-writer pairing identity reservation V1.
+            val plaintext = NativeCompanyBusinessPublicationWireV1.encodeWithCompletionCapacity(next)
+            try {
+                val changedSerial = next.records.filter { record -> record.kind.isOriginalSerialKindV1() &&
+                    previous?.records.orEmpty().none { it == record } }
+                known(changedSerial.size <= 1)
+                val intent = changedSerial.singleOrNull()?.let { changed ->
+                    val pending = try {
+                        company.serialCustody?.beginNext(previous, next, changed)
+                            ?: NativeCompanySerialAuthorityCustodyV1.firstIntent(previous, next, changed)
+                    } catch (_: IllegalArgumentException) { selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN) }
+                    retainSerialCustody(pending, keys).serialCustody
+                        ?: selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
+                }
+                val aad = NativeCompanyBusinessPublicationWireV1.aad(original)
+                val envelope = try { keys.sealRegistry(aad, plaintext) } finally { aad.fill(0) }
+                val bytes = try { LocalCompanyAuthorityWireV1.encodeEnvelope(envelope) } finally { envelope.clear() }
+                try {
+                    assertContinuityUncached()
+                    replaceFile(BUSINESS_PUBLICATIONS, bytes)
+                    assertContinuityUncached()
+                } finally { bytes.fill(0) }
+                if (intent != null) {
+                    val actual = readBusinessPublicationsSource(keys, original)
+                        ?: selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN)
+                    known(actual == next && readCompanyState(keys)?.serialCustody == intent)
+                    val settled = try { intent.settleActualNext(actual) }
+                    catch (_: IllegalArgumentException) { selfOwnedFail(SelfOwnedInstallationFailureV1.STATE_UNCERTAIN) }
+                    retainSerialCustody(settled, keys)
+                }
+            } finally { plaintext.fill(0) }
+            requireNotNull(readBusinessPublications(keys)).also { known(it == next) }
+        }
+        if (androidKeys != null) androidKeys.withCompanyKeysAlreadyVerifiedBracket(run) else run()
     }
 
     override fun readOriginalSerialCustody(keys: LocalProvisionerNativeKeys): OriginalLocalSerialCustodyReferenceV1 {
@@ -615,17 +647,40 @@ internal class AndroidLocalProvisionerRegistry(
             it.originalActionId != it.keyId && it.originalActionId != it.publicationId && it.keyId != it.publicationId })
         val nativeIds = value.records.flatMap { listOf(it.originalActionId, it.keyId) }
         known(nativeIds.distinct().size == nativeIds.size)
-        for (record in value.records) if (record.phase == CompanyBusinessPublicationPhase.COMPLETED) {
-            keys.verifyBusinessPublication(record)
-        }
+        val rootPoint = keys.originalPoint(SelfOwnedNativeKeyRoleV1.ROOT)
+        try {
+            for (record in value.records) if (record.phase == CompanyBusinessPublicationPhase.COMPLETED) {
+                val message = NativeCompanyBusinessPublicationWireV1.endorsementMessage(record, original)
+                val endorsement = record.rootEndorsement.copyBytes()
+                val content = record.content.copyBytes()
+                val point = record.publicKey.copyBytes()
+                val signature = record.contentSignature.copyBytes()
+                try {
+                    if (!AndroidP256Primitives.verify(rootPoint, message, endorsement) || sha256(content) != record.digest ||
+                        !nativeBusinessPublicationVerifyEd25519(point, content, signature)) {
+                        selfOwnedFail(SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN)
+                    }
+                } finally {
+                    message.fill(0); endorsement.fill(0); content.fill(0); point.fill(0); signature.fill(0)
+                }
+            }
+        } finally { rootPoint.fill(0) }
     }
 
     /** Additive employee ledger on this exact original registry/descriptor/key lifetime. */
-    override fun readEmployeeEnrollments(keys: LocalProvisionerNativeKeys): NativeEmployeeEnrollmentStateV1? {
+    override fun readEmployeeEnrollments(keys: LocalProvisionerNativeKeys): NativeEmployeeEnrollmentStateV1? = withContinuityBracket {
         assertContinuity()
         val original = companyBootstrapRecord() ?: localCompanyRefuse(LocalCompanyAuthorityFailure.HEAD_ENROLLMENT_REQUIRED)
         val company = readCompanyState(keys) ?: localCompanyRefuse(LocalCompanyAuthorityFailure.ORIGINAL_RESULT_REQUIRED)
-        return readEmployeeEnrollmentsWithCompany(keys, original, company, requireNotNull(snapshots[REGISTRY]))
+        val companySnapshot = requireNotNull(snapshots[REGISTRY])
+        val androidKeys = keys as? AndroidLocalProvisionerKeys
+        if (androidKeys != null) {
+            androidKeys.withCompanyKeysAlreadyVerifiedBracket {
+                readEmployeeEnrollmentsWithCompany(keys, original, company, companySnapshot)
+            }
+        } else {
+            readEmployeeEnrollmentsWithCompany(keys, original, company, companySnapshot)
+        }
     }
 
     private fun readEmployeeEnrollmentsWithCompany(keys: LocalProvisionerNativeKeys,
@@ -653,34 +708,50 @@ internal class AndroidLocalProvisionerRegistry(
     }
 
     override fun retainEmployeeEnrollments(next: NativeEmployeeEnrollmentStateV1,
-        keys: LocalProvisionerNativeKeys): NativeEmployeeEnrollmentStateV1 {
+        keys: LocalProvisionerNativeKeys): NativeEmployeeEnrollmentStateV1 = withContinuityBracket {
         val original = companyBootstrapRecord() ?: localCompanyRefuse(LocalCompanyAuthorityFailure.HEAD_ENROLLMENT_REQUIRED)
         val company = readCompanyState(keys) ?: localCompanyRefuse(LocalCompanyAuthorityFailure.ORIGINAL_RESULT_REQUIRED)
         val companySnapshot = requireNotNull(snapshots[REGISTRY])
-        val previous = readEmployeeEnrollmentsWithCompany(keys, original, company, companySnapshot)
-        NativeEmployeeEnrollmentWireV1.validateTransition(previous, next)
-        validateEmployeeEnrollments(next, original, keys, company)
-        // BEGIN new-writer pairing identity reservation V1 (old history/references unchanged).
-        val existingActions = previous?.records.orEmpty().map { it.originalActionId }.toSet()
-        requireNoNewPairingIdentityCollisions(next.records.filter { it.originalActionId !in existingActions }.flatMap { it.nativeIds() }, keys, original, company, companySnapshot)
-        val previousIds = previous?.records.orEmpty().flatMap { it.nativeIds() }.toSet()
-        requireNoNewPolicyIdentityCollisions(next.records.flatMap { it.nativeIds() }.filterNot { it in previousIds }, keys, original, company, companySnapshot)
-        requireNoNewDeviceAdmissionIdentityCollisions(next.records.flatMap { it.nativeIds() }.filterNot { it in previousIds }, keys, original, company, companySnapshot)
-        // END new-writer pairing identity reservation V1.
-        val plaintext = NativeEmployeeEnrollmentWireV1.encodeWithCompletionCapacity(next)
-        val aad = NativeEmployeeEnrollmentWireV1.aad(original)
-        val envelope = try { keys.sealRegistry(aad, plaintext) } finally { plaintext.fill(0); aad.fill(0) }
-        val bytes = try { LocalCompanyAuthorityWireV1.encodeEnvelope(envelope) } finally { envelope.clear() }
-        try { replaceFile(EMPLOYEE_ENROLLMENTS, bytes) } finally { bytes.fill(0) }
-        return requireNotNull(readEmployeeEnrollments(keys)).also { known(it == next) }
+        val androidKeys = keys as? AndroidLocalProvisionerKeys
+        val run: () -> NativeEmployeeEnrollmentStateV1 = {
+            val previous = readEmployeeEnrollmentsWithCompany(keys, original, company, companySnapshot)
+            NativeEmployeeEnrollmentWireV1.validateTransition(previous, next)
+            validateEmployeeEnrollments(next, original, keys, company)
+            // BEGIN new-writer pairing identity reservation V1 (old history/references unchanged).
+            val existingActions = previous?.records.orEmpty().map { it.originalActionId }.toSet()
+            requireNoNewPairingIdentityCollisions(next.records.filter { it.originalActionId !in existingActions }.flatMap { it.nativeIds() }, keys, original, company, companySnapshot)
+            val previousIds = previous?.records.orEmpty().flatMap { it.nativeIds() }.toSet()
+            requireNoNewPolicyIdentityCollisions(next.records.flatMap { it.nativeIds() }.filterNot { it in previousIds }, keys, original, company, companySnapshot)
+            requireNoNewDeviceAdmissionIdentityCollisions(next.records.flatMap { it.nativeIds() }.filterNot { it in previousIds }, keys, original, company, companySnapshot)
+            // END new-writer pairing identity reservation V1.
+            val plaintext = NativeEmployeeEnrollmentWireV1.encodeWithCompletionCapacity(next)
+            val aad = NativeEmployeeEnrollmentWireV1.aad(original)
+            val envelope = try { keys.sealRegistry(aad, plaintext) } finally { plaintext.fill(0); aad.fill(0) }
+            val bytes = try { LocalCompanyAuthorityWireV1.encodeEnvelope(envelope) } finally { envelope.clear() }
+            try {
+                assertContinuityUncached()
+                replaceFile(EMPLOYEE_ENROLLMENTS, bytes)
+                assertContinuityUncached()
+            } finally { bytes.fill(0) }
+            requireNotNull(readEmployeeEnrollments(keys)).also { known(it == next) }
+        }
+        if (androidKeys != null) androidKeys.withCompanyKeysAlreadyVerifiedBracket(run) else run()
     }
 
     /** Additive employee-policy ledger on this exact original registry/descriptor/key lifetime. */
-    override fun readEmployeePolicyActivations(keys: LocalProvisionerNativeKeys): NativeEmployeePolicyActivationStateV1? {
+    override fun readEmployeePolicyActivations(keys: LocalProvisionerNativeKeys): NativeEmployeePolicyActivationStateV1? = withContinuityBracket {
         assertContinuity()
         val original = companyBootstrapRecord() ?: localCompanyRefuse(LocalCompanyAuthorityFailure.HEAD_ENROLLMENT_REQUIRED)
         val company = readCompanyState(keys) ?: localCompanyRefuse(LocalCompanyAuthorityFailure.ORIGINAL_RESULT_REQUIRED)
-        return readEmployeePolicyActivationsWithCompany(keys, original, company, requireNotNull(snapshots[REGISTRY]))
+        val companySnapshot = requireNotNull(snapshots[REGISTRY])
+        val androidKeys = keys as? AndroidLocalProvisionerKeys
+        if (androidKeys != null) {
+            androidKeys.withCompanyKeysAlreadyVerifiedBracket {
+                readEmployeePolicyActivationsWithCompany(keys, original, company, companySnapshot)
+            }
+        } else {
+            readEmployeePolicyActivationsWithCompany(keys, original, company, companySnapshot)
+        }
     }
 
     private fun readEmployeePolicyActivationsWithCompany(keys: LocalProvisionerNativeKeys,
@@ -708,34 +779,50 @@ internal class AndroidLocalProvisionerRegistry(
     }
 
     override fun retainEmployeePolicyActivations(next: NativeEmployeePolicyActivationStateV1,
-        keys: LocalProvisionerNativeKeys): NativeEmployeePolicyActivationStateV1 {
+        keys: LocalProvisionerNativeKeys): NativeEmployeePolicyActivationStateV1 = withContinuityBracket {
         val original = companyBootstrapRecord() ?: localCompanyRefuse(LocalCompanyAuthorityFailure.HEAD_ENROLLMENT_REQUIRED)
         val company = readCompanyState(keys) ?: localCompanyRefuse(LocalCompanyAuthorityFailure.ORIGINAL_RESULT_REQUIRED)
         val companySnapshot = requireNotNull(snapshots[REGISTRY])
-        val previous = readEmployeePolicyActivationsWithCompany(keys, original, company, companySnapshot)
-        NativeEmployeePolicyActivationWireV1.validateTransition(previous, next)
-        validateEmployeePolicyActivations(next, original, keys, company, companySnapshot)
-        // BEGIN new-writer pairing identity reservation V1 (old history/references unchanged).
-        val existingActions = previous?.records.orEmpty().map { it.originalActionId }.toSet()
-        requireNoNewPairingIdentityCollisions(next.records.filter { it.originalActionId !in existingActions }.flatMap { it.nativeIds() }, keys, original, company, companySnapshot)
-        val previousIds = previous?.records.orEmpty().flatMap { it.nativeIds() }.toSet()
-        requireNoNewDeviceAdmissionIdentityCollisions(next.records.flatMap { it.nativeIds() }.filterNot { it in previousIds }, keys, original, company, companySnapshot)
-        // END new-writer pairing identity reservation V1.
-        val plaintext = NativeEmployeePolicyActivationWireV1.encodeWithCompletionCapacity(next)
-        val aad = NativeEmployeePolicyActivationWireV1.aad(original)
-        val envelope = try { keys.sealRegistry(aad, plaintext) } finally { plaintext.fill(0); aad.fill(0) }
-        val bytes = try { LocalCompanyAuthorityWireV1.encodeEnvelope(envelope) } finally { envelope.clear() }
-        try { replaceFile(EMPLOYEE_POLICY_ACTIVATIONS, bytes) } finally { bytes.fill(0) }
-        return requireNotNull(readEmployeePolicyActivations(keys)).also { known(it == next) }
+        val androidKeys = keys as? AndroidLocalProvisionerKeys
+        val run: () -> NativeEmployeePolicyActivationStateV1 = {
+            val previous = readEmployeePolicyActivationsWithCompany(keys, original, company, companySnapshot)
+            NativeEmployeePolicyActivationWireV1.validateTransition(previous, next)
+            validateEmployeePolicyActivations(next, original, keys, company, companySnapshot)
+            // BEGIN new-writer pairing identity reservation V1 (old history/references unchanged).
+            val existingActions = previous?.records.orEmpty().map { it.originalActionId }.toSet()
+            requireNoNewPairingIdentityCollisions(next.records.filter { it.originalActionId !in existingActions }.flatMap { it.nativeIds() }, keys, original, company, companySnapshot)
+            val previousIds = previous?.records.orEmpty().flatMap { it.nativeIds() }.toSet()
+            requireNoNewDeviceAdmissionIdentityCollisions(next.records.flatMap { it.nativeIds() }.filterNot { it in previousIds }, keys, original, company, companySnapshot)
+            // END new-writer pairing identity reservation V1.
+            val plaintext = NativeEmployeePolicyActivationWireV1.encodeWithCompletionCapacity(next)
+            val aad = NativeEmployeePolicyActivationWireV1.aad(original)
+            val envelope = try { keys.sealRegistry(aad, plaintext) } finally { plaintext.fill(0); aad.fill(0) }
+            val bytes = try { LocalCompanyAuthorityWireV1.encodeEnvelope(envelope) } finally { envelope.clear() }
+            try {
+                assertContinuityUncached()
+                replaceFile(EMPLOYEE_POLICY_ACTIVATIONS, bytes)
+                assertContinuityUncached()
+            } finally { bytes.fill(0) }
+            requireNotNull(readEmployeePolicyActivations(keys)).also { known(it == next) }
+        }
+        if (androidKeys != null) androidKeys.withCompanyKeysAlreadyVerifiedBracket(run) else run()
     }
 
     /** NEW pairing preparation ledger on the same retained registry lock/namespace/AEAD.
      * Missing, unknown or partially replaced files are never an authority/key/create bypass. */
-    override fun readDevicePairings(keys: LocalProvisionerNativeKeys): NativeDevicePairingStateV1? {
+    override fun readDevicePairings(keys: LocalProvisionerNativeKeys): NativeDevicePairingStateV1? = withContinuityBracket {
         assertContinuity()
         val original = companyBootstrapRecord() ?: localCompanyRefuse(LocalCompanyAuthorityFailure.HEAD_ENROLLMENT_REQUIRED)
         val company = readCompanyState(keys) ?: localCompanyRefuse(LocalCompanyAuthorityFailure.ORIGINAL_RESULT_REQUIRED)
-        return readDevicePairingsWithCompany(keys, original, company, requireNotNull(snapshots[REGISTRY]))
+        val companySnapshot = requireNotNull(snapshots[REGISTRY])
+        val androidKeys = keys as? AndroidLocalProvisionerKeys
+        if (androidKeys != null) {
+            androidKeys.withCompanyKeysAlreadyVerifiedBracket {
+                readDevicePairingsWithCompany(keys, original, company, companySnapshot)
+            }
+        } else {
+            readDevicePairingsWithCompany(keys, original, company, companySnapshot)
+        }
     }
 
     private fun readDevicePairingsWithCompany(keys: LocalProvisionerNativeKeys,
@@ -762,22 +849,30 @@ internal class AndroidLocalProvisionerRegistry(
         } finally { plaintext.fill(0) }
     }
 
-    override fun retainDevicePairings(next: NativeDevicePairingStateV1, keys: LocalProvisionerNativeKeys): NativeDevicePairingStateV1 {
+    override fun retainDevicePairings(next: NativeDevicePairingStateV1, keys: LocalProvisionerNativeKeys): NativeDevicePairingStateV1 = withContinuityBracket {
         val original = companyBootstrapRecord() ?: localCompanyRefuse(LocalCompanyAuthorityFailure.HEAD_ENROLLMENT_REQUIRED)
         val company = readCompanyState(keys) ?: localCompanyRefuse(LocalCompanyAuthorityFailure.ORIGINAL_RESULT_REQUIRED)
         val companySnapshot = requireNotNull(snapshots[REGISTRY])
-        val previous = readDevicePairingsWithCompany(keys, original, company, companySnapshot)
-        NativeDevicePairingWireV1.validateTransition(previous, next)
-        validateDevicePairings(next, original, keys, company, companySnapshot)
-        val previousIds = previous?.records.orEmpty().flatMap { it.nativeIds() }.toSet()
-        requireNoNewPolicyIdentityCollisions(next.records.flatMap { it.nativeIds() }.filterNot { it in previousIds }, keys, original, company, companySnapshot)
-        requireNoNewDeviceAdmissionIdentityCollisions(next.records.flatMap { it.nativeIds() }.filterNot { it in previousIds }, keys, original, company, companySnapshot)
-        val plaintext = NativeDevicePairingWireV1.encodeWithCompletionCapacity(next)
-        val aad = NativeDevicePairingWireV1.aad(original)
-        val envelope = try { keys.sealRegistry(aad, plaintext) } finally { plaintext.fill(0); aad.fill(0) }
-        val bytes = try { LocalCompanyAuthorityWireV1.encodeEnvelope(envelope) } finally { envelope.clear() }
-        try { replaceFile(DEVICE_PAIRINGS, bytes) } finally { bytes.fill(0) }
-        return requireNotNull(readDevicePairings(keys)).also { known(it == next) }
+        val androidKeys = keys as? AndroidLocalProvisionerKeys
+        val run: () -> NativeDevicePairingStateV1 = {
+            val previous = readDevicePairingsWithCompany(keys, original, company, companySnapshot)
+            NativeDevicePairingWireV1.validateTransition(previous, next)
+            validateDevicePairings(next, original, keys, company, companySnapshot)
+            val previousIds = previous?.records.orEmpty().flatMap { it.nativeIds() }.toSet()
+            requireNoNewPolicyIdentityCollisions(next.records.flatMap { it.nativeIds() }.filterNot { it in previousIds }, keys, original, company, companySnapshot)
+            requireNoNewDeviceAdmissionIdentityCollisions(next.records.flatMap { it.nativeIds() }.filterNot { it in previousIds }, keys, original, company, companySnapshot)
+            val plaintext = NativeDevicePairingWireV1.encodeWithCompletionCapacity(next)
+            val aad = NativeDevicePairingWireV1.aad(original)
+            val envelope = try { keys.sealRegistry(aad, plaintext) } finally { plaintext.fill(0); aad.fill(0) }
+            val bytes = try { LocalCompanyAuthorityWireV1.encodeEnvelope(envelope) } finally { envelope.clear() }
+            try {
+                assertContinuityUncached()
+                replaceFile(DEVICE_PAIRINGS, bytes)
+                assertContinuityUncached()
+            } finally { bytes.fill(0) }
+            requireNotNull(readDevicePairings(keys)).also { known(it == next) }
+        }
+        if (androidKeys != null) androidKeys.withCompanyKeysAlreadyVerifiedBracket(run) else run()
     }
 
     /** Only pairing-created identities and deliberate target/key references, not the
@@ -810,23 +905,35 @@ internal class AndroidLocalProvisionerRegistry(
 
     /** Separate additive consumption ledger; pairing originals and their predecessor
      * grammar remain in the complete original pairing file and are never rewritten. */
-    override fun readDeviceAdmissions(keys: LocalProvisionerNativeKeys): NativeDeviceAdmissionStateV1? {
-        assertContinuity()
-        val original = companyBootstrapRecord() ?: localCompanyRefuse(LocalCompanyAuthorityFailure.HEAD_ENROLLMENT_REQUIRED)
-        val company = readCompanyState(keys) ?: localCompanyRefuse(LocalCompanyAuthorityFailure.ORIGINAL_RESULT_REQUIRED)
-        return readDeviceAdmissionsWithCompany(keys, original, company, requireNotNull(snapshots[REGISTRY]))
-    }
-
-    /** Single freshly verified company-key check shared across pairings and admissions reads. */
-    override fun readDevicePairingsAndAdmissions(keys: LocalProvisionerNativeKeys):
-        Pair<NativeDevicePairingStateV1?, NativeDeviceAdmissionStateV1?> {
+    override fun readDeviceAdmissions(keys: LocalProvisionerNativeKeys): NativeDeviceAdmissionStateV1? = withContinuityBracket {
         assertContinuity()
         val original = companyBootstrapRecord() ?: localCompanyRefuse(LocalCompanyAuthorityFailure.HEAD_ENROLLMENT_REQUIRED)
         val company = readCompanyState(keys) ?: localCompanyRefuse(LocalCompanyAuthorityFailure.ORIGINAL_RESULT_REQUIRED)
         val companySnapshot = requireNotNull(snapshots[REGISTRY])
-        val pairings = readDevicePairingsWithCompany(keys, original, company, companySnapshot)
-        val admissions = readDeviceAdmissionsWithCompany(keys, original, company, companySnapshot)
-        return pairings to admissions
+        val androidKeys = keys as? AndroidLocalProvisionerKeys
+        if (androidKeys != null) {
+            androidKeys.withCompanyKeysAlreadyVerifiedBracket {
+                readDeviceAdmissionsWithCompany(keys, original, company, companySnapshot)
+            }
+        } else {
+            readDeviceAdmissionsWithCompany(keys, original, company, companySnapshot)
+        }
+    }
+
+    /** Single freshly verified company-key check shared across pairings and admissions reads. */
+    override fun readDevicePairingsAndAdmissions(keys: LocalProvisionerNativeKeys):
+        Pair<NativeDevicePairingStateV1?, NativeDeviceAdmissionStateV1?> = withContinuityBracket {
+        assertContinuity()
+        val original = companyBootstrapRecord() ?: localCompanyRefuse(LocalCompanyAuthorityFailure.HEAD_ENROLLMENT_REQUIRED)
+        val company = readCompanyState(keys) ?: localCompanyRefuse(LocalCompanyAuthorityFailure.ORIGINAL_RESULT_REQUIRED)
+        val companySnapshot = requireNotNull(snapshots[REGISTRY])
+        val androidKeys = keys as? AndroidLocalProvisionerKeys
+        val run: () -> Pair<NativeDevicePairingStateV1?, NativeDeviceAdmissionStateV1?> = {
+            val pairings = readDevicePairingsWithCompany(keys, original, company, companySnapshot)
+            val admissions = readDeviceAdmissionsWithCompany(keys, original, company, companySnapshot)
+            pairings to admissions
+        }
+        if (androidKeys != null) androidKeys.withCompanyKeysAlreadyVerifiedBracket(run) else run()
     }
 
     private fun readDeviceAdmissionsWithCompany(keys: LocalProvisionerNativeKeys,
@@ -854,21 +961,29 @@ internal class AndroidLocalProvisionerRegistry(
         } finally { plaintext.fill(0) }
     }
 
-    override fun retainDeviceAdmissions(next: NativeDeviceAdmissionStateV1, keys: LocalProvisionerNativeKeys): NativeDeviceAdmissionStateV1 {
+    override fun retainDeviceAdmissions(next: NativeDeviceAdmissionStateV1, keys: LocalProvisionerNativeKeys): NativeDeviceAdmissionStateV1 = withContinuityBracket {
         val original = companyBootstrapRecord() ?: localCompanyRefuse(LocalCompanyAuthorityFailure.HEAD_ENROLLMENT_REQUIRED)
         val company = readCompanyState(keys) ?: localCompanyRefuse(LocalCompanyAuthorityFailure.ORIGINAL_RESULT_REQUIRED)
         val companySnapshot = requireNotNull(snapshots[REGISTRY])
-        val previous = readDeviceAdmissionsWithCompany(keys, original, company, companySnapshot)
-        NativeDeviceAdmissionStorageWireV2.validateTransition(previous, next)
-        validateDeviceAdmissions(next, original, keys, company, companySnapshot)
-        NativeDeviceAdmissionStorageWireV2.requireCompletionCapacity(next, 4096,
-            next.records.maxOf { it.pairing.body.requested().retainedAdmissions.size })
-        val plaintext = NativeDeviceAdmissionStorageWireV2.encode(next)
-        val aad = NativeDeviceAdmissionWireV1.aad(original)
-        val envelope = try { keys.sealRegistry(aad, plaintext) } finally { plaintext.fill(0); aad.fill(0) }
-        val bytes = try { LocalCompanyAuthorityWireV1.encodeEnvelope(envelope) } finally { envelope.clear() }
-        try { replaceFile(DEVICE_ADMISSIONS, bytes) } finally { bytes.fill(0) }
-        return requireNotNull(readDeviceAdmissions(keys)).also { known(it == next) }
+        val androidKeys = keys as? AndroidLocalProvisionerKeys
+        val run: () -> NativeDeviceAdmissionStateV1 = {
+            val previous = readDeviceAdmissionsWithCompany(keys, original, company, companySnapshot)
+            NativeDeviceAdmissionStorageWireV2.validateTransition(previous, next)
+            validateDeviceAdmissions(next, original, keys, company, companySnapshot)
+            NativeDeviceAdmissionStorageWireV2.requireCompletionCapacity(next, 4096,
+                next.records.maxOf { it.pairing.body.requested().retainedAdmissions.size })
+            val plaintext = NativeDeviceAdmissionStorageWireV2.encode(next)
+            val aad = NativeDeviceAdmissionWireV1.aad(original)
+            val envelope = try { keys.sealRegistry(aad, plaintext) } finally { plaintext.fill(0); aad.fill(0) }
+            val bytes = try { LocalCompanyAuthorityWireV1.encodeEnvelope(envelope) } finally { envelope.clear() }
+            try {
+                assertContinuityUncached()
+                replaceFile(DEVICE_ADMISSIONS, bytes)
+                assertContinuityUncached()
+            } finally { bytes.fill(0) }
+            requireNotNull(readDeviceAdmissions(keys)).also { known(it == next) }
+        }
+        if (androidKeys != null) androidKeys.withCompanyKeysAlreadyVerifiedBracket(run) else run()
     }
 
     /** Dispatch-created identities only, not deliberate references to pairing originals. */
@@ -912,32 +1027,58 @@ internal class AndroidLocalProvisionerRegistry(
         val reserved = original.allIds().toSet()
         val otherIds = readEmployeeEnrollmentsWithCompany(keys, original, company, companySnapshot)?.records.orEmpty().flatMap { it.nativeIds() }.toSet() +
             readBusinessPublicationsWithCompany(keys, original, company)?.records.orEmpty().flatMap { it.reservedIdentityIdsV1() }
-        for (record in value.records) {
-            val origin = record.body.origin; val requested = record.body.requested(); val target = requested.target
-            known(origin.coordinates.scope.organizationId == original.original.organizationId &&
-                origin.coordinates.scope.companyId == original.original.companyId && origin.rootId == original.original.rootId &&
-                origin.rootKeyId == original.original.key(SelfOwnedNativeKeyRoleV1.ROOT).keyId && origin.rootDocumentDigest == rootDigest &&
-                origin.foundingActionId == original.original.actionId && origin.headAuthorityId == original.headAuthorityId &&
-                origin.headEnrollmentId == original.headEnrollmentId && origin.rootFingerprint == fingerprint &&
-                record.body.preparedHead.companyName == original.original.facts.companyName &&
-                record.body.preparedHead.headName == original.headName && record.body.preparedHead.headLogin == original.headLogin &&
-                record.nativeIds().none { it in reserved || it in origin.reservedOriginalIds() || it in otherIds } &&
-                requested.admission.deviceId != origin.coordinates.deviceId)
-            val point = target.copyPublicPoint()
-            try {
-                AndroidP256Primitives.publicKey(point) // Validate actual curve/point, not attestation from DATA.
-                record.possession?.let { retained ->
-                    val bytes = retained.copyBytes()
-                    val proof = try { LocalDevicePairingPossession.decode(bytes) } finally { bytes.fill(0) }
-                    val challenge = LocalDevicePairingChallenge.fromNative(record.body)
-                    val message = NativeDevicePairingWireV1.possessionMessage(challenge); val signature = proof.copySignature()
-                    try { known(AndroidP256Primitives.verify(point, message, signature)) }
-                    finally { message.fill(0); signature.fill(0) }
+        val rootPoint = keys.originalPoint(SelfOwnedNativeKeyRoleV1.ROOT)
+        try {
+            for (record in value.records) {
+                val origin = record.body.origin; val requested = record.body.requested(); val target = requested.target
+                known(origin.coordinates.scope.organizationId == original.original.organizationId &&
+                    origin.coordinates.scope.companyId == original.original.companyId && origin.rootId == original.original.rootId &&
+                    origin.rootKeyId == original.original.key(SelfOwnedNativeKeyRoleV1.ROOT).keyId && origin.rootDocumentDigest == rootDigest &&
+                    origin.foundingActionId == original.original.actionId && origin.headAuthorityId == original.headAuthorityId &&
+                    origin.headEnrollmentId == original.headEnrollmentId && origin.rootFingerprint == fingerprint &&
+                    record.body.preparedHead.companyName == original.original.facts.companyName &&
+                    record.body.preparedHead.headName == original.headName && record.body.preparedHead.headLogin == original.headLogin &&
+                    record.nativeIds().none { it in reserved || it in origin.reservedOriginalIds() || it in otherIds } &&
+                    requested.admission.deviceId != origin.coordinates.deviceId)
+                val point = target.copyPublicPoint()
+                try {
+                    AndroidP256Primitives.publicKey(point) // Validate actual curve/point, not attestation from DATA.
+                    record.possession?.let { retained ->
+                        val bytes = retained.copyBytes()
+                        val proof = try { LocalDevicePairingPossession.decode(bytes) } finally { bytes.fill(0) }
+                        val challenge = LocalDevicePairingChallenge.fromNative(record.body)
+                        val message = NativeDevicePairingWireV1.possessionMessage(challenge); val signature = proof.copySignature()
+                        try { known(AndroidP256Primitives.verify(point, message, signature)) }
+                        finally { message.fill(0); signature.fill(0) }
+                    }
+                } finally { point.fill(0) }
+                if (record.rootEndorsement.size != 0) {
+                    if (record.phase != LocalDevicePairingPhase.APPROVED || record.rootEndorsement.size != 64) {
+                        selfOwnedFail(SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN)
+                    }
+                    val message = NativeDevicePairingWireV1.endorsementMessage(record)
+                    val signature = record.rootEndorsement.copyBytes()
+                    try {
+                        if (!AndroidP256Primitives.verify(rootPoint, message, signature)) {
+                            selfOwnedFail(SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN)
+                        }
+                    } finally { message.fill(0); signature.fill(0) }
                 }
-            } finally { point.fill(0) }
-            if (record.rootEndorsement.size != 0) keys.verifyDevicePairing(record)
-            if (record.retirementEndorsement.size != 0) keys.verifyUnsignedDevicePairingDisposition(record)
-        }
+                if (record.retirementEndorsement.size != 0) {
+                    if (record.phase != LocalDevicePairingPhase.RETIRED_KNOWN_UNSIGNED || record.approvedHead != null ||
+                        record.rootEndorsement.size != 0 || record.retirementEndorsement.size != 64) {
+                        selfOwnedFail(SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN)
+                    }
+                    val message = NativeDevicePairingWireV1.retirementMessage(record)
+                    val signature = record.retirementEndorsement.copyBytes()
+                    try {
+                        if (!AndroidP256Primitives.verify(rootPoint, message, signature)) {
+                            selfOwnedFail(SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN)
+                        }
+                    } finally { message.fill(0); signature.fill(0) }
+                }
+            }
+        } finally { rootPoint.fill(0) }
     }
 
     private fun validateEmployeeEnrollments(value: NativeEmployeeEnrollmentStateV1,
@@ -947,18 +1088,30 @@ internal class AndroidLocalProvisionerRegistry(
         val rootDigest = try { sha256(rootBytes) } finally { rootBytes.fill(0) }
         val fingerprint = AndroidP256Primitives.rootFingerprint(keys.rootBody())
         val reserved = original.allIds().toSet()
-        for (record in value.records) {
-            val target = record.target; val requested = record.requested()
-            known(target.coordinates.scope.organizationId == original.original.organizationId &&
-                target.coordinates.scope.companyId == original.original.companyId && target.rootId == original.original.rootId &&
-                target.rootKeyId == original.original.key(SelfOwnedNativeKeyRoleV1.ROOT).keyId && target.rootDocumentDigest == rootDigest &&
-                target.foundingActionId == original.original.actionId && target.headAuthorityId == original.headAuthorityId &&
-                target.headEnrollmentId == original.headEnrollmentId && target.rootFingerprint == fingerprint &&
-                record.preparedHead.companyName == original.original.facts.companyName && record.preparedHead.headName == original.headName &&
-                record.preparedHead.headLogin == original.headLogin && record.nativeIds().none { it in reserved || it in target.reservedOriginalIds() } &&
-                requested.definition.actorId != target.coordinates.firstActorId)
-            if (record.rootEndorsement.size != 0) keys.verifyEmployeeEnrollment(record)
-        }
+        val rootPoint = keys.originalPoint(SelfOwnedNativeKeyRoleV1.ROOT)
+        try {
+            for (record in value.records) {
+                val target = record.target; val requested = record.requested()
+                known(target.coordinates.scope.organizationId == original.original.organizationId &&
+                    target.coordinates.scope.companyId == original.original.companyId && target.rootId == original.original.rootId &&
+                    target.rootKeyId == original.original.key(SelfOwnedNativeKeyRoleV1.ROOT).keyId && target.rootDocumentDigest == rootDigest &&
+                    target.foundingActionId == original.original.actionId && target.headAuthorityId == original.headAuthorityId &&
+                    target.headEnrollmentId == original.headEnrollmentId && target.rootFingerprint == fingerprint &&
+                    record.preparedHead.companyName == original.original.facts.companyName && record.preparedHead.headName == original.headName &&
+                    record.preparedHead.headLogin == original.headLogin && record.nativeIds().none { it in reserved || it in target.reservedOriginalIds() } &&
+                    requested.definition.actorId != target.coordinates.firstActorId)
+                if (record.rootEndorsement.size != 0) {
+                    if (record.rootEndorsement.size != 64) selfOwnedFail(SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN)
+                    val message = NativeEmployeeEnrollmentWireV1.endorsementMessage(record)
+                    val signature = record.rootEndorsement.copyBytes()
+                    try {
+                        if (!AndroidP256Primitives.verify(rootPoint, message, signature)) {
+                            selfOwnedFail(SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN)
+                        }
+                    } finally { message.fill(0); signature.fill(0) }
+                }
+            }
+        } finally { rootPoint.fill(0) }
         val businessIds = readBusinessPublicationsWithCompany(keys, original, company)?.records.orEmpty().flatMap {
             it.reservedIdentityIdsV1()
         }.toSet()
@@ -972,18 +1125,30 @@ internal class AndroidLocalProvisionerRegistry(
         val rootDigest = try { sha256(rootBytes) } finally { rootBytes.fill(0) }
         val fingerprint = AndroidP256Primitives.rootFingerprint(keys.rootBody())
         val reserved = original.allIds().toSet()
-        for (record in value.records) {
-            val target = record.target; val requested = record.requested()
-            known(target.coordinates.scope.organizationId == original.original.organizationId &&
-                target.coordinates.scope.companyId == original.original.companyId && target.rootId == original.original.rootId &&
-                target.rootKeyId == original.original.key(SelfOwnedNativeKeyRoleV1.ROOT).keyId && target.rootDocumentDigest == rootDigest &&
-                target.foundingActionId == original.original.actionId && target.headAuthorityId == original.headAuthorityId &&
-                target.headEnrollmentId == original.headEnrollmentId && target.rootFingerprint == fingerprint &&
-                record.preparedHead.companyName == original.original.facts.companyName && record.preparedHead.headName == original.headName &&
-                record.preparedHead.headLogin == original.headLogin && record.nativeIds().none { it in reserved || it in target.reservedOriginalIds() } &&
-                requested.request.action == LocalProvisioningAction.ACTIVATE_POLICY)
-            if (record.rootEndorsement.size != 0) keys.verifyEmployeePolicyActivation(record)
-        }
+        val rootPoint = keys.originalPoint(SelfOwnedNativeKeyRoleV1.ROOT)
+        try {
+            for (record in value.records) {
+                val target = record.target; val requested = record.requested()
+                known(target.coordinates.scope.organizationId == original.original.organizationId &&
+                    target.coordinates.scope.companyId == original.original.companyId && target.rootId == original.original.rootId &&
+                    target.rootKeyId == original.original.key(SelfOwnedNativeKeyRoleV1.ROOT).keyId && target.rootDocumentDigest == rootDigest &&
+                    target.foundingActionId == original.original.actionId && target.headAuthorityId == original.headAuthorityId &&
+                    target.headEnrollmentId == original.headEnrollmentId && target.rootFingerprint == fingerprint &&
+                    record.preparedHead.companyName == original.original.facts.companyName && record.preparedHead.headName == original.headName &&
+                    record.preparedHead.headLogin == original.headLogin && record.nativeIds().none { it in reserved || it in target.reservedOriginalIds() } &&
+                    requested.request.action == LocalProvisioningAction.ACTIVATE_POLICY)
+                if (record.rootEndorsement.size != 0) {
+                    if (record.rootEndorsement.size != 64) selfOwnedFail(SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN)
+                    val message = NativeEmployeePolicyActivationWireV1.endorsementMessage(record)
+                    val signature = record.rootEndorsement.copyBytes()
+                    try {
+                        if (!AndroidP256Primitives.verify(rootPoint, message, signature)) {
+                            selfOwnedFail(SelfOwnedInstallationFailureV1.KEY_STATE_UNCERTAIN)
+                        }
+                    } finally { message.fill(0); signature.fill(0) }
+                }
+            }
+        } finally { rootPoint.fill(0) }
         val businessIds = readBusinessPublicationsWithCompany(keys, original, company)?.records.orEmpty().flatMap {
             it.reservedIdentityIdsV1()
         }.toSet()
@@ -1346,6 +1511,7 @@ internal class AndroidLocalProvisionerRegistry(
                 // inode/UID/mode/size and exact bytes instead of manufacturing a new identity.
                 snapshots[name]?.clear()
                 snapshots[name] = actual
+                writeGeneration++
             } catch (failure: Throwable) { actual.clear(); throw failure }
             checkNames(); assertBase()
         } finally {

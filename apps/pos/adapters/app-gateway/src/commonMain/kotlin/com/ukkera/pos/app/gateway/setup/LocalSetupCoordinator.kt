@@ -6,6 +6,7 @@ import com.ukkera.pos.app.LocalSessionCheckResult
 import com.ukkera.pos.app.SignInResult
 import com.ukkera.pos.app.gateway.LocalOriginalClientJournalAction
 import com.ukkera.pos.app.navigation.AppArea
+import com.ukkera.pos.app.setup.LocalBranchOperatingMode
 import com.ukkera.pos.app.setup.LocalBranchRegistrationInfoV1
 import com.ukkera.pos.app.setup.LocalEmployeeRolePreset
 import com.ukkera.pos.app.setup.LocalLanPairingBeaconV1
@@ -377,6 +378,7 @@ public class LocalSetupCoordinator(
         activeLanHostPortLocked = { (host.lanAttachment as? LanHost)?.endpoint?.port?.takeIf { it in 1..65535 } ?: 0 },
         readBranchProfileDirect = quickStoreCoordinator::readBranchProfileDirect, publishLocked = ::publishLocked,
         isTrainingComposition = { services.compositionProfile is LocalTrainingSdkProfileV1 },
+        operatingModeLocked = quickStoreCoordinator::operatingModeCachedLocked,
     ).also { host.lanPairing = it }
 
     private val selfRegistrationCoordinator: SetupSelfRegistrationCoordinator = SetupSelfRegistrationCoordinator(
@@ -399,6 +401,7 @@ public class LocalSetupCoordinator(
         onEmployeeCreated = { branchScope, actorId, needsCashCustody ->
             handleEmployeeAccountCreatedSuspend(branchScope, actorId, needsCashCustody, tryImmediateActiveSession = true)
         },
+        operatingModeLocked = quickStoreCoordinator::operatingModeCachedLocked,
     ).also { host.selfRegistration = it }
 
     private val backupAndMaintenanceCoordinator: SetupBackupAndMaintenanceCoordinator = SetupBackupAndMaintenanceCoordinator(
@@ -446,9 +449,7 @@ public class LocalSetupCoordinator(
             if (activeSession != null && activeSession.isCurrent()) {
                 scope.launch {
                     try {
-                        kotlinx.coroutines.withTimeoutOrNull(IMMEDIATE_CUSTODIAN_RECONCILE_TIMEOUT_MILLIS) {
-                            com.ukkera.pos.app.gateway.reconcilePendingCashCustodians(activeSession, ensureDefaultDrawer = true)
-                        }
+                        com.ukkera.pos.app.gateway.reconcilePendingCashCustodians(activeSession, ensureDefaultDrawer = true)
                     } catch (cancelled: CancellationException) {
                         throw cancelled
                     } catch (failure: Throwable) {
@@ -500,17 +501,21 @@ public class LocalSetupCoordinator(
                     as? com.ukkera.pos.app.gateway.LocalEndpointBranchGateway)?.activeCashConfigureSession()
             }
             if (activeSession != null && activeSession.isCurrent()) {
-                try {
-                    val reconciled = kotlinx.coroutines.withTimeoutOrNull(IMMEDIATE_CUSTODIAN_RECONCILE_TIMEOUT_MILLIS) {
+                val reconcileJob = scope.launch {
+                    try {
                         com.ukkera.pos.app.gateway.reconcilePendingCashCustodians(activeSession, ensureDefaultDrawer = true)
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (failure: Throwable) {
+                        PosDiag.warn("setup.coordinator", "immediate_custodian_reconcile_failed", error = failure)
                     }
-                    if (reconciled == null) {
-                        PosDiag.warn("setup.coordinator", "immediate_custodian_reconcile_timeout")
-                    }
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (failure: Throwable) {
-                    PosDiag.warn("setup.coordinator", "immediate_custodian_reconcile_failed", error = failure)
+                }
+                val finished = kotlinx.coroutines.withTimeoutOrNull(IMMEDIATE_CUSTODIAN_RECONCILE_TIMEOUT_MILLIS) {
+                    reconcileJob.join()
+                    true
+                }
+                if (finished == null) {
+                    PosDiag.warn("setup.coordinator", "immediate_custodian_reconcile_timeout_continuing_in_background")
                 }
             }
         }
@@ -727,6 +732,90 @@ public class LocalSetupCoordinator(
     override fun admitApprovedDevice(reviewId: DomainId): Unit = host.deviceAdmission.admitApprovedDevice(reviewId)
     override fun lookupDeviceAdmission(reviewId: DomainId): Unit = host.deviceAdmission.lookupDeviceAdmission(reviewId)
     override fun closeDeviceAdmissions(): Unit = host.deviceAdmission.closeDeviceAdmissions()
+
+    // --- Operating Mode & Owner Onboarding ---
+    override fun setBranchOperatingMode(mode: LocalBranchOperatingMode) {
+        val admitted = withSetupLock(gate) {
+            if (retiring || host.view.phase == LocalSetupPhase.CLOSED) {
+                false
+            } else {
+                if (mode == LocalBranchOperatingMode.SOLO) {
+                    lanPairingCoordinator.stopLanPairingCourierLocked()
+                }
+                true
+            }
+        }
+        if (!admitted) return
+        scope.launch {
+            applyBranchOperatingModeAndOnboarding(newMode = mode, markOnboardingCompleted = false)
+        }
+    }
+
+    override fun completeOwnerOnboarding(mode: LocalBranchOperatingMode?) {
+        val admitted = withSetupLock(gate) {
+            if (retiring || host.view.phase == LocalSetupPhase.CLOSED) {
+                false
+            } else {
+                if (mode == LocalBranchOperatingMode.SOLO) {
+                    lanPairingCoordinator.stopLanPairingCourierLocked()
+                }
+                true
+            }
+        }
+        if (!admitted) return
+        scope.launch {
+            applyBranchOperatingModeAndOnboarding(newMode = mode, markOnboardingCompleted = true)
+        }
+    }
+
+    private suspend fun applyBranchOperatingModeAndOnboarding(
+        newMode: LocalBranchOperatingMode?,
+        markOnboardingCompleted: Boolean,
+    ) {
+        try {
+            quickStoreCoordinator.ensureQuickProfileCacheLoadedUnlocked()
+            val previousMode = withSetupLock(gate) { quickStoreCoordinator.operatingModeCachedLocked() }
+            val updated = quickStoreCoordinator.updateProfileDirect { current ->
+                current.copy(
+                    operatingMode = newMode ?: current.operatingMode,
+                    ownerOnboardingCompleted = if (markOnboardingCompleted) true else current.ownerOnboardingCompleted,
+                )
+            }
+            val effectiveMode = updated?.operatingMode ?: newMode ?: previousMode
+            withSetupLock(gate) {
+                if (retiring) return@withSetupLock
+                if (updated == null) {
+                    quickStoreCoordinator.updateFallbackStateLocked(
+                        operatingMode = newMode,
+                        ownerOnboardingCompleted = if (markOnboardingCompleted) true else null,
+                    )
+                }
+                if (effectiveMode == LocalBranchOperatingMode.SOLO) {
+                    lanPairingCoordinator.stopLanPairingCourierLocked()
+                }
+                publishLocked()
+            }
+            PosDiag.info(
+                component = "setup.coordinator",
+                event = "branch_operating_mode_updated",
+                fields = mapOf(
+                    "previousMode" to previousMode.name,
+                    "mode" to effectiveMode.name,
+                    "onboardingCompleted" to (updated?.ownerOnboardingCompleted ?: markOnboardingCompleted).toString(),
+                    "persistedToCustody" to (updated != null).toString(),
+                ),
+            )
+            if (effectiveMode == LocalBranchOperatingMode.SOLO) {
+                host.lanAttachmentCoordinator.closeLanHostForSoloMode()
+            } else if (newMode == LocalBranchOperatingMode.TEAM) {
+                host.lanAttachmentCoordinator.startLanHostForTeamModeIfOperational()
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Throwable) {
+            PosDiag.warn("setup.coordinator", "branch_operating_mode_update_failed", error = failure)
+        }
+    }
 
     // --- Core Presentation, Admission, Retirement, Drain & Publication ---
     override fun lockPresentation(): Unit = withSetupLock(gate) {
@@ -1017,6 +1106,8 @@ public class LocalSetupCoordinator(
             clientRegistrationStatus = if (retiring || host.view.locked) null else selfRegistrationCoordinator.clientStatusLocked(),
             clientRegistrationError = if (retiring || host.view.locked) null else selfRegistrationCoordinator.clientErrorLocked(),
             existingLocalRoleState = if (retiring || host.view.locked) LocalSetupExistingRoleState.NONE else host.existingLocalRoleState,
+            branchOperatingMode = quickStoreCoordinator.operatingModeCachedLocked(),
+            ownerOnboardingCompleted = quickStoreCoordinator.ownerOnboardingCompletedCachedLocked(),
         )
         published.value = if (host.view.locked) host.view.copy(
             companyReview = null, company = null, branchReview = null, native = null, receipt = null,
@@ -1086,9 +1177,40 @@ internal suspend fun provisionDefaultStoreDefaultsOnGateway(
     try {
         suspend fun submitAndAck(intent: com.ukkera.pos.app.LocalCommandIntent): com.ukkera.pos.app.LocalOperationResult.Recorded? {
             val staged = session.workflows.stage(intent) as? com.ukkera.pos.app.LocalStageResult.Staged ?: return null
-            val result = session.workflows.submit(staged.operation.operationId) as? com.ukkera.pos.app.LocalOperationResult.Recorded ?: return null
-            session.workflows.acknowledgeRecorded(result.operationId)
-            return result
+            return kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
+                val result = session.workflows.submit(staged.operation.operationId) as? com.ukkera.pos.app.LocalOperationResult.Recorded
+                    ?: return@withContext null
+                var acked = false
+                val ackBackoffs = longArrayOf(150L, 300L)
+                for (attempt in 0..2) {
+                    val ackOutcome = try {
+                        session.workflows.acknowledgeRecorded(result.operationId)
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (failure: Throwable) {
+                        PosDiag.warn(
+                            "setup.quick_store",
+                            "default_store_ack_exception",
+                            fields = mapOf("action" to intent.action.name, "attempt" to (attempt + 1).toString()),
+                            error = failure,
+                        )
+                        null
+                    }
+                    if (ackOutcome is com.ukkera.pos.app.LocalAcknowledgementResult.Acknowledged) {
+                        acked = true
+                        break
+                    }
+                    if (attempt < ackBackoffs.size) kotlinx.coroutines.delay(ackBackoffs[attempt])
+                }
+                if (!acked) {
+                    PosDiag.warn(
+                        "setup.quick_store",
+                        "default_store_ack_unresolved",
+                        fields = mapOf("action" to intent.action.name, "decision" to result.decision.name),
+                    )
+                }
+                result
+            }
         }
         val stockInitMark = kotlin.time.TimeSource.Monotonic.markNow()
         var stockInitialized = false
@@ -1219,17 +1341,7 @@ internal suspend fun provisionDefaultStoreDefaultsOnGateway(
                 -> "SUPERMARKET"
             }
             val allChannels = listOf("COUNTER", "DINE_IN", "TAKEAWAY", "DELIVERY")
-            val routePairs = buildList {
-                for (channel in allChannels) {
-                    add(primaryActivity to channel)
-                }
-                for (channel in allChannels) {
-                    add("RESTAURANT" to channel)
-                }
-                add("CAFE" to "COUNTER")
-                add("CLOTHING" to "COUNTER")
-                add("SUPERMARKET" to "COUNTER")
-            }.distinct()
+            val routePairs = allChannels.map { channel -> primaryActivity to channel }
             for ((activity, channel) in routePairs) {
                 if (!shouldContinue()) break
                 val routeOutcome = submitAndAck(

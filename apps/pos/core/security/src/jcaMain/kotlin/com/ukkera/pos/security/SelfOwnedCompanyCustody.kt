@@ -97,6 +97,7 @@ internal sealed class SelfOwnedCompanyHeadApproval : NativeBusinessPublicationAp
 internal interface SelfOwnedCompanyCustody {
     val format: SelfOwnedOriginalFormat
     fun <T> withOperationVerificationScope(block: () -> T): T = block()
+    fun businessPublicationsFileStamp(): Any? = null
     fun assertContinuity()
     /** Retained company bootstrap, or null (the caller refuses HEAD_ENROLLMENT_REQUIRED). */
     fun companyOriginal(): SelfOwnedCompanyBootstrapView?
@@ -174,6 +175,8 @@ internal class AndroidCompanyCustodyV1(
     internal val authentication: AndroidLocalInstallerAuthentication,
 ) : SelfOwnedCompanyCustody {
     override val format: SelfOwnedOriginalFormat get() = SelfOwnedOriginalFormat.V1
+    override fun <T> withOperationVerificationScope(block: () -> T): T = keys.withOperationVerificationScope(block)
+    override fun businessPublicationsFileStamp(): Any? = registry.businessPublicationsFileStamp()
     override fun assertContinuity() = registry.assertContinuity()
     override fun companyOriginal(): SelfOwnedCompanyBootstrapView? = registry.companyBootstrapRecord()?.let { SelfOwnedCompanyBootstrapView.of(it) }
     override fun companyState(): SelfOwnedCompanyStateView? = registry.readCompanyState(keys)?.let { SelfOwnedCompanyStateView.of(it) }

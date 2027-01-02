@@ -258,10 +258,11 @@ class Wave10RoleHintsAndDefaultStoreTest {
         )
 
         assertEquals(1, committedWarehouses.size, "Must create Main Store warehouse once")
-        assertEquals(7, committedRoutes.size, "Restaurant must provision 4 COUNTER + TAKEAWAY + DELIVERY + DINE_IN routes")
+        assertEquals(4, committedRoutes.size, "Restaurant must provision 4 business-type-scoped routes (COUNTER, DINE_IN, TAKEAWAY, DELIVERY)")
         assertTrue(("RESTAURANT" to "DINE_IN") in committedRoutes)
-        assertTrue(("SUPERMARKET" to "COUNTER") in committedRoutes)
-        assertEquals(8, ackedOps.size, "Every warehouse and route operation must be acknowledged")
+        assertTrue(("RESTAURANT" to "COUNTER") in committedRoutes)
+        assertTrue(committedRoutes.all { (act, _) -> act == "RESTAURANT" }, "Must not provision unrelated business-type routes")
+        assertEquals(5, ackedOps.size, "Every warehouse and route operation must be acknowledged")
         assertTrue(loggedOut, "Temporary owner provisioning session must be logged out")
 
         // Second run must be idempotent (no duplicate warehouse or routes created)
@@ -272,6 +273,6 @@ class Wave10RoleHintsAndDefaultStoreTest {
             businessType = LocalBusinessType.RESTAURANT,
         )
         assertEquals(1, committedWarehouses.size)
-        assertEquals(7, committedRoutes.size)
+        assertEquals(4, committedRoutes.size)
     }
 }

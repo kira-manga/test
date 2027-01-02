@@ -59,6 +59,7 @@ public class AndroidOriginalRpcHostOwner private constructor(
             lan: OrganizationLan,
             advertise: Boolean = false,
             selfRegistrationHandler: LocalRpcSelfRegistrationHandler? = null,
+            isRemoteSignInAllowed: () -> Boolean = { true },
         ): AndroidOriginalRpcHostOwner {
             AndroidLocalNetworkAccess.requireGranted(application)
             require(original.belongsTo(application)) { "The original Master application is unavailable" }
@@ -72,6 +73,7 @@ public class AndroidOriginalRpcHostOwner private constructor(
                     RpcPlatform.android(application)
                 },
                 isPlatformAllowed = { AndroidLocalNetworkAccess.isGranted(application) },
+                isRemoteSignInAllowed = isRemoteSignInAllowed,
                 retainRegistration = { resource ->
                     val registration = original.retainRpcHostResource(resource)
                     object : LocalMasterRpcHostRegistrationBinding {

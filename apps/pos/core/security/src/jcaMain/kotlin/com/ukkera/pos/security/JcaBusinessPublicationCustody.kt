@@ -11,6 +11,7 @@ internal class JcaBusinessPublicationCustody(
     private val custody: SelfOwnedCompanyCustody,
 ) : NativeBusinessPublicationCustody {
     override fun <T> withOperationVerificationScope(block: () -> T): T = custody.withOperationVerificationScope(block)
+    override fun businessPublicationsFileStamp(): Any? = custody.businessPublicationsFileStamp()
     override fun requireOriginalObservation() {
         work.requireActive(); environment.requireExistingOriginalObservation(); custody.assertContinuity()
     }

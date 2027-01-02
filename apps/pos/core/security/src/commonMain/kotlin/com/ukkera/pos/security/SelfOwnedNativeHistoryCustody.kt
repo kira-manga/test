@@ -728,10 +728,17 @@ public class SelfOwnedNativeRoomFrame internal constructor(
     internal var finalDeadlineDecision: NativeHistoryFinalDeadlineDecision? = null
     internal var protectedFinal: NativeHistoryProtectedFinalDeclaration? = null
     internal var protectedFinalDecision: NativeHistoryProtectedFinalDecision? = null
+    internal var pendingBusinessPublicationSnapshot: NativeCompanyBusinessPublicationSnapshot? = null
     internal var registeredBusinessPublicationObservation: NativeCompanyBusinessPublicationObservation? = null
     /** Actual native-owned complete observation for this frame; null is unavailable. */
     public val originalBusinessPublicationObservation: NativeCompanyBusinessPublicationObservation?
-        get() = registeredBusinessPublicationObservation
+        get() {
+            registeredBusinessPublicationObservation?.let { return it }
+            val snapshot = pendingBusinessPublicationSnapshot ?: return null
+            return NativeCompanyBusinessPublicationObservation(this, snapshot).also {
+                registeredBusinessPublicationObservation = it
+            }
+        }
     internal var preparedBusinessPublicationProof: NativeHistoryBusinessPublicationObservationProof? = null
     internal var finalized: Boolean = false
     internal var consumed: Boolean = false

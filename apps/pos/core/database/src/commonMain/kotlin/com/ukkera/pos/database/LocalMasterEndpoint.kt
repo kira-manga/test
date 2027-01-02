@@ -74,6 +74,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.time.TimeSource
@@ -82,6 +83,15 @@ import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.sync.Semaphore
 
 public enum class LocalMasterEndpointHealth { ACTIVE, STOPPING, RETIRED }
+
+/**
+ * Opaque monotonic commit counter signaling that a committed state change occurred on the local
+ * Master. Carries zero secrets, zero business data, and zero authority; subscribers must still
+ * perform authenticated reads to observe updated state.
+ */
+public interface LocalMasterChangeSignal {
+    public val commitSequence: StateFlow<Long>
+}
 
 public enum class LocalMasterRetirementReason { REQUEST_DEADLINE, STORAGE_UNCERTAIN, UNEXPECTED_SERVICE_FAILURE }
 
@@ -132,7 +142,7 @@ public class LocalMasterEndpoint internal constructor(
     private val administration: LocalAdministrationService? = null,
     private val lifecycle: LocalMasterLifecycleService? = null,
     private val originalReadAccess: RoomLocalAccessPrincipalVerifier? = null,
-) : LocalMasterClient, LocalMasterChangesClient, LocalMasterChangesBatchClient, LocalMasterChangesPullBatchClient, LocalMasterEnrollmentClient, LocalMasterApprovalClient, LocalMasterAdministrationClient, LocalMasterSerialPublications {
+) : LocalMasterClient, LocalMasterChangesClient, LocalMasterChangesBatchClient, LocalMasterChangesPullBatchClient, LocalMasterEnrollmentClient, LocalMasterApprovalClient, LocalMasterAdministrationClient, LocalMasterSerialPublications, LocalMasterChangeSignal {
     init {
         require(workers in 1..32 && maximumQueuedRequests in 1..1024)
         require(maximumRequestMillis in 1_000..300_000)
@@ -170,6 +180,13 @@ public class LocalMasterEndpoint internal constructor(
     private val watchdogScope = CoroutineScope(watchdogJob + watchdogDispatcher)
     private val mutableHealth = MutableStateFlow(LocalMasterEndpointHealth.ACTIVE)
     override public val health: StateFlow<LocalMasterEndpointHealth> = mutableHealth.asStateFlow()
+    private val mutableCommitSequence = MutableStateFlow(0L)
+    override public val commitSequence: StateFlow<Long> = mutableCommitSequence.asStateFlow()
+
+    /** Bumps [commitSequence] when a committed change lands in the backing store (e.g., company-catalog publications). */
+    public fun notifyCommittedChange() {
+        mutableCommitSequence.update { it + 1L }
+    }
     private enum class WorkKind { OPERATIONAL, INSTALLATION }
     private val admittedWork = if (installationInitializer == null) WorkKind.OPERATIONAL else WorkKind.INSTALLATION
     /** Locator-only custody companion. Null until the genuine original owner can be composed. */
@@ -757,6 +774,16 @@ public class LocalMasterEndpoint internal constructor(
             submit(LanBusinessMutationWork(credentials.copyOwned(), request))
         }
 
+    internal suspend fun lookupLanBusinessVerified(
+        credentials: LocalGatewayCredentials,
+        identity: OperationIdentity,
+        resource: LocalMasterRpcResourceSession,
+    ): LanBusinessLookupResult =
+        observeLocalWorkflowCall(RuntimeHistoryDiagnosticStage.LOCAL_LOOKUP_ENTERED,
+            RuntimeHistoryDiagnosticStage.LOCAL_LOOKUP_RETURNED) {
+            submit(LanBusinessLookupWork(credentials.copyOwned(), identity, resource))
+        }
+
     internal suspend fun lookupRpcBusiness(credentials: LocalGatewayCredentials, identity: OperationIdentity,
         audience: RoomLocalDisplayRpcAudience): LookupReply = submit(LookupWork(credentials.copyOwned(), identity, audience))
 
@@ -1177,6 +1204,7 @@ public class LocalMasterEndpoint internal constructor(
         open fun clearInput() {}
         open fun discard(value: T) {}
         open fun uncertain(value: T): Boolean = false
+        open fun isCommittedChange(value: T): Boolean = false
         open fun onWaitAbandoned() {}
 
         fun abandon() {
@@ -1218,7 +1246,10 @@ public class LocalMasterEndpoint internal constructor(
                 } else if (mutableHealth.value == LocalMasterEndpointHealth.RETIRED) {
                     discard(value)
                     respond(unavailable())
-                } else respond(value)
+                } else {
+                    if (isCommittedChange(value)) notifyCommittedChange()
+                    respond(value)
+                }
             } catch (cancelled: CancellationException) {
                 // The caller's job was never inherited. Cancellation here originated within
                 // the service/provider or retirement, not from a disconnected reply recipient.
@@ -1297,6 +1328,7 @@ public class LocalMasterEndpoint internal constructor(
             // independent Work cleanup. Retry follows the still-retained native catalogue.
             nativeOriginalRequests.release(locator)
         }
+        override fun isCommittedChange(value: NativeOriginalWorkerResult): Boolean = value == NativeOriginalWorkerResult.SETTLED
         override fun uncertain(value: NativeOriginalWorkerResult): Boolean = value == NativeOriginalWorkerResult.STORAGE_UNCERTAIN
     }
 
@@ -1405,6 +1437,8 @@ public class LocalMasterEndpoint internal constructor(
         override fun discard(value: MutationReply) {
             (value as? MutationReply.Recorded)?.physicalStart?.denyDelivery()
         }
+        override fun isCommittedChange(value: MutationReply): Boolean =
+            value is MutationReply.Recorded && value.committed && !value.replayed
         override fun uncertain(value: MutationReply): Boolean = value is MutationReply.Deferred && value.reason == DeferredReason.STORAGE_UNCERTAIN
     }
 
@@ -1446,8 +1480,39 @@ public class LocalMasterEndpoint internal constructor(
         override fun discard(value: LanBusinessExecuteResult) {
             (value.reply as? MutationReply.Recorded)?.physicalStart?.denyDelivery()
         }
+        override fun isCommittedChange(value: LanBusinessExecuteResult): Boolean =
+            value.reply is MutationReply.Recorded && value.reply.committed && !value.reply.replayed
         override fun uncertain(value: LanBusinessExecuteResult): Boolean =
             value.reply is MutationReply.Deferred && value.reply.reason == DeferredReason.STORAGE_UNCERTAIN
+    }
+
+    private inner class LanBusinessLookupWork(
+        val credentials: LocalGatewayCredentials,
+        val identity: OperationIdentity,
+        val resource: LocalMasterRpcResourceSession,
+    ) : Work<LanBusinessLookupResult>() {
+        override val readOnly: Boolean get() = true
+        override fun unavailable(): LanBusinessLookupResult =
+            LanBusinessLookupResult(LookupReply.Deferred(identity.operationId, DeferredReason.STORAGE_UNCERTAIN), false, -1L)
+        override fun busy(): LanBusinessLookupResult =
+            LanBusinessLookupResult(LookupReply.Deferred(identity.operationId, DeferredReason.SERVICE_BUSY), false, -1L)
+        override fun denied(): LanBusinessLookupResult =
+            LanBusinessLookupResult(LookupReply.Deferred(identity.operationId, DeferredReason.AUTHORIZATION_DENIED), false, -1L)
+        override suspend fun perform(): LanBusinessLookupResult {
+            if (!resource.current()) return denied()
+            val verifier = originalReadAccess
+            if (verifier != null) {
+                val verified = store.lookupLanBusinessVerifiedAtWriter(credentials, identity, resource, verifier)
+                if (verified != null) {
+                    currentCoroutineContext().ensureActive()
+                    return if (resource.current()) verified else denied()
+                }
+            }
+            return denied()
+        }
+        override fun clearInput() { credentials.bearer.destroy() }
+        override fun uncertain(value: LanBusinessLookupResult): Boolean =
+            value.reply is LookupReply.Deferred && value.reply.reason == DeferredReason.STORAGE_UNCERTAIN
     }
 
     /** Reuses the ACTUAL bounded clean worker, not a client-side planner or a new scope. */
@@ -1478,6 +1543,9 @@ public class LocalMasterEndpoint internal constructor(
             value.offer?.deny()
             (value.recordedOrDeferred as? MutationReply.Recorded)?.physicalStart?.denyDelivery()
         }
+        override fun isCommittedChange(value: PhysicalFreshStartReply): Boolean =
+            value.recordedOrDeferred is MutationReply.Recorded &&
+                value.recordedOrDeferred.committed && !value.recordedOrDeferred.replayed
         override fun uncertain(value: PhysicalFreshStartReply): Boolean =
             (value.recordedOrDeferred as? MutationReply.Deferred)?.reason == DeferredReason.STORAGE_UNCERTAIN
     }
@@ -1506,6 +1574,8 @@ public class LocalMasterEndpoint internal constructor(
             onWaitAbandoned()
             (value as? PhysicalInstructionReply.Published)?.instruction?.deny()
         }
+        override fun isCommittedChange(value: PhysicalInstructionReply): Boolean =
+            value is PhysicalInstructionReply.Published
         override fun uncertain(value: PhysicalInstructionReply): Boolean = value is PhysicalInstructionReply.StorageUncertain
     }
 
@@ -1743,6 +1813,8 @@ public class LocalMasterEndpoint internal constructor(
         override suspend fun perform(): LocalActionApprovalIssueResult =
             approvals.issue(approvalId, requestor, request, confirmationDigest, approverLogin, password, retiredApprovalId)
         override fun clearInput() { requestor.bearer.destroy(); password.fill('\u0000') }
+        override fun isCommittedChange(value: LocalActionApprovalIssueResult): Boolean =
+            value is LocalActionApprovalIssueResult.Issued
         override fun uncertain(value: LocalActionApprovalIssueResult): Boolean = value is LocalActionApprovalIssueResult.StorageUncertain
     }
 
@@ -1771,12 +1843,16 @@ public class LocalMasterEndpoint internal constructor(
         override suspend fun perform(): LocalActionApprovalRetireResult =
             approvals.retire(approvalId, requestor, request, confirmationDigest)
         override fun clearInput() { requestor.bearer.destroy() }
+        override fun isCommittedChange(value: LocalActionApprovalRetireResult): Boolean =
+            value is LocalActionApprovalRetireResult.Retired
         override fun uncertain(value: LocalActionApprovalRetireResult): Boolean = value is LocalActionApprovalRetireResult.StorageUncertain
     }
 
     private abstract inner class CredentialWork : Work<LocalCredentialAdministrationResult>() {
         override fun unavailable(): LocalCredentialAdministrationResult = LocalCredentialAdministrationResult.Unavailable
         override fun busy(): LocalCredentialAdministrationResult = LocalCredentialAdministrationResult.Busy
+        override fun isCommittedChange(value: LocalCredentialAdministrationResult): Boolean =
+            value is LocalCredentialAdministrationResult.Applied
         override fun uncertain(value: LocalCredentialAdministrationResult): Boolean = value is LocalCredentialAdministrationResult.StorageUncertain
     }
 
@@ -1950,6 +2026,8 @@ public class LocalMasterEndpoint internal constructor(
         override fun unavailable(): LocalEmployeeCreationExecutionV1 = LocalEmployeeCreationExecutionV1.Unavailable
         override fun busy(): LocalEmployeeCreationExecutionV1 = LocalEmployeeCreationExecutionV1.Busy
         override fun denied(): LocalEmployeeCreationExecutionV1 = LocalEmployeeCreationExecutionV1.Denied
+        override fun isCommittedChange(value: LocalEmployeeCreationExecutionV1): Boolean =
+            value is LocalEmployeeCreationExecutionV1.Inserted
         override fun uncertain(value: LocalEmployeeCreationExecutionV1): Boolean = value is LocalEmployeeCreationExecutionV1.StorageUncertain
         override suspend fun perform(): LocalEmployeeCreationExecutionV1 =
             administration?.executeEmployeeCreation(operator, original, password) ?: LocalEmployeeCreationExecutionV1.Unavailable
@@ -1961,6 +2039,8 @@ public class LocalMasterEndpoint internal constructor(
         override fun unavailable(): LocalEmployeeCreationCancellationV1 = LocalEmployeeCreationCancellationV1.Unavailable
         override fun busy(): LocalEmployeeCreationCancellationV1 = LocalEmployeeCreationCancellationV1.Busy
         override fun denied(): LocalEmployeeCreationCancellationV1 = LocalEmployeeCreationCancellationV1.Denied
+        override fun isCommittedChange(value: LocalEmployeeCreationCancellationV1): Boolean =
+            value is LocalEmployeeCreationCancellationV1.Recorded
         override fun uncertain(value: LocalEmployeeCreationCancellationV1): Boolean = value is LocalEmployeeCreationCancellationV1.StorageUncertain
         override suspend fun perform(): LocalEmployeeCreationCancellationV1 =
             administration?.cancelEmployeeCreation(operator, original) ?: LocalEmployeeCreationCancellationV1.Unavailable
@@ -2074,6 +2154,8 @@ public class LocalMasterEndpoint internal constructor(
         override fun discard(value: LocalCompanyAuthorityResult<CompanyBusinessPublicationAction>) {
             if (value is LocalCompanyAuthorityResult.Value) value.value.discardUndeliveredSerialContent()
         }
+        override fun isCommittedChange(value: LocalCompanyAuthorityResult<CompanyBusinessPublicationAction>): Boolean =
+            value is LocalCompanyAuthorityResult.Value
     }
 
     private inner class SerialReviewWork(operator: LocalGatewayCredentials, val requestId: DomainId,

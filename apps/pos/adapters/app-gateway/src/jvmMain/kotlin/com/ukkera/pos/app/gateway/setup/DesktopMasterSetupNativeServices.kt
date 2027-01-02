@@ -123,20 +123,21 @@ public class DesktopMasterSetupNativeServices(
             owner = this,
             isActiveSlot = { masterTransfer === it },
             clearActiveSlot = { masterTransfer = null },
-            createLanHost = { master, scope, settings, selfRegistrationHandler ->
+            createLanHost = { master, scope, settings, selfRegistrationHandler, isRemoteSignInAllowed ->
                 JcaSetupLanHostAdapter(
                     retainedMaster = master,
                     retainedScope = scope,
                     settings = settings,
                     retainHostOwner = { original ->
                         DesktopOriginalRpcHostOwner.retainExisting(
-                            platform.factory.owner,
-                            scope,
-                            original,
-                            settings.lan,
-                            settings.advertiseHost,
-                            selfRegistrationHandler,
-                            platform.identityStore,
+                            host = platform.factory.owner,
+                            applicationScope = scope,
+                            original = original,
+                            lan = settings.lan,
+                            advertise = settings.advertiseHost,
+                            selfRegistrationHandler = selfRegistrationHandler,
+                            identityStore = platform.identityStore,
+                            isRemoteSignInAllowed = isRemoteSignInAllowed,
                         )
                     },
                     startOwner = { it.start() },
@@ -281,9 +282,17 @@ public class DesktopMasterSetupNativeServices(
         scope: CoroutineScope,
         settings: LocalSetupLanSettings,
         selfRegistrationHandler: LocalRpcSelfRegistrationHandler?,
+    ): LocalSetupLanHost = retainLanHost(master, scope, settings, selfRegistrationHandler) { true }
+
+    override fun retainLanHost(
+        master: LocalSetupMaster,
+        scope: CoroutineScope,
+        settings: LocalSetupLanSettings,
+        selfRegistrationHandler: LocalRpcSelfRegistrationHandler?,
+        isRemoteSignInAllowed: () -> Boolean,
     ): LocalSetupLanHost {
         val actual = master as? JcaSetupMasterAdapter
         check(actual != null && actual.owner === this && masterTransfer === actual)
-        return actual.retainLanHost(scope, settings, selfRegistrationHandler)
+        return actual.retainLanHost(scope, settings, selfRegistrationHandler, isRemoteSignInAllowed)
     }
 }

@@ -57,14 +57,18 @@ import com.ukkera.pos.app.ui.PosActionCardGroup
 import com.ukkera.pos.app.ui.PosActionRow
 import com.ukkera.pos.app.ui.PosCard
 import com.ukkera.pos.app.ui.PosIcon
+import com.ukkera.pos.app.ui.PosInfoDetailsButton
+import com.ukkera.pos.app.ui.PosModalSheet
 import com.ukkera.pos.app.ui.PosPrimaryButton
 import com.ukkera.pos.app.ui.PosSecondaryButton
+import com.ukkera.pos.app.ui.PosTechnicalDetailEntry
 import com.ukkera.pos.app.ui.PosTestTags
 import com.ukkera.pos.app.ui.PosTheme
 import com.ukkera.pos.app.ui.PosWizardStepper
 import com.ukkera.pos.app.ui.ScopeDetails
 import com.ukkera.pos.app.ui.SectionHeading
 import com.ukkera.pos.app.ui.StatusPill
+import com.ukkera.pos.app.ui.sanitizeDisplayTitle
 import com.ukkera.pos.app.ui.spotlightAnchor
 import com.ukkera.pos.app.ui.touchTarget
 import com.ukkera.pos.app.training.TrainingAnchorIds
@@ -175,8 +179,17 @@ public fun LocalSetupScreen(
         }
     }
     var showMasterRoleResetConfirm by remember(controller) { mutableStateOf(false) }
+    var supportToolsModalOpen by remember(controller) { mutableStateOf(false) }
+    var autoBeginEmployeeEnrollment by remember(controller) { mutableStateOf(false) }
     var setupHubApprovedCashRequests by remember(controller) { mutableStateOf<Set<DomainId>>(emptySet()) }
     var showCustodianAwaitingOwnerBanner by remember(controller) { mutableStateOf(false) }
+    LaunchedEffect(view.locked, view.problem, view.phase) {
+        if (view.locked || view.problem != null ||
+            (view.phase != LocalSetupPhase.EMPLOYEE_ENROLLMENT && view.phase != LocalSetupPhase.INSTALLATION_RETAINED)
+        ) {
+            autoBeginEmployeeEnrollment = false
+        }
+    }
     LaunchedEffect(view.pendingEmployeeRegistrations, setupHubApprovedCashRequests) {
         if (setupHubApprovedCashRequests.isNotEmpty()) {
             val approvedIds = view.pendingEmployeeRegistrations
@@ -223,8 +236,17 @@ public fun LocalSetupScreen(
     if (!view.locked) {
         when {
             view.phase == LocalSetupPhase.EMPLOYEE_ENROLLMENT -> {
-                LocalSetupEmployeeEnrollmentScreen(controller, view, language, onLanguageChange, modifier, onBack,
-                    currency = activeBranchCurrency)
+                LocalSetupEmployeeEnrollmentScreen(
+                    controller = controller,
+                    view = view,
+                    language = language,
+                    onLanguageChange = onLanguageChange,
+                    modifier = modifier,
+                    onBack = onBack,
+                    currency = activeBranchCurrency,
+                    autoBeginNew = autoBeginEmployeeEnrollment,
+                    onAutoBeginConsumed = { autoBeginEmployeeEnrollment = false },
+                )
                 return@SetupNavigation
             }
             view.phase == LocalSetupPhase.EMPLOYEE_POLICY -> {
@@ -292,7 +314,8 @@ public fun LocalSetupScreen(
                         title = if (compositionMode == LocalSetupCompositionMode.TRAINING) {
                             posText(Res.string.pos_setup_demo_store_setup_en, Res.string.pos_setup_demo_store_setup_ar)
                         } else if (view.phase == LocalSetupPhase.INSTALLATION_RETAINED && view.localClientConnected) {
-                            view.native?.branchName ?: posText(Res.string.pos_setup_store_hub_en, Res.string.pos_setup_store_hub_ar)
+                            val storeHubFallback = posText(Res.string.pos_setup_store_hub_en, Res.string.pos_setup_store_hub_ar)
+                            sanitizeDisplayTitle(view.native?.branchName.orEmpty(), storeHubFallback)
                         } else {
                             posText(Res.string.pos_setup_store_setup_en, Res.string.pos_setup_store_setup_ar)
                         },
@@ -521,12 +544,46 @@ public fun LocalSetupScreen(
                             LocalSetupPhase.FIRST_ACCOUNT_REVIEW -> view.definitionReview?.let { review ->
                                 val account = review.snapshot.definition.firstAccount
                                 PosCard {
-                                    SectionHeading(account.login.value, review.headLogin)
-                                    ExpandableDetailsSection(posText(Res.string.pos_setup_review_permissions_and_devices_en, Res.string.pos_setup_review_permissions_and_devices_ar)) {
-                                        LocalSetupAccountIdentityReview(account)
-                                        account.policy.grants.forEachIndexed { index, grant -> GrantDetails(index, grant) }
-                                        LocalSetupAccountConfigurationReview(account)
-                                        ScopeDetails(review.snapshot.definition.masterAdmission.scope)
+                                    if (view.quickOwnerCustodyAvailable) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            SectionHeading(account.login.value, review.headLogin, modifier = Modifier.weight(1f))
+                                            PosInfoDetailsButton(
+                                                title = posText(Res.string.pos_w18_stp_first_account_details_title_en, Res.string.pos_w18_stp_first_account_details_title_ar),
+                                                subtitle = posText(Res.string.pos_w18_stp_first_account_details_sub_en, Res.string.pos_w18_stp_first_account_details_sub_ar),
+                                                entries = emptyList(),
+                                                closeLabel = posText(Res.string.pos_w18_stp_details_close_en, Res.string.pos_w18_stp_details_close_ar),
+                                                copyLabel = posText(Res.string.pos_w18_stp_details_copy_en, Res.string.pos_w18_stp_details_copy_ar),
+                                                copiedLabel = posText(Res.string.pos_w18_stp_details_copied_en, Res.string.pos_w18_stp_details_copied_ar),
+                                                extraContent = {
+                                                    LocalSetupAccountIdentityReview(account)
+                                                    LocalSetupAccountConfigurationReview(account)
+                                                    ScopeDetails(review.snapshot.definition.masterAdmission.scope)
+                                                },
+                                            )
+                                        }
+                                        Column(modifier = Modifier.fillMaxWidth()) {
+                                            account.policy.grants.forEachIndexed { index, grant ->
+                                                if (index > 0) HorizontalDivider(color = Outline)
+                                                GrantDetails(index, grant, humanLabels = true)
+                                            }
+                                        }
+                                    } else {
+                                        SectionHeading(account.login.value, review.headLogin)
+                                        ExpandableDetailsSection(
+                                            title = posText(Res.string.pos_setup_review_permissions_and_devices_en, Res.string.pos_setup_review_permissions_and_devices_ar),
+                                            initiallyExpanded = true,
+                                        ) {
+                                            LocalSetupAccountIdentityReview(account)
+                                            account.policy.grants.forEachIndexed { index, grant ->
+                                                GrantDetails(index, grant, humanLabels = false)
+                                            }
+                                            LocalSetupAccountConfigurationReview(account)
+                                            ScopeDetails(review.snapshot.definition.masterAdmission.scope)
+                                        }
                                     }
                                     FirstAccountSubmission(review, editable) { id, head, password ->
                                         if (!interrupted) guide.next = StoreStep.ENROLL
@@ -539,12 +596,20 @@ public fun LocalSetupScreen(
                                 PosCard {
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
+                                        val cleanBranchSubtitle = view.native?.branchName
+                                            ?.takeIf { it.isNotBlank() }
+                                            ?.let {
+                                                sanitizeDisplayTitle(
+                                                    it,
+                                                    posText(Res.string.pos_w18_stp_store_fallback_en, Res.string.pos_w18_stp_store_fallback_ar),
+                                                )
+                                            }
                                         SectionHeading(
                                             posText(Res.string.pos_setup_store_ready_en, Res.string.pos_setup_store_ready_ar),
-                                            view.native?.branchName,
+                                            cleanBranchSubtitle,
                                             modifier = Modifier.weight(1f),
                                         )
                                         val lanListening = view.lan.status == LocalSetupLanStatus.LISTENING
@@ -557,6 +622,22 @@ public fun LocalSetupScreen(
                                             info = !lanListening,
                                             modifier = Modifier.spotlightAnchor(TrainingAnchorIds.SETUP_STORE_STATUS),
                                         )
+                                        view.native?.let { native ->
+                                            PosInfoDetailsButton(
+                                                title = posText(Res.string.pos_w18_stp_store_details_title_en, Res.string.pos_w18_stp_store_details_title_ar),
+                                                subtitle = posText(Res.string.pos_w18_stp_store_details_sub_en, Res.string.pos_w18_stp_store_details_sub_ar),
+                                                entries = listOf(
+                                                    PosTechnicalDetailEntry(posText(Res.string.pos_setup_branch_en, Res.string.pos_setup_branch_ar), native.branchId.value),
+                                                    PosTechnicalDetailEntry(posText(Res.string.pos_setup_installation_en, Res.string.pos_setup_installation_ar), native.installationId.value),
+                                                    PosTechnicalDetailEntry(posText(Res.string.pos_admin_device_id_en, Res.string.pos_admin_device_id_ar), native.deviceId.value),
+                                                    PosTechnicalDetailEntry(posText(Res.string.pos_workflow_company_scope_en, Res.string.pos_workflow_company_scope_ar), native.companyId.value),
+                                                    PosTechnicalDetailEntry(posText(Res.string.pos_w18_stp_target_fingerprint_en, Res.string.pos_w18_stp_target_fingerprint_ar), native.targetFingerprint),
+                                                ),
+                                                closeLabel = posText(Res.string.pos_w18_stp_details_close_en, Res.string.pos_w18_stp_details_close_ar),
+                                                copyLabel = posText(Res.string.pos_w18_stp_details_copy_en, Res.string.pos_w18_stp_details_copy_ar),
+                                                copiedLabel = posText(Res.string.pos_w18_stp_details_copied_en, Res.string.pos_w18_stp_details_copied_ar),
+                                            )
+                                        }
                                     }
                                     if (onOpenRegister != null) {
                                         PosPrimaryButton(
@@ -658,6 +739,7 @@ public fun LocalSetupScreen(
                                         enabled = editable,
                                         modifier = Modifier.spotlightAnchor(TrainingAnchorIds.SETUP_ADD_EMPLOYEE),
                                         onClick = {
+                                            autoBeginEmployeeEnrollment = true
                                             logSetupUiAction(view.phase, "open_employee_enrollment")
                                             controller.openEmployeeEnrollment()
                                         },
@@ -692,26 +774,76 @@ public fun LocalSetupScreen(
                             else -> Unit
                         }
                         if (view.phase !in setOf(LocalSetupPhase.CLOSED, LocalSetupPhase.CLOSING)) {
-                            ExpandableDetailsSection(
-                                title = posText(Res.string.pos_w12_b1_support_recovery_tools_en, Res.string.pos_w12_b1_support_recovery_tools_ar),
-                                subtitle = posText(Res.string.pos_w12_b1_support_recovery_tools_sub_en, Res.string.pos_w12_b1_support_recovery_tools_sub_ar),
-                                initiallyExpanded = interrupted,
-                            ) {
-                                if (onOpenPeoplePermissions != null && view.phase == LocalSetupPhase.INSTALLATION_RETAINED && view.localClientConnected) {
-                                    SetupAction(
-                                        posText(Res.string.pos_setup_company_head_policy_ceremony_advance_en, Res.string.pos_setup_company_head_policy_ceremony_advance_ar),
-                                        editable,
-                                        controller::openEmployeePolicies,
+                            if (interrupted) {
+                                PosCard {
+                                    SectionHeading(
+                                        posText(Res.string.pos_w12_b1_support_recovery_tools_en, Res.string.pos_w12_b1_support_recovery_tools_ar),
+                                        posText(Res.string.pos_w12_b1_support_recovery_tools_sub_en, Res.string.pos_w12_b1_support_recovery_tools_sub_ar),
+                                    )
+                                    if (onOpenPeoplePermissions != null && view.phase == LocalSetupPhase.INSTALLATION_RETAINED && view.localClientConnected) {
+                                        SetupAction(
+                                            posText(Res.string.pos_setup_company_head_policy_ceremony_advance_en, Res.string.pos_setup_company_head_policy_ceremony_advance_ar),
+                                            editable,
+                                            controller::openEmployeePolicies,
+                                        )
+                                    }
+                                    RecoveryActions(
+                                        controller = controller,
+                                        view = view,
+                                        enabled = editable,
+                                        clientOnly = clientOnlyMode,
+                                        masterOnly = masterOnlyMode,
+                                        onRequestResetRole = { showMasterRoleResetConfirm = true },
                                     )
                                 }
-                                RecoveryActions(
-                                    controller = controller,
-                                    view = view,
-                                    enabled = editable,
-                                    clientOnly = clientOnlyMode,
-                                    masterOnly = masterOnlyMode,
-                                    onRequestResetRole = { showMasterRoleResetConfirm = true },
+                            } else {
+                                PosSecondaryButton(
+                                    text = posText(Res.string.pos_w12_b1_support_recovery_tools_en, Res.string.pos_w12_b1_support_recovery_tools_ar),
+                                    glyph = Glyph.SETTINGS,
+                                    onClick = { supportToolsModalOpen = true },
+                                    modifier = Modifier.fillMaxWidth(),
                                 )
+                                if (supportToolsModalOpen) {
+                                    PosModalSheet(
+                                        visible = true,
+                                        onDismissRequest = { supportToolsModalOpen = false },
+                                        title = posText(Res.string.pos_w12_b1_support_recovery_tools_en, Res.string.pos_w12_b1_support_recovery_tools_ar),
+                                        subtitle = posText(Res.string.pos_w12_b1_support_recovery_tools_sub_en, Res.string.pos_w12_b1_support_recovery_tools_sub_ar),
+                                        footer = {
+                                            PosSecondaryButton(
+                                                text = posText(Res.string.pos_w18_stp_details_close_en, Res.string.pos_w18_stp_details_close_ar),
+                                                onClick = { supportToolsModalOpen = false },
+                                            )
+                                        },
+                                    ) {
+                                        Column(
+                                            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                                        ) {
+                                            if (onOpenPeoplePermissions != null && view.phase == LocalSetupPhase.INSTALLATION_RETAINED && view.localClientConnected) {
+                                                SetupAction(
+                                                    posText(Res.string.pos_setup_company_head_policy_ceremony_advance_en, Res.string.pos_setup_company_head_policy_ceremony_advance_ar),
+                                                    editable,
+                                                    {
+                                                        supportToolsModalOpen = false
+                                                        controller.openEmployeePolicies()
+                                                    },
+                                                )
+                                            }
+                                            RecoveryActions(
+                                                controller = controller,
+                                                view = view,
+                                                enabled = editable,
+                                                clientOnly = clientOnlyMode,
+                                                masterOnly = masterOnlyMode,
+                                                onRequestResetRole = {
+                                                    supportToolsModalOpen = false
+                                                    showMasterRoleResetConfirm = true
+                                                },
+                                            )
+                                        }
+                                    }
+                                }
                             }
                         }
                         }

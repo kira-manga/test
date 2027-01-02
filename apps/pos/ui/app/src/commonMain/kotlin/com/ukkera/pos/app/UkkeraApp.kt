@@ -83,6 +83,7 @@ fun UkkeraApp(
     val presentation by runtime.presentation.collectAsState()
     val globalPending by runtime.globalPending.collectAsState()
     val pendingDrawerOpen by runtime.pendingDrawerOpen.collectAsState()
+    val setupView = localSetupController?.state?.collectAsState()?.value
     LaunchedEffect(Unit) { installPosNoticeTelemetry() }
     val currentOnPreferredInitialAreaConsumed by rememberUpdatedState(onPreferredInitialAreaConsumed)
     val token = runtime.navigator.token()
@@ -103,15 +104,36 @@ fun UkkeraApp(
     var escapeDown by remember { mutableStateOf(false) }
     var cashierSearchShortcut by remember { mutableStateOf<(() -> Unit)?>(null) }
     var moreSheetOpen by remember(navigation.rootGeneration) { mutableStateOf(false) }
+    var onboardingReopenedManually by remember(navigation.rootGeneration) { mutableStateOf(false) }
     var appliedPreferredArea by remember(navigation.rootGeneration, preferredInitialArea) { mutableStateOf(false) }
     val tourController = remember { TrainingTourController() }
     val spotlightRegistry = remember { SpotlightAnchorRegistry() }
     val tourState by tourController.state.collectAsState()
     val trainingSurface = presentation.training ||
         runtime.dependencies.compositionMode == LocalSetupCompositionMode.TRAINING
+    val allowed = presentation.display?.allowedAreas.orEmpty()
+    val isOwnerOrBranchManager = AppArea.SETUP in allowed &&
+        AppArea.DRAWER in allowed &&
+        (AppArea.PEOPLE in allowed || AppArea.DEVICES in allowed)
+    val showAutoOnboarding = navigation.root == SecurityRoot.BRANCH_WORKSPACE &&
+        !trainingSurface &&
+        !presentation.remoteMasterClient &&
+        localSetupController != null &&
+        setupView != null &&
+        setupView.quickOwnerCustodyAvailable &&
+        !setupView.ownerOnboardingCompleted &&
+        isOwnerOrBranchManager
+    val canReopenOwnerOnboarding = navigation.root == SecurityRoot.BRANCH_WORKSPACE &&
+        !trainingSurface &&
+        !presentation.remoteMasterClient &&
+        localSetupController != null &&
+        setupView != null &&
+        isOwnerOrBranchManager
+    val showOwnerOnboarding = showAutoOnboarding || (onboardingReopenedManually && canReopenOwnerOnboarding)
     LaunchedEffect(
         pendingDrawerOpen,
         moreSheetOpen,
+        onboardingReopenedManually,
         navigation.confirmation,
         navigation.activeEntry.id,
         tourState.isTourActive,
@@ -119,10 +141,19 @@ fun UkkeraApp(
     ) {
         escapeDown = false
     }
-    LaunchedEffect(tourState.activeStep?.id, trainingSurface, navigation.isWorkspace) {
+    LaunchedEffect(
+        tourState.activeStep?.id,
+        tourState.isReadOnlyLiveTour,
+        trainingSurface,
+        navigation.isWorkspace,
+        navigation.guard,
+    ) {
         val targetArea = tourState.activeStep?.targetArea
-        if (trainingSurface && navigation.isWorkspace && targetArea != null &&
-            targetArea in navigation.stacks && navigation.selectedArea != targetArea
+        if (navigation.isWorkspace &&
+            targetArea != null &&
+            targetArea in navigation.stacks &&
+            navigation.selectedArea != targetArea &&
+            (trainingSurface || (tourState.isReadOnlyLiveTour && navigation.guard == LeaveGuard.CLEAN))
         ) {
             runtime.selectPrimaryArea(targetArea, runtime.navigator.token())
         }
@@ -190,6 +221,7 @@ fun UkkeraApp(
                             val confirmation = navigation.confirmation
                             if (tourState.isTourActive) tourController.skipTour()
                             else if (tourState.hubOpen) tourController.closeHub()
+                            else if (onboardingReopenedManually && !showAutoOnboarding) onboardingReopenedManually = false
                             else if (pendingDrawerOpen) runtime.closePendingDrawer()
                             else if (moreSheetOpen) moreSheetOpen = false
                             else if (confirmation != null) runtime.cancelLeave(confirmation.id)
@@ -233,60 +265,83 @@ fun UkkeraApp(
                         onSkip = { tourController.skipTour() },
                         onRestart = { tourController.restartModule() },
                         registry = spotlightRegistry,
-                        bottomSafeInset = if (isCompactBottomBarVisible) 76.dp else 0.dp,
+                        bottomSafeInset = if (isCompactBottomBarVisible && !showOwnerOnboarding) 76.dp else 0.dp,
                     ) {
-                        Row(Modifier.fillMaxSize()) {
-                            if (expanded && navigation.isWorkspace) {
-                                Sidebar(runtime, navigation, presentation, token, onExitRequest, trainingSurface, narrowSidebar)
-                            } else if (rail && navigation.isWorkspace) {
-                                NavigationRailBar(runtime, navigation, token, onExitRequest, trainingSurface)
-                            }
-                            Column(Modifier.weight(1f).fillMaxHeight()) {
-                                Header(
-                                    runtime = runtime,
-                                    state = navigation,
-                                    presentation = presentation,
-                                    token = token,
-                                    hasSideNav = navigation.isWorkspace && (expanded || rail),
-                                    exit = onExitRequest,
-                                    trainingSurface = trainingSurface,
-                                    pendingState = globalPending,
-                                    onOpenPendingDrawer = { runtime.openPendingDrawer() },
-                                    onOpenStationHardware = openStationSettings,
-                                    onOpenTrainingHub = openTrainingHub,
-                                    onBack = goBack,
-                                )
-                                ConnectionStrip(
-                                    runtime, presentation, token, lanConnectionBanner,
-                                    onRetryLanReconnect,
-                                )
-                                if (trainingSurface) PosStatusStrip(
-                                    copy(if (presentation.training) Copy.SYNTHETIC_BANNER else Copy.COMPOSITION_TRAINING_BANNER),
-                                )
-                                Box(Modifier.weight(1f).fillMaxWidth()) {
-                                    // Root reset discards all old protected animations/saveable owners, not an overlay.
-                                    if (!runtime.closed) key(navigation.rootGeneration) {
-                                        NavigationHost(
-                                            runtime,
-                                            navigation,
-                                            onExitRequest,
-                                            onLocalSetupRequest,
-                                            onEmployeePolicyRequest,
-                                            onMasterServiceRequest,
-                                            localSetupController = localSetupController,
-                                        ) {
-                                            cashierSearchShortcut = it
+                        Box(Modifier.fillMaxSize()) {
+                            Row(Modifier.fillMaxSize()) {
+                                if (expanded && navigation.isWorkspace) {
+                                    Sidebar(runtime, navigation, presentation, token, onExitRequest, trainingSurface, narrowSidebar)
+                                } else if (rail && navigation.isWorkspace) {
+                                    NavigationRailBar(runtime, navigation, token, onExitRequest, trainingSurface)
+                                }
+                                Column(Modifier.weight(1f).fillMaxHeight()) {
+                                    Header(
+                                        runtime = runtime,
+                                        state = navigation,
+                                        presentation = presentation,
+                                        token = token,
+                                        hasSideNav = navigation.isWorkspace && (expanded || rail),
+                                        exit = onExitRequest,
+                                        trainingSurface = trainingSurface,
+                                        pendingState = globalPending,
+                                        onOpenPendingDrawer = { runtime.openPendingDrawer() },
+                                        onOpenStationHardware = openStationSettings,
+                                        onOpenTrainingHub = openTrainingHub,
+                                        onBack = goBack,
+                                    )
+                                    ConnectionStrip(
+                                        runtime, presentation, token, lanConnectionBanner,
+                                        onRetryLanReconnect,
+                                    )
+                                    if (trainingSurface) PosStatusStrip(
+                                        copy(if (presentation.training) Copy.SYNTHETIC_BANNER else Copy.COMPOSITION_TRAINING_BANNER),
+                                    )
+                                    Box(Modifier.weight(1f).fillMaxWidth()) {
+                                        // Root reset discards all old protected animations/saveable owners, not an overlay.
+                                        if (!runtime.closed) key(navigation.rootGeneration) {
+                                            NavigationHost(
+                                                runtime,
+                                                navigation,
+                                                onExitRequest,
+                                                onLocalSetupRequest,
+                                                onEmployeePolicyRequest,
+                                                onMasterServiceRequest,
+                                                localSetupController = localSetupController,
+                                                onReopenOwnerOnboarding = if (canReopenOwnerOnboarding) {
+                                                    { onboardingReopenedManually = true }
+                                                } else null,
+                                            ) {
+                                                cashierSearchShortcut = it
+                                            }
                                         }
                                     }
+                                    if (isCompactBottomBarVisible) {
+                                        CompactBottomBarWithImeGuard(
+                                            state = navigation,
+                                            hasMoreActions = !trainingSurface && navigation.root == SecurityRoot.BRANCH_WORKSPACE,
+                                            onSelect = { area -> runtime.selectPrimaryArea(area, token) },
+                                            onOpenMore = { moreSheetOpen = true },
+                                        )
+                                    }
                                 }
-                                if (isCompactBottomBarVisible) {
-                                    CompactBottomBarWithImeGuard(
-                                        state = navigation,
-                                        hasMoreActions = !trainingSurface && navigation.root == SecurityRoot.BRANCH_WORKSPACE,
-                                        onSelect = { area -> runtime.selectPrimaryArea(area, token) },
-                                        onOpenMore = { moreSheetOpen = true },
-                                    )
-                                }
+                            }
+                            if (showOwnerOnboarding) {
+                                OwnerOnboardingWizardOverlay(
+                                    runtime = runtime,
+                                    token = token,
+                                    presentation = presentation,
+                                    localSetupController = requireNotNull(localSetupController),
+                                    setupView = requireNotNull(setupView),
+                                    canDismissWithoutCompleting = onboardingReopenedManually && !showAutoOnboarding,
+                                    onDismissWithoutCompleting = { onboardingReopenedManually = false },
+                                    onOpenTrainingHub = openTrainingHub,
+                                    onCompleted = {
+                                        onboardingReopenedManually = false
+                                        if (AppArea.CASHIER in navigation.stacks) {
+                                            runtime.selectPrimaryArea(AppArea.CASHIER, runtime.navigator.token())
+                                        }
+                                    },
+                                )
                             }
                         }
                     }

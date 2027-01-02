@@ -134,6 +134,54 @@ public class IosKeychainMasterHeadCustody(
         }
     }
 
+    override fun updateBranchProfile(
+        transform: (LocalMasterQuickBranchProfile) -> LocalMasterQuickBranchProfile,
+    ): LocalMasterQuickBranchProfile? = withSetupLock(lock) {
+        val login = fallback.readHeadLogin()
+        val currentProfile = fallback.readBranchProfile()
+        val fallbackSecret = fallback.readHeadSecretCopy()
+        if (login != null && currentProfile != null && fallbackSecret != null) {
+            try {
+                val updated = transform(currentProfile)
+                val rawBytes = LocalMasterHeadCustodyCodec.encodeRawUtf8SecretPayload(
+                    headLogin = login,
+                    headSecret = fallbackSecret,
+                    profile = updated,
+                    formatHeader = LocalMasterHeadCustodyCodec.FORMAT_V1,
+                )
+                try {
+                    upsertKeychainItem(rawBytes)
+                    fallback.saveHeadCustody(login, fallbackSecret, updated)
+                } finally {
+                    rawBytes.fill(0)
+                }
+                return@withSetupLock updated
+            } finally {
+                fallbackSecret.fill('\u0000')
+            }
+        }
+        fallbackSecret?.fill('\u0000')
+        val payload = readPayloadLocked() ?: return@withSetupLock null
+        try {
+            val updated = transform(payload.profile)
+            val rawBytes = LocalMasterHeadCustodyCodec.encodeRawUtf8SecretPayload(
+                headLogin = payload.headLogin,
+                headSecret = payload.secret,
+                profile = updated,
+                formatHeader = LocalMasterHeadCustodyCodec.FORMAT_V1,
+            )
+            try {
+                upsertKeychainItem(rawBytes)
+                fallback.saveHeadCustody(payload.headLogin, payload.secret, updated)
+            } finally {
+                rawBytes.fill(0)
+            }
+            updated
+        } finally {
+            payload.clear()
+        }
+    }
+
     override fun clear() {
         withSetupLock(lock) {
             fallback.clear()

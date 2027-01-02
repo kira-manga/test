@@ -2,6 +2,7 @@ package com.ukkera.pos.app.gateway.setup.ipc
 
 import com.ukkera.pos.app.LocalServiceProblem
 import com.ukkera.pos.app.LocalText
+import com.ukkera.pos.app.setup.LocalBranchOperatingMode
 import com.ukkera.pos.app.setup.LocalBranchRegistrationInfoV1
 import com.ukkera.pos.app.setup.LocalBusinessType
 import com.ukkera.pos.app.setup.LocalEmployeeRolePreset
@@ -205,6 +206,8 @@ internal sealed class IpcMessage {
     val ownerDisplayName: String,
     val ownerLogin: String,
     val protection: String,
+    val initialOperatingMode: String = LocalBranchOperatingMode.TEAM.name,
+    val ownerOnboardingCompleted: Boolean = false,
 ) {
     fun value() = LocalSetupQuickBranchInput(
         branchName = branchName,
@@ -214,6 +217,8 @@ internal sealed class IpcMessage {
         ownerDisplayName = ownerDisplayName,
         ownerLogin = ownerLogin,
         protection = SelfOwnedKeyProtectionV1.valueOf(protection),
+        initialOperatingMode = LocalBranchOperatingMode.valueOf(initialOperatingMode),
+        ownerOnboardingCompleted = ownerOnboardingCompleted,
     )
     companion object {
         fun of(i: LocalSetupQuickBranchInput) = IpcQuickBranch(
@@ -224,6 +229,8 @@ internal sealed class IpcMessage {
             ownerDisplayName = i.ownerDisplayName,
             ownerLogin = i.ownerLogin,
             protection = i.protection.name,
+            initialOperatingMode = i.initialOperatingMode.name,
+            ownerOnboardingCompleted = i.ownerOnboardingCompleted,
         )
     }
 }
@@ -327,6 +334,8 @@ internal data class IpcView(
     val clientRegistrationErrorAr: String? = null,
     val existingLocalRoleState: String = com.ukkera.pos.app.setup.LocalSetupExistingRoleState.NONE.name,
     val quickStoreProgressStep: Int? = null,
+    val branchOperatingMode: String = LocalBranchOperatingMode.TEAM.name,
+    val ownerOnboardingCompleted: Boolean = true,
 ) {
     fun value(): LocalSetupView = LocalSetupView(
         LocalSetupPhase.valueOf(phase), work?.let { LocalSetupWork.valueOf(it) }, locked,
@@ -349,6 +358,10 @@ internal data class IpcView(
             com.ukkera.pos.app.setup.LocalSetupExistingRoleState.valueOf(existingLocalRoleState)
         }.getOrDefault(com.ukkera.pos.app.setup.LocalSetupExistingRoleState.NONE),
         quickStoreProgressStep = quickStoreProgressStep,
+        branchOperatingMode = runCatching {
+            LocalBranchOperatingMode.valueOf(branchOperatingMode)
+        }.getOrDefault(LocalBranchOperatingMode.TEAM),
+        ownerOnboardingCompleted = ownerOnboardingCompleted,
     )
 
     companion object {
@@ -369,7 +382,9 @@ internal data class IpcView(
             v.clientRegistrationError?.english,
             v.clientRegistrationError?.arabic,
             v.existingLocalRoleState.name,
-            v.quickStoreProgressStep)
+            v.quickStoreProgressStep,
+            v.branchOperatingMode.name,
+            v.ownerOnboardingCompleted)
     }
 }
 

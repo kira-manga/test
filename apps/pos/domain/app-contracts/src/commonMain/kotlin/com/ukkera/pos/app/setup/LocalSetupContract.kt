@@ -257,6 +257,10 @@ public interface LocalSetupController {
     public fun pruneClientArchiveNow() { }
     /** Clears a terminal (REJECTED/EXPIRED) Client self-registration status so the user can submit a new request. */
     public fun clearClientEmployeeRegistration() { }
+    /** Switches the Master branch operating mode between SOLO (single device) and TEAM (multi-device). */
+    public fun setBranchOperatingMode(mode: LocalBranchOperatingMode) { }
+    /** Marks the first-run Owner onboarding walkthrough completed, optionally persisting [mode]. */
+    public fun completeOwnerOnboarding(mode: LocalBranchOperatingMode? = null) { }
     public fun lockPresentation()
     public fun resumePresentation()
 }
@@ -514,6 +518,10 @@ public data class LocalSetupView(
     public val existingLocalRoleState: LocalSetupExistingRoleState = LocalSetupExistingRoleState.NONE,
     /** Monotonic 0..4 progress step during single-owner quick-store creation (Company -> Branch -> Employee -> Network -> Ready). */
     public val quickStoreProgressStep: Int? = null,
+    /** Explicit Master operating mode (SOLO single-device vs TEAM multi-device); unredacted when locked. */
+    public val branchOperatingMode: LocalBranchOperatingMode = LocalBranchOperatingMode.TEAM,
+    /** True once the Owner onboarding walkthrough has been completed (legacy stores default to true); unredacted when locked. */
+    public val ownerOnboardingCompleted: Boolean = true,
 ) {
     override fun toString(): String = "LocalSetupViewV1([REDACTED])"
 }

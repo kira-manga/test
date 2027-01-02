@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
@@ -43,7 +43,6 @@ import com.ukkera.pos.app.ui.AppLanguage
 import com.ukkera.pos.app.ui.BilingualRtlFormatting
 import com.ukkera.pos.app.ui.CanvasBg
 import com.ukkera.pos.app.ui.CardHeading
-import com.ukkera.pos.app.ui.ExpandableDetailsSection
 import com.ukkera.pos.app.ui.Glyph
 import com.ukkera.pos.app.ui.LocalAppLanguage
 import com.ukkera.pos.app.ui.Mint
@@ -51,8 +50,10 @@ import com.ukkera.pos.app.ui.Notice
 import com.ukkera.pos.app.ui.OnMint
 import com.ukkera.pos.app.ui.PosCard
 import com.ukkera.pos.app.ui.PosEmptyState
+import com.ukkera.pos.app.ui.PosInfoDetailsButton
 import com.ukkera.pos.app.ui.PosPrimaryButton
 import com.ukkera.pos.app.ui.PosSecondaryButton
+import com.ukkera.pos.app.ui.PosTechnicalDetailEntry
 import com.ukkera.pos.app.ui.PosTheme
 import com.ukkera.pos.app.ui.PosWizardStepper
 import com.ukkera.pos.app.ui.PrimaryEmerald
@@ -61,6 +62,7 @@ import com.ukkera.pos.app.ui.ScopeDetails
 import com.ukkera.pos.app.ui.SectionHeading
 import com.ukkera.pos.app.ui.StatusPill
 import com.ukkera.pos.app.ui.SurfaceWhite
+import com.ukkera.pos.app.ui.sanitizeDisplayTitle
 import com.ukkera.pos.security.BranchScope
 import com.ukkera.pos.security.LocalDeviceAdmission
 import com.ukkera.pos.security.LocalDevicePairingPhase
@@ -146,21 +148,34 @@ internal fun LocalSetupDeviceAdmissionScreen(controller: LocalSetupController, v
                             ),
                             currentStepIndex = wizardStep,
                         )
-                        SectionHeading(
-                            posText(Res.string.pos_setup_approve_admit_device_en, Res.string.pos_setup_approve_admit_device_ar),
-                            posText(Res.string.pos_setup_review_the_pairing_request_approve_a_en, Res.string.pos_setup_review_the_pairing_request_approve_a_ar),
-                        )
-                        ExpandableDetailsSection(
-                            title = posText(Res.string.pos_w17_stp_security_details_en, Res.string.pos_w17_stp_security_details_ar),
-                            subtitle = posText(Res.string.pos_w17_stp_security_details_sub_en, Res.string.pos_w17_stp_security_details_sub_ar),
-                            initiallyExpanded = false,
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Notice(posText(Res.string.pos_setup_select_an_actual_retained_native_ori_en, Res.string.pos_setup_select_an_actual_retained_native_ori_ar))
-                            view.native?.let { native ->
-                                ReviewField(posText(Res.string.pos_setup_original_branch_installation_en, Res.string.pos_setup_original_branch_installation_ar), native.installationId.value)
-                                ReviewField(posText(Res.string.pos_setup_original_cohost_device_en, Res.string.pos_setup_original_cohost_device_ar), native.deviceId.value)
-                                ReviewField(posText(Res.string.pos_setup_branch_en, Res.string.pos_setup_branch_ar), native.branchId.value)
+                            SectionHeading(
+                                posText(Res.string.pos_setup_approve_admit_device_en, Res.string.pos_setup_approve_admit_device_ar),
+                                posText(Res.string.pos_setup_review_the_pairing_request_approve_a_en, Res.string.pos_setup_review_the_pairing_request_approve_a_ar),
+                                modifier = Modifier.weight(1f),
+                            )
+                            val nativeEntries = buildList {
+                                view.native?.let { native ->
+                                    add(PosTechnicalDetailEntry(posText(Res.string.pos_setup_original_branch_installation_en, Res.string.pos_setup_original_branch_installation_ar), native.installationId.value))
+                                    add(PosTechnicalDetailEntry(posText(Res.string.pos_setup_original_cohost_device_en, Res.string.pos_setup_original_cohost_device_ar), native.deviceId.value))
+                                    add(PosTechnicalDetailEntry(posText(Res.string.pos_setup_branch_en, Res.string.pos_setup_branch_ar), native.branchId.value))
+                                }
                             }
+                            PosInfoDetailsButton(
+                                title = posText(Res.string.pos_w17_stp_security_details_en, Res.string.pos_w17_stp_security_details_ar),
+                                subtitle = posText(Res.string.pos_w17_stp_security_details_sub_en, Res.string.pos_w17_stp_security_details_sub_ar),
+                                entries = nativeEntries,
+                                closeLabel = posText(Res.string.pos_w18_stp_details_close_en, Res.string.pos_w18_stp_details_close_ar),
+                                copyLabel = posText(Res.string.pos_w18_stp_details_copy_en, Res.string.pos_w18_stp_details_copy_ar),
+                                copiedLabel = posText(Res.string.pos_w18_stp_details_copied_en, Res.string.pos_w18_stp_details_copied_ar),
+                                extraContent = {
+                                    Notice(posText(Res.string.pos_setup_select_an_actual_retained_native_ori_en, Res.string.pos_setup_select_an_actual_retained_native_ori_ar))
+                                },
+                            )
                         }
                         if (originals.isEmpty()) {
                             PosEmptyState(
@@ -170,12 +185,26 @@ internal fun LocalSetupDeviceAdmissionScreen(controller: LocalSetupController, v
                         }
                         blockedId?.let { id ->
                             PosCard {
-                                Notice(posText(Res.string.pos_setup_resolve_only_this_original_another_s_en, Res.string.pos_setup_resolve_only_this_original_another_s_ar), info = true)
-                                ExpandableDetailsSection(
-                                    title = posText(Res.string.pos_w17_stp_security_details_en, Res.string.pos_w17_stp_security_details_ar),
-                                    initiallyExpanded = false,
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    ReviewField(posText(Res.string.pos_setup_original_requiring_read_only_recover_en, Res.string.pos_setup_original_requiring_read_only_recover_ar), id.value)
+                                    Box(Modifier.weight(1f)) {
+                                        Notice(posText(Res.string.pos_setup_resolve_only_this_original_another_s_en, Res.string.pos_setup_resolve_only_this_original_another_s_ar), info = true)
+                                    }
+                                    PosInfoDetailsButton(
+                                        title = posText(Res.string.pos_w17_stp_security_details_en, Res.string.pos_w17_stp_security_details_ar),
+                                        entries = listOf(
+                                            PosTechnicalDetailEntry(
+                                                label = posText(Res.string.pos_setup_original_requiring_read_only_recover_en, Res.string.pos_setup_original_requiring_read_only_recover_ar),
+                                                value = id.value,
+                                            ),
+                                        ),
+                                        closeLabel = posText(Res.string.pos_w18_stp_details_close_en, Res.string.pos_w18_stp_details_close_ar),
+                                        copyLabel = posText(Res.string.pos_w18_stp_details_copy_en, Res.string.pos_w18_stp_details_copy_ar),
+                                        copiedLabel = posText(Res.string.pos_w18_stp_details_copied_en, Res.string.pos_w18_stp_details_copied_ar),
+                                    )
                                 }
                             }
                         }
@@ -188,25 +217,42 @@ internal fun LocalSetupDeviceAdmissionScreen(controller: LocalSetupController, v
                         )
                     }
                 }
-                items(
+                itemsIndexed(
                     originals,
-                    key = { "original-${it.originalActionId.value}" },
-                    contentType = { "admission-original" },
-                ) { original ->
-                    val shortDevice = BilingualRtlFormatting.isolateCode(original.deviceId.value.takeLast(8))
+                    key = { _, orig -> "original-${orig.originalActionId.value}" },
+                    contentType = { _, _ -> "admission-original" },
+                ) { index, original ->
+                    val deviceTitle = posText(
+                        Res.string.pos_w18_stp_device_numbered_en,
+                        Res.string.pos_w18_stp_device_numbered_ar,
+                        LocalAppLanguage.current.digits((index + 1).toString()),
+                    )
                     PosCard {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             CardHeading(
-                                posText(Res.string.pos_setup_device_en, Res.string.pos_setup_device_ar, shortDevice),
+                                deviceTitle,
                                 modifier = Modifier.weight(1f),
                             )
                             StatusPill(
                                 text = deviceAdmissionNativePhaseText(original.phase),
                                 info = original.phase == LocalDevicePairingPhase.APPROVED,
+                            )
+                            PosInfoDetailsButton(
+                                title = posText(Res.string.pos_w18_stp_admission_details_title_en, Res.string.pos_w18_stp_admission_details_title_ar),
+                                subtitle = posText(Res.string.pos_w17_stp_security_details_sub_en, Res.string.pos_w17_stp_security_details_sub_ar),
+                                entries = listOf(
+                                    PosTechnicalDetailEntry(posText(Res.string.pos_setup_original_action_en, Res.string.pos_setup_original_action_ar), original.originalActionId.value),
+                                    PosTechnicalDetailEntry(posText(Res.string.pos_admin_original_request_en, Res.string.pos_admin_original_request_ar), original.originalRequestId.value),
+                                    PosTechnicalDetailEntry(posText(Res.string.pos_setup_exact_target_device_en, Res.string.pos_setup_exact_target_device_ar), original.deviceId.value),
+                                    PosTechnicalDetailEntry(posText(Res.string.pos_setup_native_target_key_id_en, Res.string.pos_setup_native_target_key_id_ar), original.keyId.value),
+                                ),
+                                closeLabel = posText(Res.string.pos_w18_stp_details_close_en, Res.string.pos_w18_stp_details_close_ar),
+                                copyLabel = posText(Res.string.pos_w18_stp_details_copy_en, Res.string.pos_w18_stp_details_copy_ar),
+                                copiedLabel = posText(Res.string.pos_w18_stp_details_copied_en, Res.string.pos_w18_stp_details_copied_ar),
                             )
                         }
                         PosPrimaryButton(
@@ -240,24 +286,28 @@ internal fun LocalSetupDeviceAdmissionScreen(controller: LocalSetupController, v
                                 )
                             }
                         }
-                        ExpandableDetailsSection(
-                            title = posText(Res.string.pos_w17_stp_security_details_en, Res.string.pos_w17_stp_security_details_ar),
-                            subtitle = posText(Res.string.pos_w17_stp_security_details_sub_en, Res.string.pos_w17_stp_security_details_sub_ar),
-                            initiallyExpanded = false,
-                        ) {
-                            ReviewField(posText(Res.string.pos_setup_original_action_en, Res.string.pos_setup_original_action_ar), original.originalActionId.value)
-                            ReviewField(posText(Res.string.pos_admin_original_request_en, Res.string.pos_admin_original_request_ar), original.originalRequestId.value)
-                            ReviewField(posText(Res.string.pos_setup_exact_target_device_en, Res.string.pos_setup_exact_target_device_ar), original.deviceId.value)
-                            ReviewField(posText(Res.string.pos_setup_native_target_key_id_en, Res.string.pos_setup_native_target_key_id_ar), original.keyId.value)
-                        }
                     }
                 }
                 if (selected != null) {
                     item(key = "admission-selected-original") {
-                        val shortDevice = BilingualRtlFormatting.isolateCode(selected.deviceId.value.takeLast(8))
                         val activeCourier = view.freshDevicePairing?.lanCourier
                         val courierMatchesSelected = activeCourier != null &&
                             view.freshDevicePairing?.challenge?.originalActionId == selected.originalActionId
+                        val selectedIndex = originals.indexOfFirst { it.originalActionId == selected.originalActionId }
+                        val selectedFallback = if (selectedIndex >= 0) {
+                            posText(
+                                Res.string.pos_w18_stp_device_numbered_en,
+                                Res.string.pos_w18_stp_device_numbered_ar,
+                                LocalAppLanguage.current.digits((selectedIndex + 1).toString()),
+                            )
+                        } else {
+                            posText(Res.string.pos_w18_stp_device_selected_en, Res.string.pos_w18_stp_device_selected_ar)
+                        }
+                        val selectedDeviceTitle = if (courierMatchesSelected && !activeCourier?.incomingDeviceName.isNullOrBlank()) {
+                            sanitizeDisplayTitle(activeCourier!!.incomingDeviceName!!, selectedFallback)
+                        } else {
+                            selectedFallback
+                        }
                         val verificationCode = remember(
                             selected.deviceId,
                             selected.originalActionId,
@@ -275,14 +325,42 @@ internal fun LocalSetupDeviceAdmissionScreen(controller: LocalSetupController, v
                                 courierMatchesSelected = courierMatchesSelected,
                             )
                         }
+                        val selectedTechnicalEntries = buildList {
+                            add(PosTechnicalDetailEntry(posText(Res.string.pos_setup_original_action_en, Res.string.pos_setup_original_action_ar), selected.originalActionId.value))
+                            add(PosTechnicalDetailEntry(posText(Res.string.pos_admin_original_request_en, Res.string.pos_admin_original_request_ar), selected.originalRequestId.value))
+                            add(PosTechnicalDetailEntry(posText(Res.string.pos_setup_exact_target_device_en, Res.string.pos_setup_exact_target_device_ar), selected.deviceId.value))
+                            add(PosTechnicalDetailEntry(posText(Res.string.pos_setup_native_target_key_id_en, Res.string.pos_setup_native_target_key_id_ar), selected.keyId.value))
+                            selected.eventId?.let { add(PosTechnicalDetailEntry(posText(Res.string.pos_setup_recorded_original_admission_event_en, Res.string.pos_setup_recorded_original_admission_event_ar), it.value)) }
+                            add(
+                                PosTechnicalDetailEntry(
+                                    posText(Res.string.pos_setup_application_head_attempt_marker_en, Res.string.pos_setup_application_head_attempt_marker_ar),
+                                    if (selected.headAttempted) posText(Res.string.pos_setup_retained_possibly_started_en, Res.string.pos_setup_retained_possibly_started_ar)
+                                    else posText(Res.string.pos_setup_not_retained_by_this_workflow_en, Res.string.pos_setup_not_retained_by_this_workflow_ar),
+                                    monospace = false,
+                                ),
+                            )
+                            add(
+                                PosTechnicalDetailEntry(
+                                    posText(Res.string.pos_setup_application_admission_attempt_marker_en, Res.string.pos_setup_application_admission_attempt_marker_ar),
+                                    if (selected.admissionAttempted) posText(Res.string.pos_setup_retained_possibly_started_en, Res.string.pos_setup_retained_possibly_started_ar)
+                                    else posText(Res.string.pos_setup_not_retained_by_this_workflow_en, Res.string.pos_setup_not_retained_by_this_workflow_ar),
+                                    monospace = false,
+                                ),
+                            )
+                            selected.headName?.let { add(PosTechnicalDetailEntry(posText(Res.string.pos_setup_named_company_head_en, Res.string.pos_setup_named_company_head_ar), it, monospace = false)) }
+                            selected.headLogin?.let { add(PosTechnicalDetailEntry(posText(Res.string.pos_setup_exact_head_login_en, Res.string.pos_setup_exact_head_login_ar), it)) }
+                            selected.rootFingerprint?.let { add(PosTechnicalDetailEntry(posText(Res.string.pos_setup_original_company_root_fingerprint_en, Res.string.pos_setup_original_company_root_fingerprint_ar), it)) }
+                            selected.challengeDigest?.let { add(PosTechnicalDetailEntry(posText(Res.string.pos_setup_original_target_challenge_digest_en, Res.string.pos_setup_original_target_challenge_digest_ar), it)) }
+                            selected.authorityDigest?.let { add(PosTechnicalDetailEntry(posText(Res.string.pos_setup_original_approval_digest_data_only_en, Res.string.pos_setup_original_approval_digest_data_only_ar), it)) }
+                        }
                         PosCard {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 CardHeading(
-                                    title = posText(Res.string.pos_setup_device_en, Res.string.pos_setup_device_ar, shortDevice),
+                                    title = selectedDeviceTitle,
                                     subtitle = selected.companyName,
                                     modifier = Modifier.weight(1f),
                                 )
@@ -292,6 +370,58 @@ internal fun LocalSetupDeviceAdmissionScreen(controller: LocalSetupController, v
                                         info = phase == LocalDevicePairingPhase.APPROVED,
                                     )
                                 }
+                                PosInfoDetailsButton(
+                                    title = posText(Res.string.pos_w18_stp_admission_details_title_en, Res.string.pos_w18_stp_admission_details_title_ar),
+                                    subtitle = posText(Res.string.pos_w17_stp_security_details_sub_en, Res.string.pos_w17_stp_security_details_sub_ar),
+                                    entries = selectedTechnicalEntries,
+                                    closeLabel = posText(Res.string.pos_w18_stp_details_close_en, Res.string.pos_w18_stp_details_close_ar),
+                                    copyLabel = posText(Res.string.pos_w18_stp_details_copy_en, Res.string.pos_w18_stp_details_copy_ar),
+                                    copiedLabel = posText(Res.string.pos_w18_stp_details_copied_en, Res.string.pos_w18_stp_details_copied_ar),
+                                    extraContent = selected.requested?.let { requested ->
+                                        {
+                                            SectionHeading(posText(Res.string.pos_setup_complete_requested_definition_en, Res.string.pos_setup_complete_requested_definition_ar))
+                                            ReviewField(posText(Res.string.pos_setup_exact_pairing_purpose_en, Res.string.pos_setup_exact_pairing_purpose_ar), requested.purpose)
+                                            ScopeDetails(requested.request.scope)
+                                            ReviewField(posText(Res.string.pos_setup_protected_request_action_en, Res.string.pos_setup_protected_request_action_ar), requested.request.action.name)
+                                            ReviewField(posText(Res.string.pos_setup_protected_request_target_en, Res.string.pos_setup_protected_request_target_ar), requested.request.targetId.value)
+                                            ReviewField(posText(Res.string.pos_setup_complete_definition_digest_en, Res.string.pos_setup_complete_definition_digest_ar), requested.definitionDigest.value)
+                                            ReviewField(posText(Res.string.pos_setup_exact_protected_admission_request_di_en, Res.string.pos_setup_exact_protected_admission_request_di_ar), requested.request.contentDigest.value)
+                                            DeviceAdmissionData(
+                                                requested.admission,
+                                                if (requested.readmission == null) {
+                                                    posText(Res.string.pos_setup_requested_revision_zero_admission_en, Res.string.pos_setup_requested_revision_zero_admission_ar)
+                                                } else {
+                                                    posText(Res.string.pos_setup_requested_readmission_en, Res.string.pos_setup_requested_readmission_ar)
+                                                },
+                                            )
+                                            requested.readmission?.let { input ->
+                                                ReviewField(posText(Res.string.pos_setup_explicit_readmission_mode_en, Res.string.pos_setup_explicit_readmission_mode_ar), input.mode.name)
+                                                DeviceAdmissionData(input.retiredAdmission, posText(Res.string.pos_setup_retained_withdrawn_original_en, Res.string.pos_setup_retained_withdrawn_original_ar))
+                                                Notice(posText(Res.string.pos_setup_fresh_target_possession_and_named_he_en, Res.string.pos_setup_fresh_target_possession_and_named_he_ar))
+                                            }
+                                            ReviewField(posText(Res.string.pos_setup_native_target_descriptor_digest_en, Res.string.pos_setup_native_target_descriptor_digest_ar), requested.target.descriptorDigest.value)
+                                            ReviewField(posText(Res.string.pos_setup_native_p_256_public_point_en, Res.string.pos_setup_native_p_256_public_point_ar), deviceAdmissionPublicHex(requested.target.copyPublicPoint()))
+                                            requested.sdkIdentity?.let { sdk ->
+                                                SectionHeading(posText(Res.string.pos_setup_original_native_sdk_association_data_en, Res.string.pos_setup_original_native_sdk_association_data_ar))
+                                                Notice(posText(Res.string.pos_setup_native_p_256_admission_identity_and_en, Res.string.pos_setup_native_p_256_admission_identity_and_ar))
+                                                ReviewField(posText(Res.string.pos_setup_original_sdk_acquisition_id_en, Res.string.pos_setup_original_sdk_acquisition_id_ar), sdk.originalAcquisitionId.value)
+                                                ReviewField(posText(Res.string.pos_setup_original_sdk_preparation_id_en, Res.string.pos_setup_original_sdk_preparation_id_ar), sdk.originalPreparationId.value)
+                                                ReviewField(posText(Res.string.pos_setup_complete_native_sdk_descriptor_diges_en, Res.string.pos_setup_complete_native_sdk_descriptor_diges_ar), sdk.descriptorDigest.value)
+                                                InstalledIdentityFields(sdkIdentityInstalledApplicationFields(sdk))
+                                                ReviewField(posText(Res.string.pos_setup_sdk_appid_en, Res.string.pos_setup_sdk_appid_ar), sdk.appId.value)
+                                                ReviewField(posText(Res.string.pos_setup_sdk_peerid_en, Res.string.pos_setup_sdk_peerid_ar), sdk.peerId.value)
+                                                ReviewField(posText(Res.string.pos_setup_sdk_x25519_fingerprint_en, Res.string.pos_setup_sdk_x25519_fingerprint_ar), sdk.fingerprint.value)
+                                                ReviewField(posText(Res.string.pos_setup_original_sdk_pairing_qr_text_data_en, Res.string.pos_setup_original_sdk_pairing_qr_text_data_ar), sdk.pairingQr)
+                                            }
+                                            SectionHeading(posText(Res.string.pos_setup_complete_retained_admission_census_en, Res.string.pos_setup_complete_retained_admission_census_ar))
+                                            ReviewField(posText(Res.string.pos_setup_original_census_count_en, Res.string.pos_setup_original_census_count_ar), requested.retainedAdmissions.size.toString())
+                                            Notice(posText(Res.string.pos_setup_every_admission_below_is_part_of_thi_en, Res.string.pos_setup_every_admission_below_is_part_of_thi_ar))
+                                            requested.retainedAdmissions.forEachIndexed { index, admission ->
+                                                DeviceAdmissionData(admission, posText(Res.string.pos_setup_retained_admission_en, Res.string.pos_setup_retained_admission_ar) + (index + 1))
+                                            }
+                                        }
+                                    },
+                                )
                             }
                             if (verificationCode != null) {
                                 Surface(
@@ -374,63 +504,6 @@ internal fun LocalSetupDeviceAdmissionScreen(controller: LocalSetupController, v
                                 glyph = Glyph.REFRESH,
                                 modifier = Modifier.fillMaxWidth(),
                             )
-                            ExpandableDetailsSection(
-                                title = posText(Res.string.pos_w17_stp_security_details_en, Res.string.pos_w17_stp_security_details_ar),
-                                subtitle = posText(Res.string.pos_w17_stp_security_details_sub_en, Res.string.pos_w17_stp_security_details_sub_ar),
-                                initiallyExpanded = false,
-                            ) {
-                                ReviewField(posText(Res.string.pos_setup_original_action_en, Res.string.pos_setup_original_action_ar), selected.originalActionId.value)
-                                ReviewField(posText(Res.string.pos_admin_original_request_en, Res.string.pos_admin_original_request_ar), selected.originalRequestId.value)
-                                ReviewField(posText(Res.string.pos_setup_exact_target_device_en, Res.string.pos_setup_exact_target_device_ar), selected.deviceId.value)
-                                ReviewField(posText(Res.string.pos_setup_native_target_key_id_en, Res.string.pos_setup_native_target_key_id_ar), selected.keyId.value)
-                                selected.eventId?.let { ReviewField(posText(Res.string.pos_setup_recorded_original_admission_event_en, Res.string.pos_setup_recorded_original_admission_event_ar), it.value) }
-                                ReviewField(posText(Res.string.pos_setup_application_head_attempt_marker_en, Res.string.pos_setup_application_head_attempt_marker_ar),
-                                    if (selected.headAttempted) posText(Res.string.pos_setup_retained_possibly_started_en, Res.string.pos_setup_retained_possibly_started_ar) else posText(Res.string.pos_setup_not_retained_by_this_workflow_en, Res.string.pos_setup_not_retained_by_this_workflow_ar), code = false)
-                                ReviewField(posText(Res.string.pos_setup_application_admission_attempt_marker_en, Res.string.pos_setup_application_admission_attempt_marker_ar),
-                                    if (selected.admissionAttempted) posText(Res.string.pos_setup_retained_possibly_started_en, Res.string.pos_setup_retained_possibly_started_ar) else posText(Res.string.pos_setup_not_retained_by_this_workflow_en, Res.string.pos_setup_not_retained_by_this_workflow_ar), code = false)
-                                selected.headName?.let { ReviewField(posText(Res.string.pos_setup_named_company_head_en, Res.string.pos_setup_named_company_head_ar), it, code = false) }
-                                selected.headLogin?.let { ReviewField(posText(Res.string.pos_setup_exact_head_login_en, Res.string.pos_setup_exact_head_login_ar), it) }
-                                selected.rootFingerprint?.let { ReviewField(posText(Res.string.pos_setup_original_company_root_fingerprint_en, Res.string.pos_setup_original_company_root_fingerprint_ar), it) }
-                                selected.challengeDigest?.let { ReviewField(posText(Res.string.pos_setup_original_target_challenge_digest_en, Res.string.pos_setup_original_target_challenge_digest_ar), it) }
-                                selected.authorityDigest?.let { ReviewField(posText(Res.string.pos_setup_original_approval_digest_data_only_en, Res.string.pos_setup_original_approval_digest_data_only_ar), it) }
-                                selected.requested?.let { requested ->
-                                    SectionHeading(posText(Res.string.pos_setup_complete_requested_definition_en, Res.string.pos_setup_complete_requested_definition_ar))
-                                    ReviewField(posText(Res.string.pos_setup_exact_pairing_purpose_en, Res.string.pos_setup_exact_pairing_purpose_ar), requested.purpose)
-                                    ScopeDetails(requested.request.scope)
-                                    ReviewField(posText(Res.string.pos_setup_protected_request_action_en, Res.string.pos_setup_protected_request_action_ar), requested.request.action.name)
-                                    ReviewField(posText(Res.string.pos_setup_protected_request_target_en, Res.string.pos_setup_protected_request_target_ar), requested.request.targetId.value)
-                                    ReviewField(posText(Res.string.pos_setup_complete_definition_digest_en, Res.string.pos_setup_complete_definition_digest_ar), requested.definitionDigest.value)
-                                    ReviewField(posText(Res.string.pos_setup_exact_protected_admission_request_di_en, Res.string.pos_setup_exact_protected_admission_request_di_ar), requested.request.contentDigest.value)
-                                    DeviceAdmissionData(requested.admission, if (requested.readmission == null)
-                                        posText(Res.string.pos_setup_requested_revision_zero_admission_en, Res.string.pos_setup_requested_revision_zero_admission_ar)
-                                        else posText(Res.string.pos_setup_requested_readmission_en, Res.string.pos_setup_requested_readmission_ar))
-                                    requested.readmission?.let { input ->
-                                        ReviewField(posText(Res.string.pos_setup_explicit_readmission_mode_en, Res.string.pos_setup_explicit_readmission_mode_ar), input.mode.name)
-                                        DeviceAdmissionData(input.retiredAdmission, posText(Res.string.pos_setup_retained_withdrawn_original_en, Res.string.pos_setup_retained_withdrawn_original_ar))
-                                        Notice(posText(Res.string.pos_setup_fresh_target_possession_and_named_he_en, Res.string.pos_setup_fresh_target_possession_and_named_he_ar))
-                                    }
-                                    ReviewField(posText(Res.string.pos_setup_native_target_descriptor_digest_en, Res.string.pos_setup_native_target_descriptor_digest_ar), requested.target.descriptorDigest.value)
-                                    ReviewField(posText(Res.string.pos_setup_native_p_256_public_point_en, Res.string.pos_setup_native_p_256_public_point_ar), deviceAdmissionPublicHex(requested.target.copyPublicPoint()))
-                                    requested.sdkIdentity?.let { sdk ->
-                                        SectionHeading(posText(Res.string.pos_setup_original_native_sdk_association_data_en, Res.string.pos_setup_original_native_sdk_association_data_ar))
-                                        Notice(posText(Res.string.pos_setup_native_p_256_admission_identity_and_en, Res.string.pos_setup_native_p_256_admission_identity_and_ar))
-                                        ReviewField(posText(Res.string.pos_setup_original_sdk_acquisition_id_en, Res.string.pos_setup_original_sdk_acquisition_id_ar), sdk.originalAcquisitionId.value)
-                                        ReviewField(posText(Res.string.pos_setup_original_sdk_preparation_id_en, Res.string.pos_setup_original_sdk_preparation_id_ar), sdk.originalPreparationId.value)
-                                        ReviewField(posText(Res.string.pos_setup_complete_native_sdk_descriptor_diges_en, Res.string.pos_setup_complete_native_sdk_descriptor_diges_ar), sdk.descriptorDigest.value)
-                                        InstalledIdentityFields(sdkIdentityInstalledApplicationFields(sdk))
-                                        ReviewField(posText(Res.string.pos_setup_sdk_appid_en, Res.string.pos_setup_sdk_appid_ar), sdk.appId.value)
-                                        ReviewField(posText(Res.string.pos_setup_sdk_peerid_en, Res.string.pos_setup_sdk_peerid_ar), sdk.peerId.value)
-                                        ReviewField(posText(Res.string.pos_setup_sdk_x25519_fingerprint_en, Res.string.pos_setup_sdk_x25519_fingerprint_ar), sdk.fingerprint.value)
-                                        ReviewField(posText(Res.string.pos_setup_original_sdk_pairing_qr_text_data_en, Res.string.pos_setup_original_sdk_pairing_qr_text_data_ar), sdk.pairingQr)
-                                    }
-                                    SectionHeading(posText(Res.string.pos_setup_complete_retained_admission_census_en, Res.string.pos_setup_complete_retained_admission_census_ar))
-                                    ReviewField(posText(Res.string.pos_setup_original_census_count_en, Res.string.pos_setup_original_census_count_ar), requested.retainedAdmissions.size.toString())
-                                    Notice(posText(Res.string.pos_setup_every_admission_below_is_part_of_thi_en, Res.string.pos_setup_every_admission_below_is_part_of_thi_ar))
-                                    requested.retainedAdmissions.forEachIndexed { index, admission ->
-                                        DeviceAdmissionData(admission, posText(Res.string.pos_setup_retained_admission_en, Res.string.pos_setup_retained_admission_ar) + (index + 1))
-                                    }
-                                }
-                            }
                         }
                     }
                 }
@@ -459,15 +532,13 @@ private fun DeviceAdmissionData(admission: LocalDeviceAdmission, title: String) 
         ReviewField(posText(Res.string.pos_admin_device_id_en, Res.string.pos_admin_device_id_ar), admission.deviceId.value)
         ReviewField(posText(Res.string.pos_setup_admission_value_in_the_original_defi_en, Res.string.pos_setup_admission_value_in_the_original_defi_ar),
             if (admission.admitted) posText(Res.string.pos_admin_admitted_en, Res.string.pos_admin_admitted_ar) else posText(Res.string.pos_setup_not_admitted_en, Res.string.pos_setup_not_admitted_ar), code = false)
-        ExpandableDetailsSection(title = posText(Res.string.pos_setup_scope_key_capabilities_en, Res.string.pos_setup_scope_key_capabilities_ar), initiallyExpanded = false) {
-            ScopeDetails(admission.scope)
-            ReviewField(posText(Res.string.pos_admin_admission_revision_en, Res.string.pos_admin_admission_revision_ar), admission.revision.value.toString())
-            ReviewField(posText(Res.string.pos_setup_native_public_key_identifier_en, Res.string.pos_setup_native_public_key_identifier_ar), admission.publicKeyIdentifier ?: posText(Res.string.pos_admin_absent_en, Res.string.pos_admin_absent_ar))
-            ReviewField(posText(Res.string.pos_setup_native_public_fingerprint_en, Res.string.pos_setup_native_public_fingerprint_ar), admission.publicFingerprint ?: posText(Res.string.pos_admin_absent_en, Res.string.pos_admin_absent_ar))
-            val sortedCapabilities = remember(admission.capabilities) { admission.capabilities.sorted().joinToString("\n") }
-            ReviewField(posText(Res.string.pos_setup_complete_capability_descriptions_not_en, Res.string.pos_setup_complete_capability_descriptions_not_ar),
-                sortedCapabilities.ifEmpty { posText(Res.string.pos_admin_none_en, Res.string.pos_admin_none_ar) })
-        }
+        ScopeDetails(admission.scope)
+        ReviewField(posText(Res.string.pos_admin_admission_revision_en, Res.string.pos_admin_admission_revision_ar), admission.revision.value.toString())
+        ReviewField(posText(Res.string.pos_setup_native_public_key_identifier_en, Res.string.pos_setup_native_public_key_identifier_ar), admission.publicKeyIdentifier ?: posText(Res.string.pos_admin_absent_en, Res.string.pos_admin_absent_ar))
+        ReviewField(posText(Res.string.pos_setup_native_public_fingerprint_en, Res.string.pos_setup_native_public_fingerprint_ar), admission.publicFingerprint ?: posText(Res.string.pos_admin_absent_en, Res.string.pos_admin_absent_ar))
+        val sortedCapabilities = remember(admission.capabilities) { admission.capabilities.sorted().joinToString("\n") }
+        ReviewField(posText(Res.string.pos_setup_complete_capability_descriptions_not_en, Res.string.pos_setup_complete_capability_descriptions_not_ar),
+            sortedCapabilities.ifEmpty { posText(Res.string.pos_admin_none_en, Res.string.pos_admin_none_ar) })
     }
 }
 

@@ -176,7 +176,7 @@ public fun TrainingHubSheet(
         visible = visible,
         onDismissRequest = onDismiss,
         title = posText(Res.string.pos_w17_trn_hub_title_en, Res.string.pos_w17_trn_hub_title_ar),
-        subtitle = posText(Res.string.pos_w17_trn_hub_subtitle_en, Res.string.pos_w17_trn_hub_subtitle_ar),
+        subtitle = posText(Res.string.pos_w18_trn_hub_subtitle_en, Res.string.pos_w18_trn_hub_subtitle_ar),
         maxDialogWidth = 760.dp,
         modifier = modifier.testTag(TrainingHubTestTags.HUB_SHEET),
     ) {
@@ -388,8 +388,8 @@ public fun TrainingHubSheet(
                             )
                             Text(
                                 text = posText(
-                                    Res.string.pos_w17_trn_hub_full_tour_subtitle_en,
-                                    Res.string.pos_w17_trn_hub_full_tour_subtitle_ar,
+                                    Res.string.pos_w18_trn_hub_full_tour_subtitle_en,
+                                    Res.string.pos_w18_trn_hub_full_tour_subtitle_ar,
                                 ),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = tokens.text.secondary,
@@ -440,15 +440,15 @@ public fun TrainingHubSheet(
                 }
             }
 
-            // 4. Expandable Single-Device vs. Multi-Device Store Quick Guide
+            // 4. Expandable Solo Mode vs. Team / Multi-Device Mode Quick Guide
             ExpandableDetailsSection(
                 title = posText(
-                    Res.string.pos_w17_trn_hub_modes_guide_title_en,
-                    Res.string.pos_w17_trn_hub_modes_guide_title_ar,
+                    Res.string.pos_w18_trn_hub_modes_guide_title_en,
+                    Res.string.pos_w18_trn_hub_modes_guide_title_ar,
                 ),
                 subtitle = posText(
-                    Res.string.pos_w17_trn_hub_modes_guide_subtitle_en,
-                    Res.string.pos_w17_trn_hub_modes_guide_subtitle_ar,
+                    Res.string.pos_w18_trn_hub_modes_guide_subtitle_en,
+                    Res.string.pos_w18_trn_hub_modes_guide_subtitle_ar,
                 ),
                 tag = TrainingHubTestTags.HUB_MODES_GUIDE,
             ) {

@@ -287,6 +287,7 @@ internal class AndroidSelfOwnedDataKeyMaterial(
     }
 
     override fun prepareOriginalDataKey(role: SelfOwnedTargetKeyRoleV1) {
+        environment.requireCurrentUncached()
         clearTransientSessionMaterial()
         val kind = kind(role)
         var original = journal.intent()
