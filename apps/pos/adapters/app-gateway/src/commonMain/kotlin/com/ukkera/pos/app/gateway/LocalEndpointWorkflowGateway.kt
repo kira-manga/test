@@ -349,7 +349,7 @@ public class LocalEndpointWorkflowGateway(
     }
 
     private fun recordRecentlyVerified(access: GatewayAccess, entry: StoredClientIntentV1, result: StoredKernelResultV1) {
-        if ((!installed.isLanBusiness && installed.isRestricted) || entry.localAction in physicalActions || entry.actionApproval != null) return
+        if (!installed.isLanBusiness || entry.localAction in physicalActions || entry.actionApproval != null) return
         if (recentlyVerifiedRecorded.size >= 64 && entry.operationId !in recentlyVerifiedRecorded) {
             val oldest = recentlyVerifiedRecorded.entries.iterator()
             if (oldest.hasNext()) { oldest.next(); oldest.remove() }
@@ -1079,12 +1079,11 @@ public class LocalEndpointWorkflowGateway(
             if (direct != null && !installed.isRestricted && entry.isStagedFinalize() &&
                 direct.supportsStagedCollectionSubmission() && maySubmitStagedFinalize(access, entry))
                 return@operation submitSaved(access, entry, direct)
-            // For a brand-new STAGED non-physical, non-approval LAN_BUSINESS or cohost FULL_BUSINESS
-            // intent that has never been dispatched on this client, submit directly to Master's
-            // idempotent execute path instead of paying a redundant pre-execute lookup RPC/read.
-            // Any DISPATCH_UNRESOLVED, recovered, physical, approval-bearing, or non-continuable
-            // entry still runs lookup first.
-            if ((installed.isLanBusiness || !installed.isRestricted) && entry.isFreshStagedOrdinary() && access.canContinue(entry)) {
+            // For a brand-new STAGED non-physical, non-approval LAN_BUSINESS intent that has
+            // never been dispatched on this client, submit directly to Master's idempotent execute
+            // path instead of paying a redundant pre-execute lookup RPC. Any DISPATCH_UNRESOLVED,
+            // recovered, physical, approval-bearing, or non-continuable entry still runs lookup first.
+            if (installed.isLanBusiness && entry.isFreshStagedOrdinary() && access.canContinue(entry)) {
                 return@operation submitSaved(access, entry)
             }
             // First recover the exact original identity; absence is not cancellation or new-ID
@@ -1278,7 +1277,7 @@ public class LocalEndpointWorkflowGateway(
                 // Never archive an unobserved result, lost body, incomplete tail, or a caller's label.
                 val retained = entry.recorded ?: throw GatewayFailure(LocalServiceProblem.UNAVAILABLE)
                 val cached = recentlyVerifiedRecorded[operationId]
-                val verifiedInSession = (installed.isLanBusiness || !installed.isRestricted) &&
+                val verifiedInSession = installed.isLanBusiness &&
                     entry.localAction !in physicalActions &&
                     entry.actionApproval == null &&
                     cached != null &&

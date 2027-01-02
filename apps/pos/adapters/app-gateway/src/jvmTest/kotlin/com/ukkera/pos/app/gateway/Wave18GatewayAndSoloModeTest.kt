@@ -540,7 +540,7 @@ class Wave18GatewayAndSoloModeTest {
     }
 
     @Test
-    fun p1_1_cohostFullBusinessSkipsPreExecuteAndPostSubmitLookup(): Unit = runBlocking {
+    fun p1_1_remoteLanBusinessSkipsPreExecuteAndPostSubmitLookup(): Unit = runBlocking {
         val scope = BranchScope(DomainId.random(), DomainId.random(), DomainId.random())
         val actorId = DomainId.random()
         val deviceId = DomainId.random()
@@ -615,10 +615,7 @@ class Wave18GatewayAndSoloModeTest {
             override suspend fun logout(credentials: LocalGatewayCredentials) = LocalSignOutResult.Revoked
         }
         val journal = InMemoryIntentJournal(LocalClientIdentity(scope, actorId, deviceId))
-        val installed = LocalWorkflowInstallation(
-            commands = setOf(LocalSalesStoreProfile.CASH_COMMAND),
-            reads = emptySet(),
-        )
+        val installed = LocalWorkflowInstallation.remoteBusiness()
         val gateway = LocalEndpointWorkflowGateway(
             endpoint = endpoint,
             journal = journal,
@@ -643,7 +640,7 @@ class Wave18GatewayAndSoloModeTest {
         assertEquals(LocalRecordedDecision.APPLIED, recorded.decision)
         assertIs<LocalAcknowledgementResult.Acknowledged>(gateway.acknowledgeRecorded(opId))
         assertEquals(1, executeCalls.get(), "Must execute exactly once")
-        assertEquals(0, lookupCalls.get(), "Cohost FULL_BUSINESS must skip redundant pre-execute and post-submit lookup")
+        assertEquals(0, lookupCalls.get(), "LAN_BUSINESS must skip redundant pre-execute and post-submit lookup")
     }
 
     // -------------------------------------------------------------------------

@@ -43,6 +43,7 @@ internal class RoomRuntimeHistoryOwner private constructor(
 ) : LocalMasterRpcRuntimeOwner {
     internal enum class Mode { INSTALLING, OPERATIONAL, POLICY_HELD, UNKNOWN, CLOSED }
     private val loans = Mutex()
+    private val passwordWorkMutex = Mutex()
     private val passwordWorkGate = Mutex()
     private var activePasswordWorkCount = 0
     private var passwordWorkClosed = false
@@ -594,21 +595,26 @@ internal class RoomRuntimeHistoryOwner private constructor(
         val caller = currentCoroutineContext()
         caller.ensureActive()
         custody.requireUnborrowedRoomEntry()
-        passwordWorkGate.withLock {
+        // Serialize concurrent password derivations off [loans] so Room reads/writes never block
+        // behind PBKDF2 while concurrent logins never collide on the bounded password hasher slots.
+        return passwordWorkMutex.withLock {
             caller.ensureActive()
-            check(!passwordWorkClosed && mode !in setOf(Mode.UNKNOWN, Mode.CLOSED))
-            activePasswordWorkCount++
-        }
-        return try {
-            val result = withContext(NonCancellable) { block() }
-            caller.ensureActive()
-            result
-        } finally {
-            withContext(NonCancellable) {
-                passwordWorkGate.withLock {
-                    activePasswordWorkCount--
-                    if (activePasswordWorkCount == 0 && passwordWorkClosed) {
-                        passwordWorkDrained?.complete(Unit)
+            passwordWorkGate.withLock {
+                caller.ensureActive()
+                check(!passwordWorkClosed && mode !in setOf(Mode.UNKNOWN, Mode.CLOSED))
+                activePasswordWorkCount++
+            }
+            try {
+                val result = withContext(NonCancellable) { block() }
+                caller.ensureActive()
+                result
+            } finally {
+                withContext(NonCancellable) {
+                    passwordWorkGate.withLock {
+                        activePasswordWorkCount--
+                        if (activePasswordWorkCount == 0 && passwordWorkClosed) {
+                            passwordWorkDrained?.complete(Unit)
+                        }
                     }
                 }
             }
