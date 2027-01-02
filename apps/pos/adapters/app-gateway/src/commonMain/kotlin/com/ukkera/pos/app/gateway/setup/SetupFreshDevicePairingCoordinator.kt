@@ -454,12 +454,12 @@ internal class SetupFreshDevicePairingCoordinator(private val host: SetupCoordin
                 return@withSetupLock true
             }
             if (host.view.phase != LocalSetupPhase.FRESH_DEVICE_PAIRING) {
-                host.lanPairing.stopLanPairingCourierLocked()
-                if (host.view.phase == LocalSetupPhase.INSTALLATION_RETAINED &&
-                    (host.view.problem != null || host.view.freshDevicePairing != null)
-                ) {
-                    host.view = host.view.copy(freshDevicePairing = null, problem = null)
-                    host.publishLocked()
+                if (host.view.phase == LocalSetupPhase.INSTALLATION_RETAINED) {
+                    host.lanPairing.stopLanPairingCourierLocked()
+                    if (host.view.problem != null || host.view.freshDevicePairing != null) {
+                        host.view = host.view.copy(freshDevicePairing = null, problem = null)
+                        host.publishLocked()
+                    }
                 }
                 true
             } else {

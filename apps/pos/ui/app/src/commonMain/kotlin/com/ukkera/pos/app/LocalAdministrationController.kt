@@ -210,6 +210,9 @@ internal class LocalAdministrationController(
         val cleanup = LocalSessionCleanup()
         cleanup.attempt { branchDataMonitor?.cancel(); branchDataMonitor = null }
         cleanup.attempt { cashCustodianProbeJob?.cancel(); cashCustodianProbeJob = null }
+        if (state.value.cashCustodianState == EmployeeCashCustodianState.LOADING) {
+            mutableState.update { it.copy(cashCustodianState = EmployeeCashCustodianState.UNKNOWN) }
+        }
         if (state.value.busy in setOf(LocalAdministrationBusy.READING, LocalAdministrationBusy.RECOVERING)) {
             val toCancel = work
             backgroundCancelledJob = toCancel
@@ -236,6 +239,15 @@ internal class LocalAdministrationController(
                 (!s.roleTemplates.loaded || staleData)
             if (needsRead || needsTemplates) {
                 read(s.query, preserveView = s.view != null, refreshRoleTemplates = needsTemplates)
+            } else if (canConfigureCashHandling && s.view?.directory == LocalAdministrationDirectory.ACCOUNTS) {
+                val detailActorId = s.view.accountDetail?.account?.actorId
+                if (detailActorId != null &&
+                    (s.cashCustodianActorId != detailActorId ||
+                        s.cashCustodianState == EmployeeCashCustodianState.UNKNOWN ||
+                        s.cashCustodianState == EmployeeCashCustodianState.LOADING)
+                ) {
+                    probeEmployeeCashCustodian(detailActorId, activation)
+                }
             }
         }
     }

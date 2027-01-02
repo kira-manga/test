@@ -853,7 +853,13 @@ internal object PendingCashCustodianQueue {
                     }
                     val detail = (detailRead as? LocalAdministrationReadResult.Available)?.view?.accountDetail ?: continue
                     if (!detail.account.enabled) continue
-                    if (!actionsNeedCashCustody(detail.policy.grants.map { it.permission.action })) continue
+                    val deniedPermissions = detail.policy.grants
+                        .filter { it.effect == com.ukkera.pos.security.GrantEffect.DENY }
+                        .mapTo(HashSet()) { it.permission }
+                    val effectiveAllowedActions = detail.policy.grants
+                        .filter { it.effect == com.ukkera.pos.security.GrantEffect.ALLOW && it.permission !in deniedPermissions }
+                        .map { it.permission.action }
+                    if (!actionsNeedCashCustody(effectiveAllowedActions)) continue
 
                     val pendingBeforeStage = try {
                         workflows.pending()

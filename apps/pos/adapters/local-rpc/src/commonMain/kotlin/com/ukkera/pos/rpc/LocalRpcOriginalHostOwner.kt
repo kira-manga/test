@@ -127,11 +127,15 @@ internal class LocalRpcOriginalHostOwner(
                             checkNotNull(factory)
                         }
                         try {
-                            retainedFactory.startServingHost()
-                        } catch (_: LocalMasterRpcTrustSetChanged) {
-                            replaceRunningHost()
+                            try {
+                                retainedFactory.startServingHost()
+                            } catch (_: LocalMasterRpcTrustSetChanged) {
+                                replaceRunningHost()
+                            }
                         } catch (bindFailure: Throwable) {
-                            if (bindFailure is CancellationException) throw bindFailure
+                            if (bindFailure is CancellationException || bindFailure is LocalMasterRpcTrustSetChanged) {
+                                throw bindFailure
+                            }
                             val attemptedPort = activeLan.listenPort
                             if (lan.listenPort == 0 && attemptedPort != 0) {
                                 PosDiag.warn(
