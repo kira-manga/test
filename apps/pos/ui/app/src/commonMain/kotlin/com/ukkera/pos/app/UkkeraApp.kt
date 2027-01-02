@@ -198,6 +198,7 @@ fun UkkeraApp(
         LocalTopBarOverrideRegistry provides topBarOverrideRegistry,
         LocalSpotlightRegistry provides spotlightRegistry,
         LocalOnTrainingAnchorInteracted provides tourController::onAnchorInteracted,
+        LocalOwnerOnboardingActive provides showOwnerOnboarding,
     ) {
         PosTheme {
             Surface(

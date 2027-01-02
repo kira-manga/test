@@ -3,6 +3,7 @@ package com.ukkera.pos.app.gateway
 import com.ukkera.pos.app.BranchUiSession
 import com.ukkera.pos.app.LocalAcknowledgementResult
 import com.ukkera.pos.app.LocalAction
+import com.ukkera.pos.app.LocalAdministrationUiGateway
 import com.ukkera.pos.app.LocalCommandIntent
 import com.ukkera.pos.app.LocalField
 import com.ukkera.pos.app.LocalOperationResult
@@ -22,6 +23,9 @@ import com.ukkera.pos.app.gateway.setup.LocalSetupMonitor
 import com.ukkera.pos.app.gateway.setup.withSetupLock
 import com.ukkera.pos.app.navigation.AppArea
 import com.ukkera.pos.diagnostics.PosDiag
+import com.ukkera.pos.security.LocalAdministrationDirectory
+import com.ukkera.pos.security.LocalAdministrationQuery
+import com.ukkera.pos.security.LocalAdministrationReadResult
 import com.ukkera.pos.security.SecurityAction
 import com.ukkera.pos.types.DomainId
 import com.ukkera.pos.types.OperationId
@@ -63,7 +67,12 @@ public data class CashCustodianProvisionOutcome(
 private val CASH_CUSTODY_ACTIONS: Set<SecurityAction> = setOf(
     SecurityAction.CASH_OPEN,
     SecurityAction.CASH_READ,
+    SecurityAction.CASH_MOVE,
+    SecurityAction.CASH_CLOSE,
     SecurityAction.ORDER_CREATE,
+    SecurityAction.COLLECTION_BEGIN,
+    SecurityAction.COLLECTION_ATTEST,
+    SecurityAction.COLLECTION_FINALIZE,
     SecurityAction.CASH_CONFIGURE,
 )
 
@@ -654,6 +663,7 @@ internal object PendingCashCustodianQueue {
 
     private val lock = LocalSetupMonitor()
     private val reconcileMutex = Mutex()
+    private val branchSweepMutex = Mutex()
     private val pendingByBranch = LinkedHashMap<Pair<DomainId, DomainId>, LinkedHashSet<DomainId>>()
 
     fun enqueue(companyId: DomainId, branchId: DomainId, actorId: DomainId) {
@@ -737,6 +747,157 @@ internal object PendingCashCustodianQueue {
         }
         reconciledCount
     }
+
+    suspend fun reconcileMissingBranchAccounts(
+        administration: LocalAdministrationUiGateway,
+        workflows: LocalWorkflowGateway,
+        isSessionCurrent: () -> Boolean,
+        companyId: DomainId?,
+        branchId: DomainId?,
+        maxAccounts: Int,
+    ): Int {
+        if (!administration.configured || workflows === com.ukkera.pos.app.UnavailableLocalWorkflows || !isSessionCurrent()) {
+            return 0
+        }
+        // Single-flight across concurrent callers so overlapping sign-ins never race or queue sweeps.
+        if (!branchSweepMutex.tryLock()) return 0
+        try {
+            return reconcileMutex.withLock {
+                if (!isSessionCurrent()) return@withLock 0
+                val initialPending = try {
+                    workflows.pending()
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Throwable) {
+                    return@withLock 0
+                }
+                if (initialPending !is com.ukkera.pos.app.LocalPendingResult.Available || initialPending.operations.isNotEmpty()) {
+                    return@withLock 0
+                }
+
+                // 1. Read configured custodian IDs (bounded pagination) and verify CUSTODIAN_CONFIGURE capability.
+                val knownCustodianIds = HashSet<DomainId>()
+                var cursor: String? = null
+                var pagesRead = 0
+                var canConfigureCustodian = false
+                do {
+                    if (!isSessionCurrent()) return@withLock 0
+                    val cashRead = try {
+                        workflows.read(LocalWorkflowQuery(LocalWorkflow.CASH, search = "custodians", cursor = cursor))
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (failure: Throwable) {
+                        PosDiag.warn("cash.provision", "branch_sweep_custodian_read_failed", error = failure)
+                        return@withLock 0
+                    }
+                    val page = (cashRead as? LocalReadResult.Available)?.page ?: return@withLock 0
+                    if (pagesRead == 0) {
+                        canConfigureCustodian = page.forms.any { it.action == LocalAction.CUSTODIAN_CONFIGURE }
+                        if (!canConfigureCustodian) return@withLock 0
+                    }
+                    for (record in page.records) {
+                        if (record.reference.kind == LocalRecordKind.CUSTODIAN && record.reference.revision != null) {
+                            knownCustodianIds += record.reference.id
+                        }
+                    }
+                    cursor = page.nextCursor
+                    pagesRead++
+                } while (cursor != null && pagesRead < 8)
+
+                // 2. Read up to maxAccounts branch accounts (bounded to at most 2 directory pages of 32).
+                val accountCap = maxAccounts.coerceIn(1, 50)
+                val accounts = ArrayList<com.ukkera.pos.security.LocalAccountSummary>(accountCap)
+                var accountCursor: com.ukkera.pos.security.LocalAdministrationCursor? = null
+                var accountPagesRead = 0
+                while (accounts.size < accountCap && accountPagesRead < 2) {
+                    if (!isSessionCurrent()) return@withLock 0
+                    val remaining = (accountCap - accounts.size).coerceAtMost(32)
+                    val adminRead = try {
+                        administration.read(
+                            LocalAdministrationQuery(
+                                directory = LocalAdministrationDirectory.ACCOUNTS,
+                                cursor = accountCursor,
+                                pageSize = remaining,
+                            ),
+                        )
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (failure: Throwable) {
+                        PosDiag.warn("cash.provision", "branch_sweep_accounts_read_failed", error = failure)
+                        return@withLock 0
+                    }
+                    val view = (adminRead as? LocalAdministrationReadResult.Available)?.view ?: break
+                    accounts.addAll(view.accounts)
+                    accountCursor = view.next
+                    accountPagesRead++
+                    if (accountCursor == null) break
+                }
+
+                // 3. Reconcile any enabled employee lacking a custodian whose active policy grants cash/sales collection.
+                var reconciledCount = 0
+                for (account in accounts) {
+                    if (!isSessionCurrent()) break
+                    if (!account.enabled || account.actorId in knownCustodianIds) continue
+                    val detailRead = try {
+                        administration.read(
+                            LocalAdministrationQuery(
+                                directory = LocalAdministrationDirectory.ACCOUNTS,
+                                targetId = account.actorId,
+                            ),
+                        )
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (failure: Throwable) {
+                        PosDiag.warn("cash.provision", "branch_sweep_detail_read_failed", error = failure)
+                        continue
+                    }
+                    val detail = (detailRead as? LocalAdministrationReadResult.Available)?.view?.accountDetail ?: continue
+                    if (!detail.account.enabled) continue
+                    if (!actionsNeedCashCustody(detail.policy.grants.map { it.permission.action })) continue
+
+                    val pendingBeforeStage = try {
+                        workflows.pending()
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Throwable) {
+                        break
+                    }
+                    if (pendingBeforeStage !is com.ukkera.pos.app.LocalPendingResult.Available ||
+                        pendingBeforeStage.operations.isNotEmpty()
+                    ) {
+                        break
+                    }
+
+                    val outcome = ensureCashCustodianConfigured(
+                        workflows = workflows,
+                        actorId = account.actorId,
+                        ensureDefaultDrawer = false,
+                    )
+                    if (outcome.custodianReady) {
+                        knownCustodianIds += account.actorId
+                        if (companyId != null && branchId != null) {
+                            remove(companyId, branchId, account.actorId)
+                        }
+                        if (outcome.custodianStatus == CashCustodianProvisionStatus.CONFIGURED) {
+                            reconciledCount++
+                        }
+                    } else if (outcome.custodianStatus == CashCustodianProvisionStatus.UNAUTHORIZED) {
+                        break
+                    }
+                }
+                if (reconciledCount > 0) {
+                    PosDiag.info(
+                        component = "cash.provision",
+                        event = "branch_custodian_sweep_completed",
+                        fields = mapOf("reconciledCount" to reconciledCount.toString()),
+                    )
+                }
+                reconciledCount
+            }
+        } finally {
+            branchSweepMutex.unlock()
+        }
+    }
 }
 
 /**
@@ -748,3 +909,44 @@ public suspend fun reconcilePendingCashCustodians(
     session: BranchUiSession,
     ensureDefaultDrawer: Boolean = true,
 ): Int = PendingCashCustodianQueue.reconcile(session, ensureDefaultDrawer)
+
+/**
+ * Idempotent, bounded, single-flight background reconciliation that scans active branch accounts
+ * (up to [maxAccounts]) and configures missing cash custodians for enabled employees whose active
+ * policy grants cash/sales collection. Recovers employees whose in-memory queue entry was lost
+ * across a Master restart without blocking sign-in or leaving pending operations behind.
+ */
+public suspend fun reconcileMissingBranchCashCustodians(
+    administration: LocalAdministrationUiGateway,
+    workflows: LocalWorkflowGateway,
+    isSessionCurrent: () -> Boolean = { true },
+    companyId: DomainId? = null,
+    branchId: DomainId? = null,
+    maxAccounts: Int = 50,
+): Int = PendingCashCustodianQueue.reconcileMissingBranchAccounts(
+    administration = administration,
+    workflows = workflows,
+    isSessionCurrent = isSessionCurrent,
+    companyId = companyId,
+    branchId = branchId,
+    maxAccounts = maxAccounts,
+)
+
+public suspend fun reconcileMissingBranchCashCustodians(
+    session: BranchUiSession,
+    maxAccounts: Int = 50,
+): Int {
+    val branchId = session.display.branchId ?: return 0
+    if (!session.isCurrent() ||
+        AppArea.DRAWER !in session.display.allowedAreas ||
+        AppArea.PEOPLE !in session.display.allowedAreas
+    ) return 0
+    return reconcileMissingBranchCashCustodians(
+        administration = session.administration,
+        workflows = session.workflows,
+        isSessionCurrent = session::isCurrent,
+        companyId = session.display.companyId,
+        branchId = branchId,
+        maxAccounts = maxAccounts,
+    )
+}

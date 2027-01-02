@@ -43,6 +43,8 @@ internal enum class LocalAdministrationBusy { NONE, READING, RECOVERING, PREPARI
 
 internal enum class CashHandlingEnableNotice { ENABLED, ALREADY_ENABLED, UNAUTHORIZED, FAILED }
 
+internal enum class EmployeeCashCustodianState { UNKNOWN, LOADING, ENABLED, DISABLED }
+
 internal data class LocalAdministrationWorkspace(
     val query: LocalAdministrationQuery = LocalAdministrationQuery(LocalAdministrationDirectory.ACCOUNTS),
     val view: LocalAdministrationView? = null,
@@ -67,6 +69,8 @@ internal data class LocalAdministrationWorkspace(
     val roleTemplates: LocalRoleTemplatesWorkspace = LocalRoleTemplatesWorkspace(),
     val lastDirectSuccess: LocalAdministrationAction? = null,
     val cashHandlingNotice: CashHandlingEnableNotice? = null,
+    val cashCustodianActorId: DomainId? = null,
+    val cashCustodianState: EmployeeCashCustodianState = EmployeeCashCustodianState.UNKNOWN,
 ) {
     val displayedOriginal: LocalAdministrationCommand? get() = original.takeUnless { originalDetailsRestricted }
     val working: Boolean get() = busy != LocalAdministrationBusy.NONE
@@ -112,6 +116,7 @@ internal class LocalAdministrationController(
     private var work: Job? = null
     private var monitor: Job? = null
     private var branchDataMonitor: Job? = null
+    private var cashCustodianProbeJob: Job? = null
     private var guard: GuardHandle? = null
     private var guardKind = LeaveGuard.CLEAN
     private var peripheralsDirty: Boolean = false
@@ -204,6 +209,7 @@ internal class LocalAdministrationController(
         paused = true
         val cleanup = LocalSessionCleanup()
         cleanup.attempt { branchDataMonitor?.cancel(); branchDataMonitor = null }
+        cleanup.attempt { cashCustodianProbeJob?.cancel(); cashCustodianProbeJob = null }
         if (state.value.busy in setOf(LocalAdministrationBusy.READING, LocalAdministrationBusy.RECOVERING)) {
             val toCancel = work
             backgroundCancelledJob = toCancel
@@ -245,6 +251,7 @@ internal class LocalAdministrationController(
         cleanup.attempt { work?.cancel(); work = null }
         cleanup.attempt { monitor?.cancel(); monitor = null }
         cleanup.attempt { branchDataMonitor?.cancel(); branchDataMonitor = null }
+        cleanup.attempt { cashCustodianProbeJob?.cancel(); cashCustodianProbeJob = null }
         mutableState.update { LocalAdministrationWorkspace() }
         continuation = null
         peripheralsDirty = false
@@ -266,7 +273,9 @@ internal class LocalAdministrationController(
             creation = before.creation.retire(),
             roleTemplates = before.roleTemplates.retire(),
             lastDirectSuccess = null,
-            cashHandlingNotice = null)
+            cashHandlingNotice = null,
+            cashCustodianActorId = null,
+            cashCustodianState = EmployeeCashCustodianState.UNKNOWN)
         close()
         return retained
     }
@@ -803,7 +812,19 @@ internal class LocalAdministrationController(
         preserveView: Boolean = false,
         refreshRoleTemplates: Boolean = false,
     ) {
+        val targetChanged = query.targetId != state.value.cashCustodianActorId ||
+            query.directory != LocalAdministrationDirectory.ACCOUNTS
+        if (!preserveView || targetChanged) {
+            cashCustodianProbeJob?.cancel()
+            cashCustodianProbeJob = null
+        }
         mutableState.update {
+            val nextCustodianActorId = if (query.directory == LocalAdministrationDirectory.ACCOUNTS) query.targetId else null
+            val nextCustodianState = when {
+                nextCustodianActorId == null || !canConfigureCashHandling -> EmployeeCashCustodianState.UNKNOWN
+                preserveView && !targetChanged && it.cashCustodianActorId == nextCustodianActorId -> it.cashCustodianState
+                else -> EmployeeCashCustodianState.LOADING
+            }
             it.copy(
                 query = query,
                 view = if (preserveView) it.view else null,
@@ -814,6 +835,8 @@ internal class LocalAdministrationController(
                 invalidTarget = false,
                 lastDirectSuccess = if (preserveView) it.lastDirectSuccess else null,
                 cashHandlingNotice = if (preserveView) it.cashHandlingNotice else null,
+                cashCustodianActorId = nextCustodianActorId,
+                cashCustodianState = nextCustodianState,
             )
         }
         launchWork(LocalAdministrationBusy.READING) { ticket ->
@@ -1144,16 +1167,58 @@ internal class LocalAdministrationController(
         if (result is LocalAdministrationReadResult.Available) {
             loadedBranchDataVersion = runtime.branchDataVersion.value
         }
+        val detailActorId = (result as? LocalAdministrationReadResult.Available)
+            ?.view
+            ?.takeIf { it.directory == LocalAdministrationDirectory.ACCOUNTS }
+            ?.accountDetail
+            ?.account
+            ?.actorId
+        if (detailActorId == null) {
+            cashCustodianProbeJob?.cancel()
+            cashCustodianProbeJob = null
+        }
         mutableState.update { current ->
             when (result) {
-                is LocalAdministrationReadResult.Available ->
-                    if (current.view == result.view && current.readProblem == null && !current.reconnectingFromOffline && !current.restartRequired) current
-                    else current.copy(view = result.view, readProblem = null, reconnectingFromOffline = false, restartRequired = false)
-                LocalAdministrationReadResult.StaleSnapshot -> current.copy(view = null, readProblem = null, reconnectingFromOffline = false, restartRequired = true)
+                is LocalAdministrationReadResult.Available -> {
+                    val nextCustodianState = when {
+                        detailActorId == null || !canConfigureCashHandling -> EmployeeCashCustodianState.UNKNOWN
+                        current.cashCustodianActorId == detailActorId &&
+                            current.cashCustodianState == EmployeeCashCustodianState.ENABLED -> EmployeeCashCustodianState.ENABLED
+                        else -> EmployeeCashCustodianState.LOADING
+                    }
+                    if (current.view == result.view &&
+                        current.readProblem == null &&
+                        !current.reconnectingFromOffline &&
+                        !current.restartRequired &&
+                        current.cashCustodianActorId == detailActorId &&
+                        current.cashCustodianState == nextCustodianState
+                    ) {
+                        current
+                    } else {
+                        current.copy(
+                            view = result.view,
+                            readProblem = null,
+                            reconnectingFromOffline = false,
+                            restartRequired = false,
+                            cashCustodianActorId = detailActorId,
+                            cashCustodianState = nextCustodianState,
+                        )
+                    }
+                }
+                LocalAdministrationReadResult.StaleSnapshot -> current.copy(
+                    view = null,
+                    readProblem = null,
+                    reconnectingFromOffline = false,
+                    restartRequired = true,
+                    cashCustodianActorId = null,
+                    cashCustodianState = EmployeeCashCustodianState.UNKNOWN,
+                )
                 else -> current.copy(
                     view = null,
                     reconnectingFromOffline = false,
                     restartRequired = false,
+                    cashCustodianActorId = null,
+                    cashCustodianState = EmployeeCashCustodianState.UNKNOWN,
                     readProblem = when (result) {
                         LocalAdministrationReadResult.Denied -> LocalServiceProblem.DENIED
                         LocalAdministrationReadResult.StorageUncertain -> LocalServiceProblem.STORAGE_UNCERTAIN
@@ -1163,7 +1228,79 @@ internal class LocalAdministrationController(
                 )
             }
         }
+        if (detailActorId != null && canConfigureCashHandling) {
+            probeEmployeeCashCustodian(detailActorId, activation)
+        }
         if (result == LocalAdministrationReadResult.Denied) handleSessionProblem(LocalServiceProblem.DENIED)
+    }
+
+    private fun probeEmployeeCashCustodian(targetActorId: DomainId, generation: Long) {
+        cashCustodianProbeJob?.cancel()
+        if (!current(generation) || !canConfigureCashHandling) return
+        cashCustodianProbeJob = scope.launch {
+            val resolvedState = try {
+                resolveEmployeeCashCustodianState(targetActorId)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Throwable) {
+                EmployeeCashCustodianState.UNKNOWN
+            }
+            if (!current(generation)) return@launch
+            mutableState.update { current ->
+                if (current.view?.accountDetail?.account?.actorId != targetActorId) {
+                    current
+                } else {
+                    val effective = if (resolvedState == EmployeeCashCustodianState.UNKNOWN &&
+                        current.cashCustodianActorId == targetActorId &&
+                        current.cashCustodianState == EmployeeCashCustodianState.ENABLED
+                    ) {
+                        EmployeeCashCustodianState.ENABLED
+                    } else {
+                        resolvedState
+                    }
+                    current.copy(
+                        cashCustodianActorId = targetActorId,
+                        cashCustodianState = effective,
+                    )
+                }
+            }
+        }
+    }
+
+    private suspend fun resolveEmployeeCashCustodianState(targetActorId: DomainId): EmployeeCashCustodianState {
+        var cursor: String? = null
+        var pagesRead = 0
+        var sawAuthoritativeRead = false
+        do {
+            val read = session.workflows.read(
+                LocalWorkflowQuery(LocalWorkflow.CASH, search = "custodians", cursor = cursor),
+            )
+            when (read) {
+                is LocalReadResult.Available -> {
+                    sawAuthoritativeRead = true
+                    val matchingRecord = read.page.records.firstOrNull {
+                        it.reference.kind == LocalRecordKind.CUSTODIAN &&
+                            it.reference.id == targetActorId &&
+                            it.reference.revision != null
+                    }
+                    if (matchingRecord != null) {
+                        val inactive = matchingRecord.status?.english?.equals("Disabled", ignoreCase = true) == true ||
+                            matchingRecord.status?.english?.equals("Inactive", ignoreCase = true) == true
+                        return if (inactive) EmployeeCashCustodianState.DISABLED else EmployeeCashCustodianState.ENABLED
+                    }
+                    cursor = read.page.nextCursor
+                    pagesRead++
+                }
+                is LocalReadResult.Unavailable -> {
+                    return if (read.problem == LocalServiceProblem.DENIED && !sawAuthoritativeRead) {
+                        EmployeeCashCustodianState.UNKNOWN
+                    } else {
+                        EmployeeCashCustodianState.UNKNOWN
+                    }
+                }
+            }
+        } while (cursor != null && pagesRead < 8)
+        return if (sawAuthoritativeRead) EmployeeCashCustodianState.DISABLED else EmployeeCashCustodianState.UNKNOWN
     }
 
     private fun handleSessionProblem(problem: LocalServiceProblem) {
@@ -1199,6 +1336,8 @@ internal class LocalAdministrationController(
                 roleTemplates = LocalRoleTemplatesWorkspace(problem = problem),
                 lastDirectSuccess = null,
                 cashHandlingNotice = null,
+                cashCustodianActorId = null,
+                cashCustodianState = EmployeeCashCustodianState.UNKNOWN,
             )
         }
         if (problem == LocalServiceProblem.SESSION_ENDED) endSession(problem)
@@ -1511,6 +1650,9 @@ internal class LocalAdministrationController(
         val detail = displayed.accountDetail ?: return
         if (!detail.account.enabled) return
         val targetActorId = detail.account.actorId
+        if (state.value.cashCustodianActorId == targetActorId &&
+            state.value.cashCustodianState == EmployeeCashCustodianState.ENABLED
+        ) return
         mutableState.update { it.copy(cashHandlingNotice = null) }
         launchWork(LocalAdministrationBusy.SUBMITTING) { ticket ->
             val outcome = ensureCashCustodianConfiguredUi(
@@ -1525,10 +1667,18 @@ internal class LocalAdministrationController(
                     UiCashCustodianStatus.UNAUTHORIZED -> CashHandlingEnableNotice.UNAUTHORIZED
                     UiCashCustodianStatus.SKIPPED, UiCashCustodianStatus.FAILED -> CashHandlingEnableNotice.FAILED
                 }
+                val nowEnabled = outcome.custodianStatus == UiCashCustodianStatus.CONFIGURED ||
+                    outcome.custodianStatus == UiCashCustodianStatus.ALREADY_CONFIGURED
                 if (outcome.custodianStatus == UiCashCustodianStatus.CONFIGURED) {
                     runtime.notifyBranchDataMutated()
                 }
-                mutableState.update { it.copy(cashHandlingNotice = notice) }
+                mutableState.update { current ->
+                    current.copy(
+                        cashHandlingNotice = notice,
+                        cashCustodianActorId = if (nowEnabled) targetActorId else current.cashCustodianActorId,
+                        cashCustodianState = if (nowEnabled) EmployeeCashCustodianState.ENABLED else current.cashCustodianState,
+                    )
+                }
                 runtime.notifyPendingChanged()
             }
         }

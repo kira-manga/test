@@ -333,15 +333,24 @@ internal class SharedLocalSetupLanClient(
 
     override suspend fun connect(endpoint: LocalSetupLanEndpoint) {
         requireNetworkAccess()
-        connectSelected(endpoint, null)
+        connectSelected(endpoint, null, maxNegotiationAttempts = MANUAL_CONNECT_NEGOTIATION_ATTEMPTS)
+    }
+
+    override suspend fun connectForAutomaticRecovery(endpoint: LocalSetupLanEndpoint) {
+        requireNetworkAccess()
+        connectSelected(endpoint, null, maxNegotiationAttempts = AUTO_RECOVERY_DIRECT_ATTEMPTS)
     }
 
     override suspend fun connectDiscovered(candidateId: DomainId) {
         requireNetworkAccess()
-        connectSelected(null, candidateId)
+        connectSelected(null, candidateId, maxNegotiationAttempts = MANUAL_CONNECT_NEGOTIATION_ATTEMPTS)
     }
 
-    private suspend fun connectSelected(endpoint: LocalSetupLanEndpoint?, candidateId: DomainId?) {
+    private suspend fun connectSelected(
+        endpoint: LocalSetupLanEndpoint?,
+        candidateId: DomainId?,
+        maxNegotiationAttempts: Int = MANUAL_CONNECT_NEGOTIATION_ATTEMPTS,
+    ) {
         currentCoroutineContext().ensureActive()
         check((endpoint == null) != (candidateId == null))
         val totalStart = TimeSource.Monotonic.markNow()
@@ -381,7 +390,11 @@ internal class SharedLocalSetupLanClient(
                     requireNetworkAccess()
                     val connectStart = TimeSource.Monotonic.markNow()
                     if (endpoint != null) {
-                        connectEndpointWithRecovery(rpc, activeSettings.validateEndpoint(endpoint))
+                        connectEndpointWithRecovery(
+                            rpc,
+                            activeSettings.validateEndpoint(endpoint),
+                            maxAttempts = maxNegotiationAttempts,
+                        )
                     } else {
                         connectDiscoveredWithRecovery(rpc, checkNotNull(candidateId))
                     }
@@ -429,6 +442,7 @@ internal class SharedLocalSetupLanClient(
     private suspend fun connectEndpointWithRecovery(
         rpc: LocalOriginalRpcClientOwner,
         endpoint: RpcEndpoint,
+        maxAttempts: Int = MANUAL_CONNECT_NEGOTIATION_ATTEMPTS,
     ) {
         var attempt = 0
         var waitMs = 250L
@@ -441,7 +455,7 @@ internal class SharedLocalSetupLanClient(
                 val isNegotiationRace = failure.kind == RpcFailureKind.NotConnected &&
                     failure.phase == RpcFailurePhase.Negotiation &&
                     failure.executionEvidence == RpcExecutionEvidence.NotSent
-                if (!isNegotiationRace || ++attempt >= 6) throw failure
+                if (!isNegotiationRace || ++attempt >= maxAttempts) throw failure
                 PosDiag.warn(
                     component = diagComponent,
                     event = "connect_negotiation_retry",
@@ -1042,5 +1056,7 @@ internal class SharedLocalSetupLanClient(
 
     private companion object {
         const val BRANCH_INFO_TIMEOUT_MILLIS = 2_000L
+        const val MANUAL_CONNECT_NEGOTIATION_ATTEMPTS = 6
+        const val AUTO_RECOVERY_DIRECT_ATTEMPTS = 1
     }
 }

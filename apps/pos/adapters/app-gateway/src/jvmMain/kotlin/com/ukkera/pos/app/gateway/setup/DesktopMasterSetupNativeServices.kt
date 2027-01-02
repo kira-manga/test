@@ -18,6 +18,7 @@ import com.ukkera.pos.database.UnavailablePhysicalRecordingExecutionGate
 import com.ukkera.pos.diagnostics.PosDiag
 import com.ukkera.pos.rpc.DesktopOriginalRpcHostOwner
 import com.ukkera.pos.rpc.LocalRpcSelfRegistrationHandler
+import com.ukkera.pos.rpc.derivePreferredMasterLanPort
 import com.ukkera.pos.sales.store.UnavailableRetailJournalParticipantsSource
 import com.ukkera.pos.sales.store.UnavailableSalesPhysicalRecordingCapacityV2
 import com.ukkera.pos.sales.store.UnavailableSalesRecordingCapacity
@@ -140,6 +141,9 @@ public class DesktopMasterSetupNativeServices(
                             selfRegistrationHandler = selfRegistrationHandler,
                             identityStore = platform.identityStore,
                             isRemoteSignInAllowed = isRemoteSignInAllowed,
+                            preferredListenPort = if (settings.lan.listenPort == 0) {
+                                derivePreferredMasterLanPort(context.materialAtOpen.coordinates.scope)
+                            } else null,
                         )
                     },
                     startOwner = { it.start() },

@@ -38,6 +38,8 @@ public sealed interface LocalCashQueryV1 {
     @Serializable @SerialName("SAFE_CHOICES") public data class SafeChoices(public val after: DomainId? = null, public val limit: Int = 25) : LocalCashQueryV1
     @Serializable @SerialName("SAFE_CHOICE") public data class SafeChoice(public val custodyId: DomainId) : LocalCashQueryV1
     @Serializable @SerialName("TRANSFER") public data class Transfer(public val transferId: DomainId) : LocalCashQueryV1
+    /** Bounded operational index of configured cash custodians; requires CASH_CONFIGURE. */
+    @Serializable @SerialName("CUSTODIANS") public data class Custodians(public val after: DomainId? = null, public val limit: Int = 25) : LocalCashQueryV1
 }
 
 @Serializable
@@ -107,6 +109,10 @@ public sealed interface LocalCashReadResultV1 {
         /** Fresh optimistic preconditions only; no foreign session balance is disclosed. */
         public val senderSessionRevision: Revision, public val receivingCustodyRevision: Revision,
     ) : LocalCashReadResultV1
+
+    /** Operational custodian index IDs only; exposes no balances, sessions or foreign work. */
+    @Serializable @SerialName("CUSTODIANS")
+    public data class Custodians(public val custodianIds: List<DomainId>, public val nextAfter: DomainId?) : LocalCashReadResultV1
 }
 
 public object LocalCashReadCodec {
@@ -116,6 +122,7 @@ public object LocalCashReadCodec {
         val limit = when (query) {
             is LocalCashQueryV1.Drawers -> query.limit
             is LocalCashQueryV1.SafeChoices -> query.limit
+            is LocalCashQueryV1.Custodians -> query.limit
             else -> 1
         }
         require(limit in 1..25) { "sales.page.invalid" }
@@ -213,6 +220,14 @@ public class LocalCashReadHandler : MasterReadHandler {
                     LocalCashReadResultV1.Transfer(transfer.id, transfer.revision, transfer.senderSessionId, transfer.receivingCustodyId,
                         transfer.amount, transfer.closingDisposition, transfer.status.name, UtcInstant(transfer.sentEvidence.occurredAt),
                         transfer.receipt?.let { UtcInstant(it.occurredAt) }, session.revision, safe.revision), LocalCashReadResultV1.serializer())
+            }
+            is LocalCashQueryV1.Custodians -> {
+                val page = view.aggregateKeys(LocalSalesStoreProfile.CUSTODIAN_KIND, request.after, request.limit)
+                val custodianIds = page.keys.mapNotNull { item ->
+                    if (localCustodianSourcePresent(view, item.id)) item.id else null
+                }
+                localSalesRead(context, SecurityAction.CASH_CONFIGURE, actor, Revision(0), actor, "cash.read.custodians",
+                    LocalCashReadResultV1.Custodians(custodianIds, page.nextAfter), LocalCashReadResultV1.serializer())
             }
         }
     }

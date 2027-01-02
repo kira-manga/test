@@ -9,6 +9,7 @@ import dev.p2pkit.rpc.RpcLocalIdentity
 import dev.p2pkit.rpc.RpcPlatform
 import dev.p2pkit.rpc.RpcTrustStore
 import dev.p2pkit.transport.lan.OrganizationLan
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -53,7 +54,9 @@ internal class LocalRpcOriginalHostOwner(
     private val advertise: Boolean = false,
     private val selfRegistrationHandler: LocalRpcSelfRegistrationHandler? = null,
     private val isRemoteSignInAllowed: () -> Boolean = { true },
+    private val preferredListenPort: Int? = null,
 ) {
+    private var activeLan: OrganizationLan = lan.withPreferredPortOrOriginal(preferredListenPort)
     private val gate = Mutex()
     // SDK role replacement and public observations share this gate. The native Master,
     // original SDK identity and service-pushed registration are retained for its lifetime.
@@ -123,8 +126,29 @@ internal class LocalRpcOriginalHostOwner(
                             check(sessionIngress != null) { "Original Host peer registration is unavailable" }
                             checkNotNull(factory)
                         }
-                        try { retainedFactory.startServingHost() }
-                        catch (_: LocalMasterRpcTrustSetChanged) { replaceRunningHost() }
+                        try {
+                            retainedFactory.startServingHost()
+                        } catch (_: LocalMasterRpcTrustSetChanged) {
+                            replaceRunningHost()
+                        } catch (bindFailure: Throwable) {
+                            if (bindFailure is CancellationException) throw bindFailure
+                            val attemptedPort = activeLan.listenPort
+                            if (lan.listenPort == 0 && attemptedPort != 0) {
+                                PosDiag.warn(
+                                    component = "rpc.host",
+                                    event = "preferred_port_bind_failed_fallback_ephemeral",
+                                    fields = mapOf(
+                                        "preferredPort" to attemptedPort.toString(),
+                                        "address" to lan.localAddress,
+                                    ),
+                                    error = bindFailure,
+                                )
+                                activeLan = lan
+                                replaceRunningHost()
+                            } else {
+                                throw bindFailure
+                            }
+                        }
                         gate.withLock {
                             requireReady()
                             if (refreshing == null) refreshing = scope.launch(start = CoroutineStart.LAZY) {
@@ -223,8 +247,8 @@ internal class LocalRpcOriginalHostOwner(
                     isRemoteSignInAllowed = isRemoteSignInAllowed,
                 )
             }.also { sessionIngress = it }
-            (if (ingress == null) LocalRpcFactoryOwner.reconstructHost(platform(), scope, retainedOriginal, lan, trust)
-             else LocalRpcFactoryOwner.reconstructServingHost(platform(), scope, retainedOriginal, lan, trust, ingress, advertise,
+            (if (ingress == null) LocalRpcFactoryOwner.reconstructHost(platform(), scope, retainedOriginal, activeLan, trust)
+             else LocalRpcFactoryOwner.reconstructServingHost(platform(), scope, retainedOriginal, activeLan, trust, ingress, advertise,
                  { parent.isActive && source.isCurrent() && state.value == LocalRpcFactoryPhase.READY &&
                      sessionIngress === ingress }))
                 .also { factory = it }

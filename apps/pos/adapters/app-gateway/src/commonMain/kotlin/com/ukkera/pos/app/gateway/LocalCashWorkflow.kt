@@ -8,6 +8,7 @@ import com.ukkera.pos.security.PermissionVerb
 import com.ukkera.pos.security.SecurityAction
 import com.ukkera.pos.types.Currency
 import com.ukkera.pos.types.DomainId
+import com.ukkera.pos.types.Revision
 
 internal suspend fun cashWorkflow(access: GatewayAccess, query: LocalWorkflowQuery): LocalWorkflowPage {
     val selection = query.cash ?: invalid()
@@ -77,6 +78,30 @@ internal suspend fun cashWorkflow(access: GatewayAccess, query: LocalWorkflowQue
         scalar(LocalField.LABEL, LocalInputKind.TEXT, maximum = 160)),
         text("New empty safe receipt ledger. Existing cash requires a separately counted source and transfer.",
             "سجل استلام خزنة جديد فارغ. النقدية الموجودة تتطلب مصدرًا معدودًا وتحويلًا منفصلًا."))
+    val browsingCustodians = query.search == "custodians" || query.cursor?.startsWith("cash-custodians:") == true
+    if (browsingCustodians) {
+        if (!access.hasHint(Permission(SecurityAction.CASH_CONFIGURE, PermissionVerb.PERFORM))) {
+            throw GatewayFailure(LocalServiceProblem.DENIED)
+        }
+        val after = parseCursor(query.cursor, "cash-custodians")
+        val reply = access.read(LocalCashReadCodec.request(LocalCashQueryV1.Custodians(after = after)))
+        val result = LocalCashReadCodec.decode(reply.payload) as? LocalCashReadResultV1.Custodians ?: unavailable()
+        val custodianRecords = result.custodianIds.map { id ->
+            LocalRecord(
+                reference = LocalRecordReference(LocalRecordKind.CUSTODIAN, id, Revision(0)),
+                title = text("Cash handler", "أمين عهدة نقدية"),
+                status = text("Enabled", "مفعّل"),
+                selectable = false,
+            )
+        }
+        return LocalWorkflowPage(
+            LocalWorkflow.CASH,
+            custodianRecords,
+            forms,
+            readCut(reply),
+            cursor("cash-custodians", result.nextAfter),
+        )
+    }
     if (!access.hasHint(Permission(SecurityAction.CASH_READ, PermissionVerb.PERFORM), selected?.id ?: access.view.actorId)) {
         if (selection.section == LocalCashSection.MY_CASH && access.allow(LocalAction.CASH_REVIEW_CLOSE))
             return LocalWorkflowPage(LocalWorkflow.CASH, emptyList(), forms, text(

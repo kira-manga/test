@@ -29,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -90,6 +91,8 @@ import com.ukkera.pos.types.OperationId
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+
+internal val LocalOwnerOnboardingActive = compositionLocalOf { false }
 
 private enum class OwnerOnboardingStep {
     MODE,
@@ -660,7 +663,7 @@ internal fun OwnerOnboardingWizardOverlay(
     }
 
     fun finishOnboarding() {
-        if (finishingOnboarding || setupView.work != null) return
+        if (finishingOnboarding || cashVerifying || creatingDefaultSupplier || setupView.work != null) return
         finishingOnboarding = true
         localSetupController.completeOwnerOnboarding(selectedMode)
         runtime.notifyBranchDataMutated()
@@ -1581,7 +1584,9 @@ internal fun OwnerOnboardingWizardOverlay(
         val dismissPairModal: () -> Unit = {
             if (setupView.work == null) {
                 pairingJourney.reset()
-                localSetupController.closeFreshDevicePairing()
+                if (setupView.phase == LocalSetupPhase.FRESH_DEVICE_PAIRING) {
+                    localSetupController.closeFreshDevicePairing()
+                }
                 pairModalOpen = false
                 localSetupController.refreshPendingEmployeeRegistrations()
             }

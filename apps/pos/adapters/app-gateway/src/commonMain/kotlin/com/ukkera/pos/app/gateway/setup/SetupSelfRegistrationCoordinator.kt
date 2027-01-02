@@ -95,6 +95,9 @@ internal class SetupSelfRegistrationCoordinator(
     fun pendingViewsLocked(): List<LocalPendingEmployeeRegistrationView> =
         pendingSelfRegistrations.values.map { it.view }
 
+    internal fun copyPendingPasswordForTest(requestId: DomainId): CharArray? =
+        withSetupLock(gate) { pendingSelfRegistrations[requestId]?.password?.copyOf() }
+
     fun clientRemoteBranchInfoLocked(): LocalBranchRegistrationInfoV1? = clientRemoteBranchInfo
 
     fun clientStatusLocked(): LocalSelfRegistrationStatus? = clientSelfRegStatus
@@ -234,7 +237,8 @@ internal class SetupSelfRegistrationCoordinator(
                 requestedActions: List<String>,
                 sourceDeviceName: String,
             ): LocalRpcSelfRegistrationStatusResponse? {
-                var ownedPassword: CharArray? = passwordCopy
+                var ownedPassword: CharArray? = passwordCopy.copyOf()
+                passwordCopy.fill('\u0000')
                 return try {
                     quickStore.ensureQuickProfileCacheLoadedUnlocked()
                     if (withSetupLock(gate) { operatingModeLocked() == LocalBranchOperatingMode.SOLO }) {
@@ -281,7 +285,7 @@ internal class SetupSelfRegistrationCoordinator(
                     }
                     val loginId = runCatching { LocalLoginIdentifier(cleanLogin) }.getOrNull()
                     if (cleanName.isBlank() || loginId == null || !Regex("[a-z][a-z0-9._-]{2,63}").matches(cleanLogin) ||
-                        ownedPassword == null || ownedPassword.size !in 4..256
+                        !isValidNonZeroPassword(ownedPassword)
                     ) {
                         return null
                     }
@@ -490,7 +494,9 @@ internal class SetupSelfRegistrationCoordinator(
         password.fill('\u0000')
         val cleanLogin = login.trim().lowercase()
         val cleanName = displayName.trim()
-        if (cleanName.isBlank() || !Regex("[a-z][a-z0-9._-]{2,63}").matches(cleanLogin) || ownedPassword.size !in 4..256) {
+        if (cleanName.isBlank() || !Regex("[a-z][a-z0-9._-]{2,63}").matches(cleanLogin) ||
+            !isValidNonZeroPassword(ownedPassword)
+        ) {
             ownedPassword.fill('\u0000')
             withSetupLock(gate) {
                 clientSelfRegError = LocalText(
@@ -923,7 +929,7 @@ internal class SetupSelfRegistrationCoordinator(
         val eligible = withSetupLock(gate) {
             pruneExpiredSelfRegistrationsLocked(now)
             val rec = pendingSelfRegistrations[requestId]
-            rec != null && rec.password != null && rec.view.status == LocalSelfRegistrationStatus.PENDING &&
+            rec != null && isValidNonZeroPassword(rec.password) && rec.view.status == LocalSelfRegistrationStatus.PENDING &&
                 quickStore.hasHeadCustodyCachedLocked()
         }
         if (!eligible) {
@@ -944,8 +950,8 @@ internal class SetupSelfRegistrationCoordinator(
                     pruneExpiredSelfRegistrationsLocked(elapsedOrNull())
                     val rec = pendingSelfRegistrations[requestId]
                     val pw = rec?.password?.copyOf()
-                    if (rec != null && pw != null && rec.view.status == LocalSelfRegistrationStatus.PENDING) {
-                        rec to pw
+                    if (rec != null && isValidNonZeroPassword(pw) && rec.view.status == LocalSelfRegistrationStatus.PENDING) {
+                        rec to checkNotNull(pw)
                     } else {
                         pw?.fill('\u0000')
                         null
@@ -1134,6 +1140,11 @@ internal class SetupSelfRegistrationCoordinator(
                                         return@setupOperation
                                     }
                                 }
+                                if (!isValidNonZeroPassword(employeePassword)) {
+                                    PosDiag.warn("setup.self_reg", "approve_rejected_zeroed_password", fields = mapOf("requestId" to requestId.value))
+                                    withSetupLock(gate) { problemLocked(LocalSetupProblem.INVALID_INPUT) }
+                                    return@setupOperation
+                                }
                                 employeeSetupIntents.markPasswordAttempt(priorIdentity)
                                 when (val enrollResult = client.enrollApprovedEmployee(priorIdentity.requestId, employeePassword)) {
                                     LocalEnrollmentResult.Created -> finalizeCreated(priorIdentity)
@@ -1145,6 +1156,11 @@ internal class SetupSelfRegistrationCoordinator(
                                 return@setupOperation
                             }
                             LocalEmployeeEnrollmentPhase.APPROVED -> {
+                                if (!isValidNonZeroPassword(employeePassword)) {
+                                    PosDiag.warn("setup.self_reg", "approve_rejected_zeroed_password", fields = mapOf("requestId" to requestId.value))
+                                    withSetupLock(gate) { problemLocked(LocalSetupProblem.INVALID_INPUT) }
+                                    return@setupOperation
+                                }
                                 employeeSetupIntents.markPasswordAttempt(priorIdentity)
                                 when (val enrollResult = client.enrollApprovedEmployee(priorIdentity.requestId, employeePassword)) {
                                     LocalEnrollmentResult.Created -> finalizeCreated(priorIdentity)
@@ -1295,6 +1311,11 @@ internal class SetupSelfRegistrationCoordinator(
                             return@setupOperation
                         }
                     }
+                    if (!isValidNonZeroPassword(employeePassword)) {
+                        PosDiag.warn("setup.self_reg", "approve_rejected_zeroed_password", fields = mapOf("requestId" to requestId.value))
+                        withSetupLock(gate) { problemLocked(LocalSetupProblem.INVALID_INPUT) }
+                        return@setupOperation
+                    }
                     employeeSetupIntents.markPasswordAttempt(identity)
                     when (val enrollResult = client.enrollApprovedEmployee(identity.requestId, employeePassword)) {
                         LocalEnrollmentResult.Created -> finalizeCreated(identity)
@@ -1312,6 +1333,9 @@ internal class SetupSelfRegistrationCoordinator(
     }
 
     private companion object {
+        fun isValidNonZeroPassword(password: CharArray?): Boolean =
+            password != null && password.size in 4..256 && !password.all { it == '\u0000' }
+
         const val MAX_PENDING_SELF_REGISTRATIONS: Int = 16
         const val MAX_TOTAL_SELF_REGISTRATIONS: Int = 32
         const val SELF_REGISTRATION_TTL_MILLIS: Long = 30L * 60_000L

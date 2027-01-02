@@ -178,11 +178,11 @@ internal object DesktopMasterEmployeeData {
             is com.ukkera.pos.app.LocalInputLine -> node(189, v.lineId, v.values)
             is com.ukkera.pos.app.LocalInvoiceEntryKind -> node(190, v.name)
             is com.ukkera.pos.app.LocalOperationResult.Pending -> node(191, v.operation)
-            is com.ukkera.pos.app.LocalOperationResult.Recorded -> if (v.food == null && v.returnStock == null && v.foodCashFinancial == null) {
+            is com.ukkera.pos.app.LocalOperationResult.Recorded -> if (v.food == null && v.returnStock == null && v.foodCashFinancial == null && v.rejectionCode == null) {
                 node(192, v.operationId, v.decision, v.message, v.result, v.replayed, v.originalAction)
             } else {
                 node(192, v.operationId, v.decision, v.message, v.result, v.replayed, v.originalAction,
-                    v.food, v.returnStock, v.foodCashFinancial)
+                    v.food, v.returnStock, v.foodCashFinancial, v.rejectionCode)
             }
             is com.ukkera.pos.app.LocalOperationResult.Unresolved -> node(193, v.operationId, v.problem)
             is com.ukkera.pos.app.LocalPendingOperation -> if (v.actionApproval == null) {
@@ -864,11 +864,13 @@ internal object DesktopMasterEmployeeData {
                 190 -> { require(a.size == 2); com.ukkera.pos.app.LocalInvoiceEntryKind.valueOf(string(a[1])) }
                 191 -> { require(a.size == 2); com.ukkera.pos.app.LocalOperationResult.Pending(operation = read(a[1]) as com.ukkera.pos.app.LocalPendingOperation) }
                 192 -> {
-                    require(a.size == 7 || a.size == 10)
+                    require(a.size == 7 || a.size == 10 || a.size == 11)
                     val food = a.getOrNull(7)?.let { read(it) as LocalFoodOperationDetails? }
                     val returnStock = a.getOrNull(8)?.let { read(it) as LocalReturnStockOperationDetails? }
                     val foodCash = a.getOrNull(9)?.let { read(it) as LocalFoodCashFinancialOperationDetails? }
+                    val rejectionCode = a.getOrNull(10)?.let { read(it) as String? }
                     if (a.size == 10) require(food != null || returnStock != null || foodCash != null)
+                    if (a.size == 11) require(food != null || returnStock != null || foodCash != null || rejectionCode != null)
                     com.ukkera.pos.app.LocalOperationResult.Recorded(
                         operationId = read(a[1]) as com.ukkera.pos.types.OperationId,
                         decision = read(a[2]) as com.ukkera.pos.app.LocalRecordedDecision,
@@ -879,6 +881,7 @@ internal object DesktopMasterEmployeeData {
                         returnStock = returnStock,
                         originalAction = read(a[6]) as com.ukkera.pos.app.LocalAction?,
                         foodCashFinancial = foodCash,
+                        rejectionCode = rejectionCode,
                     )
                 }
                 193 -> { require(a.size == 3); com.ukkera.pos.app.LocalOperationResult.Unresolved(operationId = read(a[1]) as com.ukkera.pos.types.OperationId, problem = read(a[2]) as com.ukkera.pos.app.LocalServiceProblem) }

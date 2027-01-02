@@ -449,6 +449,24 @@ internal class SetupFreshDevicePairingCoordinator(private val host: SetupCoordin
     }
 
     fun closeFreshDevicePairing() {
+        val handledOutOfPhase = withSetupLock(host.gate) {
+            if (host.retiring || host.view.phase == LocalSetupPhase.CLOSED || host.view.locked) {
+                return@withSetupLock true
+            }
+            if (host.view.phase != LocalSetupPhase.FRESH_DEVICE_PAIRING) {
+                host.lanPairing.stopLanPairingCourierLocked()
+                if (host.view.phase == LocalSetupPhase.INSTALLATION_RETAINED &&
+                    (host.view.problem != null || host.view.freshDevicePairing != null)
+                ) {
+                    host.view = host.view.copy(freshDevicePairing = null, problem = null)
+                    host.publishLocked()
+                }
+                true
+            } else {
+                false
+            }
+        }
+        if (handledOutOfPhase) return
         host.start(LocalSetupWork.READING_FRESH_DEVICE_PAIRING, setOf(LocalSetupPhase.FRESH_DEVICE_PAIRING)) {
             val selected = requireNotNull(host.view.freshDevicePairing)
             withSetupLock(host.gate) { host.lanPairing.stopLanPairingCourierLocked() }

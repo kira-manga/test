@@ -235,6 +235,9 @@ public class AndroidLocalSetupNativeServices(
                             advertise = settings.advertiseHost,
                             selfRegistrationHandler = selfRegistrationHandler,
                             isRemoteSignInAllowed = isRemoteSignInAllowed,
+                            preferredListenPort = if (settings.lan.listenPort == 0) {
+                                com.ukkera.pos.rpc.derivePreferredMasterLanPort(context.materialAtOpen.coordinates.scope)
+                            } else null,
                         )
                     },
                     startOwner = { it.start() },

@@ -435,6 +435,28 @@ internal class SetupDeviceAdmissionCoordinator(private val host: SetupCoordinato
     }
 
     fun closeDeviceAdmissions() {
+        val handledOutOfPhase = withSetupLock(host.gate) {
+            if (host.retiring || host.view.phase == LocalSetupPhase.CLOSED || host.view.locked) {
+                return@withSetupLock true
+            }
+            if (host.view.phase != LocalSetupPhase.DEVICE_ADMISSION) {
+                if (host.view.phase == LocalSetupPhase.INSTALLATION_RETAINED) {
+                    host.lanPairing.stopLanPairingCourierLocked()
+                    if (host.view.problem != null || host.view.deviceAdmissions != null || host.view.deviceAdmission != null) {
+                        host.view = host.view.copy(
+                            deviceAdmissions = null,
+                            deviceAdmission = null,
+                            problem = null,
+                        )
+                        host.publishLocked()
+                    }
+                }
+                true
+            } else {
+                false
+            }
+        }
+        if (handledOutOfPhase) return
         host.start(LocalSetupWork.READING_DEVICE_ADMISSION, setOf(LocalSetupPhase.DEVICE_ADMISSION)) {
             val target = requireDeviceAdmissionTarget()
             val client = requireNotNull(target.localClient)

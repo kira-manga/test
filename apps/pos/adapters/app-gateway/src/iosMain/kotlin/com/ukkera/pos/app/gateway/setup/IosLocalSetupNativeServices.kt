@@ -1052,6 +1052,9 @@ public class IosLocalSetupNativeServices private constructor(
                 peerRegistration = peerRegistration,
                 rpcTrust = rpcTrust,
                 isRemoteSignInAllowed = isRemoteSignInAllowed,
+                preferredListenPort = if (settings.lan.listenPort == 0) {
+                    com.ukkera.pos.rpc.derivePreferredMasterLanPort(svc.scope)
+                } else null,
             )
             IosRetainedLanHost(
                 retainedScope = scope,

@@ -77,9 +77,11 @@ public class DesktopOriginalRpcHostOwner private constructor(private val owner: 
             selfRegistrationHandler: LocalRpcSelfRegistrationHandler?,
             identityStore: () -> JvmSecureIdentityStore,
             isRemoteSignInAllowed: () -> Boolean,
+            preferredListenPort: Int? = null,
         ): DesktopOriginalRpcHostOwner =
             retainExistingOnPlatform(
                 host, applicationScope, original, lan, advertise, selfRegistrationHandler, isRemoteSignInAllowed,
+                preferredListenPort = preferredListenPort,
             ) {
                 RpcPlatform.jvm(identityStore())
             }
@@ -92,6 +94,7 @@ public class DesktopOriginalRpcHostOwner private constructor(private val owner: 
             advertise: Boolean,
             selfRegistrationHandler: LocalRpcSelfRegistrationHandler? = null,
             isRemoteSignInAllowed: () -> Boolean = { true },
+            preferredListenPort: Int? = null,
             platform: () -> RpcPlatform,
         ): DesktopOriginalRpcHostOwner {
             require(original.belongsTo(host)) { "The original desktop Master is unavailable" }
@@ -102,6 +105,7 @@ public class DesktopOriginalRpcHostOwner private constructor(private val owner: 
                 selfRegistrationHandler = selfRegistrationHandler,
                 platform = platform,
                 isRemoteSignInAllowed = isRemoteSignInAllowed,
+                preferredListenPort = preferredListenPort,
                 retainRegistration = { resource ->
                     val registration = original.retainRpcHostResource(resource)
                     object : LocalMasterRpcHostRegistrationBinding {

@@ -685,7 +685,7 @@ internal fun SelfOwnedInstallationFailureV1.toSetupProblem(): LocalSetupProblem 
 internal object SetupCoordinatorConstants {
     const val OPERATION_MILLIS: Long = 300_000L
     const val FRESH_PAIRING_OPERATION_MILLIS: Long = 30_000L
-    const val DIRECT_RECOVERY_DISCOVERY_FALLBACK_THRESHOLD: Int = 3
+    const val DIRECT_RECOVERY_DISCOVERY_FALLBACK_THRESHOLD: Int = 1
 
     val LAN_WORK: Set<LocalSetupWork> = setOf(
         LocalSetupWork.STARTING_LAN_HOST,

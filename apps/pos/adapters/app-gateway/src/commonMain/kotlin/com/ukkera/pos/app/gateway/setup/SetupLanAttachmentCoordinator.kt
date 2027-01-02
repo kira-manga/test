@@ -222,7 +222,8 @@ internal class SetupLanAttachmentCoordinator(private val host: SetupCoordinatorH
                     if (!automatic) host.lanLaunchRecord?.retainClient(actionId, settings, endpoint)
                     withSetupLock(host.gate) { attachment.selectedEndpoint = endpoint; attachment.discoveryActive = false }
                     com.ukkera.pos.diagnostics.PosActionTrace.trace("PAIRING_CONNECT", detail = "direct") {
-                        attachment.value.connect(endpoint)
+                        if (automatic) attachment.value.connectForAutomaticRecovery(endpoint)
+                        else attachment.value.connect(endpoint)
                         withSetupLock(host.gate) { if (lanOwnerCurrentLocked(attachment)) attachment.preparedOnce = true }
                         if (automatic && attachment.original.verifiedMaster != null) {
                             host.lanLaunchRecord?.retainClient(actionId, settings, endpoint)
@@ -238,6 +239,11 @@ internal class SetupLanAttachmentCoordinator(private val host: SetupCoordinatorH
             } catch (failure: Throwable) {
                 PosDiag.warn("setup.lan_client", "prepare_failed",
                     fields = mapOf("automatic" to automatic.toString(), "direct" to (endpoint != null).toString()), error = failure)
+                if (automatic && endpoint != null) {
+                    withSetupLock(host.gate) {
+                        if (lanClientRetainedLocked(attachment)) attachment.consecutiveDirectRecoveryFailures += 1
+                    }
+                }
                 lanObservationFailed(attachment)
             }
         }
@@ -593,7 +599,11 @@ internal class SetupLanAttachmentCoordinator(private val host: SetupCoordinatorH
                     }
                     if (reconnectEndpoint != null) {
                         attemptedDirectReconnect = true
-                        attachment.value.connect(reconnectEndpoint)
+                        if (automatic && replacementEndpoint == null) {
+                            attachment.value.connectForAutomaticRecovery(reconnectEndpoint)
+                        } else {
+                            attachment.value.connect(reconnectEndpoint)
+                        }
                         if (automatic && attachment.original.verifiedMaster != null) {
                             host.lanLaunchRecord?.retainClient(attachment.actionId, activeSettings, reconnectEndpoint)
                         }
@@ -796,7 +806,17 @@ internal class SetupLanAttachmentCoordinator(private val host: SetupCoordinatorH
                     } else {
                         PosDiag.info("setup.lan_client", "monitor_auto_recover", fields = mapOf("retryDelayMs" to retryDelay.toString()))
                         recoverLanClient(automatic = true, replacementInput = null)
-                        retryDelay = if (inSoftReconnectGrace) 1_000L else (retryDelay * 2).coerceAtMost(30_000L)
+                        val immediateDiscoveryFallback = withSetupLock(host.gate) {
+                            lanClientRetainedLocked(attachment) &&
+                                attachment.selectedEndpoint != null &&
+                                attachment.consecutiveDirectRecoveryFailures >=
+                                SetupCoordinatorConstants.DIRECT_RECOVERY_DISCOVERY_FALLBACK_THRESHOLD
+                        }
+                        retryDelay = when {
+                            immediateDiscoveryFallback -> 250L
+                            inSoftReconnectGrace -> 1_000L
+                            else -> (retryDelay * 2).coerceAtMost(30_000L)
+                        }
                     }
                 } else if (shouldProbeReselection) {
                     val observed = runCatching { host.services.observeLanNetworks().take(64).toList() }

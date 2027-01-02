@@ -415,8 +415,34 @@ internal fun LocalCashierRegisterScreen(
             registerController.setCompactTicketOpen(false)
         }
 
-        val hasActionablePending = state.pending.isNotEmpty() || state.pendingProblem != null
-        val showPendingBanner = hasActionablePending || (state.recoveryRequired && !state.working && state.page != null)
+        val onboardingActive = LocalOwnerOnboardingActive.current
+        var awaitingPostOnboardingSettle by remember(controller) { mutableStateOf(onboardingActive) }
+        var onboardingRefreshDispatched by remember(controller) { mutableStateOf(false) }
+        LaunchedEffect(onboardingActive, state.working, state.pendingLoaded) {
+            if (onboardingActive) {
+                awaitingPostOnboardingSettle = true
+                onboardingRefreshDispatched = false
+            } else if (awaitingPostOnboardingSettle) {
+                if (!onboardingRefreshDispatched) {
+                    onboardingRefreshDispatched = true
+                    if (!state.working) {
+                        controller.refresh(token)
+                    }
+                }
+                if (!controller.state.value.working && state.pendingLoaded) {
+                    awaitingPostOnboardingSettle = false
+                }
+            }
+        }
+
+        val suppressPendingDuringOnboardingOrLoad = onboardingActive ||
+            awaitingPostOnboardingSettle ||
+            !state.pendingLoaded ||
+            state.working
+        val hasActionablePending = !suppressPendingDuringOnboardingOrLoad &&
+            (state.pending.isNotEmpty() || state.pendingProblem != null)
+        val showPendingBanner = !suppressPendingDuringOnboardingOrLoad &&
+            (hasActionablePending || (state.recoveryRequired && state.page != null))
 
         Column(
             Modifier.fillMaxSize().padding(if (split && availableWidth >= 800.dp) 20.dp else 12.dp),

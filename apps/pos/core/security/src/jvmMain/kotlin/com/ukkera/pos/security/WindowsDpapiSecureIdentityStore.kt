@@ -115,22 +115,23 @@ public class WindowsDpapiSecureIdentityStore private constructor(
             }
         }
 
-    private fun <T> withRegistryKey(validateAfter: Boolean, work: (Pointer) -> T): T {
-        val handle = WindowsSecureIdentityNative.openRegistryKey(accountSid)
-        return WindowsSecureIdentityNative.useRegistryKey(handle) { opened ->
-            WindowsSecureIdentityNative.validateRegistryKey(
-                opened, accountSid, directoryKey, forceEnumerate = validateAfter,
-            )
-            work(opened).also {
-                if (validateAfter) {
-                    WindowsSecureIdentityNative.validateRegistryKey(
-                        opened, accountSid, directoryKey, forceEnumerate = true,
-                    )
-                    WindowsSecureIdentityNative.requireRegistryPathNotLinked()
+    private fun <T> withRegistryKey(validateAfter: Boolean, work: (Pointer) -> T): T =
+        synchronized(registryLock) {
+            val handle = WindowsSecureIdentityNative.openRegistryKey(accountSid)
+            WindowsSecureIdentityNative.useRegistryKey(handle) { opened ->
+                WindowsSecureIdentityNative.validateRegistryKey(
+                    opened, accountSid, directoryKey, forceEnumerate = validateAfter,
+                )
+                work(opened).also {
+                    if (validateAfter) {
+                        WindowsSecureIdentityNative.validateRegistryKey(
+                            opened, accountSid, directoryKey, forceEnumerate = true,
+                        )
+                        WindowsSecureIdentityNative.requireRegistryPathNotLinked()
+                    }
                 }
             }
         }
-    }
 
     private fun validateStoreDirectory(): Long {
         val handle = WindowsSecureIdentityNative.openDirectory(directory,
@@ -321,6 +322,13 @@ public class WindowsDpapiSecureIdentityStore private constructor(
         private val knownLockFiles = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
         private val absentDeleteSettled = java.util.concurrent.atomic.AtomicBoolean(false)
         internal val verifiedRegistryKeys = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, Int>>()
+
+        /**
+         * Process-wide lock serializing all Windows registry operations on
+         * `HKCU\Software\Ukkera\POS\SecureIdentityV1` across concurrent namespace stripes so
+         * `RegQueryInfoKeyW`/`RegEnumValueW` cannot race with `RegSetValueExW`/`RegDeleteValueW`.
+         */
+        internal val registryLock: Any = Any()
     }
 }
 
@@ -504,6 +512,7 @@ private object WindowsSecureIdentityNative {
     private const val MAX_REGISTRY_VALUE_NAME_CHARS = 256
     private const val MAX_REGISTRY_KEY_CLASS_CHARS = 256
     private const val MAX_SECURITY_DESCRIPTOR_BYTES = 64 * 1024
+    private const val MAX_VALIDATE_ENUM_ATTEMPTS = 3
     private val HKEY_CURRENT_USER: Pointer = Pointer(-2147483647L)
     private val REGISTRY_PATH_PREFIXES = listOf(
         "Software",
@@ -862,10 +871,10 @@ private object WindowsSecureIdentityNative {
         }
     }
 
-    fun openRegistryKey(accountSid: ByteArray): Pointer {
+    fun openRegistryKey(accountSid: ByteArray): Pointer = synchronized(WindowsDpapiSecureIdentityStore.registryLock) {
         val existing = openExistingRegistryKey()
         if (existing != null) {
-            return try {
+            return@synchronized try {
                 requireRegistryPathNotLinked()
                 existing
             } catch (failure: Throwable) {
@@ -890,7 +899,7 @@ private object WindowsSecureIdentityNative {
             }
             if (disposition.value == REG_CREATED_NEW_KEY) flushRegistryKey(handle)
             requireRegistryPathNotLinked()
-            return handle
+            handle
         } catch (failure: Throwable) {
             advapi.RegCloseKey(handle)
             throw failure
@@ -908,7 +917,7 @@ private object WindowsSecureIdentityNative {
         return null
     }
 
-    fun requireRegistryPathNotLinked() {
+    fun requireRegistryPathNotLinked() = synchronized(WindowsDpapiSecureIdentityStore.registryLock) {
         for (path in REGISTRY_PATH_PREFIXES) {
             val result = PointerByReference()
             val status = advapi.RegOpenKeyExW(HKEY_CURRENT_USER, WString(path),
@@ -947,154 +956,163 @@ private object WindowsSecureIdentityNative {
         accountSid: ByteArray,
         directoryKey: String,
         forceEnumerate: Boolean,
-    ) {
+    ) = synchronized(WindowsDpapiSecureIdentityStore.registryLock) {
         requirePrivateRegistryAcl(handle, accountSid)
-        val className = Memory(MAX_REGISTRY_KEY_CLASS_CHARS * 2L)
-        val classLength = IntByReference(MAX_REGISTRY_KEY_CLASS_CHARS)
-        val subkeys = IntByReference()
-        val values = IntByReference()
-        val maxValueName = IntByReference()
-        val lastWriteTimeMem = Memory(8)
-        val lastWriteTime: Long
-        try {
-            val status = advapi.RegQueryInfoKeyW(handle, className, classLength, null,
-                subkeys, null, null, values, maxValueName, null, null, lastWriteTimeMem)
-            check(status == 0) { "Windows identity registry key information failed ($status)" }
-            check(subkeys.value == 0) { "Windows identity registry key contains subkeys" }
-            check(classLength.value == 0) { "Windows identity registry key has an unexpected class" }
-            check(values.value in 0..MAX_REGISTRY_VALUES) {
-                "Windows identity registry key contains too many values"
-            }
-            check(maxValueName.value in 0..VALUE_NAME_HEX_LENGTH) {
-                "Windows identity registry key contains an unexpected value name"
-            }
-            lastWriteTime = lastWriteTimeMem.getLong(0)
-        } finally {
-            className.clear()
-            className.close()
-            lastWriteTimeMem.clear()
-            lastWriteTimeMem.close()
-        }
-
-        val snapshotKey = lastWriteTime to values.value
-        if (!forceEnumerate && WindowsDpapiSecureIdentityStore.verifiedRegistryKeys[directoryKey] == snapshotKey) {
-            return
-        }
-
-        val name = Memory(MAX_REGISTRY_VALUE_NAME_CHARS * 2L)
-        try {
-            val seen = HashSet<String>()
-            var index = 0
-            while (true) {
-                check(index < MAX_REGISTRY_VALUES) {
+        repeat(MAX_VALIDATE_ENUM_ATTEMPTS) { attempt ->
+            val className = Memory(MAX_REGISTRY_KEY_CLASS_CHARS * 2L)
+            val classLength = IntByReference(MAX_REGISTRY_KEY_CLASS_CHARS)
+            val subkeys = IntByReference()
+            val values = IntByReference()
+            val maxValueName = IntByReference()
+            val lastWriteTimeMem = Memory(8)
+            val lastWriteTime: Long
+            try {
+                val status = advapi.RegQueryInfoKeyW(handle, className, classLength, null,
+                    subkeys, null, null, values, maxValueName, null, null, lastWriteTimeMem)
+                check(status == 0) { "Windows identity registry key information failed ($status)" }
+                check(subkeys.value == 0) { "Windows identity registry key contains subkeys" }
+                check(classLength.value == 0) { "Windows identity registry key has an unexpected class" }
+                check(values.value in 0..MAX_REGISTRY_VALUES) {
                     "Windows identity registry key contains too many values"
                 }
-                val nameLength = IntByReference(MAX_REGISTRY_VALUE_NAME_CHARS)
-                val status = advapi.RegEnumValueW(handle, index, name, nameLength, null,
-                    null, null, null)
-                if (status == ERROR_NO_MORE_ITEMS) break
-                check(status == 0) { "Windows identity registry value enumeration failed ($status)" }
-                check(nameLength.value == VALUE_NAME_HEX_LENGTH) {
-                    "Windows identity registry contains an unexpected value name"
+                check(maxValueName.value in 0..VALUE_NAME_HEX_LENGTH) {
+                    "Windows identity registry key contains an unexpected value name"
                 }
-                val text = CharArray(VALUE_NAME_HEX_LENGTH) { name.getChar(it * 2L) }
-                check(text.all { it in '0'..'9' || it in 'a'..'f' }) {
-                    "Windows identity registry contains an unexpected value name"
-                }
-                check(seen.add(text.concatToString())) {
-                    "Windows identity registry contains ambiguous value names"
-                }
-                index++
-            }
-            check(index == values.value) {
-                "Windows identity registry values changed during enumeration"
-            }
-            WindowsDpapiSecureIdentityStore.verifiedRegistryKeys[directoryKey] = snapshotKey
-        } finally {
-            name.clear()
-            name.close()
-        }
-    }
-
-    fun readRegistryValue(handle: Pointer, valueName: String): ByteArray? {
-        val type = IntByReference()
-        val size = IntByReference()
-        val probe = advapi.RegQueryValueExW(handle, WString(valueName), null, type, null, size)
-        if (probe == ERROR_FILE_NOT_FOUND) return null
-        check(probe == 0) { "Windows identity registry value query failed ($probe)" }
-        check(type.value == REG_BINARY) {
-            "Windows identity registry value has an unsupported type"
-        }
-        check(size.value in 1..MAX_STORED_BYTES) {
-            "Windows identity registry value has an unsupported size"
-        }
-        val memory = Memory(size.value.toLong())
-        try {
-            val readSize = IntByReference(size.value)
-            val readType = IntByReference()
-            val status = advapi.RegQueryValueExW(handle, WString(valueName), null,
-                readType, memory, readSize)
-            check(status == 0) { "Windows identity registry value read failed ($status)" }
-            check(readType.value == REG_BINARY && readSize.value == size.value) {
-                "Windows identity registry value changed during read"
-            }
-            return ByteArray(readSize.value).also { memory.read(0, it, 0, it.size) }
-        } finally {
-            memory.clear()
-            memory.close()
-        }
-    }
-
-    fun writeRegistryValue(handle: Pointer, valueName: String, value: ByteArray): ByteArray {
-        check(value.size in 1..MAX_STORED_BYTES)
-        val memory = Memory(value.size.toLong())
-        try {
-            memory.write(0, value, 0, value.size)
-            val status = advapi.RegSetValueExW(handle, WString(valueName), 0, REG_BINARY,
-                memory, value.size)
-            check(status == 0) { "Windows identity registry value write failed ($status)" }
-            flushRegistryKey(handle)
-            val readback = readRegistryValue(handle, valueName)
-                ?: error("Windows identity registry value disappeared after write")
-            var completed = false
-            try {
-                check(MessageDigest.isEqual(readback, value)) {
-                    "Windows identity registry value changed after write"
-                }
-                completed = true
-                return readback
+                lastWriteTime = lastWriteTimeMem.getLong(0)
             } finally {
-                if (!completed) readback.fill(0)
+                className.clear()
+                className.close()
+                lastWriteTimeMem.clear()
+                lastWriteTimeMem.close()
             }
-        } finally {
-            memory.clear()
-            memory.close()
+
+            val snapshotKey = lastWriteTime to values.value
+            if (!forceEnumerate && WindowsDpapiSecureIdentityStore.verifiedRegistryKeys[directoryKey] == snapshotKey) {
+                return@synchronized
+            }
+
+            val name = Memory(MAX_REGISTRY_VALUE_NAME_CHARS * 2L)
+            val matchedCount = try {
+                val seen = HashSet<String>()
+                var index = 0
+                while (true) {
+                    check(index < MAX_REGISTRY_VALUES) {
+                        "Windows identity registry key contains too many values"
+                    }
+                    val nameLength = IntByReference(MAX_REGISTRY_VALUE_NAME_CHARS)
+                    val status = advapi.RegEnumValueW(handle, index, name, nameLength, null,
+                        null, null, null)
+                    if (status == ERROR_NO_MORE_ITEMS) break
+                    check(status == 0) { "Windows identity registry value enumeration failed ($status)" }
+                    check(nameLength.value == VALUE_NAME_HEX_LENGTH) {
+                        "Windows identity registry contains an unexpected value name"
+                    }
+                    val text = CharArray(VALUE_NAME_HEX_LENGTH) { name.getChar(it * 2L) }
+                    check(text.all { it in '0'..'9' || it in 'a'..'f' }) {
+                        "Windows identity registry contains an unexpected value name"
+                    }
+                    check(seen.add(text.concatToString())) {
+                        "Windows identity registry contains ambiguous value names"
+                    }
+                    index++
+                }
+                index == values.value
+            } finally {
+                name.clear()
+                name.close()
+            }
+            if (matchedCount) {
+                WindowsDpapiSecureIdentityStore.verifiedRegistryKeys[directoryKey] = snapshotKey
+                return@synchronized
+            }
+            if (attempt == MAX_VALIDATE_ENUM_ATTEMPTS - 1) {
+                error("Windows identity registry values changed during enumeration")
+            }
         }
     }
 
-    fun deleteRegistryValue(handle: Pointer, valueName: String, settleAbsent: Boolean = true): Boolean {
-        val status = advapi.RegDeleteValueW(handle, WString(valueName))
-        if (status == ERROR_FILE_NOT_FOUND) {
-            // Settle any earlier deletion whose flush failed before this retry (at least once per process).
-            if (settleAbsent) flushRegistryKey(handle)
-            val unexpected = readRegistryValue(handle, valueName)
-            if (unexpected != null) {
-                unexpected.fill(0)
-                error("Windows identity registry value is present despite deletion absence")
+    fun readRegistryValue(handle: Pointer, valueName: String): ByteArray? =
+        synchronized(WindowsDpapiSecureIdentityStore.registryLock) {
+            val type = IntByReference()
+            val size = IntByReference()
+            val probe = advapi.RegQueryValueExW(handle, WString(valueName), null, type, null, size)
+            if (probe == ERROR_FILE_NOT_FOUND) return@synchronized null
+            check(probe == 0) { "Windows identity registry value query failed ($probe)" }
+            check(type.value == REG_BINARY) {
+                "Windows identity registry value has an unsupported type"
             }
-            return false
+            check(size.value in 1..MAX_STORED_BYTES) {
+                "Windows identity registry value has an unsupported size"
+            }
+            val memory = Memory(size.value.toLong())
+            try {
+                val readSize = IntByReference(size.value)
+                val readType = IntByReference()
+                val status = advapi.RegQueryValueExW(handle, WString(valueName), null,
+                    readType, memory, readSize)
+                check(status == 0) { "Windows identity registry value read failed ($status)" }
+                check(readType.value == REG_BINARY && readSize.value == size.value) {
+                    "Windows identity registry value changed during read"
+                }
+                ByteArray(readSize.value).also { memory.read(0, it, 0, it.size) }
+            } finally {
+                memory.clear()
+                memory.close()
+            }
         }
-        check(status == 0) { "Windows identity registry value deletion failed ($status)" }
-        flushRegistryKey(handle)
-        val remaining = readRegistryValue(handle, valueName)
-        if (remaining != null) {
-            remaining.fill(0)
-            error("Windows identity registry value remained after deletion")
-        }
-        return true
-    }
 
-    fun flushRegistryKey(handle: Pointer) {
+    fun writeRegistryValue(handle: Pointer, valueName: String, value: ByteArray): ByteArray =
+        synchronized(WindowsDpapiSecureIdentityStore.registryLock) {
+            check(value.size in 1..MAX_STORED_BYTES)
+            val memory = Memory(value.size.toLong())
+            try {
+                memory.write(0, value, 0, value.size)
+                val status = advapi.RegSetValueExW(handle, WString(valueName), 0, REG_BINARY,
+                    memory, value.size)
+                check(status == 0) { "Windows identity registry value write failed ($status)" }
+                flushRegistryKey(handle)
+                val readback = readRegistryValue(handle, valueName)
+                    ?: error("Windows identity registry value disappeared after write")
+                var completed = false
+                try {
+                    check(MessageDigest.isEqual(readback, value)) {
+                        "Windows identity registry value changed after write"
+                    }
+                    completed = true
+                    readback
+                } finally {
+                    if (!completed) readback.fill(0)
+                }
+            } finally {
+                memory.clear()
+                memory.close()
+            }
+        }
+
+    fun deleteRegistryValue(handle: Pointer, valueName: String, settleAbsent: Boolean = true): Boolean =
+        synchronized(WindowsDpapiSecureIdentityStore.registryLock) {
+            val status = advapi.RegDeleteValueW(handle, WString(valueName))
+            if (status == ERROR_FILE_NOT_FOUND) {
+                // Settle any earlier deletion whose flush failed before this retry (at least once per process).
+                if (settleAbsent) flushRegistryKey(handle)
+                val unexpected = readRegistryValue(handle, valueName)
+                if (unexpected != null) {
+                    unexpected.fill(0)
+                    error("Windows identity registry value is present despite deletion absence")
+                }
+                return@synchronized false
+            }
+            check(status == 0) { "Windows identity registry value deletion failed ($status)" }
+            flushRegistryKey(handle)
+            val remaining = readRegistryValue(handle, valueName)
+            if (remaining != null) {
+                remaining.fill(0)
+                error("Windows identity registry value remained after deletion")
+            }
+            true
+        }
+
+    fun flushRegistryKey(handle: Pointer) = synchronized(WindowsDpapiSecureIdentityStore.registryLock) {
         val status = advapi.RegFlushKey(handle)
         check(status == 0) { "Windows identity registry flush failed ($status)" }
     }

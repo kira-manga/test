@@ -61,7 +61,9 @@ internal class LocalRpcDirectHostOwner(
     private val diagComponent: String = "ios.rpc.host",
     private val ownerLabel: String = "iOS RPC Host",
     private val isRemoteSignInAllowed: () -> Boolean = { true },
+    private val preferredListenPort: Int? = null,
 ) {
+    private var activeLan: OrganizationLan = lan.withPreferredPortOrOriginal(preferredListenPort)
     private val gate = Mutex()
     private val trustReloadLock = Mutex()
     private val hostJob = SupervisorJob()
@@ -100,30 +102,55 @@ internal class LocalRpcDirectHostOwner(
 
     suspend fun start(): RpcEndpoint = gate.withLock {
         check(!closed) { "$ownerLabel owner is closed" }
-        val active = ensureHostLocked()
+        var active = ensureHostLocked()
         if (!started) {
             try {
                 active.start()
             } catch (failure: Throwable) {
-                val ingressToClose = sessionIngress
-                sessionIngress = null
-                val fallbackToClose = fallbackSelfRegIngress
-                fallbackSelfRegIngress = null
-                if (host === active) host = null
-                withContext(NonCancellable) {
-                    runCatching { ingressToClose?.closeOwned() }
-                        .onFailure { PosDiag.warn(diagComponent, "host_start_rollback_ingress_failed", error = it) }
-                    runCatching { fallbackToClose?.closeOwned() }
-                        .onFailure { PosDiag.warn(diagComponent, "host_start_rollback_fallback_failed", error = it) }
-                    runCatching { active.close() }
-                        .onFailure { PosDiag.warn(diagComponent, "host_start_rollback_close_failed", error = it) }
+                rollbackHostStartLocked(active)
+                val attemptedPort = activeLan.listenPort
+                if (failure !is CancellationException && lan.listenPort == 0 && attemptedPort != 0) {
+                    PosDiag.warn(
+                        component = diagComponent,
+                        event = "preferred_port_bind_failed_fallback_ephemeral",
+                        fields = mapOf(
+                            "preferredPort" to attemptedPort.toString(),
+                            "address" to lan.localAddress,
+                        ),
+                        error = failure,
+                    )
+                    activeLan = lan
+                    active = ensureHostLocked()
+                    try {
+                        active.start()
+                    } catch (fallbackFailure: Throwable) {
+                        rollbackHostStartLocked(active)
+                        throw fallbackFailure
+                    }
+                } else {
+                    throw failure
                 }
-                throw failure
             }
             started = true
             startTrustRefreshLocked(active)
         }
         active.endpoint()
+    }
+
+    private suspend fun rollbackHostStartLocked(active: RpcHost) {
+        val ingressToClose = sessionIngress
+        sessionIngress = null
+        val fallbackToClose = fallbackSelfRegIngress
+        fallbackSelfRegIngress = null
+        if (host === active) host = null
+        withContext(NonCancellable) {
+            runCatching { ingressToClose?.closeOwned() }
+                .onFailure { PosDiag.warn(diagComponent, "host_start_rollback_ingress_failed", error = it) }
+            runCatching { fallbackToClose?.closeOwned() }
+                .onFailure { PosDiag.warn(diagComponent, "host_start_rollback_fallback_failed", error = it) }
+            runCatching { active.close() }
+                .onFailure { PosDiag.warn(diagComponent, "host_start_rollback_close_failed", error = it) }
+        }
     }
 
     private fun startTrustRefreshLocked(activeHost: RpcHost) {
@@ -293,7 +320,7 @@ internal class LocalRpcDirectHostOwner(
                 RpcHost.create(platform(), hostScope) {
                     this.appId = this@LocalRpcDirectHostOwner.appId
                     this.deviceName = this@LocalRpcDirectHostOwner.deviceName
-                    this.lan = this@LocalRpcDirectHostOwner.lan
+                    this.lan = this@LocalRpcDirectHostOwner.activeLan
                     this.trustStore = trustStore
                     this.logger = LocalRpcPosDiagP2pLogger
                     this.advertise = this@LocalRpcDirectHostOwner.advertise
@@ -336,7 +363,7 @@ internal class LocalRpcDirectHostOwner(
             RpcHost.create(platform(), hostScope) {
                 this.appId = this@LocalRpcDirectHostOwner.appId
                 this.deviceName = this@LocalRpcDirectHostOwner.deviceName
-                this.lan = this@LocalRpcDirectHostOwner.lan
+                this.lan = this@LocalRpcDirectHostOwner.activeLan
                 this.trustStore = trust
                 this.logger = LocalRpcPosDiagP2pLogger
                 this.advertise = this@LocalRpcDirectHostOwner.advertise

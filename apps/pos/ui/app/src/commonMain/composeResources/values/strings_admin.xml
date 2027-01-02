@@ -1360,4 +1360,8 @@
     <string name="pos_w15_admin_cash_handling_unauthorized_ar">لا يملك حسابك صلاحية إعداد التعامل النقدي.</string>
     <string name="pos_w15_admin_cash_handling_failed_en">Could not enable cash handling right now. Check pending operations or try again.</string>
     <string name="pos_w15_admin_cash_handling_failed_ar">تعذّر تفعيل التعامل النقدي الآن. تحقق من العمليات المعلّقة أو أعد المحاولة.</string>
+    <string name="pos_w20_admin_cash_handling_enabled_badge_en">Cash Handling Enabled</string>
+    <string name="pos_w20_admin_cash_handling_enabled_badge_ar">التعامل النقدي مفعّل</string>
+    <string name="pos_w20_admin_cash_handling_checking_en">Checking Cash Handling…</string>
+    <string name="pos_w20_admin_cash_handling_checking_ar">جارٍ التحقق من التعامل النقدي...</string>
 </resources>

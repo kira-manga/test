@@ -58,6 +58,7 @@ public class IosOriginalRpcHostOwner(
     peerRegistration: LocalMasterRpcPeerRegistration? = null,
     rpcTrust: LocalMasterRpcTrust? = null,
     isRemoteSignInAllowed: () -> Boolean = { true },
+    preferredListenPort: Int? = null,
 ) {
     private val delegate = LocalRpcDirectHostOwner(
         scope = scope,
@@ -74,6 +75,7 @@ public class IosOriginalRpcHostOwner(
         diagComponent = "ios.rpc.host",
         ownerLabel = "iOS RPC Host",
         isRemoteSignInAllowed = isRemoteSignInAllowed,
+        preferredListenPort = preferredListenPort,
     )
 
     public suspend fun acquireIdentity(): RpcLocalIdentity = delegate.acquireIdentity()

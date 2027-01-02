@@ -52,6 +52,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.ukkera.pos.app.CashHandlingEnableNotice
+import com.ukkera.pos.app.EmployeeCashCustodianState
 import com.ukkera.pos.app.EntryViewModel
 import com.ukkera.pos.app.LocalAdministrationBusy
 import com.ukkera.pos.app.LocalEmployeeCreationObservation
@@ -285,7 +286,9 @@ internal fun LocalAdministrationScreen(
             deviceModal == InWorkspaceDeviceModal.PAIR_LAN
         ) {
             inWorkspacePairingJourney.reset()
-            inWorkspaceSetup?.closeFreshDevicePairing()
+            if (setupView.phase == LocalSetupPhase.FRESH_DEVICE_PAIRING) {
+                inWorkspaceSetup?.closeFreshDevicePairing()
+            }
             deviceModal = null
         }
     }
@@ -1252,16 +1255,46 @@ internal fun LocalAdministrationScreen(
                                         glyph = Glyph.DEVICES,
                                     )
                                     if (area == AppArea.PEOPLE && controller.canConfigureCashHandling) {
-                                        PosSecondaryButton(
-                                            text = posText(
-                                                Res.string.pos_w15_admin_enable_cash_handling_en,
-                                                Res.string.pos_w15_admin_enable_cash_handling_ar,
-                                            ),
-                                            onClick = { controller.enableCashHandling(view, token) },
-                                            enabled = state.canPrepare && detail.account.enabled,
-                                            glyph = Glyph.WALLET,
-                                            modifier = Modifier.testTag("admin-enable-cash-handling-button"),
-                                        )
+                                        val custodianState = if (state.cashCustodianActorId == detail.account.actorId) {
+                                            state.cashCustodianState
+                                        } else {
+                                            EmployeeCashCustodianState.UNKNOWN
+                                        }
+                                        when (custodianState) {
+                                            EmployeeCashCustodianState.ENABLED -> {
+                                                StatusPill(
+                                                    text = posText(
+                                                        Res.string.pos_w20_admin_cash_handling_enabled_badge_en,
+                                                        Res.string.pos_w20_admin_cash_handling_enabled_badge_ar,
+                                                    ),
+                                                    modifier = Modifier.testTag("admin-cash-handling-enabled-badge"),
+                                                )
+                                            }
+                                            EmployeeCashCustodianState.LOADING -> {
+                                                PosSecondaryButton(
+                                                    text = posText(
+                                                        Res.string.pos_w20_admin_cash_handling_checking_en,
+                                                        Res.string.pos_w20_admin_cash_handling_checking_ar,
+                                                    ),
+                                                    onClick = {},
+                                                    enabled = false,
+                                                    glyph = Glyph.WALLET,
+                                                    modifier = Modifier.testTag("admin-enable-cash-handling-button"),
+                                                )
+                                            }
+                                            EmployeeCashCustodianState.DISABLED, EmployeeCashCustodianState.UNKNOWN -> {
+                                                PosSecondaryButton(
+                                                    text = posText(
+                                                        Res.string.pos_w15_admin_enable_cash_handling_en,
+                                                        Res.string.pos_w15_admin_enable_cash_handling_ar,
+                                                    ),
+                                                    onClick = { controller.enableCashHandling(view, token) },
+                                                    enabled = state.canPrepare && detail.account.enabled,
+                                                    glyph = Glyph.WALLET,
+                                                    modifier = Modifier.testTag("admin-enable-cash-handling-button"),
+                                                )
+                                            }
+                                        }
                                     }
                                 }
 
@@ -1583,9 +1616,15 @@ internal fun LocalAdministrationScreen(
                 when (activeModal) {
                     InWorkspaceDeviceModal.PAIR_LAN -> {
                         inWorkspacePairingJourney.reset()
-                        inWorkspaceSetup.closeFreshDevicePairing()
+                        if (setupView.phase == LocalSetupPhase.FRESH_DEVICE_PAIRING) {
+                            inWorkspaceSetup.closeFreshDevicePairing()
+                        }
                     }
-                    InWorkspaceDeviceModal.PENDING_ADMISSIONS -> inWorkspaceSetup.closeDeviceAdmissions()
+                    InWorkspaceDeviceModal.PENDING_ADMISSIONS -> {
+                        if (setupView.phase == LocalSetupPhase.DEVICE_ADMISSION) {
+                            inWorkspaceSetup.closeDeviceAdmissions()
+                        }
+                    }
                 }
                 deviceModal = null
                 controller.refresh(token, firstPage = true, silent = true)

@@ -85,6 +85,8 @@ public interface LocalSetupLanClient {
     public suspend fun connectDiscovered(candidateId: DomainId): Unit =
         throw UnsupportedOperationException("Discovered LAN Client is unavailable")
     public suspend fun connect(endpoint: LocalSetupLanEndpoint)
+    /** Fast direct probe for automatic reconnect; avoids burning long retry loops against a dead port. */
+    public suspend fun connectForAutomaticRecovery(endpoint: LocalSetupLanEndpoint): Unit = connect(endpoint)
     /** Confirm full old transport close while retaining native credentials; returns disconnected. */
     public suspend fun recoverTransport(): Unit =
         throw UnsupportedOperationException("LAN Client transport recovery is unavailable")

@@ -81,6 +81,7 @@ internal fun retainOriginalRpcHostOwner(
     platform: () -> RpcPlatform,
     isPlatformAllowed: () -> Boolean = { true },
     isRemoteSignInAllowed: () -> Boolean = { true },
+    preferredListenPort: Int? = null,
     retainRegistration: (LocalMasterRpcHostResource) -> LocalMasterRpcHostRegistrationBinding,
 ): LocalRpcOriginalHostOwner {
     val lifetime = LocalRpcOriginalHostOwner.retentionLifetime(applicationScope)
@@ -96,6 +97,7 @@ internal fun retainOriginalRpcHostOwner(
             advertise = advertise,
             selfRegistrationHandler = selfRegistrationHandler,
             isRemoteSignInAllowed = isRemoteSignInAllowed,
+            preferredListenPort = preferredListenPort,
         )
         resource.captured.complete(retained)
         return retained

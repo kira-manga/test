@@ -542,23 +542,41 @@ public class LocalEndpointBranchGateway private constructor(
         if (composition !in setOf(Composition.FULL_BUSINESS, Composition.REMOTE_BUSINESS)) return
         if (AppArea.DRAWER !in session.display.allowedAreas) return
         if (!session.hasCashConfigureHint) return
-        if (!PendingCashCustodianQueue.hasPending(session.display.companyId, signedInBranchId)) return
         if (!session.isCurrent()) return
-        val reconcileJob = work.launch {
-            try {
-                reconcilePendingCashCustodians(session, ensureDefaultDrawer = true)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (failure: Throwable) {
-                PosDiag.warn("gateway.branch", "post_signin_custodian_reconcile_failed", error = failure)
+        if (PendingCashCustodianQueue.hasPending(session.display.companyId, signedInBranchId)) {
+            val reconcileJob = work.launch {
+                try {
+                    reconcilePendingCashCustodians(session, ensureDefaultDrawer = true)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: Throwable) {
+                    PosDiag.warn("gateway.branch", "post_signin_custodian_reconcile_failed", error = failure)
+                }
+            }
+            val finished = withTimeoutOrNull(POST_SIGNIN_CUSTODIAN_RECONCILE_TIMEOUT_MILLIS) {
+                reconcileJob.join()
+                true
+            }
+            if (finished == null) {
+                PosDiag.warn("gateway.branch", "post_signin_custodian_reconcile_timeout_continuing_in_background")
             }
         }
-        val finished = withTimeoutOrNull(POST_SIGNIN_CUSTODIAN_RECONCILE_TIMEOUT_MILLIS) {
-            reconcileJob.join()
-            true
-        }
-        if (finished == null) {
-            PosDiag.warn("gateway.branch", "post_signin_custodian_reconcile_timeout_continuing_in_background")
+        // Best-effort, non-blocking, single-flight reconciliation for enabled branch employees whose
+        // in-memory queue entry was lost across a Master restart (W19-LT-04).
+        if (composition == Composition.FULL_BUSINESS &&
+            AppArea.PEOPLE in session.display.allowedAreas &&
+            session.administration.configured &&
+            session.isCurrent()
+        ) {
+            work.launch {
+                try {
+                    reconcileMissingBranchCashCustodians(session)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: Throwable) {
+                    PosDiag.warn("gateway.branch", "post_signin_branch_custodian_sweep_failed", error = failure)
+                }
+            }
         }
     }
 
