@@ -9,6 +9,7 @@ import com.ukkera.pos.types.OperationId
 import com.ukkera.pos.types.Revision
 import com.ukkera.pos.types.UtcInstant
 import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.TimeSource
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -89,44 +90,51 @@ internal class RoomRuntimeHistoryFrame internal constructor(
         context.ensureActive()
         coroutineContext = context
         entered = true
-        check(
-            io.scalar("SELECT count(*) FROM runtime_history_write_frame_v2") == 0L &&
-                io.scalar("SELECT count(*) FROM runtime_history_capture_v2") == 0L,
-        )
-        io.requireEmptyImages()
-        val parent = native.original.record.parent
-        if (parent == null) check(io.scalar("SELECT count(*) FROM runtime_history_head_v2") == 0L)
-        else {
-            connection.usePrepared("SELECT sequence,eventDigest,commandEpoch,commandSequence,commandDigest FROM runtime_history_head_v2 WHERE singleton=1") {
-                check(
-                    it.step() && it.getLong(0) == parent.historySequence && it.getText(1) == parent.historyDigest.value &&
-                        it.getLong(2) == parent.commandEpoch && it.getLong(3) == parent.commandSequence &&
-                        it.getText(4) == parent.commandDigest.value && !it.step(),
-                )
-            }
-            if (native.original.record.issuerAcknowledgement != null) {
-                val root = RuntimeHistoryStateValues.requireRoot(checkpointReader.readStateCheckpoint(parent))
-                val branch = io.readPhysicalRow(
-                    RuntimeHistoryTableV2.BRANCH, "rowid",
-                    " FROM main.branch_authority WHERE scope=?", listOf(coordinates.scope.storageKey()),
-                )
-                try {
-                    val key = RuntimeHistoryRowCodecV2.key(branch)
+        try {
+            check(
+                io.scalar("SELECT count(*) FROM runtime_history_write_frame_v2") == 0L &&
+                    io.scalar("SELECT count(*) FROM runtime_history_capture_v2") == 0L,
+            )
+            io.requireEmptyImages()
+            val parent = native.original.record.parent
+            if (parent == null) check(io.scalar("SELECT count(*) FROM runtime_history_head_v2") == 0L)
+            else {
+                connection.usePrepared("SELECT sequence,eventDigest,commandEpoch,commandSequence,commandDigest FROM runtime_history_head_v2 WHERE singleton=1") {
+                    check(
+                        it.step() && it.getLong(0) == parent.historySequence && it.getText(1) == parent.historyDigest.value &&
+                            it.getLong(2) == parent.commandEpoch && it.getLong(3) == parent.commandSequence &&
+                            it.getText(4) == parent.commandDigest.value && !it.step(),
+                    )
+                }
+                if (native.original.record.issuerAcknowledgement != null) {
+                    val root = RuntimeHistoryStateValues.requireRoot(checkpointReader.readStateCheckpoint(parent))
+                    val branch = io.readPhysicalRow(
+                        RuntimeHistoryTableV2.BRANCH, "rowid",
+                        " FROM main.branch_authority WHERE scope=?", listOf(coordinates.scope.storageKey()),
+                    )
                     try {
-                        RuntimeHistoryStateValues.requirePhysicalRow(root, checkpointPointNodes, RuntimeHistoryTableV2.BRANCH, key, branch)
-                    } finally { key.fill(0) }
-                } finally { branch.clear() }
+                        val key = RuntimeHistoryRowCodecV2.key(branch)
+                        try {
+                            RuntimeHistoryStateValues.requirePhysicalRow(root, checkpointPointNodes, RuntimeHistoryTableV2.BRANCH, key, branch)
+                        } finally { key.fill(0) }
+                    } finally { branch.clear() }
+                }
             }
+            io.execute(
+                "INSERT INTO runtime_history_write_frame_v2 VALUES(1,?,?,?,?,?,?,?,?)",
+                listOf(
+                    native.frameId.value, native.frameId.value, captures.purpose.tag, if (parent == null) 1 else 2,
+                    parent?.historySequence ?: 0L, (parent?.historyDigest ?: native.original.record.allocation.digest).value,
+                    (parent?.historySequence ?: 0L) + 1, captures.requestDigest.value,
+                ),
+            )
+            phase = Phase.BODY
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Throwable) {
+            recordStorageIntegrityViolation()
+            throw failure
         }
-        io.execute(
-            "INSERT INTO runtime_history_write_frame_v2 VALUES(1,?,?,?,?,?,?,?,?)",
-            listOf(
-                native.frameId.value, native.frameId.value, captures.purpose.tag, if (parent == null) 1 else 2,
-                parent?.historySequence ?: 0L, (parent?.historyDigest ?: native.original.record.allocation.digest).value,
-                (parent?.historySequence ?: 0L) + 1, captures.requestDigest.value,
-            ),
-        )
-        phase = Phase.BODY
     }
 
     internal fun bindView(value: TransactionView, context: CoroutineContext, principal: LocalEmployeePrincipal) {
@@ -208,6 +216,19 @@ internal class RoomRuntimeHistoryFrame internal constructor(
     }
 
     private suspend fun prepareNative() {
+        try {
+            prepareNativeBody()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (denied: PhysicalRecordingFinalDenied) {
+            throw denied
+        } catch (failure: Throwable) {
+            recordStorageIntegrityViolation()
+            throw failure
+        }
+    }
+
+    private suspend fun prepareNativeBody() {
         body()
         check(connection.inTransaction())
         phase = Phase.PREPARING

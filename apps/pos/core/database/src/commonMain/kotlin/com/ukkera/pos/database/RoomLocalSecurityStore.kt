@@ -307,6 +307,9 @@ internal class RoomLocalSecurityStore(
             }
         } } catch (cancelled: CancellationException) { throw cancelled }
         catch (failure: Exception) {
+            if (isStorageIntegrityFailure(failure)) {
+                try { database.runtimeHistoryOwner?.frameFor(connection)?.recordStorageIntegrityViolation() } catch (_: Throwable) {}
+            }
             // Preserve only the static outer failure before detail-free uncertainty conversion.
             if (database.runtimeHistoryOwner != null) {
                 try { reportRuntimeHistoryLoanFailure(failure) }
@@ -1968,6 +1971,7 @@ internal class RoomLocalSecurityTransaction internal constructor(
             failed = true
             throw cancelled
         } catch (_: Exception) {
+            try { owner.frameFor(connection).recordStorageIntegrityViolation() } catch (_: Throwable) {}
             refuse()
         }
         ensureCurrent()
@@ -2016,6 +2020,7 @@ internal class RoomLocalSecurityTransaction internal constructor(
             failed = true
             throw cancelled
         } catch (_: Exception) {
+            try { owner.frameFor(connection).recordStorageIntegrityViolation() } catch (_: Throwable) {}
             refuse()
         }
         ensureCurrent()
@@ -2235,6 +2240,9 @@ internal class RoomLocalSecurityTransaction internal constructor(
             failed = true
             throw cancelled
         } catch (failure: Exception) {
+            if (isStorageIntegrityFailure(failure)) {
+                try { database.runtimeHistoryOwner?.frameFor(connection)?.recordStorageIntegrityViolation() } catch (_: Throwable) {}
+            }
             // Retain the original static SQL failure location before uncertainty normalization.
             // No diagnostic failure, message, bound value or SQL text may escape this boundary.
             try {

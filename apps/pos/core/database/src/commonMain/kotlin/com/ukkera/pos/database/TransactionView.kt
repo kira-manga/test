@@ -546,12 +546,23 @@ internal class TransactionView private constructor(
         require(limit in 1..100) { "Aggregate key page exceeds supported bounds" }
         ensureBody()
         if (kind in StockRelationalKindsV2.all) physicalTrace?.stockKeysStart(kind, after)
-        val rows = dao.aggregateKeys(scope.storageKey(), kind, after?.value, limit + 1)
+        val rows = try {
+            dao.aggregateKeys(scope.storageKey(), kind, after?.value, limit + 1)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            throw CurrentPointIntegrityViolation("Current stored key unavailable")
+        }
         ensureBody()
-        if (rows.size > limit + 1) throw CurrentPointIntegrityViolation("Current stored key unavailable")
-        val ids = rows.map { DomainId(it.boundedId ?: throw CurrentPointIntegrityViolation("Current stored key unavailable")) }
-        if (!ids.zipWithNext().all { (a, b) -> a.value < b.value } ||
-            (after != null && !ids.all { it.value > after.value })) {
+        val ids = try {
+            check(rows.size <= limit + 1)
+            val parsed = rows.map { DomainId(checkNotNull(it.boundedId)) }
+            check(parsed.zipWithNext().all { (a, b) -> a.value < b.value })
+            check(after == null || parsed.all { it.value > after.value })
+            parsed
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
             throw CurrentPointIntegrityViolation("Current stored key unavailable")
         }
         val selected = ids.take(limit)

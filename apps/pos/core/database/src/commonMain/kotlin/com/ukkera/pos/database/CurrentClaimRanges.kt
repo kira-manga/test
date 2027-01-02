@@ -2,6 +2,7 @@ package com.ukkera.pos.database
 
 import com.ukkera.pos.security.BranchScope
 import com.ukkera.pos.types.DomainId
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 
@@ -27,20 +28,26 @@ internal suspend fun readCurrentClaimKeys(dao: MasterDao, scope: BranchScope, na
     // ASCII prefix successor; inputs never become SQL identifiers/patterns. No LIKE escaping.
     val upper = prefix.dropLast(1) + (prefix.last().code + 1).toChar()
     currentCoroutineContext().ensureActive(); checkActive()
-    val rows = dao.claimKeys(scope.storageKey(), namespace, prefix, upper, after, limit + 1)
-    currentCoroutineContext().ensureActive(); checkActive()
-    if (rows.size > limit + 1) throw CurrentPointIntegrityViolation("Current claim range unavailable")
-    val entries = rows.map {
-        val key = it.boundedKey ?: throw CurrentPointIntegrityViolation("Current claim range unavailable")
-        if (!key.startsWith(prefix) || (after != null && key <= after)) {
-            throw CurrentPointIntegrityViolation("Current claim range unavailable")
-        }
-        ClaimKeyEntry(
-            ClaimKey(namespace, key),
-            DomainId(it.boundedOwnerId ?: throw CurrentPointIntegrityViolation("Current claim range unavailable")),
-        )
+    val rows = try {
+        dao.claimKeys(scope.storageKey(), namespace, prefix, upper, after, limit + 1)
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        throw CurrentPointIntegrityViolation("Current claim range unavailable")
     }
-    if (!entries.zipWithNext().all { (left, right) -> left.key.key < right.key.key }) {
+    currentCoroutineContext().ensureActive(); checkActive()
+    val entries = try {
+        check(rows.size <= limit + 1)
+        val parsed = rows.map {
+            val key = checkNotNull(it.boundedKey)
+            check(key.startsWith(prefix) && (after == null || key > after))
+            ClaimKeyEntry(ClaimKey(namespace, key), DomainId(checkNotNull(it.boundedOwnerId)))
+        }
+        check(parsed.zipWithNext().all { (left, right) -> left.key.key < right.key.key })
+        parsed
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
         throw CurrentPointIntegrityViolation("Current claim range unavailable")
     }
     val selected = entries.take(limit)
