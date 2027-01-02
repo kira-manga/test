@@ -7,7 +7,6 @@ import com.ukkera.pos.recovery.AuthorityIdentity
 import com.ukkera.pos.security.*
 import com.ukkera.pos.types.DomainId
 import kotlin.coroutines.cancellation.CancellationException
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -43,11 +42,6 @@ internal class RoomRuntimeHistoryOwner private constructor(
 ) : LocalMasterRpcRuntimeOwner {
     internal enum class Mode { INSTALLING, OPERATIONAL, POLICY_HELD, UNKNOWN, CLOSED }
     private val loans = Mutex()
-    private val passwordWorkMutex = Mutex()
-    private val passwordWorkGate = Mutex()
-    private var activePasswordWorkCount = 0
-    private var passwordWorkClosed = false
-    private var passwordWorkDrained: CompletableDeferred<Unit>? = null
     private var durabilityVerifiedOnWriter = false
     private val accessVerificationWaiters = Semaphore(256)
     private val accessVerificationSlot = Mutex()
@@ -586,38 +580,20 @@ internal class RoomRuntimeHistoryOwner private constructor(
             }
         } finally { accessVerificationWaiters.release() }
     }
-    /** Password derivation runs PBKDF2/pepper CPU work outside [loans] so concurrent Room reads
-     * and writes never block behind password hashing. A lightweight operational gate tracks active
-     * password operations so [close] still drains every in-flight hash before native teardown.
-     * Once admitted, retain admission through actual native completion even if the request
+    /** Password derivation uses the same original native worker as Room, without borrowing
+     * a database connection. Serialize admission with every writer/publication operation.
+     * Once admitted, retain this lock through actual native completion even if the request
      * abandons delivery. The native watchdog is unchanged; a hash result grants no authority. */
     internal suspend fun <T> passwordWork(block: suspend () -> T): T {
         val caller = currentCoroutineContext()
         caller.ensureActive()
         custody.requireUnborrowedRoomEntry()
-        // Serialize concurrent password derivations off [loans] so Room reads/writes never block
-        // behind PBKDF2 while concurrent logins never collide on the bounded password hasher slots.
-        return passwordWorkMutex.withLock {
+        return loans.withLock {
             caller.ensureActive()
-            passwordWorkGate.withLock {
-                caller.ensureActive()
-                check(!passwordWorkClosed && mode !in setOf(Mode.UNKNOWN, Mode.CLOSED))
-                activePasswordWorkCount++
-            }
-            try {
-                val result = withContext(NonCancellable) { block() }
-                caller.ensureActive()
-                result
-            } finally {
-                withContext(NonCancellable) {
-                    passwordWorkGate.withLock {
-                        activePasswordWorkCount--
-                        if (activePasswordWorkCount == 0 && passwordWorkClosed) {
-                            passwordWorkDrained?.complete(Unit)
-                        }
-                    }
-                }
-            }
+            check(active == null && serialLoan == null && mode !in setOf(Mode.UNKNOWN, Mode.CLOSED))
+            val result = withContext(NonCancellable) { block() }
+            caller.ensureActive()
+            result
         }
     }
     internal suspend fun <T> writerLoan(block: suspend (Transactor) -> T): T = loans.withLock {
@@ -1126,13 +1102,6 @@ internal class RoomRuntimeHistoryOwner private constructor(
         // the real driver/namespace/process lease can close or release.
         if (mode == Mode.CLOSED) return@withContext
         denyBusiness()
-        val drainPasswordWork = passwordWorkGate.withLock {
-            passwordWorkClosed = true
-            if (activePasswordWorkCount > 0) {
-                passwordWorkDrained ?: CompletableDeferred<Unit>().also { passwordWorkDrained = it }
-            } else null
-        }
-        drainPasswordWork?.await()
         loans.withLock {
             try {
                 durabilityVerifiedOnWriter = false
