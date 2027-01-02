@@ -171,5 +171,8 @@ private inline fun <T> validateCurrentPoint(validate: () -> T): T = try {
     currentPointUnavailable()
 }
 
+/** Typed marker for tampered/corrupt current SQLite point state; never treated as a clean business error. */
+internal class CurrentPointIntegrityViolation(message: String) : IllegalStateException(message)
+
 /** Never attach an SQL/parser exception, its message, or a private row as the cause. */
-private fun currentPointUnavailable(): Nothing = throw IllegalStateException("Current stored state unavailable")
+private fun currentPointUnavailable(): Nothing = throw CurrentPointIntegrityViolation("Current stored state unavailable")

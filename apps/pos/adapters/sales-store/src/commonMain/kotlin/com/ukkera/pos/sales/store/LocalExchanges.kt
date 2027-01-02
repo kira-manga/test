@@ -289,9 +289,7 @@ private suspend fun prepareExchange(request: LocalExchangeRequestV1, view: Comma
         returned.original.caseRecoveryResources
     return LocalSalesPrepared(context, SecurityAction.REFUND_RECORD, accepted.id, request.expectedReturnRevision,
         collection.collectorId, "exchange.offset.apply", amount, resources,
-        setOf(RecoveryResourceKind.CASH_CUSTODY, RecoveryResourceKind.ORDER_CUSTODY, RecoveryResourceKind.REFUND_ENTITLEMENT),
-        mapRule = { exchangeRefused(exchangeRuleRefusal(it)) },
-        mapUnavailable = { exchangeRefused(LocalExchangeRefusalV1.NOT_AVAILABLE) }) { command, now ->
+        setOf(RecoveryResourceKind.CASH_CUSTODY, RecoveryResourceKind.ORDER_CUSTODY, RecoveryResourceKind.REFUND_ENTITLEMENT)) { command, now ->
         if (duplicate) exchangeRefused(LocalExchangeRefusalV1.DUPLICATE) else applyExchange(command, now, context, request,
             returned, cut, oldLink, readEvidence, ids, amount)
     }

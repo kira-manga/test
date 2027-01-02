@@ -445,10 +445,11 @@ class Wave19DesktopIpcAndGatewayFixesTest {
             val skuRecord = page.records.first { it.reference.kind == LocalRecordKind.SKU }
             val metaRow = skuRecord.values.first { it.label.english.startsWith("Product metadata") }
             assertFalse(metaRow.value.english.contains("الفئات"), "English product metadata must not mix Arabic text")
-            assertFalse(metaRow.value.english.contains("TEXT / "), "English product metadata must not expose raw TEXT / prefix")
+            assertTrue(metaRow.value.english.contains("TEXT / 3.5%"), "English product metadata must preserve canonical TEXT attribute format")
+            assertTrue(metaRow.value.english.contains("FLAG / true"), "English product metadata must preserve canonical FLAG attribute format")
             assertFalse(metaRow.value.arabic.contains("Categories"), "Arabic product metadata must not mix English headings")
             assertTrue(metaRow.value.arabic.contains("الفئات"), "Arabic product metadata must contain localized Arabic headings")
-            assertTrue(metaRow.value.arabic.contains("نعم"), "Arabic product metadata must localize boolean flags")
+            assertTrue(metaRow.value.arabic.contains("القيم المختارة"), "Arabic product metadata must localize section headings")
         } finally {
             lease.destroy()
         }

@@ -81,6 +81,10 @@ public class LocalRpcRemoteDirectoryClient internal constructor(
             throw rpcFailure
         } catch (retired: IllegalStateException) {
             currentCoroutineContext().ensureActive()
+            val msg = retired.message.orEmpty()
+            val isClientRetired = msg.contains("closed", ignoreCase = true) ||
+                msg.contains("retired", ignoreCase = true)
+            if (!isClientRetired) throw retired
             PosDiag.warn(
                 component = "rpc.client.directory",
                 event = "exchange_unavailable",

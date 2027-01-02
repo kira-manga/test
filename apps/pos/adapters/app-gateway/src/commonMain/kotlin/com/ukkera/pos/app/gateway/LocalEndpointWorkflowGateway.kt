@@ -835,8 +835,9 @@ public class LocalEndpointWorkflowGateway(
         // Defer background polling while this view owns an active form or foreground operation.
         fun canPoll(): Boolean = pollingAllowed()
         if (query.workflow == LocalWorkflow.EXCEPTIONS) return@flow
-        val changeSignal = endpoint as? LocalMasterChangeSignal
-        if (changeSignal != null) {
+        val views = readViews
+        if (views == null) {
+            val changeSignal = endpoint as? LocalMasterChangeSignal ?: return@flow
             if (query.workflow == LocalWorkflow.REPORTS && query.branchReport?.after != null) return@flow
             var lastObserved = changeSignal.commitSequence.value
             var pendingChange = false
@@ -885,7 +886,6 @@ public class LocalEndpointWorkflowGateway(
             }
             return@flow
         }
-        val views = readViews ?: return@flow
         // Bounded adaptive repair polling: 1s while actively changing, exponentially backing off
         // 1s -> 2s -> 4s -> 8s -> 15s when idle so background tabs do not saturate Master locks.
         // Local mutex contention retries quickly (250ms) without increasing idle backoff.
@@ -1449,13 +1449,13 @@ public class LocalEndpointWorkflowGateway(
         val stored = StoredKernelResultV1.from(reply)
         if (entry.recorded != null && entry.recorded != stored)
             throw GatewayFailure(LocalServiceProblem.STORAGE_UNCERTAIN)
-        if (withContext(NonCancellable) { journal.remember(entry.operationId, stored) } != JournalWrite.DURABLE)
+        if (journal.remember(entry.operationId, stored) != JournalWrite.DURABLE)
             throw GatewayFailure(LocalServiceProblem.STORAGE_UNCERTAIN)
         access.checkCurrent()
     }
 
     private suspend fun rememberRecorded(entry: StoredClientIntentV1, result: StoredKernelResultV1): JournalWrite {
-        val retained = withContext(NonCancellable) { journal.remember(entry.operationId, result) }
+        val retained = journal.remember(entry.operationId, result)
         // Restricted mutation result presentation/ACK requires a genuinely retained terminal result.
         // A failed receipt write leaves its original outstanding and cannot become success.
         if ((entry.localAction == LocalAction.WAREHOUSE_CONFIGURE || entry.localAction in supplierConfigurationActions || installed.isStockTransfersOnly ||

@@ -451,7 +451,6 @@ public object BranchRoleTemplateDefaultsV1 {
             BranchRoleGrantTemplateV1(SecurityAction.COLLECTION_FINALIZE_ZERO, PermissionVerb.PERFORM, maximumAmountCurrency = currency, maximumAmountMinor = defaultCollectionCeilingMinor),
             BranchRoleGrantTemplateV1(SecurityAction.DISCOUNT, PermissionVerb.REQUEST, maximumAmountCurrency = currency, maximumAmountMinor = defaultCollectionCeilingMinor, maximumPercentageBasisPoints = 5_000),
             BranchRoleGrantTemplateV1(SecurityAction.PRICE_OVERRIDE, PermissionVerb.REQUEST, maximumAmountCurrency = currency, maximumAmountMinor = defaultCollectionCeilingMinor, maximumPercentageBasisPoints = 5_000),
-            BranchRoleGrantTemplateV1(SecurityAction.RETURN_ACCEPT, PermissionVerb.REQUEST, maximumAmountCurrency = currency, maximumAmountMinor = defaultCollectionCeilingMinor),
             BranchRoleGrantTemplateV1(SecurityAction.REFUND_RECORD, PermissionVerb.REQUEST, maximumAmountCurrency = currency, maximumAmountMinor = defaultCollectionCeilingMinor),
             BranchRoleGrantTemplateV1(SecurityAction.OPERATION_RESULT_RECOVERY, PermissionVerb.PERFORM),
         )

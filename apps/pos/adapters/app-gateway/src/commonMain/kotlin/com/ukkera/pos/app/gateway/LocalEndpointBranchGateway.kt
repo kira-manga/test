@@ -780,9 +780,6 @@ public class LocalEndpointBranchGateway private constructor(
                     if (checked != null && expectedAttachment != null && checked.attachment != expectedAttachment) {
                         reportLocalMasterRpcReadFailure(LocalMasterRpcReadStage.CLIENT_CREDENTIAL_SUCCESSOR, null)
                         checked.lease.destroy()
-                        if (session.lifecycle.value == LocalSessionLifecycle.ACTIVE && active.value === session) {
-                            session.lastAcquireBusy.value = true
-                        }
                         null
                     } else checked
                 } catch (cancelled: CancellationException) { throw cancelled }

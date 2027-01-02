@@ -402,7 +402,7 @@ private suspend fun customerReceiptEvent(access: GatewayAccess, query: LocalWork
     return LocalWorkflowPage(query.workflow, listOf(LocalRecord(ref, text("Original counter observation", "ملاحظة المنضدة الأصلية"),
         values = listOf(recordValue(fieldLabel(LocalField.CUSTOMER_RECEIVED_AT), literal(event.receivedAt.canonicalString())),
             recordValue(fieldLabel(LocalField.CUSTOMER_RECEIPT_TIME_ZONE), literal(event.receiptTimeZoneId)),
-            recordValue(text("Master commit time", "وقت تسجيل الجهاز الرئيسي"), formatInstantText(event.recordedAt)),
+            recordValue(text("Master commit time", "وقت تسجيل الجهاز الرئيسي"), literal(event.recordedAt.canonicalString())),
             recordValue(text("Observing employee", "الموظف الراصد"), literal(event.observingActorId.value))), selectable = false)) +
         event.portions.map { portion -> LocalRecord(LocalRecordReference(LocalRecordKind.CUSTOMER_RECEIPT_PORTION,
             portion.portionId, event.headRevision, saleId), text("Originally observed portion", "الجزء المرصود أصليًا"),

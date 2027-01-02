@@ -640,7 +640,7 @@ private fun purchaseRequisitionRecord(value: LocalPurchaseRequisitionV1): LocalR
         buildList {
             add(recordValue(fieldLabel(LocalField.REQUISITION_ID), literal(value.requisitionId.value)))
             add(recordValue(fieldLabel(LocalField.REQUISITION_KIND), kindText))
-            add(recordValue(text("Status", "الحالة"), statusText))
+            add(recordValue(text("Status", "الحالة"), literal(value.status.name)))
             add(recordValue(fieldLabel(LocalField.EXPECTED_STORAGE_REVISION), literal(value.revision.value.toString())))
             add(recordValue(fieldLabel(LocalField.NEED_SUMMARY), literal(value.needSummary)))
             add(recordValue(fieldLabel(LocalField.BUSINESS_DATE), formatBusinessDateText(value.requestedDate)))

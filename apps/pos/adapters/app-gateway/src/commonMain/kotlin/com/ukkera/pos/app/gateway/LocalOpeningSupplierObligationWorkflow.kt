@@ -89,7 +89,7 @@ internal fun openingSupplierObligationSummary(request: MutationRequest): List<Lo
         recordValue(fieldLabel(LocalField.EVIDENCE_ID), literal(value.sourceEvidenceId.value)),
         recordValue(fieldLabel(LocalField.SOURCE_DOCUMENT_IDENTITY), literal(value.sourceDocument.sourceIdentity)),
         recordValue(fieldLabel(LocalField.EXTERNAL_REFERENCE), literal(value.sourceReference)),
-        recordValue(fieldLabel(LocalField.BUSINESS_DATE), formatBusinessDateText(value.openingDate)),
+        recordValue(fieldLabel(LocalField.BUSINESS_DATE), literal(value.openingDate.canonicalString())),
         recordValue(fieldLabel(LocalField.AMOUNT), moneyText(value.amount)),
         recordValue(fieldLabel(LocalField.PAYMENT_TERMS), literal(value.paymentTerms)),
         recordValue(fieldLabel(LocalField.REASON), literal(value.reasonCode))) + openingDocumentaryText(value.sourceDocument.text)
@@ -101,7 +101,7 @@ private fun openingSupplierObligationRecord(value: LocalOpeningSupplierObligatio
         recordValue(fieldLabel(LocalField.OPENING_OBLIGATION_ID), literal(value.id.value)),
         recordValue(fieldLabel(LocalField.SUPPLIER_ID), literal(value.supplierId.value)),
         recordValue(fieldLabel(LocalField.AMOUNT), moneyText(value.amount)),
-        recordValue(fieldLabel(LocalField.BUSINESS_DATE), formatBusinessDateText(value.openingDate)),
+        recordValue(fieldLabel(LocalField.BUSINESS_DATE), literal(value.openingDate.canonicalString())),
         recordValue(fieldLabel(LocalField.PAYMENT_TERMS), literal(value.paymentTerms)),
         recordValue(fieldLabel(LocalField.EVIDENCE_ID), literal(value.sourceEvidenceId.value)),
         recordValue(fieldLabel(LocalField.SOURCE_DOCUMENT_IDENTITY), literal(value.sourceDocument.sourceIdentity)),
@@ -109,7 +109,7 @@ private fun openingSupplierObligationRecord(value: LocalOpeningSupplierObligatio
         recordValue(fieldLabel(LocalField.REASON), literal(value.reasonCode)),
         recordValue(text("Original operation", "العملية الأصلية"), literal(value.operationId.value)),
         recordValue(text("Original recording employee", "الموظف الذي سجل الالتزام الأصلي"), literal(value.actorId.value)),
-        recordValue(text("Recorded at", "وقت التسجيل"), formatInstantText(value.recordedAt)),
+        recordValue(text("Recorded at", "وقت التسجيل"), literal(value.recordedAt.canonicalString())),
         recordValue(fieldLabel(LocalField.EXPECTED_SUPPLIER_STORAGE_REVISION), literal(value.supplierRevision.value.toString()))) +
         openingDocumentaryText(value.sourceDocument.text))
 

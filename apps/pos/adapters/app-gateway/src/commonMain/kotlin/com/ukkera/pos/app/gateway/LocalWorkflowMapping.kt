@@ -1202,7 +1202,7 @@ internal fun readCut(reply: ReadReply.Data): LocalText {
     val ts = formatInstantText(reply.observedAt)
     return text(
         "Synced · rev ${reply.branchRevision.value} · ${ts.english}",
-        "محدّث · المراجعة ${toArabicIndicDigits(reply.branchRevision.value.toString())} · ${ts.arabic}",
+        "محدّث · المراجعة \u2066${reply.branchRevision.value}\u2069 · ${ts.arabic}",
     )
 }
 

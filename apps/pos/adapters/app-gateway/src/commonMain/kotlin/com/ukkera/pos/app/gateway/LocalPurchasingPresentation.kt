@@ -116,7 +116,7 @@ internal fun purchasingRecorded(entry: StoredClientIntentV1, reply: MutationRepl
         }
         return text("Supplier claim captured, unmatched and unapproved. No goods receipt, stock, recognized payable or payment was created.",
             "حُفظت مطالبة المورد غير مطابقة وغير معتمدة. لم يُنشأ استلام بضاعة أو مخزون أو مستحق معترف به أو دفعة.") to LocalRecord(
-            LocalRecordReference(LocalRecordKind.PURCHASE_INVOICE, value.id), entry.label.ui(), text("Unmatched · unapproved", "غير مطابقة · غير معتمدة"),
+            LocalRecordReference(LocalRecordKind.PURCHASE_INVOICE, value.id), entry.label.ui(), literal("UNMATCHED_UNAPPROVED"),
             listOf(recordValue(fieldLabel(LocalField.EXPECTED_STORAGE_REVISION), literal(requireNotNull(value.revision).value.toString()))),
             invoiceEntryKind = LocalInvoiceEntryKind.CAPTURE_ONLY_V2)
     }

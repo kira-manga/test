@@ -947,7 +947,11 @@ internal class RoomRuntimeHistoryOwner private constructor(
                             // (isCleanUnmutated == true), cleanly settle BOTH read-only AND write loans so
                             // business/validation/cancellation errors never brick a healthy Master into
                             // Mode.UNKNOWN or trigger retainUnknownRoomFrame -> halt(70).
-                            if (returnedSettlement == null && native.isCleanUnmutated) {
+                            if (returnedSettlement == null &&
+                                native.isCleanUnmutated &&
+                                failure !is RuntimeHistoryFormatRejectedV2 &&
+                                failure !is CurrentPointIntegrityViolation
+                            ) {
                                 // Call settleRoomFrameAfterOuter directly on runRoomWork's owned root Job
                                 // (never wrap in withContext(NonCancellable), which would replace the
                                 // current Job and fail AndroidOwnedRoomCoroutines.drainBeforeNative's

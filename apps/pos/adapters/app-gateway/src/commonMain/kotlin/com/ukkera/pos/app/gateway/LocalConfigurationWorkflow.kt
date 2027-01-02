@@ -602,9 +602,9 @@ internal fun productDetailValues(detail: LocalConfigurationDetailV1.Sku): List<L
             product.attributes.forEach { attribute ->
                 append(attribute.key.original).append(": ")
                 when (val body = attribute.value) {
-                    is LocalProductAttributeValueV1.Text -> append(body.value.original)
-                    is LocalProductAttributeValueV1.Decimal -> append(body.value.canonicalString())
-                    is LocalProductAttributeValueV1.Flag -> append(configYesNoText(body.value).english)
+                    is LocalProductAttributeValueV1.Text -> append("TEXT / ").append(body.value.original)
+                    is LocalProductAttributeValueV1.Decimal -> append("DECIMAL / ").append(body.value.canonicalString())
+                    is LocalProductAttributeValueV1.Flag -> append("FLAG / ").append(body.value)
                 }
                 append('\n')
             }
@@ -642,9 +642,9 @@ internal fun productDetailValues(detail: LocalConfigurationDetailV1.Sku): List<L
             product.attributes.forEach { attribute ->
                 append(attribute.key.original).append(": ")
                 when (val body = attribute.value) {
-                    is LocalProductAttributeValueV1.Text -> append(body.value.original)
-                    is LocalProductAttributeValueV1.Decimal -> append(body.value.canonicalString())
-                    is LocalProductAttributeValueV1.Flag -> append(configYesNoText(body.value).arabic)
+                    is LocalProductAttributeValueV1.Text -> append("TEXT / ").append(body.value.original)
+                    is LocalProductAttributeValueV1.Decimal -> append("DECIMAL / ").append(body.value.canonicalString())
+                    is LocalProductAttributeValueV1.Flag -> append("FLAG / ").append(body.value)
                 }
                 append('\n')
             }

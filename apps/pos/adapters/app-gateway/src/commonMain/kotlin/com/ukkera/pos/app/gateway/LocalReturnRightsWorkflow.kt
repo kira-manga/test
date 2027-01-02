@@ -62,7 +62,7 @@ internal suspend fun returnRightsWorkflow(access: GatewayAccess, query: LocalWor
         recordValue(text("Original activation employee", "موظف التفعيل الأصلي"), literal(original.actorId.value)),
         recordValue(text("Permission policy revision at activation", "مراجعة سياسة الصلاحيات وقت التفعيل"),
             literal(original.permissionPolicyRevision.value.toString())),
-        recordValue(text("Original activation time", "وقت التفعيل الأصلي"), formatInstantText(original.recordedAt)))
+        recordValue(text("Original activation time", "وقت التفعيل الأصلي"), literal(original.recordedAt.canonicalString())))
     val rules = definition.rules.map { rule -> LocalReturnRightsUiRule(rule.categoryCode, rule.reason.name, listOf(
         recordValue(text("Category", "الفئة"), literal(rule.categoryCode)),
         recordValue(text("Reason code", "رمز السبب"), literal(rule.reason.name)),
